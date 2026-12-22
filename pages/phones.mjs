@@ -12,4 +12,12 @@ export const PHONES = [
     excel: 'statement',
     page: () => import('./phone/build.mjs').then(m => m.statementPage()),
   },
+  {
+    path: '/phone/work-report',
+    name: '작업확인서',
+    line: '작업 내용과 전후 사진을 넣고 고객 서명을 받아 바로 보냅니다.',
+    input: '한 일, 사진, 고객 서명',
+    output: '작업확인서 그림과 PDF',
+    page: () => import('./phone/build.mjs').then(m => m.reportPage()),
+  },
 ];

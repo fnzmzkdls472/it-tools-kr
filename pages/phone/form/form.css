@@ -1,0 +1,110 @@
+/* 양식 화면에만 있는 모양. 색과 칸과 단추는 월말 거래명세서와 같다 */
+@import "../phone.css";
+
+.screen [hidden]{display:none}
+.screen>h1{font-size:27px;letter-spacing:-.03em;outline:0}
+.screen .field input[inputmode=decimal]{text-align:right}
+.field .day input[type=time]{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.auto .in{align-items:center;background:var(--wash)}
+.auto output{flex:1;padding:6px 12px;font-size:18px;font-weight:800;color:var(--blue);text-align:right;font-variant-numeric:tabular-nums}
+.auto output.minus{color:var(--red)}
+.notice textarea{display:block;width:100%;margin-top:10px;padding:8px;border:1px solid var(--line);font-size:16px}
+
+/* 적은 서류 목록 */
+.small+.block,.small+.papers{margin-top:10px}
+.entry .won{white-space:nowrap}
+.entry small{white-space:pre-wrap}
+.entry small b{font-size:inherit;color:var(--blue)}
+.entry small .minus{color:var(--red)}
+.block>input[type=search]{display:block;width:100%;min-height:54px;padding:0 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--yellow);font-size:17px;-webkit-appearance:none;appearance:none}
+.block>input[type=search]::placeholder{color:#6f6126;opacity:1}
+.block>input[type=search]:focus{outline:3px solid var(--blue);outline-offset:-3px}
+.none{padding:16px 12px;color:var(--sub);font-size:16px}
+.screen>h1+.notice{margin-top:14px}
+.autosave{margin:0 0 14px}
+.screen summary::before{flex:none}
+fieldset section:first-child>h2{margin-top:0}
+
+/* 줄 표 */
+.lines .hint,.photos .hint,.signs .hint{padding:5px 12px 9px;font-size:15px;line-height:1.45;color:var(--sub)}
+.lines .hint:empty,.photos .hint:empty{display:none}
+.lines .add{border-top:0}
+.lines .entry+.entry,.lines div:not(:empty)+.add{border-top:1px solid var(--line)}
+.wrong>.hint{color:var(--red);font-weight:600}
+.lines.wrong .add{box-shadow:inset 0 0 0 3px var(--red)}
+.fixed+.fixed{border-top:2px solid var(--blue)}
+.fixed h3{padding:10px 12px;border-bottom:1px solid var(--line);background:var(--desk);font-size:16px}
+.fixed:not(:last-child) .field:last-child,.block>:last-child .fixed .field:last-child{border-bottom:0}
+.shift{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;align-items:center;margin-top:18px;padding-left:12px;border:1px solid var(--line);font-size:16px}
+.shift button{min-height:50px;border-left:1px solid var(--line);color:var(--blue);font-weight:700;text-align:center}
+.shift button:disabled,.shots button:disabled{color:var(--line)}
+
+/* 사진과 서명 */
+.photos,.signs{padding:12px 0 0}
+.photos,.signs,.lines,.block .photo{border-bottom:1px solid var(--line)}
+.block>:last-child{border-bottom:0}
+.photos .label,.signs .label,.photo .label{display:flex;justify-content:space-between;padding:0 12px;color:var(--blue);font-size:15px;font-weight:700}
+.photo .label{padding:0}
+.logo{width:100%;margin-top:10px}
+.photos .label small{color:var(--sub);font-weight:400;font-size:14px}
+.photos .acts,.photos .hint:last-child,.signs .btn{margin-bottom:0}
+.photos .acts,.signs .btn{margin:10px 12px 12px}
+.signs .btn{width:calc(100% - 24px)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px 12px}
+.shots:empty{padding:0}
+.shots figure{border:1px solid var(--line)}
+.shots img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--desk)}
+.shots div{display:grid;grid-template-columns:1fr 1.3fr 1fr;border-top:1px solid var(--line)}
+.shots button{min-height:48px;color:var(--blue);font-weight:700;text-align:center}
+.shots button[aria-label]{font-size:24px;line-height:1}
+.photos.wrong .btn,.signs.wrong .btn{box-shadow:inset 0 0 0 3px var(--red)}
+.ink{display:block;width:100%;height:120px}
+.ink path{fill:none;stroke:#111;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.signs .ink path{stroke-width:1.8;vector-effect:non-scaling-stroke}
+.signing{position:fixed;inset:var(--bar) 0 0;z-index:4;overflow:auto;display:flex;flex-direction:column;gap:10px;max-width:calc(560px + 2*var(--pad));margin:0 auto;padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));background:var(--paper);-webkit-user-select:none;user-select:none}
+.signing p{margin:0;font-size:16px;line-height:1.5}
+.signing .acts{margin:0}
+.signing .acts .btn{grid-column:auto}
+.board{position:relative;flex:1;min-height:110px;max-height:340px;border:2px solid var(--blue);background:var(--yellow)}
+.board .ink{position:absolute;inset:0;height:100%;touch-action:none;cursor:crosshair}
+.board p{position:absolute;inset:0;display:grid;place-items:center;padding:0 12px;text-align:center;color:#6f6126}
+.board .minus{color:var(--red);font-weight:600}
+
+/* 서명을 받은 서류는 고칠 수 없다. 적는 곳이 아니므로 노랗지 않다 */
+fieldset{min-width:0;margin:0;padding:0;border:0}
+fieldset:disabled .in,fieldset:disabled .choice span:not(.label){background:var(--paper)}
+fieldset:disabled input,fieldset:disabled textarea{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+fieldset:disabled .choice input{opacity:0}
+fieldset:disabled .day input{opacity:0}
+fieldset:disabled .in button,fieldset:disabled .add,fieldset:disabled .acts,fieldset:disabled .shots div,fieldset:disabled .field .hint,fieldset:disabled .lines .hint,fieldset:disabled details{display:none}
+
+/* 종이 화면 */
+.owed small{color:var(--sub);font-size:16px}
+.tools{display:flex;margin:12px 0 16px;border:1px solid var(--line)}
+.tools button{flex:1;min-height:50px;color:var(--blue);font-weight:700;text-align:center}
+.tools button+button{border-left:1px solid var(--line)}
+.screen .notice .btn{margin-top:10px}
+.papers .notice{display:block;aspect-ratio:auto;margin:0;padding:12px 14px;text-align:left;color:var(--ink)}
+.papers,.dock [role=status]{scroll-margin-top:calc(var(--bar) + 12px)}
+.after{display:flex;justify-content:space-between;margin-bottom:12px}
+.screen .btn.look{width:auto}
+.notice:not([hidden],.tip)~.autosave{display:none} /* 저장이 막혔다는 말 아래에 저장된다고 적지 않는다 */
+
+/* 옆으로 돌리거나 크게 확대하면 화면이 낮다. 서명하는 곳을 넓게 두려고 단추를 옆에 놓고, 보내기 단추는 띄우지 않는다 */
+@media (max-height:480px) and (min-width:480px){
+.signing{display:grid;grid-template:auto minmax(min-content,1fr)/minmax(0,1fr) 132px;gap:8px 12px;max-width:none;padding-block:8px}
+.what{grid-column:1/-1}
+.what p{display:inline-block;margin-right:14px}
+.signing .acts{grid-template-columns:1fr;align-content:center;gap:8px}
+.signing .acts .btn{min-height:44px}
+.board{min-height:0;max-height:none}
+}
+@media (max-width:300px),(max-height:480px){.dock{position:static}}
+
+/* 눌러 보는 본보기 */
+.first.screen{padding-bottom:0}
+.screen .step{margin-top:44px;font-size:23px}
+.first.screen .step{margin-top:22px}
+.see{margin-bottom:0}
+.see .btn{margin:0}
+.owed+.small{margin:-6px 0 14px}

@@ -6,12 +6,14 @@
 - `files.mjs`: 엑셀 네 가지의 소개 글. 숫자와 "되는 일"은 파일에서 확인한 것만 적습니다.
 - `guide/`: 안내 글(`/guide/*`). `guides.mjs` 에 이어야 나옵니다. 새 글을 넣으면 `/rss.xml` 과 사이트맵에도 함께 들어갑니다.
 - `papers.mjs`: 손으로 적는 빈 양식(PDF). `scripts/blank-forms.mjs` 로 만듭니다.
-- `phones.mjs`: 휴대폰에서 바로 쓰는 서류. 비어 있으면 어디에도 나오지 않습니다.
+- `phones.mjs`: 휴대폰에서 바로 쓰는 서류의 목록. 비어 있으면 어디에도 나오지 않습니다.
+- `phone/`: 그 서류의 화면과 계산. `build.mjs` 가 하나로 묶습니다. 시험은 `npx vitest run pages/phone` 로 돌립니다. 새 양식을 만드는 법은 `phone/form/definition.md` 에 있습니다.
+- `/f/번호`: 맞춤 제작한 양식을 여는 쪽(`phone/open.mjs`). 잠긴 파일은 이 저장소의 `forms` 가지에 커밋 하나로만 두고, `scripts/forms-set.mjs` 로 넣고 뺍니다. main 에는 넣지 않습니다.
 - `home.mjs`, `excel.mjs`, `guide.mjs`, `custom.mjs`, `other.mjs`: 화면 모양.
 - `demo.json`: 첫 화면에서 눌러 보는 거래명세서의 예시 숫자. 엑셀의 예시와 같습니다.
 - `assets/`: 엑셀 파일, 그림, 글꼴. 사이트에서는 `/s/` 아래에 놓입니다.
 
-`npm run build` 가 도구를 모두 만든 뒤 `scripts/pages.mjs` 로 이 화면들을 만듭니다. 글을 고쳐 새 글자가 생기면 빌드할 때 알려 주고, 그때 `scripts/pages-font.sh` 를 돌립니다.
+`npm run build` 가 도구를 모두 만든 뒤 `scripts/pages.mjs` 로 이 화면들을 만듭니다. 글을 고쳐 새 글자가 생기면 빌드할 때 알려 주고, 그때 `scripts/pages-font.sh` 를 돌립니다. 글꼴은 둘입니다. `sans.woff2` 는 모든 쪽에서 받고, `more.woff2` 는 휴대폰 서류와 맞춤 제작에만 나오는 글자라 그 쪽에서만 받습니다.
 
 파일, 그림, 글꼴의 주소 뒤에는 내용으로 만든 꼬리(`?v=`)가 붙습니다. 같은 이름으로 바꿔 넣어도 전에 온 손님이 새 것을 받습니다.
 

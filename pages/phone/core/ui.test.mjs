@@ -202,9 +202,9 @@ describe('적는 칸', () => {
     input.blur();
     expect(input.value).toBe('1,234,567.5');
     input.focus();
-    input.value = '삼천원';
+    input.value = '세 개쯤';
     input.blur();
-    expect(input.value).toBe('삼천원'); // 못 읽는 것은 그대로 두고 저장할 때 알린다
+    expect(input.value).toBe('세 개쯤'); // 못 읽는 것은 그대로 두고 저장할 때 알린다
   });
 
   it('잘못 적었다는 말은 고쳐 적으면 사라진다', () => {

@@ -1,11 +1,14 @@
-// 휴대폰 서류의 자바스크립트를 하나로 묶어 쪽을 만든다.
+// 휴대폰 도구의 자바스크립트를 하나로 묶어 쪽을 만든다.
 // 혼자 돌리면(node pages/phone/build.mjs <폴더>) 그 폴더에 시험용 쪽을 만든다.
 import { cp, mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { BUSINESS } from '../config.mjs';
+import { open } from './open.mjs';
 import { statement } from './statement.mjs';
+import { workReport } from './work-report.mjs';
 
 // esbuild 는 vite 안에 든 것을 쓴다
 const require = createRequire(import.meta.url);
@@ -27,9 +30,36 @@ export async function bundle(file) {
   return outputFiles[0].text.trim().replace(/<\/(script|style)/gi, '<\\/$1');
 }
 
-// 쪽 하나씩. pages/phones.mjs 가 부른다
+// 쪽 하나씩. 사이트에 붙일 때 pages/phones.mjs 와 scripts/pages.mjs 가 부른다
 export async function statementPage() {
   return statement({ script: await bundle('statement/app.js'), css: await bundle('phone.css') });
+}
+export async function reportPage() {
+  return workReport({ script: await bundle('form/run-report.js'), css: await bundle('form/form.css') });
+}
+// 손님의 잠근 양식을 여는 쪽. /f/번호 가 모두 이 쪽이다
+export async function openPage() {
+  return open({ script: await bundle('form/run-open.js'), css: await bundle('../style.css') + await bundle('form/form.css') });
+}
+// 눌러 보는 본보기의 글(sample.mjs)은 맞춤 제작을 열 때 함께 넣는다. 그 전에는 파일이 없어도 된다
+export async function samplePage() {
+  const { sample } = await import('./sample.mjs');
+  return sample({ script: await bundle('form/run-sample.js'), css: await bundle('form/form.css') });
+}
+
+// 만들 쪽의 [파일 이름, HTML]. 명세서 화면의 주소(/sheet)로 바로 들어와도 같은 쪽이 열린다
+// 눌러 보는 본보기(custom/phone)는 돈을 받고 맡는 일이 열렸을 때만 만든다
+export async function phonePages(selling = Boolean(BUSINESS)) {
+  const html = await statementPage();
+  const report = await reportPage();
+  return [
+    ['phone/monthly-statement.html', html],
+    ['phone/monthly-statement/sheet.html', html],
+    ['phone/work-report.html', report],
+    ['phone/work-report/sheet.html', report],
+    ['f.html', await openPage()],
+    ...(selling ? [['custom/phone.html', await samplePage()]] : []),
+  ];
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
@@ -37,14 +67,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (!out) {
     throw new Error('쪽을 만들 폴더를 적으세요: node pages/phone/build.mjs <폴더>');
   }
-  const html = await statementPage();
-  // 명세서 화면의 주소(/sheet)로 바로 들어와도 같은 쪽이 열린다
-  for (const name of ['phone/monthly-statement.html', 'phone/monthly-statement/sheet.html']) {
+  for (const [name, html] of await phonePages(true)) {
     await mkdir(dirname(join(out, name)), { recursive: true });
     await writeFile(join(out, name), html);
     process.stdout.write(`${name} ${Math.round(html.length / 1024)}KB\n`);
   }
   await cp(here('../assets'), join(out, 's'), { recursive: true });
+  // 본보기의 쓰던 종이 그림. 사이트에 붙이면서 pages/assets/img 로 옮겼으면 위에서 이미 들어갔다
+  await cp(here('forms/order-before.png'), join(out, 's/img/order-before.png')).catch(() => {});
   for (const icon of ['favicon.ico', 'apple-touch-icon.png']) {
     await cp(here(`../../public/${icon}`), join(out, icon));
   }

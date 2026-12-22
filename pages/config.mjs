@@ -8,6 +8,9 @@ export const MAIL = 'fnzmzkdls472@gmail.com';
 // { name: 상호, owner: 대표자, number: 사업자등록번호, address: 주소, phone: 전화, report: 통신판매업 신고번호 또는 '신고 면제 대상' }
 export const BUSINESS = null;
 
+// 맞춤 제작해 준 양식(잠긴 파일)을 둔 가지. 하나라도 있으면 'forms' 로 적는다. 넣고 빼는 것은 scripts/forms-set.mjs 로 한다.
+export const FORMS = null;
+
 // 네이버와 빙에 새 쪽을 알릴 때 쓰는 열쇠(IndexNow). 비밀번호가 아니라 공개하는 값이다.
 export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 
@@ -16,6 +19,7 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 export const CHANGED = {
   '/': '2026-12-23',
   '/phone/monthly-statement': '2026-12-23',
+  '/phone/work-report': '2026-12-23',
   '/excel/monthly-statement': '2026-12-23',
   '/excel/quote': '2026-12-23',
   '/excel/ledger': '2026-12-23',

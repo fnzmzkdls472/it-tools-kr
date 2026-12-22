@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { BUSINESS, CHANGED, INDEXNOW_KEY, SITE } from '../pages/config.mjs';
+import { BUSINESS, CHANGED, FORMS, INDEXNOW_KEY, SITE } from '../pages/config.mjs';
 import { FILES } from '../pages/files.mjs';
 import { PHONES } from '../pages/phones.mjs';
 import { GUIDES } from '../pages/guides.mjs';
@@ -14,6 +14,7 @@ import { excel } from '../pages/excel.mjs';
 import { guide, guideList, guidePath } from '../pages/guide.mjs';
 import { notFound } from '../pages/other.mjs';
 import { esc } from '../pages/lib.mjs';
+import { placeForms } from './forms.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -69,6 +70,16 @@ const HEADERS = `/*
   X-Robots-Tag: noindex
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
+/f/*
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=86400, no-transform
+  X-Robots-Tag: noindex
+/s/f/*
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  X-Robots-Tag: noindex
 `;
 
 export async function pages() {
@@ -79,9 +90,11 @@ export async function pages() {
   if (GUIDES.length) {
     list.push(['guide.html', guideList()], ...GUIDES.map(g => [`${guidePath(g).slice(1)}.html`, guide(g)]));
   }
+  const phone = await import('../pages/phone/build.mjs');
+  list.push(['f.html', await phone.openPage()]); // 맞춤 제작한 양식을 여는 쪽. 번호가 달라도 이것 하나다. 새로 맡지 않을 때에도 손님 양식은 열려야 한다
   if (BUSINESS) {
     const { custom } = await import('../pages/custom.mjs');
-    list.push(['custom.html', custom()]);
+    list.push(['custom.html', custom()], ['custom/phone.html', await phone.samplePage()]);
   }
   return list;
 }
@@ -98,7 +111,7 @@ export async function buildPages(toolRoutes = []) {
   }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
-  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...(BUSINESS ? ['/custom'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
+  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...(BUSINESS ? ['/custom', '/custom/phone'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
   if (GUIDES.length) {
@@ -109,6 +122,7 @@ export async function buildPages(toolRoutes = []) {
   // 200 줄은 지우면 안 된다. 예전 사이트가 /이름 을 /이름/ 으로 영구 이동시켜서, 왔던 손님의 브라우저는 지금도 / 를 붙여 온다.
   // 이것을 다시 /이름 으로 돌려보내면 끝없이 돌아 쪽이 열리지 않는다. 그래서 / 가 붙은 주소에서도 같은 화면을 그대로 내준다.
   const moved = [
+    '/f/* /f 200',
     '/excel /#files 301',
     '/excel/ /#files 301',
     ...(PHONES.length ? ['/phone /#phone 301', '/phone/ /#phone 301'] : []),
@@ -120,6 +134,11 @@ export async function buildPages(toolRoutes = []) {
   await writeFile(join(dist, '_redirects'), `${moved.join('\n')}\n`);
   await writeFile(join(dist, '_headers'), HEADERS);
   await writeFile(join(dist, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
+
+  if (FORMS) {
+    const { count, over } = placeForms(FORMS, dist);
+    console.log(`맞춤 양식 ${count}개${over.length ? `, 기한이 지난 것: ${over.join(', ')}` : ''}`);
+  }
 
   // 글꼴 파일에 없는 글자가 있으면 알려 준다(그 글자만 휴대폰 기본 글꼴로 보인다)
   const known = new Set((await Promise.all(['font-chars.txt', 'font-chars-more.txt'].map(name => readFile(join(root, 'pages', name), 'utf-8').catch(() => '')))).join(''));

@@ -24,21 +24,35 @@ export function tax(amount, { vat, up = false, free = false }) {
   return { supply, tax: vatWon, total: supply + vatWon };
 }
 
-// '1억', '18만', '3만5천', '1200.5' 를 큰 단위부터 나눈다
+// '1억 2,000만', '3만5천', '이백만', '1200.5' 를 큰 단위부터 나눈다
+const DIGIT = '영일이삼사오육칠팔구';
 const NUMBER = String.raw`(\d+\.?\d*|\.\d+)`;
-const WRITTEN = new RegExp(`^(-?)(?:${NUMBER}억)?(?:${NUMBER}만)?(?:${NUMBER}천)?${NUMBER}?$`);
+const WRITTEN = /^(-?)(?:([^억만]*)억)?(?:([^억만]*)만)?([^억만]*)$/;
+const PART = new RegExp(`^(?:${NUMBER}?천)?(?:${NUMBER}?백)?(?:${NUMBER}?십)?${NUMBER}?$`);
 
-// 사람이 적은 숫자를 읽는다. '1,200원', '18만원' 도 된다. 소수는 셋째 자리까지. 빈칸은 null, 숫자가 아니면 NaN
+// 만보다 작은 덩어리. '2천5백' 은 2500, 숫자가 없는 '천' 은 1000
+function part(text) {
+  const m = text.match(PART);
+  if (!m) {
+    return Number.NaN;
+  }
+  return ['천', '백', '십'].reduce((sum, unit, i) => sum + (text.includes(unit) ? Number(m[i + 1] ?? 1) * 10 ** (3 - i) : 0), Number(m[4] ?? 0));
+}
+
+// 사람이 적은 숫자를 읽는다. '1,200원', '18만원', '5천만', '이백만원' 도 된다. 소수는 셋째 자리까지. 빈칸은 null, 숫자가 아니면 NaN
 export function read(text) {
-  const s = String(text ?? '').normalize('NFKC').replace(/[,\s원]/g, '');
+  const s = String(text ?? '').normalize('NFKC').replace(/[,\s원]/g, '').replace(/[영일이삼사오육칠팔구]/g, c => DIGIT.indexOf(c));
   if (!s) {
     return null;
   }
-  const [, minus, ...said] = s.match(WRITTEN) ?? [];
-  if (!said.some(Boolean)) {
+  const [, minus, eok, man, rest] = s.match(WRITTEN) ?? [];
+  if (rest === undefined || !/[\d억만천백십]/.test(s)) {
     return Number.NaN;
   }
-  const n = [1e8, 1e4, 1e3, 1].reduce((sum, unit, i) => sum + unit * Number(said[i] ?? 0), 0);
+  const count = said => (said === undefined ? 0 : said === '' ? 1 : part(said));
+  // '1억 2천' 과 '1억 2000' 은 1억 2천만 원을 말한다. '1억 2,000원' 처럼 숫자로 끝까지 적었으면 그대로 읽는다
+  const short = eok !== undefined && man === undefined && (/[천백십]/.test(rest) || (/^\d{1,4}$/.test(rest) && !/원\s*$/.test(text)));
+  const n = count(eok) * 1e8 + count(man) * 1e4 + part(rest) * (short ? 1e4 : 1);
   return Number(`${minus}${n.toFixed(3)}`) + 0;
 }
 
