@@ -175,6 +175,27 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .kakao{display:none;margin-top:20px;background:var(--yellow);padding:14px 16px;font-size:16px;line-height:1.6}
 .kakao .btn{margin-top:10px;min-height:46px;font-size:15.5px}
 
+/* 안내 글 */
+.text{max-width:700px;padding-bottom:64px}
+.text h2{font-size:clamp(23px,6.2vw,29px);margin-top:46px}
+.text h2:first-child{margin-top:0}
+.text p,.text ul,.text ol,.text .table,.text figure{margin-top:14px;color:var(--ink);max-width:none}
+.text ul{list-style:disc;padding-left:1.25em}
+.text ol{list-style:decimal;padding-left:1.4em}
+.text li+li{margin-top:7px}
+.text .table{overflow-x:auto;border:1px solid var(--line)}
+.text table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.5}
+.text th{background:var(--blue);color:#fff;font-weight:600;font-size:14px;padding:8px 10px;text-align:left}
+.text td{border-top:1px solid var(--line);padding:8px 10px}
+.text .in{background:var(--yellow)}
+.text .to{background:var(--wash)}
+.text .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.text figcaption,.text .when{font-size:14.5px;color:var(--sub);margin-top:10px}
+.text .when{margin-top:34px;border-top:1px solid var(--line);padding-top:16px}
+.text .faq{margin-top:18px;max-width:none}
+.next{display:flex;flex-wrap:wrap;gap:12px;margin-top:46px}
+.rows .row.one{grid-template-columns:minmax(0,1fr)}
+
 /* 바닥 */
 .foot{border-top:1px solid var(--line);padding-top:34px;padding-bottom:48px;color:var(--sub);font-size:15px;line-height:1.75}
 .foot nav{display:flex;flex-wrap:wrap;gap:2px 18px;margin-bottom:12px}

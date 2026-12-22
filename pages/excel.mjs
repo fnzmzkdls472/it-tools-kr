@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { FILES } from './files.mjs';
 import { PHONES } from './phones.mjs';
+import { GUIDES } from './guides.mjs';
 import { BUSINESS } from './config.mjs';
 import { crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
 
@@ -24,6 +25,7 @@ export function excel(f) {
   const sample = `${f.slug}-sample.xlsx`;
   const qs = [...f.faq, ...COMMON];
   const others = FILES.filter(x => x !== f);
+  const read = GUIDES.filter(g => g.next.href === f.path);
   const phone = PHONES.find(x => x.excel === f.key); // 같은 일을 하는 휴대폰 서류
   return shell({
     title: f.title,
@@ -71,7 +73,7 @@ ${faq(qs)}
 <div>${BUSINESS
   ? '<h2>쓰던 양식이 따로 있나요?</h2><p>쓰던 종이 양식이나 엑셀을 그 모양 그대로, 계산이 되는 파일로 만들어 드립니다.</p><div class="go"><a class="btn" href="/custom">가격과 순서 보기</a></div>'
   : `<h2>틀린 곳이나 필요한 양식이 있나요?</h2><p>쓰다가 틀린 곳을 찾았거나, 있으면 좋겠다 싶은 양식이 있으면 메일로 알려 주세요. 많이 찾는 것부터 만들어 올리겠습니다.</p><div class="go"><a class="btn line" href="${mailto(`${f.name} 엑셀에 대해`, '필요한 양식이나 틀린 곳을 적어 주세요.\n\n')}">메일 쓰기</a></div>`}</div>
-<div><h3>다른 무료 엑셀</h3><div class="links" style="grid-template-columns:1fr">${others.map(o => `<a href="${o.path}">${esc(o.name)}</a>`).join('')}</div></div>
+<div><h3>다른 무료 엑셀</h3><div class="links" style="grid-template-columns:1fr">${others.map(o => `<a href="${o.path}">${esc(o.name)}</a>`).join('')}</div>${read.length ? `<h3 style="margin-top:38px">함께 읽을 글</h3><div class="links" style="grid-template-columns:1fr">${read.map(g => `<a href="/guide/${g.slug}">${esc(g.h1)}</a>`).join('')}</div>` : ''}</div>
 </div></section>`,
   });
 }

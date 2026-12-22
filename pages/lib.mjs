@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { BUSINESS, MAIL, SITE } from './config.mjs';
 import { PHONES } from './phones.mjs';
+import { GUIDES } from './guides.mjs';
 
 // 글꼴은 1년 동안 저장해 두게 하므로, 내용이 바뀌면 주소도 바뀌게 한다. 그래야 전에 온 손님도 새 글꼴을 받는다.
 const font = name => `/s/font/${name}.woff2?v=${createHash('md5').update(readFileSync(new URL(`./assets/font/${name}.woff2`, import.meta.url))).digest('hex').slice(0, 8)}`;
@@ -33,7 +34,7 @@ function footer() {
     ? `<p>상호 ${esc(b.name)}, 대표 ${esc(b.owner)}, 사업자등록번호 ${esc(b.number)}<br>주소 ${esc(b.address)}<br>전화 ${esc(b.phone)}, 메일 <a href="${mailto('too-liz 문의')}">${esc(MAIL)}</a>${b.report ? `<br>통신판매업 ${esc(b.report)}` : ''}</p>`
     : `<p>too-liz는 오토플로우가 운영합니다.<br>문의 <a href="${mailto('too-liz 문의')}">${esc(MAIL)}</a></p>`;
   return `<footer class="foot"><div class="wrap">
-<nav aria-label="아래 메뉴">${PHONES.length ? '<a href="/#phone">휴대폰 서류</a>' : ''}<a href="/#files">무료 엑셀</a>${b ? '<a href="/custom">맞춤 제작</a>' : ''}<a href="/tools">도구 모두 보기</a><a href="/about">소개</a><a href="/privacy">개인정보처리방침</a></nav>
+<nav aria-label="아래 메뉴">${PHONES.length ? '<a href="/#phone">휴대폰 서류</a>' : ''}<a href="/#files">무료 엑셀</a>${b ? '<a href="/custom">맞춤 제작</a>' : ''}<a href="/tools">도구 모두 보기</a>${GUIDES.length ? '<a href="/guide">안내 글</a>' : ''}<a href="/about">소개</a><a href="/privacy">개인정보처리방침</a></nav>
 ${info}
 <p>계산기와 개발자용 도구는 오픈소스 <span class="keep"><a href="https://github.com/CorentinTh/it-tools">it-tools</a>(GPL-3.0)를</span> 바탕으로 만들었습니다. <a class="keep" href="https://github.com/fnzmzkdls472/it-tools-kr">소스 보기</a></p>
 </div></footer>`;

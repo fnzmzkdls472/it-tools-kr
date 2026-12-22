@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { FILES } from './files.mjs';
 import { PHONES } from './phones.mjs';
+import { GUIDES } from './guides.mjs';
 import { SITE } from './config.mjs';
 import { esc, faq, faqLd, shell, won } from './lib.mjs';
 
@@ -91,7 +92,7 @@ ${PHONES.length
 </div>
 </div></section>
 
-<section class="sec"><div class="wrap">
+${GUIDES.length ? `<section class="sec" id="guide"><div class="wrap"><h2>자주 막히는 것</h2><div class="links">${GUIDES.map(g => `<a href="/guide/${g.slug}">${esc(g.h1)}</a>`).join('')}</div></div></section>\n` : ''}<section class="sec${GUIDES.length ? ' desk' : ''}"><div class="wrap">
 <h2>자주 묻는 것</h2>
 ${faq(FAQ)}
 </div></section>`,
