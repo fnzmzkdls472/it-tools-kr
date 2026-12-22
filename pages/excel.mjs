@@ -42,8 +42,8 @@ export function excel(f) {
 
 <section class="sec desk"><div class="wrap">
 <h2>이렇게 나옵니다</h2>
-<p>예시가 든 파일의 화면입니다. 이름과 금액은 지어낸 것입니다.</p>
-<div class="pics">${f.pics.map((p, i) => `<figure><div class="shot"><img src="/s/img/${p.src}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></div><figcaption>${p.cap}</figcaption></figure>`).join('')}</div>
+<p>예시가 든 파일의 화면입니다. 이름과 금액은 지어낸 것입니다. 그림을 누르면 크게 보입니다.</p>
+<div class="pics">${f.pics.map((p, i) => `<figure><a class="shot" href="/s/img/${p.src}"><img src="/s/img/${p.src}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`).join('')}</div>
 </div></section>
 
 <section class="sec"><div class="wrap two">

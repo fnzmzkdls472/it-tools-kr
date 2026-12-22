@@ -104,7 +104,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .io dd{padding:7px 10px;font-weight:600}
 .io .in{background:var(--yellow)}
 .io .to{background:var(--wash);color:var(--deep)}
-.shot{border:1px solid var(--line);background:#fff;overflow:hidden}
+.shot{display:block;border:1px solid var(--line);background:#fff;overflow:hidden}
 .more-link{font-weight:700;color:var(--blue);font-size:16px}
 
 /* 확인한 숫자 */
