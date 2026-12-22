@@ -54,6 +54,7 @@ function selectOption(option: CButtonSelectOption<T>) {
           :test-id="option.value"
           :size="size"
           :type="option.value === value ? 'primary' : 'default'"
+          :aria-pressed="option.value === value"
           @click="selectOption(option)"
         >
           {{ option.label }}

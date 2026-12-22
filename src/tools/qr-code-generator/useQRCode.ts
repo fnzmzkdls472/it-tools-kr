@@ -20,7 +20,7 @@ export function useQRCode({
     async () => {
       const value = get(text).trim();
       try {
-        qrcode.value = value === ''
+        const image = value === ''
           ? ''
           : await QRCode.toDataURL(value, {
             color: {
@@ -31,6 +31,9 @@ export function useQRCode({
             errorCorrectionLevel: get(errorCorrectionLevel) ?? 'M',
             ...options,
           });
+        if (value === get(text).trim()) { // 그리는 사이에 글이 바뀌었으면 그 그림은 버린다
+          qrcode.value = image;
+        }
       }
       catch {
         qrcode.value = ''; // 글이 너무 길면 만들 수 없다

@@ -80,6 +80,9 @@ ${script ? `<script>${script}</script>` : ''}
 `;
 }
 
+// 카카오톡 안에서는 파일이 받아지지 않는 일이 있다. 평소에는 숨겨 두고 app.js 가 카카오톡에서만 보인다
+export const kakao = path => `<div class="kakao"><b>카카오톡 안에서 보고 계십니다.</b> 여기서는 파일이 받아지지 않을 수 있습니다.<br><a class="btn" href="${path}">다른 브라우저로 열기</a></div>`;
+
 export function faq(items) {
   return `<div class="faq">${items.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('')}</div>`;
 }

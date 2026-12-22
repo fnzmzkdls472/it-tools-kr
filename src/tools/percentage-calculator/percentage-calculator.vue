@@ -25,6 +25,14 @@ function work(first: string, second: string, calc: (a: number, b: number) => num
 const percentageResult = computed(() => work(percentageX.value, percentageY.value, (x, y) => x / 100 * y));
 const numberResult = computed(() => work(numberX.value, numberY.value, (x, y) => 100 * x / y));
 const percentageIncreaseDecrease = computed(() => work(numberFrom.value, numberTo.value, (from, to) => (to - from) / from * 100));
+
+const description = `
+## 자주 묻는 질문
+
+**30% 할인하면 얼마인가요?** 20,000원의 30%는 6,000원입니다. 20,000원에서 빼면 14,000원입니다.
+
+**20,000원에서 25,000원으로 올리면 몇 % 오른 건가요?** 25%입니다. 세 번째 계산에 처음 값과 나중 값을 적으세요.
+`;
 </script>
 
 <template>
@@ -62,6 +70,8 @@ const percentageIncreaseDecrease = computed(() => work(numberFrom.value, numberT
           <input-copyable v-model:value="percentageIncreaseDecrease" data-test-id="percentageIncreaseDecrease" readonly placeholder="결과" />
         </div>
       </c-card>
+
+      <c-markdown :markdown="description" mt-8 />
     </div>
   </div>
 </template>

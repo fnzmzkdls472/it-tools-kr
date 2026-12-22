@@ -69,7 +69,7 @@ const main = ref<HTMLElement>();
 
     <template #content>
       <div flex items-center justify-center gap-2>
-        <a v-if="styleStore.isSmallScreen" href="/" class="top-brand" aria-label="too-liz 첫 화면">
+        <a href="/" class="top-brand" aria-label="too-liz 첫 화면">
           <span class="brand-mark" aria-hidden="true" />
         </a>
 
@@ -175,10 +175,14 @@ const main = ref<HTMLElement>();
 }
 
 .top-brand {
-  display: flex;
+  display: none; // 휴대폰에서만 보인다. 미리 그린 화면에도 있어야 앱이 뜰 때 밀리지 않는다
   align-items: center;
   min-height: 44px;
   padding: 0 6px 0 2px;
+
+  @media (max-width: 700px) {
+    display: flex;
+  }
 }
 
 .brand-header {

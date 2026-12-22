@@ -2,6 +2,7 @@ import type { GlobalThemeOverrides } from 'naive-ui';
 
 export const lightThemeOverrides: GlobalThemeOverrides = {
   common: {
+    placeholderColor: '#6b7280',
     primaryColor: '#1b4c9eFF',
     primaryColorHover: '#2b62bdFF',
     primaryColorPressed: '#123266FF',

@@ -17,18 +17,18 @@ export default {
 </tbody>
 </table>
 <table>
-<thead><tr><th>품목</th><th class="r">수량</th><th class="r">단가</th><th class="r">금액</th></tr></thead>
+<thead><tr><th>품목</th><th class="r">수량</th><th class="r">단가</th><th class="r">공급가액</th><th class="r">세액</th></tr></thead>
 <tbody>
-<tr><td class="in">벽지 (롤)</td><td class="in r">10</td><td class="in r">40,000</td><td class="to r">400,000</td></tr>
-<tr><td class="in">도배 인건비 (명)</td><td class="in r">2</td><td class="in r">225,000</td><td class="to r">450,000</td></tr>
-<tr><td class="in">기존 벽지 제거</td><td class="in r">1</td><td class="in r">150,000</td><td class="to r">150,000</td></tr>
-<tr><td colspan="3">부가세를 뺀 금액</td><td class="to r">1,000,000</td></tr>
-<tr><td colspan="3">부가세</td><td class="to r">100,000</td></tr>
-<tr><td colspan="3"><b>합계</b></td><td class="to r"><b>1,100,000</b></td></tr>
+<tr><td class="in">벽지 (롤)</td><td class="in r">10</td><td class="in r">40,000</td><td class="to r">400,000</td><td class="to r">40,000</td></tr>
+<tr><td class="in">도배 인건비 (명)</td><td class="in r">2</td><td class="in r">225,000</td><td class="to r">450,000</td><td class="to r">45,000</td></tr>
+<tr><td class="in">기존 벽지 제거</td><td class="in r">1</td><td class="in r">150,000</td><td class="to r">150,000</td><td class="to r">15,000</td></tr>
+<tr><td colspan="3">공급가액과 세액</td><td class="to r">1,000,000</td><td class="to r">100,000</td></tr>
+<tr><td colspan="3"><b>합계</b></td><td class="to r" colspan="2"><b>1,100,000</b></td></tr>
 </tbody>
 </table>
 <figcaption>이름과 번호, 금액은 지어낸 예시이고 단위는 원입니다. 노란 칸은 적는 칸, 하늘색 칸은 계산해서 나오는 칸입니다.</figcaption>
-</figure>`,
+</figure>
+<p>공급가액은 부가세를 뺀 값이고, 세액은 부가세입니다. 위의 빈 양식에 있는 "건명" 칸에는 "사무실 도배"처럼 무슨 일인지 적고, "규격" 칸에는 크기나 종류를 적습니다. 적을 것이 없으면 비워 두세요.</p>`,
     },
     {
       h2: '합계 아래에는 어떤 말을 더 적나요?',
@@ -39,12 +39,12 @@ export default {
 <tbody>
 <tr><td>유효 기간</td><td class="in">2027년 1월 15일까지 계약하시면 이 값으로 해 드립니다.</td></tr>
 <tr><td>부가세</td><td class="in">1,000,000원에 부가세 100,000원을 더해 모두 1,100,000원입니다.</td></tr>
-<tr><td>결제 조건</td><td class="in">계약할 때 300,000원, 일이 끝난 날 800,000원을 받습니다.</td></tr>
+<tr><td>돈을 받는 날(결제 조건)</td><td class="in">계약할 때 300,000원, 일이 끝난 날 800,000원을 받습니다.</td></tr>
 <tr><td>따로 받는 비용</td><td class="in">폐기물 처리비는 들어 있지 않습니다.</td></tr>
 <tr><td>추가 비용</td><td class="in">견적에 없는 일은 시작하기 전에 값을 알려 드리고, 확인을 받은 뒤에 합니다.</td></tr>
 </tbody>
 </table>
-<figcaption>금액은 지어낸 예시입니다. 쓰던 견적서가 있으면 맨 아래나 메모 칸에 적으세요.</figcaption>
+<figcaption>금액은 지어낸 예시입니다. 위의 빈 양식에는 유효 기간, 돈을 받는 날, 따로 받는 비용 칸이 있고, 나머지는 메모 칸에 적으면 됩니다. 쓰던 견적서라면 맨 아래에 적으세요.</figcaption>
 </figure>
 <p>문자로 값을 먼저 알려 줄 때도 이 다섯 줄을 함께 보내면 됩니다.</p>`,
     },
@@ -73,7 +73,7 @@ export default {
 <p>값을 고쳐 다시 보낼 때는 날짜를 새로 적고, "12월 22일에 보낸 견적을 대신합니다."라고 한 줄 더하세요. 그러면 어느 값이 마지막인지 서로 알 수 있습니다.</p>`,
     },
     {
-      h2: '결제 조건은 어떻게 적나요?',
+      h2: '돈을 받는 날과 결제 조건은 어떻게 적나요?',
       html: `<p>"계약금 30%"보다 금액과 받는 날을 적는 편이 분명합니다. 나눈 돈을 더해서 부가세까지 든 합계와 같은지 보세요. 위의 예시는 300,000원과 800,000원을 더해 1,100,000원입니다.</p>
 <p>1,000,000원만 보고 300,000원과 700,000원으로 나누면, 부가세 100,000원을 언제 받는지가 빠집니다.</p>`,
     },
@@ -89,6 +89,7 @@ export default {
     {
       h2: '엑셀로 쓰면 무엇이 저절로 되나요?',
       html: `<p>이 사이트에서 무료로 받는 견적서 엑셀에서 거래처를 고르고 품목과 수량을 적으면 견적서가 나옵니다. 부가세 별도, 포함, 없음 가운데 고르면 공급가액(부가세를 뺀 값)과 세액(부가세)이 맞춰지고, 합계는 한글로도 적힙니다. 적고 인쇄하는 일은 컴퓨터의 엑셀에서 합니다.</p>
+<p>유효 기간 칸에 14처럼 날 수를 적으면 견적서에 마지막 날짜까지 나옵니다. 돈을 받는 날이나 따로 받는 비용은 메모 칸에 적으세요.</p>
 <p>거래가 정해지면 같은 내용으로 거래명세서도 인쇄할 수 있습니다. 지난 견적을 모아 두지는 않으니, 견적마다 다른 이름으로 저장해 두세요.</p>
 <p>이 글은 법률이나 세무 상담이 아닙니다. 부가세가 궁금하면 국세상담센터(국번 없이 126)에 물어보세요.</p>`,
     },

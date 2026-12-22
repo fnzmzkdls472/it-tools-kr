@@ -4,7 +4,7 @@ import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { PAPERS } from './papers.mjs';
 import { BUSINESS } from './config.mjs';
-import { asset, crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
+import { asset, crumbLd, esc, faq, faqLd, kakao, mailto, shell } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/files/${file}`, import.meta.url)).length / 1024)).toLocaleString('ko-KR')}KB`;
@@ -18,7 +18,7 @@ function picture(p, i) {
 
 const COMMON = [
   ['정말 무료인가요?', '네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.'],
-  ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 처음 열 때 맨 위에 노란 줄이 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
+  ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 처음 열 때 맨 위에 노란 띠가 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다. 한셀과 구글 시트에서는 확인해 보지 않았습니다.'],
   ['잠긴 칸은 왜 있나요?', '계산식이 실수로 지워지지 않게 잠가 두었습니다. 비밀번호는 없습니다. 엑셀의 검토 메뉴에서 시트 보호를 풀면 마음대로 고칠 수 있습니다.'],
 ];
 
@@ -42,27 +42,27 @@ export function excel(f) {
 <div class="head">
 <h1>${esc(f.name)} 엑셀</h1>
 <p class="lead">${esc(f.lead)}</p>
-<div class="kakao"><b>카카오톡 안에서 보고 계십니다.</b> 여기서는 파일이 받아지지 않을 수 있습니다.<br><a class="btn" href="${f.path}">다른 브라우저로 열기</a></div>
+${kakao(f.path)}
 ${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href="${phone.path}">휴대폰에서 바로 만들 수 있습니다.</a></p>` : ''}
 <div class="get" id="get">
 <a class="btn" href="${asset(`files/${blank}`)}" download="${esc(f.name)} 빈 파일.xlsx">빈 파일 받기 (${size(blank)})</a>
 <a class="btn line" href="${asset(`files/${sample}`)}" download="${esc(f.name)} 예시.xlsx">예시가 든 파일 받기 (${size(sample)})</a>
-<p>바로 쓰려면 빈 파일을, 어떻게 나오는지 먼저 보려면 예시가 든 파일을 받으세요. 적는 일은 컴퓨터에서 하는 편이 쉽습니다.</p>
+<p>바로 쓰려면 빈 파일을, 어떻게 나오는지 먼저 보려면 예시가 든 파일을 받으세요. 적고 인쇄하는 일은 컴퓨터의 엑셀에서 합니다. 휴대폰에서는 보기만 편합니다.</p>
 <div class="send"><button class="btn line" type="button" data-share>이 화면을 컴퓨터로 보내기</button>
-<p style="margin-top:10px">카카오톡에서 나에게 보내면 컴퓨터에서 열 수 있습니다.</p></div>
+<p style="margin-top:10px">카카오톡에서 나에게 보내면 컴퓨터에서 열어 받을 수 있습니다. 휴대폰에서 파일이 받아지지 않을 때도 이렇게 하세요.</p></div>
 </div>
-${f.papers ? `<div class="papers"><p>손으로 적어 쓰려면 빈 양식을 인쇄하세요.</p><ul>${f.papers.map(k => PAPERS[k]).map(p => `<li><a href="${asset(`files/${p.file}`)}">${esc(p.name)} (PDF)</a></li>`).join('')}</ul></div>` : ''}
+${f.also ? `<p class="tip">${f.also}</p>\n` : ''}${f.papers ? `<div class="papers"><p>손으로 적어 쓰려면 빈 양식을 인쇄하세요.</p><ul>${f.papers.map(k => PAPERS[k]).map(p => `<li><a href="${asset(`files/${p.file}`)}">${esc(p.name)} (PDF)</a></li>`).join('')}</ul></div>` : ''}
 </div>
 </div>
 
 <section class="sec desk"><div class="wrap">
 <h2>이렇게 나옵니다</h2>
-<p>예시가 든 파일의 화면입니다. 이름과 금액은 지어낸 것입니다. 그림을 누르면 크게 보입니다.</p>
+<p>예시가 든 파일의 화면입니다. 이름과 금액은 지어낸 것입니다. 그림을 누르면 따로 열립니다. 거기서 확대해서 보세요.</p>
 <div class="pics">${f.pics.map(picture).join('')}</div>
 </div></section>
 
 <section class="sec"><div class="wrap two">
-<div><h2>쓰는 순서</h2><p>굵은 글씨는 엑셀 아래쪽에 있는 시트 이름입니다.</p><ol class="steps">${f.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol></div>
+<div><h2>쓰는 순서</h2><p>굵은 글씨는 엑셀 아래쪽에 있는 시트 이름입니다.</p><ol class="steps">${['받은 파일을 컴퓨터에서 엽니다. 맨 위에 노란 띠가 나오면 편집 사용을 누릅니다.', ...f.steps].map(s => `<li><span>${s}</span></li>`).join('')}</ol></div>
 <div><h2>되는 일</h2><ul class="ticks">${f.does.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
 <h3 style="margin-top:38px">안 되는 일</h3><ul class="ticks no">${f.not.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
 </div></section>
@@ -70,6 +70,7 @@ ${f.papers ? `<div class="papers"><p>손으로 적어 쓰려면 빈 양식을 �
 <section class="sec desk"><div class="wrap">
 <h2>자주 묻는 것</h2>
 ${faq(qs)}
+<div class="go"><a class="btn" href="#get">파일 받는 곳으로 가기</a></div>
 </div></section>
 
 <section class="sec"><div class="wrap two">

@@ -105,6 +105,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .rows .price{margin:0;color:var(--ink);font-size:22px}
 .rows .price b{font-weight:800;letter-spacing:-.01em}
 .rows a.row:hover h3{color:var(--blue);text-decoration:underline;text-decoration-thickness:2px}
+.rows .take{display:inline-block;margin-top:10px;color:var(--blue);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px}
 .rows p{color:var(--sub);font-size:16px;line-height:1.6;margin-top:5px}
 .io{display:grid;grid-template-columns:auto 1fr;gap:0;font-size:15px;line-height:1.5;border:1px solid var(--line);width:100%}
 .io dt{padding:7px 10px;font-weight:600;font-size:13.5px;display:flex;align-items:center;white-space:nowrap}
@@ -201,6 +202,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .text tbody tr:first-child th{border-top-color:var(--blue)}
 @media (max-width:479px){.text table{font-size:14.5px}.text th,.text td{padding-left:8px;padding-right:8px}}
 @media (max-width:374px){.text th,.text td{padding-left:6px;padding-right:6px}}
+@media (max-width:359px){.text table{font-size:14px}.text th,.text td{padding-left:4px;padding-right:4px}}
 .text .in{background:var(--yellow)}
 .text .to{background:var(--wash)}
 .text .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -226,7 +228,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 }
 @media (min-width:900px){
   :root{--pad:32px}
-  .hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:56px;align-items:center;padding-top:60px;padding-bottom:68px}
+  .hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:56px;align-items:start;padding-top:60px;padding-bottom:68px}
   .hero h1{font-size:54px}
   .sec{padding-top:88px;padding-bottom:88px}
   .rows .row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:28px;padding:24px 4px 24px 22px}

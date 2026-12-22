@@ -44,7 +44,7 @@ about:
     ## 계산기와 도구
 
 
-    부가세 계산, 사업자등록번호 확인처럼 가게에서 쓰는 것부터 개발자용 도구까지, 설치 없이 브라우저에서 바로 쓸 수 있습니다. 적은 내용은 브라우저 안에서만 처리됩니다. 몇몇 도구는 이어서 쓸 수 있게 적은 내용을 브라우저에 남겨 둡니다.
+    부가세 계산, 사업자등록번호 형식 확인처럼 가게에서 쓰는 것부터 개발자용 도구까지, 설치 없이 브라우저에서 바로 쓸 수 있습니다. 적은 내용은 브라우저 안에서만 처리됩니다. 몇몇 도구는 이어서 쓸 수 있게 적은 내용을 브라우저에 남겨 둡니다.
 
 
     이 도구들은 [Corentin Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) 님이 만든 오픈소스 [it-tools](https://github.com/CorentinTh/it-tools)(GPL-3.0)를 바탕으로 한국어로 옮기고 한국에서 쓰는 도구를 더한 것입니다. 고친 소스는 [여기](https://github.com/fnzmzkdls472/it-tools-kr)에 공개되어 있습니다.
@@ -101,7 +101,7 @@ tools:
       refresh: '다시 만들기'
   percentage-calculator:
     title: '퍼센트 계산기'
-    description: '값과 값 사이의 비율, 또는 퍼센트로부터 값을 손쉽게 계산합니다.'
+    description: '얼마의 몇 퍼센트인지, 처음보다 몇 퍼센트 늘거나 줄었는지 숫자만 적으면 나옵니다.'
   svg-placeholder-generator:
     title: 'SVG 플레이스홀더 생성기'
     description: '애플리케이션에서 자리표시자로 쓸 SVG 이미지를 생성합니다.'
@@ -217,11 +217,11 @@ tools:
     title: '로렘 입숨 생성기'
     description: '문서·서체의 시각적 형태를 보여줄 때 쓰는 자리표시 텍스트(로렘 입숨)를 생성합니다.'
   qrcode-generator:
-    title: 'QR 코드 생성기'
-    description: 'URL이나 텍스트로 QR 코드를 생성하고 색상을 지정해 다운로드합니다.'
+    title: 'QR코드 만들기'
+    description: '인터넷 주소나 글을 넣으면 QR코드가 나옵니다. 색을 고르고 그림으로 받아 인쇄할 수 있습니다.'
   wifi-qrcode-generator:
-    title: 'WiFi QR 코드 생성기'
-    description: 'WiFi에 빠르게 접속할 수 있는 QR 코드를 생성·다운로드합니다.'
+    title: '와이파이 QR코드 만들기'
+    description: '와이파이 이름과 비밀번호를 적으면 QR코드가 나옵니다. 손님이 휴대폰으로 찍으면 비밀번호를 치지 않아도 됩니다.'
   xml-formatter:
     title: 'XML 포맷터'
     description: 'XML 문자열을 사람이 읽기 쉬운 형식으로 정렬합니다.'

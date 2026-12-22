@@ -45,7 +45,7 @@ async function convertAndDownload() {
     URL.revokeObjectURL(url);
   }
   catch (e) {
-    errorMsg.value = '변환 중 오류가 발생했습니다. 이미지 파일이 맞는지 확인해주세요.';
+    errorMsg.value = 'PDF로 묶지 못했습니다. 사진 파일이 맞는지 확인해 주세요.';
   }
   finally {
     isConverting.value = false;
@@ -53,33 +53,25 @@ async function convertAndDownload() {
 }
 
 const description = `
-## 이미지 PDF 변환기 (JPG/PNG → PDF)
-
-JPG, PNG 등 이미지 파일을 PDF로 변환합니다. 여러 장을 한 번에 올리면 **하나의 PDF로 합쳐**지며, 업로드한 순서대로 페이지가 만들어집니다.
-
 ## 사용 방법
 
-1. 이미지 파일을 드래그하거나 클릭해서 선택합니다 (여러 장 가능).
-2. "PDF로 변환" 버튼을 누르면 PDF가 바로 다운로드됩니다.
+1. "사진 고르기"를 눌러 사진을 고릅니다. 한 번에 여러 장을 골라도 되고, 나눠서 더 골라도 됩니다.
+2. "PDF로 받기"를 누르면 목록에 적힌 순서대로 한 장씩 묶은 PDF가 나옵니다.
 
-## 특징
-
-- **브라우저 안에서만 처리** — 이미지가 서버로 전송되지 않아 안전합니다.
-- 가입·설치 없이 무료로 사용할 수 있습니다.
-- JPG·PNG는 물론 WebP 등 다른 이미지 형식도 지원합니다.
+가입이나 설치 없이 무료로 씁니다.
 `;
 </script>
 
 <template>
   <div>
-    <c-file-upload
-      multiple
-      accept="image/*"
-      title="이미지를 드래그하거나 클릭해서 선택하세요 (여러 장 가능)"
-      @files-upload="onFilesUpload"
-    />
+    <c-file-upload multiple accept="image/*" @files-upload="onFilesUpload">
+      <c-button>
+        사진 고르기
+      </c-button>
+      <span mt-3 op-70>여러 장을 한 번에 골라도 됩니다.</span>
+    </c-file-upload>
 
-    <c-card v-if="files.length > 0" mt-4 :title="`선택한 이미지 (${files.length}장)`">
+    <c-card v-if="files.length > 0" mt-4 :title="`고른 사진 (${files.length}장)`">
       <div v-for="(file, index) in files" :key="index" class="file-row">
         <span class="file-name">{{ index + 1 }}. {{ file.name }}</span>
         <span class="file-size">{{ formatSize(file.size) }}</span>
@@ -90,7 +82,7 @@ JPG, PNG 등 이미지 파일을 PDF로 변환합니다. 여러 장을 한 번�
 
       <div mt-4 flex gap-3>
         <c-button :loading="isConverting" :disabled="isConverting" @click="convertAndDownload">
-          PDF로 변환 및 다운로드
+          PDF로 받기
         </c-button>
         <c-button variant="text" :disabled="isConverting" @click="clearAll">
           전체 지우기

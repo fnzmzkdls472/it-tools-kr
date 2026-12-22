@@ -10,7 +10,7 @@ import type { Tool } from '@/tools/tools.types';
 const route = useRoute();
 
 const head = computed<HeadObject>(() => ({
-  title: `${route.meta.name} | 무료 온라인 도구`,
+  title: `${route.meta.title ?? route.meta.name} | too-liz`,
   meta: [
     {
       name: 'description',
@@ -22,7 +22,7 @@ const head = computed<HeadObject>(() => ({
     },
     {
       property: 'og:title',
-      content: `${route.meta.name} | 무료 온라인 도구`,
+      content: `${route.meta.title ?? route.meta.name} | too-liz`,
     },
     {
       property: 'og:description',
@@ -61,12 +61,17 @@ useHead(head);
 const { t } = useI18n();
 
 const excelLinks: Record<string, { href: string; text: string }> = {
-  '/korean-vat-calculator': { href: '/excel/monthly-statement', text: '거래처가 여러 곳이면, 월말 거래명세서가 저절로 나오는 무료 엑셀을 써 보세요.' },
-  '/korean-business-number': { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀도 있습니다.' },
-  '/korean-salary-calculator': { href: '/excel/ledger', text: '들어온 돈과 나간 돈을 달마다 모아 주는 무료 엑셀 장부도 있습니다.' },
-  '/percentage-calculator': { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀도 있습니다.' },
+  '/korean-vat-calculator': { href: '/excel/monthly-statement', text: '월말 거래명세서가 저절로 나오는 무료 엑셀 받기' },
+  '/korean-business-number': { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
+  '/korean-salary-calculator': { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
+  '/percentage-calculator': { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
 };
 const excelLink = computed(() => excelLinks[route.path]);
+
+// 카카오톡 안에서는 파일이 받아지지 않는 일이 있어, 파일을 받는 도구에 다른 브라우저로 여는 줄을 둔다. 카카오톡에서만 보인다(index.html 이 표시해 둔다)
+const kakaoLink = computed(() => ['/image-to-pdf', '/qrcode-generator', '/wifi-qrcode-generator'].includes(route.path)
+  ? `kakaotalk://web/openExternal?url=${encodeURIComponent(`https://too-liz.com${route.path}`)}`
+  : '');
 
 const i18nKey = computed<string>(() => route.path.trim().replace('/', ''));
 const toolTitle = computed<string>(() => t(`tools.${i18nKey.value}.title`, String(route.meta.name)));
@@ -94,6 +99,7 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
         </div>
 
         <a v-if="excelLink" class="excel-link" :href="excelLink.href">{{ excelLink.text }}</a>
+        <a v-if="kakaoLink" class="excel-link kakao-link" :href="kakaoLink">카카오톡 안에서는 파일이 받아지지 않을 수 있습니다. 여기를 눌러 다른 브라우저로 여세요.</a>
       </div>
     </div>
 
@@ -161,12 +167,17 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
       color: #15233c;
       font-weight: 600;
       line-height: 1.5;
-      text-decoration: none;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
 
-      &:hover {
-        text-decoration: underline;
-      }
+    .kakao-link {
+      display: none;
     }
   }
+}
+
+:global(html.in-kakao .tool-layout .tool-header .kakao-link) {
+  display: block;
 }
 </style>

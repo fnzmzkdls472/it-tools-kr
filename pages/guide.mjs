@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { GUIDES } from './guides.mjs';
 import { PHONES } from './phones.mjs';
 import { PAPERS } from './papers.mjs';
 import { SITE } from './config.mjs';
-import { asset, crumbLd, esc, faq, faqLd, shell } from './lib.mjs';
+import { asset, crumbLd, esc, faq, faqLd, kakao, shell } from './lib.mjs';
 
+const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 // 좁은 화면에서 표만 옆으로 밀리게 한다
 const tables = html => html.replace(/<table/g, '<div class="table"><table').replace(/<\/table>/g, '</table></div>');
@@ -26,6 +28,7 @@ export function guide(g) {
     desc: g.desc,
     path,
     og: g.files[0] ?? 'home',
+    script: g.paper ? app : '', // 빈 양식을 받는 글에만 카카오톡 안내가 있다
     jsonld: [
       crumbLd(g.h1, path),
       { '@context': 'https://schema.org', '@type': 'Article', 'headline': g.h1, 'description': g.desc, 'inLanguage': 'ko', 'datePublished': g.date, 'dateModified': g.changed ?? g.date, 'mainEntityOfPage': SITE + path, 'author': { '@type': 'Organization', 'name': '오토플로우', 'url': `${SITE}/about` }, 'publisher': { '@type': 'Organization', 'name': 'too-liz', 'url': `${SITE}/` } },
@@ -36,7 +39,7 @@ export function guide(g) {
 <div class="head">
 <h1>${esc(g.h1)}</h1>
 <p class="lead">${esc(g.lead)}</p>
-${g.paper ? paper(PAPERS[g.paper]) : ''}
+${g.paper ? `${kakao(path)}\n${paper(PAPERS[g.paper])}` : ''}
 </div>
 <div class="text">
 ${g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${tables(b.html)}`).join('\n')}

@@ -47,7 +47,7 @@ function sitemap(paths) {
 
 // 네이버 서치어드바이저가 새 글을 알아보는 데 쓴다
 function rss() {
-  const items = GUIDES.map(g => `<item><title>${esc(g.title)}</title><link>${SITE}${guidePath(g)}</link><guid>${SITE}${guidePath(g)}</guid><description>${esc(g.lead)}</description><pubDate>${new Date(`${g.date}T09:00:00+09:00`).toUTCString()}</pubDate></item>`);
+  const items = GUIDES.map(g => `<item><title>${esc(g.title)}</title><link>${SITE}${guidePath(g)}</link><guid>${SITE}${guidePath(g)}</guid><description>${esc(g.lead)}</description><pubDate>${new Date(`${g.date}T00:00:00+09:00`).toUTCString()}</pubDate></item>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>too-liz 안내 글</title><link>${SITE}/guide</link><description>작은 가게에서 자주 막히는 것을 채운 예시로 보여 줍니다.</description><language>ko</language>\n${items.join('\n')}\n</channel></rss>\n`;
 }
 

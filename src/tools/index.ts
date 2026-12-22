@@ -110,8 +110,8 @@ export const toolsByCategory: ToolCategory[] = [
       koreanAgeCalculator,
       imageToPdf,
       qrCodeGenerator,
+      wifiQrCodeGenerator,
       textStatistics,
-      koreanRrnValidator,
     ],
   },
   {
@@ -167,7 +167,7 @@ export const toolsByCategory: ToolCategory[] = [
   },
   {
     name: 'Images and videos',
-    components: [wifiQrCodeGenerator, svgPlaceholderGenerator, cameraRecorder],
+    components: [svgPlaceholderGenerator, cameraRecorder],
   },
   {
     name: 'Development',
@@ -188,6 +188,7 @@ export const toolsByCategory: ToolCategory[] = [
       emailNormalizer,
       regexTester,
       regexMemo,
+      koreanRrnValidator,
     ],
   },
   {

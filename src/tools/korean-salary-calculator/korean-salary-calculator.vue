@@ -11,6 +11,10 @@ const annualManwon = ref(''); // 연봉 (만원)
 const monthlyNonTax = ref('200000'); // 월 비과세액 (원)
 const dependents = ref('1'); // 공제대상 가족 수 (본인 포함)
 
+const amountRules = [
+  { validator: (value: string) => !value.trim() || parseAmount(value) > 0, message: '숫자로 적어 주세요. 예: 3600' },
+];
+
 const result = computed<CKeyValueListItems>(() => {
   // 숫자만 적으면 만원으로 본다. "1억"이나 "3,600만원", 36000000 처럼 적은 것도 알아듣는다
   const typed = parseAmount(annualManwon.value);
@@ -43,6 +47,12 @@ const result = computed<CKeyValueListItems>(() => {
   ];
 });
 
+// 해를 고르지 않아도 두 해의 보험료율이 글에 함께 나오게 한다
+const yearly = [...SALARY_YEARS].reverse().map((y) => {
+  const r = YEAR_RATES[y];
+  return `- **${y}년** 국민연금 ${formatPercent(r.pension)}, 건강보험 ${formatPercent(r.health)}, 장기요양보험은 건강보험료의 ${formatPercent(r.longTermCare)}, 고용보험 ${formatPercent(r.employment)}`;
+}).join('\n');
+
 const description = computed(() => {
   const { pension, pensionBases, health, longTermCare, employment } = rates.value;
   const { max: pensionMax } = pensionBases[pensionBases.length - 1];
@@ -67,9 +77,15 @@ const description = computed(() => {
 
 보험료율은 회사가 내는 몫을 뺀 근로자 몫입니다.
 
+## 해마다 다른 보험료율
+
+${yearly}
+
+2027년 고용보험은 오를 수 있습니다. 아직 정해진 값을 찾지 못해 2026년 값으로 계산합니다.
+
 ## 자주 묻는 질문
 
-**급여명세서와 왜 다른가요?** 회사는 매달 간이세액표로 소득세를 떼고 다음 해 연말정산에서 차액을 맞춥니다. 이 계산기는 연말정산 방식으로 1년 치 세금을 구해 12로 나눕니다. 보험료도 추정입니다. 여기서는 원 단위로 반올림하지만 실제로는 보통 10원 미만을 버립니다. 자녀세액공제, 표준세액공제, 연금저축 같은 공제는 넣지 않아 세금이 실제보다 많게 나올 수 있습니다.
+**급여명세서와 왜 다른가요?** 회사는 매달 간이세액표로 소득세를 떼고 다음 해 연말정산에서 차액을 맞춥니다. 이 계산기는 연말정산 방식으로 1년 치 세금을 구해 12로 나눕니다. 보험료도 추정입니다. 여기서는 원 단위로 반올림해서 실제와 몇 원 다를 수 있습니다. 자녀세액공제, 표준세액공제, 연금저축 같은 공제는 넣지 않아 세금이 실제보다 많게 나올 수 있습니다.
 
 **월 실수령액에 12를 곱하면 왜 연 실수령액과 다른가요?** 2026년에 월급이 국민연금 상한보다 많으면 그렇습니다. 상한이 7월에 637만원에서 659만원으로 올랐습니다. 월 실수령액은 오른 상한으로 계산하고, 연 실수령액은 6월까지와 7월부터를 나눠 계산합니다.
 
@@ -93,6 +109,7 @@ const description = computed(() => {
       inputmode="numeric"
       label="연봉 (만원)"
       placeholder="예: 3600"
+      :validation-rules="amountRules"
       test-id="salary-input"
     />
     <div mb-3 mt-1 text-sm op-75>

@@ -145,6 +145,10 @@ function onSearchInput() {
         :class="{ 'is-open': isOpen, 'important:border-primary': isOpen }"
         class="c-select-input"
         tabindex="0"
+        role="combobox"
+        aria-haspopup="listbox"
+        :aria-expanded="isOpen"
+        :aria-label="[label, selectedOption?.label].filter(Boolean).join(' ')"
         hover:important:border-primary
         @click="toggleOpen"
         @keydown="handleKeydown"
@@ -165,7 +169,7 @@ function onSearchInput() {
       </div>
 
       <transition name="dropdown">
-        <div v-show="isOpen" class="c-select-dropdown" absolute z-10 mt-1 max-h-312px w-full overflow-y-auto pretty-scrollbar>
+        <div v-show="isOpen" role="listbox" class="c-select-dropdown" absolute z-10 mt-1 max-h-312px w-full overflow-y-auto pretty-scrollbar>
           <template v-if="!filteredOptions.length">
             <slot name="empty">
               <div px-4 py-1 opacity-70>
@@ -177,6 +181,8 @@ function onSearchInput() {
             <div
               v-for="(option, index) in filteredOptions"
               :key="option.label"
+              role="option"
+              :aria-selected="selectedOption?.label === option.label"
               cursor-pointer
               px-4
               py-1

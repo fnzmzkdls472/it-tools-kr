@@ -201,7 +201,7 @@ defineExpose({
           <icon-mdi-close />
         </c-button>
 
-        <c-button v-if="type === 'password'" variant="text" circle size="small" @click="showPassword = !showPassword">
+        <c-button v-if="type === 'password'" variant="text" circle size="small" :aria-label="showPassword ? '비밀번호 가리기' : '비밀번호 보기'" @click="showPassword = !showPassword">
           <icon-mdi-eye v-if="!showPassword" />
           <icon-mdi-eye-off v-if="showPassword" />
         </c-button>

@@ -26,4 +26,8 @@ export const CHANGED = {
   '/korean-business-number': '2026-12-23',
   '/korean-salary-calculator': '2026-12-23',
   '/percentage-calculator': '2026-12-23',
+  '/qrcode-generator': '2026-12-23',
+  '/wifi-qrcode-generator': '2026-12-23',
+  '/image-to-pdf': '2026-12-23',
+  '/korean-dday-calculator': '2026-12-23',
 };

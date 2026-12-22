@@ -26,8 +26,6 @@ th{background:var(--w);color:var(--c);font-weight:700;text-align:center;font-siz
 .r{text-align:right}.c{text-align:center}
 .hint{color:#6b6b6b;font-size:8.4pt}
 .gap{height:2mm}
-.box{display:inline-block;width:3.1mm;height:3.1mm;border:.3mm solid #444;vertical-align:-.4mm;margin:0 1mm 0 3mm}
-.box:first-child{margin-left:0}
 .foot{position:absolute;left:13mm;right:13mm;bottom:6mm;font-size:7.2pt;color:#8a8a8a;text-align:right}
 .side{writing-mode:vertical-rl;letter-spacing:.3em;padding:0;text-align:center}
 `;
@@ -38,23 +36,23 @@ const cols = list => `<colgroup>${list.map(w => `<col style="width:${w}mm">`).jo
 // 거래명세서: 한 장에 두 부. 위는 받는 쪽, 아래는 보내는 쪽이 갖는다.
 function delivery() {
   const half = (cls, who) => `<section class="${cls}" style="height:134.4mm">
-<div style="display:flex;align-items:flex-end;justify-content:space-between;height:10mm;padding-bottom:1.6mm"><span style="width:46mm;color:#444">날짜 <span style="letter-spacing:.02em">&emsp;&emsp;&emsp;년&emsp;&ensp;월&emsp;&ensp;일</span></span><h1>거래명세서</h1><span style="width:46mm;text-align:right;color:var(--c);font-weight:700;font-size:9pt">${who}</span></div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;height:10mm;padding-bottom:1.6mm"><span style="width:46mm;color:#444">날짜 <span style="letter-spacing:.02em">&emsp;&emsp;&emsp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</span></span><h1>거래명세서</h1><span style="width:46mm;text-align:right;color:var(--c);font-weight:700;font-size:9pt">${who}</span></div>
 <table>${cols([7, 18, 67, 7, 18, 67])}
-<tr style="height:6.4mm"><th rowspan="4" class="side">받는 곳</th><th>상호</th><td class="r hint">귀하</td><th rowspan="4" class="side">보내는 곳</th><th>등록번호</th><td></td></tr>
-<tr style="height:6.4mm"><th>담당자</th><td></td><th>상호, 대표자</th><td class="r hint">(인)</td></tr>
+<tr style="height:6.4mm"><th rowspan="4" class="side">받는 곳</th><th>등록번호</th><td></td><th rowspan="4" class="side">보내는 곳</th><th>등록번호</th><td></td></tr>
+<tr style="height:6.4mm"><th>상호, 담당자</th><td class="r hint">귀하</td><th>상호, 대표자</th><td class="r hint">(인)</td></tr>
 <tr style="height:6.4mm"><th>전화</th><td></td><th>전화</th><td></td></tr>
-<tr style="height:6.4mm"><th>주소</th><td></td><th>주소</th><td></td></tr>
+<tr style="height:13mm"><th>주소</th><td></td><th>주소</th><td></td></tr>
 </table>
 <div class="gap"></div>
 <table>${cols([62, 26, 17, 26, 30, 23])}
 <tr style="height:5.6mm"><th>품목</th><th>규격</th><th>수량</th><th>단가</th><th>공급가액</th><th>세액</th></tr>
-${rows(10, 6, 6.7)}
+${rows(9, 6, 6.7)}
 <tr style="height:6.7mm"><th colspan="4">공급가액과 세액</th><td></td><td></td></tr>
 </table>
 <div class="gap"></div>
 <table>${cols([21, 25, 21, 25, 21, 25, 21, 25])}
-<tr style="height:7.4mm"><th>이전 잔액</th><td></td><th>이번 합계</th><td></td><th>받은 돈</th><td></td><th>남은 돈</th><td></td></tr>
-<tr style="height:7.4mm"><th>메모</th><td colspan="3"></td><th>받은 사람</th><td colspan="3" class="r hint">(서명)</td></tr>
+<tr style="height:7.4mm"><th>이전 잔액</th><td></td><th>이번 합계</th><td></td><th>이번 입금</th><td></td><th>내실 금액</th><td></td></tr>
+<tr style="height:7.4mm"><th>메모</th><td colspan="3"></td><th>받은 사람</th><td colspan="3" class="r hint">(서명)&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</td></tr>
 </table>
 </section>`;
   return `<div class="page" style="padding-top:9mm">${half('', '받는 곳 보관용')}
@@ -70,12 +68,12 @@ function quote() {
 <tr style="height:8mm"><th>받는 곳</th><td class="r hint">귀하</td><th rowspan="5" class="side">보내는 곳</th><th>등록번호</th><td></td></tr>
 <tr style="height:8mm"><th>담당자</th><td></td><th>상호</th><td></td></tr>
 <tr style="height:8mm"><th>건명</th><td></td><th>대표자</th><td class="r hint">(인)</td></tr>
-<tr style="height:8mm"><th>견적 날짜</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</td><th>주소</th><td></td></tr>
+<tr style="height:13mm"><th>견적 날짜</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</td><th>주소</th><td></td></tr>
 <tr style="height:8mm"><th>유효 기간</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일까지</td><th>전화</th><td></td></tr>
 </table>
 <div class="gap" style="height:3mm"></div>
 <table>${cols([22, 102, 60])}
-<tr style="height:11mm"><th style="font-size:10.5pt">합계 금액</th><td>일금<span style="float:right">원</span></td><td>₩<span style="float:right" class="hint"><i class="box"></i>부가세 포함<i class="box"></i>별도</span></td></tr>
+<tr style="height:11mm"><th style="font-size:10.5pt">합계 금액</th><td>일금<span style="float:right">원</span></td><td>₩<span style="float:right" class="hint">부가세까지 더한 값</span></td></tr>
 </table>
 <div class="gap" style="height:3mm"></div>
 <table>${cols([62, 28, 16, 25, 30, 23])}
@@ -107,7 +105,8 @@ function work() {
 <table>${cols([24, 122, 38])}
 <tr style="height:7mm"><th></th><th>한 일</th><th>금액(원)</th></tr>
 ${['처음 견적', '', '', '추가 작업 1', '추가 작업 2', '추가 작업 3', '추가 작업 4'].map((name, i) => (i === 1 || i === 2 ? '<tr style="height:10.4mm"><td></td><td></td></tr>' : `<tr style="height:10.4mm"><th${i ? '' : ' rowspan="3"'}>${name}</th><td></td><td></td></tr>`)).join('\n')}
-<tr style="height:10.4mm"><th>합계</th><td class="hint"><i class="box"></i>부가세 포함<i class="box"></i>부가세 별도</td><td></td></tr>
+<tr style="height:10.4mm"><th>부가세</th><td class="hint">위 금액에 들어 있으면 "포함", 아니면 부가세 금액을 적습니다</td><td></td></tr>
+<tr style="height:10.4mm"><th>합계</th><td class="hint">부가세까지 더한 값</td><td></td></tr>
 <tr style="height:10.4mm"><th>미리 받은 돈</th><td class="hint">받은 날과 방법</td><td></td></tr>
 <tr style="height:10.4mm"><th style="font-size:10pt">남은 돈</th><td class="hint">언제까지, 어떻게</td><td></td></tr>
 </table>

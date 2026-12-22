@@ -11,7 +11,7 @@ import { config } from '@/config';
 const toolStore = useToolStore();
 
 useHead({
-  title: '부가세 계산기, 연봉 계산기, 사업자등록번호 확인 | 무료 도구 모음',
+  title: '가게에서 쓰는 무료 계산기와 도구 모음 | too-liz',
   link: [{ rel: 'canonical', href: 'https://too-liz.com/tools' }],
   script: [
     {
@@ -22,7 +22,7 @@ useHead({
         'name': '무료 온라인 도구 모음',
         'url': 'https://too-liz.com/tools',
         'inLanguage': 'ko',
-        'description': '사업자등록번호 검증, 부가가치세 계산, 주민등록번호 검증, 만 나이·연봉 실수령액 계산 등 개발자와 실무자를 위한 무료 온라인 도구 모음.',
+        'description': '부가세 계산, 연봉 실수령액 계산, 사업자등록번호 형식 확인, 사진 PDF 변환처럼 가게에서 쓰는 계산기와 개발자용 도구를 모았습니다.',
       }),
     },
   ],
@@ -30,6 +30,15 @@ useHead({
 const { t } = useI18n();
 
 const favoriteTools = computed(() => toolStore.favoriteTools);
+
+// 가게에서 쓰는 것을 먼저, 개발자용은 그 아래에 둔다
+const groups = computed(() => {
+  const shop = t('tools.categories.business');
+  return [
+    { title: '가게에서 쓰는 도구', tools: toolStore.tools.filter(({ category }) => category === shop) },
+    { title: '개발자용 도구', tools: toolStore.tools.filter(({ category }) => category !== shop) },
+  ];
+});
 
 // Update favorite tools order when drag is finished
 function onUpdateFavoriteTools() {
@@ -111,12 +120,14 @@ onMounted(async () => {
         </div>
       </div>
 
-      <h3 class="mb-5px mt-25px text-neutral-600 font-500 dark:text-neutral-400">
-        {{ $t('home.categories.allTools') }}
-      </h3>
-      <div class="grid grid-cols-1 gap-12px lg:grid-cols-3 md:grid-cols-3 sm:grid-cols-2 xl:grid-cols-4">
-        <ToolCard v-for="tool in toolStore.tools" :key="tool.name" :tool="tool" />
-      </div>
+      <template v-for="group in groups" :key="group.title">
+        <h3 class="mb-5px mt-25px text-neutral-600 font-500 dark:text-neutral-400">
+          {{ group.title }}
+        </h3>
+        <div class="grid grid-cols-1 gap-12px lg:grid-cols-3 md:grid-cols-3 sm:grid-cols-2 xl:grid-cols-4">
+          <ToolCard v-for="tool in group.tools" :key="tool.name" :tool="tool" />
+        </div>
+      </template>
     </div>
   </div>
 </template>

@@ -19,7 +19,8 @@ export default {
 <tr><td>처음 견적</td><td class="in">변기와 세면대 교체</td><td class="in r">440,000</td></tr>
 <tr><td>추가 작업 1</td><td class="in">수도꼭지 교체</td><td class="in r">66,000</td></tr>
 <tr><td>추가 작업 2</td><td class="in">배수관 뚫기</td><td class="in r">44,000</td></tr>
-<tr><td>합계</td><td class="in">부가세 포함</td><td class="to r">550,000</td></tr>
+<tr><td>부가세</td><td></td><td class="in r">포함</td></tr>
+<tr><td>합계</td><td></td><td class="to r">550,000</td></tr>
 <tr><td>미리 받은 돈</td><td class="in">12월 8일 계좌로 받음</td><td class="in r">150,000</td></tr>
 <tr><td><b>남은 돈</b></td><td class="in">12월 16일까지 계좌로 받기로 함</td><td class="to r"><b>400,000</b></td></tr>
 <tr><td>사진</td><td class="in">작업 전 2장, 작업 후 2장</td><td></td></tr>
@@ -64,7 +65,7 @@ export default {
 <li>추가한 일을 '기타'로 묶지 말고 하나씩 이름과 값을 적습니다.</li>
 <li>추가한 일이 없으면 '추가 작업 없음'이라고 적습니다.</li>
 <li>견적에 있었지만 하지 않은 일은 그 값을 빼고 이유를 적습니다.</li>
-<li>금액에 부가세가 들어 있는지 적습니다.</li>
+<li>금액에 부가세가 들어 있으면 '포함'이라고 적습니다. 들어 있지 않으면 부가세를 따로 적고 합계에 더합니다.</li>
 <li>AS라면 제품 모델명, 고장 난 증상, 바꾼 부품도 적습니다.</li>
 </ul>`,
     },

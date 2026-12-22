@@ -28,15 +28,15 @@ function sheet() {
 }
 
 // 휴대폰 서류와 엑셀 목록의 한 줄
-const row = f => `<li><a class="row" href="${f.path}"><div><h3>${esc(f.name)}</h3><p>${esc(f.line)}</p></div><dl class="io"><dt class="in">적는 것</dt><dd class="in">${esc(f.input)}</dd><dt class="to">나오는 것</dt><dd class="to">${esc(f.output)}</dd></dl></a></li>`;
+const row = go => f => `<li><a class="row" href="${f.path}"><div><h3>${esc(f.name)}</h3><p>${esc(f.line)}</p><span class="take">${go}</span></div><dl class="io"><dt class="in">적는 것</dt><dd class="in">${esc(f.input)}</dd><dt class="to">나오는 것</dt><dd class="to">${esc(f.output)}</dd></dl></a></li>`;
 
 const FAQ = [
   ['정말 무료인가요?', '네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.'],
   ['적은 내용이 이 사이트로 넘어오나요?', PHONES.length
-    ? '아니요. 휴대폰에서 적은 것은 그 휴대폰에만 남습니다. 엑셀 파일도 이 사이트와 이어져 있지 않습니다.'
-    : '아니요. 엑셀 파일은 이 사이트와 이어져 있지 않습니다. 적은 내용은 이 사이트로 오지 않습니다.'],
-  ['매크로를 켜야 하나요?', '아니요. 네 파일 모두 매크로가 없습니다. 처음 열 때 맨 위에 노란 줄이 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
-  ['거래명세서가 세금계산서를 대신하나요?', '아니요. 거래명세서는 무엇을 얼마에 보냈는지 적은 서류입니다. 세금계산서는 따로 발행해야 합니다. 홈택스에서 무료로 할 수 있습니다.'],
+    ? '아니요. 휴대폰에서 적은 것은 그 휴대폰에만 남습니다. 엑셀에 적은 것은 그 파일 안에만 있습니다.'
+    : '아니요. 적은 내용은 그 파일 안에만 있습니다. 이 사이트로 오지 않습니다.'],
+  ['매크로를 켜야 하나요?', '아니요. 네 파일 모두 매크로가 없습니다. 처음 열 때 맨 위에 노란 띠가 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
+  ['거래명세서가 세금계산서를 대신하나요?', '아니요. 거래명세서는 무엇을 얼마에 보냈는지 적은 서류입니다. 세금계산서를 발행할 거래라면 따로 발행하세요. 홈택스에서 무료로 할 수 있습니다.'],
 ];
 
 export function home() {
@@ -56,7 +56,7 @@ export function home() {
 <h1><span class="cell">노란 칸만 적으세요</span> <span class="out">나머지는 저절로 채워집니다</span></h1>
 <p class="lead" style="margin-top:20px">${PHONES.length
   ? '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 대신합니다. 휴대폰에서 바로 쓰거나 엑셀로 받으세요. 모두 무료입니다.'
-  : '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 엑셀 파일 하나로 끝냅니다. 무료로 받아서 바로 쓸 수 있습니다.'}</p>
+  : '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 엑셀 파일 하나로 끝냅니다. 무료로 받아 컴퓨터의 엑셀에서 씁니다.'}</p>
 ${PHONES.length
   ? `<div class="go on-phone"><a class="btn" href="${PHONES[0].path}">휴대폰으로 바로 만들기</a><a class="btn line" href="${FILES[0].path}">엑셀 파일로 받기</a></div>
 <div class="go on-pc"><a class="btn" href="${FILES[0].path}">월말 거래명세서 엑셀 받기</a><a class="btn line" href="#phone">휴대폰에서 쓰기</a></div>`
@@ -69,14 +69,14 @@ ${PHONES.length
   ? `<section class="sec" id="phone"><div class="wrap">
 <h2>휴대폰에서 바로 쓰는 서류</h2>
 <p>앱을 깔거나 가입하지 않습니다. 적은 것은 휴대폰 안에만 남습니다.</p>
-<ul class="rows">${PHONES.map(row).join('')}</ul>
+<ul class="rows">${PHONES.map(row('바로 쓰기')).join('')}</ul>
 </div></section>
 `
   : ''}
 <section class="sec${PHONES.length ? ' after' : ''}" id="files"><div class="wrap">
 <h2>무료로 받는 엑셀 네 가지</h2>
 <p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
-<ul class="rows">${FILES.map(row).join('')}</ul>
+<ul class="rows">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
 </div></section>
 
 <section class="sec desk" id="calc"><div class="wrap two">
@@ -88,7 +88,7 @@ ${PHONES.length
 </div><dl aria-live="polite"><dt>공급가액</dt><dd id="o-supply">1,000,000원</dd><dt>부가세</dt><dd id="o-vat">100,000원</dd><dt>합계</dt><dd id="o-total">1,100,000원</dd></dl></div>
 </div>
 <div><h3>다른 계산기와 도구</h3>
-<div class="links"><a href="/korean-business-number">사업자등록번호 형식이 맞는지 보기</a><a href="/korean-salary-calculator">연봉 실수령액 계산</a><a href="/percentage-calculator">퍼센트 계산</a><a href="/korean-dday-calculator">디데이와 날짜 세기</a><a href="/image-to-pdf">사진 여러 장을 PDF 하나로</a><a href="/qrcode-generator">QR 코드 만들기</a><a href="/text-statistics">글자 수 세기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/korean-vat-calculator">부가세 계산기만 따로 열기</a><a href="/korean-business-number">사업자등록번호 형식 확인</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/percentage-calculator">퍼센트 계산기</a><a href="/korean-dday-calculator">디데이 계산기</a><a href="/image-to-pdf">사진 PDF 변환</a><a href="/qrcode-generator">QR코드 만들기</a><a href="/text-statistics">글자 수 세기</a><a href="/tools">도구 모두 보기</a></div>
 </div>
 </div></section>
 

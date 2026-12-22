@@ -6,7 +6,7 @@ test.describe('Tool - Percentage calculator', () => {
   });
 
   test('Has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('퍼센트 계산기 | 무료 온라인 도구');
+    await expect(page).toHaveTitle('퍼센트 계산기, 할인율과 증감률 계산 | too-liz');
   });
 
   test('Correctly works out percentages', async ({ page }) => {

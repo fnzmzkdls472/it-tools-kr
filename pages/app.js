@@ -73,19 +73,41 @@
   if (amount) {
     const example = amount.value;
     let typed = false; // 손님이 자기 금액을 적었는지
+    // "110만", "1억 2,000만", "3만 5천", "이백만원"처럼 적어도 읽는다. 계산기 쪽의 parseAmount 와 같은 규칙이다. 하나를 고치면 둘 다 고친다
+    const part = function (text) {
+      const m = text.match(/^(?:([\d.]*)천)?(?:([\d.]*)백)?(?:([\d.]*)십)?([\d.]+)?$/);
+      const count = v => v === undefined ? 0 : Number(v || 1);
+      return m ? count(m[1]) * 1000 + count(m[2]) * 100 + count(m[3]) * 10 + Number(m[4] || 0) : Number.NaN;
+    };
+    const read = function (text) {
+      // 다른 수가 섞이면("1월 50만원") 어느 것이 금액인지 알 수 없어 읽지 않는다
+      if (/\d(?:(?![억만천백십원정])[\uAC00-\uD7A3%/:]|\s*[^\d.,억만천백십원\s][^]*\d)/.test(text)) {
+        return 0;
+      }
+      const m = text
+        .replace(/([억만천백십]\s*)?([일이삼사오육칠팔구])(?=\s*(?:([억만천백십원])|$))/g, (all, before = '', digit, after) => before || after ? `${before}${'일이삼사오육칠팔구'.indexOf(digit) + 1}` : all)
+        .replace(/[^0-9.억만천백십원-]/g, '')
+        .replace(/^원+|[.-]+$/g, '')
+        .replace(/억(?!\d{5})(?:([\d.천백십]+)|([\d.천백십]*[천백십])원)$/, '억$1$2만')
+        .match(/^(?:([^억만원]*)억)?(?:([^억만원]*)만(?!\d{5}))?([^억만원]*)원?$/);
+      const count = v => v === undefined ? 0 : part(v || '1');
+      return m ? Math.min(Math.round(count(m[1]) * 1e8 + count(m[2]) * 1e4 + part(m[3])) || 0, 9999999999999) : 0;
+    };
     const run = function () {
-      const digits = amount.value.replace(/\D/g, '').slice(0, 13);
-      const n = Number(digits);
+      const n = read(amount.value);
       const included = $('input[name=kind]:checked').value === 'in';
       const supply = included ? Math.round(n / 1.1) : n;
       const vat = included ? n - supply : Math.round(n / 10);
       // 가운데를 고치는 동안에는 쉼표를 다시 찍지 않는다. 찍으면 커서가 맨 뒤로 가서 다음 숫자가 엉뚱한 곳에 들어간다. 칸을 벗어날 때 맞춘다.
-      if (document.activeElement !== amount || amount.selectionEnd === amount.value.length) {
-        amount.value = digits ? won(n) : '';
+      // 숫자와 쉼표 말고 다른 글자("만", "천", 점)를 적는 동안에도 그대로 둔다.
+      // 못 읽은 글은 지우지 않는다. 손님이 보고 고칠 수 있게 남긴다
+      const odd = !n && /[1-9]/.test(amount.value) && /[^\d,\s]/.test(amount.value);
+      if (!odd && (document.activeElement !== amount || (/^[\d,]+$/.test(amount.value) && amount.selectionEnd === amount.value.length))) {
+        amount.value = n || /\d/.test(amount.value) ? won(n) : '';
       }
-      $('#o-supply').textContent = `${won(supply)}원`;
-      $('#o-vat').textContent = `${won(vat)}원`;
-      $('#o-total').textContent = `${won(supply + vat)}원`;
+      $('#o-supply').textContent = odd ? '금액만 적어 주세요' : `${won(supply)}원`;
+      $('#o-vat').textContent = odd ? '-' : `${won(vat)}원`;
+      $('#o-total').textContent = odd ? '-' : `${won(supply + vat)}원`;
     };
     amount.addEventListener('input', () => {
       typed = true;
@@ -105,7 +127,7 @@
       });
     });
     amount.addEventListener('blur', () => {
-      if (!/\d/.test(amount.value)) {
+      if (!read(amount.value) && !/\d/.test(amount.value)) {
         typed = false;
         amount.value = example;
       }
@@ -123,6 +145,9 @@
     const url = location.origin + location.pathname;
     const show = function () {
       button.textContent = url;
+      if (button.nextElementSibling) {
+        button.nextElementSibling.textContent = '위 주소를 컴퓨터에서 여세요.';
+      }
     };
     const copy = function () {
       if (!navigator.clipboard) {
