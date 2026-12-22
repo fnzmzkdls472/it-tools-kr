@@ -110,8 +110,9 @@ export async function buildPages(toolRoutes = []) {
 
   // 글꼴 파일에 없는 글자가 있으면 알려 준다(그 글자만 휴대폰 기본 글꼴로 보인다)
   const known = new Set(await readFile(join(root, 'pages', 'font-chars.txt'), 'utf-8').catch(() => ''));
-  const used = new Set(list.map(([, html]) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>/g, '')).join(''));
-  const missing = [...used].filter(c => c > '~' && !known.has(c));
+  const shown = list.map(([, html]) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>/g, '')).join('');
+  const drawn = list.map(([, html]) => html).join('').match(/[가-힣]/g); // 스크립트가 나중에 보여 주는 글
+  const missing = [...new Set([...shown, ...drawn])].filter(c => c > '~' && c.trim() && !known.has(c));
   if (missing.length) {
     console.warn(`글꼴에 없는 글자 ${missing.length}개: ${missing.join('')}\n  scripts/pages-font.sh 를 돌려 글꼴을 다시 만드세요.`);
   }
@@ -120,7 +121,7 @@ export async function buildPages(toolRoutes = []) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (process.argv.includes('--chars')) {
-    const sources = (await readdir(join(root, 'pages'))).filter(name => /\.m?js$|\.json$/.test(name));
+    const sources = (await readdir(join(root, 'pages'), { recursive: true })).filter(name => /\.m?js$|\.json$/.test(name) && !/\.test\.mjs$/.test(name));
     const text = (await Promise.all(sources.map(name => readFile(join(root, 'pages', name), 'utf-8')))).join('');
     process.stdout.write([...new Set(text)].filter(c => c >= ' ').sort().join(''));
   }
