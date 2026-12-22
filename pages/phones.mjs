@@ -2,4 +2,14 @@
 // 여기에 적으면 첫 화면, 메뉴, 엑셀 쪽의 안내, 없는 쪽 안내, 사이트맵에 함께 나온다.
 // { path, name, line, input, output, excel: 같은 일을 하는 엑셀의 key(없으면 뺀다), page: 쪽을 만드는 함수 }
 // page 는 () => import('./phone/이름.mjs').then(m => m.page()) 처럼 그때 불러온다. 위에서 import 하면 lib.mjs 와 서로 물려 멈춘다.
-export const PHONES = [];
+export const PHONES = [
+  {
+    path: '/phone/monthly-statement',
+    name: '월말 거래명세서',
+    line: '납품할 때마다 적어 두면, 월말에 거래처별로 모아 그림이나 PDF로 보냅니다.',
+    input: '거래처, 품목, 수량, 단가',
+    output: '거래처별 명세서, 받을 돈',
+    excel: 'statement',
+    page: () => import('./phone/build.mjs').then(m => m.statementPage()),
+  },
+];

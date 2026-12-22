@@ -1,4 +1,4 @@
-sans.woff2: Pretendard 에서 일부 글자만 덜어 내고 이름을 바꾼 것
+sans.woff2, more.woff2: Pretendard 에서 일부 글자만 덜어 내고 이름을 바꾼 것
 Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard),
 with Reserved Font Name Pretendard.
 

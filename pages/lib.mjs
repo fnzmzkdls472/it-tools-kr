@@ -13,6 +13,11 @@ const css = readFileSync(new URL('./style.css', import.meta.url), 'utf-8')
   .replace(/\s*([{}:;,>])\s*/g, '$1')
   .replace(/\/s\/(font\/\w+\.woff2)/g, (_, name) => asset(name));
 
+// 휴대폰 서류와 맞춤 제작에만 나오는 글자의 글꼴은 그 글자가 있는 쪽에만 적는다. 다른 쪽은 그만큼 가볍다
+const more = new Set(readFileSync(new URL('./font-chars-more.txt', import.meta.url), 'utf-8'));
+const light = css.replace(/@font-face\{[^}]*\/more\.woff2[^}]*\}/, '');
+const styleFor = text => ([...text].some(c => more.has(c)) ? css : light);
+
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const won = n => Math.round(n).toLocaleString('ko-KR');
 
@@ -63,7 +68,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<meta name="robots" cont
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${GUIDES.length ? '<link rel="alternate" type="application/rss+xml" title="too-liz 안내 글" href="/rss.xml">\n' : ''}<link rel="preload" href="${asset('font/sans.woff2')}" as="font" type="font/woff2" crossorigin>
-<style>${css}</style>
+<style>${styleFor(title + body + script)}</style>
 ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>

@@ -122,7 +122,7 @@ export async function buildPages(toolRoutes = []) {
   await writeFile(join(dist, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
 
   // 글꼴 파일에 없는 글자가 있으면 알려 준다(그 글자만 휴대폰 기본 글꼴로 보인다)
-  const known = new Set(await readFile(join(root, 'pages', 'font-chars.txt'), 'utf-8').catch(() => ''));
+  const known = new Set((await Promise.all(['font-chars.txt', 'font-chars-more.txt'].map(name => readFile(join(root, 'pages', name), 'utf-8').catch(() => '')))).join(''));
   const shown = list.map(([, html]) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>/g, '')).join('');
   const drawn = list.map(([, html]) => html).join('').match(/[가-힣]/g); // 스크립트가 나중에 보여 주는 글
   const missing = [...new Set([...shown, ...drawn])].filter(c => c > '~' && c.trim() && !known.has(c));
@@ -135,8 +135,12 @@ export async function buildPages(toolRoutes = []) {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (process.argv.includes('--chars')) {
     const sources = (await readdir(join(root, 'pages'), { recursive: true })).filter(name => /\.m?js$|\.json$/.test(name) && !/\.test\.mjs$/.test(name));
-    const text = (await Promise.all(sources.map(name => readFile(join(root, 'pages', name), 'utf-8')))).join('');
-    process.stdout.write([...new Set(text)].filter(c => c >= ' ').sort().join(''));
+    // 휴대폰 서류와 맞춤 제작에만 나오는 글자는 따로 담는다(--chars more). 그래야 첫 화면과 안내 글이 가볍다
+    const later = name => /^(?:phone[\\/]|custom\.mjs|terms\.mjs)/.test(name);
+    const read = async names => new Set((await Promise.all(names.map(name => readFile(join(root, 'pages', name), 'utf-8')))).join(''));
+    const first = await read(sources.filter(name => !later(name)));
+    const more = [...await read(sources.filter(later))].filter(c => !first.has(c) && c > '~');
+    process.stdout.write((process.argv.includes('more') ? more : [...first]).filter(c => c >= ' ').sort().join(''));
   }
   else {
     await buildPages();

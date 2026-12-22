@@ -1,0 +1,82 @@
+// 그린 쪽들을 그림 파일과 PDF 하나로 만든다. PDF 는 쪽마다 JPEG 그림 한 장을 종이에 꽉 채운 것이다.
+import { A4, paper } from './paper.js';
+
+const WIDTH = 1654; // A4 를 200dpi 로 그린 너비
+
+// jpgs: 쪽마다 JPEG 파일의 바이트. size: 그림의 너비와 높이. sheet: 종이의 크기(mm)
+export function pdf(jpgs, [width, height], sheet = A4) {
+  const [W, H] = [sheet.w, sheet.h].map(mm => (mm * 72 / 25.4).toFixed(2));
+  const parts = [];
+  const starts = [];
+  let length = 0;
+  const put = (part) => {
+    const bytes = typeof part === 'string' ? new TextEncoder().encode(part) : part;
+    parts.push(bytes);
+    length += bytes.length;
+  };
+  const object = (head, stream) => {
+    starts.push(length);
+    put(`${starts.length} 0 obj\n${head}\n`);
+    if (stream) {
+      put('stream\n');
+      put(stream);
+      put('\nendstream\n');
+    }
+    put('endobj\n');
+  };
+
+  put('%PDF-1.4\n%');
+  put(new Uint8Array([0xE2, 0xE3, 0xCF, 0xD3, 10])); // 글자만 든 파일이 아니라는 표시
+  const page = i => 3 + i * 3; // 쪽마다 쪽, 그리는 법, 그림 셋씩 쓴다
+  const draw = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
+  object('<</Type/Catalog/Pages 2 0 R>>');
+  object(`<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_, i) => `${page(i)} 0 R`).join(' ')}]>>`);
+  jpgs.forEach((jpg, i) => {
+    object(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${page(i) + 2} 0 R>>>>/Contents ${page(i) + 1} 0 R>>`);
+    object(`<</Length ${draw.length}>>`, draw);
+    object(`<</Type/XObject/Subtype/Image/Width ${width}/Height ${height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`, jpg);
+  });
+  const table = length;
+  put(`xref\n0 ${starts.length + 1}\n0000000000 65535 f \n${starts.map(at => `${String(at).padStart(10, '0')} 00000 n \n`).join('')}`);
+  put(`trailer\n<</Size ${starts.length + 1}/Root 1 0 R>>\nstartxref\n${table}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+// 캔버스를 그림 파일의 바이트로 바꾼다. toBlob 은 크롬이 한가할 때까지 그림마다 1초씩 미뤄서 쓰지 않는다
+function encode(canvas, type, quality) {
+  const url = canvas.toDataURL(type, quality);
+  if (!url.startsWith(`data:${type}`)) { // 메모리가 모자라면 빈 것이 나온다
+    throw new Error('그림을 만들지 못했습니다');
+  }
+  return Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0));
+}
+
+// 화면이 한 번 그려질 때까지 기다린다. 그림을 만드는 동안 화면이 멈춘 듯 보이지 않게, 쪽마다 쉰다
+const painted = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+
+// plan(붓) 은 쪽마다 그리는 함수의 목록을 돌려준다. onPage(그림, 쪽, 모두 몇 쪽) 은 한 쪽을 그릴 때마다 부른다
+// 아이폰은 캔버스 메모리가 작아서, 캔버스 하나로 한 쪽씩 그리고 파일로 바꾼다
+export async function print(plan, onPage, sheet = A4) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(WIDTH * sheet.w / A4.w);
+  canvas.height = Math.round(canvas.width * sheet.h / sheet.w);
+  const size = [canvas.width, canvas.height];
+  const ctx = canvas.getContext('2d', { alpha: false });
+  await painted();
+  const pages = plan(paper(ctx, canvas.width, sheet));
+  const pngs = [];
+  const jpgs = [];
+  for (const draw of pages) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, ...size);
+    draw();
+    const png = new Blob([encode(canvas, 'image/png')], { type: 'image/png' });
+    pngs.push(png);
+    onPage?.(png, pngs.length, pages.length);
+    await painted();
+    jpgs.push(encode(canvas, 'image/jpeg', 0.92));
+    await painted();
+  }
+  canvas.width = canvas.height = 0;
+  return { pngs, pdf: pdf(jpgs, size, sheet) };
+}
