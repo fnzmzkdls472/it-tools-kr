@@ -12,4 +12,4 @@ export const BUSINESS = null;
 export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 
 // 내용을 바꾼 날. 사이트맵에 들어간다.
-export const UPDATED = '2026-12-22';
+export const UPDATED = '2026-12-23';
