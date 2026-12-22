@@ -79,7 +79,9 @@
       const count = v => v === undefined ? 0 : Number(v || 1);
       return m ? count(m[1]) * 1000 + count(m[2]) * 100 + count(m[3]) * 10 + Number(m[4] || 0) : Number.NaN;
     };
-    const read = function (text) {
+    const read = function (raw) {
+      // 전각 숫자("５０만")는 보통 숫자로 바꾸고, "400.000"의 점은 쉼표로 본다. 원에는 소수가 없다
+      const text = raw.normalize('NFKC').replace(/^\s*\d{1,3}(?:\.\d{3})+\s*원?\s*$/, all => all.replace(/\./g, ''));
       // 다른 수가 섞이면("1월 50만원") 어느 것이 금액인지 알 수 없어 읽지 않는다
       if (/\d(?:(?![억만천백십원정])[\uAC00-\uD7A3%/:]|\s*[^\d.,억만천백십원\s][^]*\d)/.test(text)) {
         return 0;

@@ -42,9 +42,14 @@ function make(s, me, example) {
 // 명세서 그림. 그려지는 대로 한 쪽씩 나오고, 누르면 크게 보인다. view.ready 는 파일이 다 만들어졌을 때
 export function papers(s, me, example) {
   const now = make(s, me, example);
-  const wait = h('p', '명세서를 그리고 있습니다');
+  const waiting = () => h('p', '명세서를 그리고 있습니다');
+  let wait = waiting();
   const view = Object.assign(h('div.papers', wait), { ready: now.ready });
-  const add = (src, i) => wait.before(button('button', h('img', { src, alt: `${s.customer.name} 거래명세서 ${i + 1}쪽. ${dueWord(s.due, s.month)} ${won(Math.abs(s.due))}` }), () => go('zoom')));
+  const add = (src, i) => { // 기다리던 자리에 그림이 들어가고, 다음 쪽이 들어갈 자리를 그 아래에 새로 둔다
+    const next = waiting();
+    wait.replaceWith(button('button', h('img', { src, alt: `${s.customer.name} 거래명세서 ${i + 1}쪽. ${dueWord(s.due, s.month)} ${won(Math.abs(s.due))}` }), () => go('zoom')), next);
+    wait = next;
+  };
   now.urls.forEach(add);
   now.onPage = add;
   now.ready.then(() => wait.remove(), () => {

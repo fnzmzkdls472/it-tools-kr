@@ -20,11 +20,13 @@ function parsePart(text: string): number {
 export function parseAmount(raw: string): number {
   // "1,000,000원", "₩10,000", "110만", "1억 2,000만", "3만 5천", "이백만원"을 읽는다. 못 읽는 글이면 0.
   // 첫 화면(pages/app.js 의 read)도 같은 규칙을 쓴다. 하나를 고치면 둘 다 고친다.
+  // 전각 숫자("５０만")는 보통 숫자로 바꾸고, "400.000"의 점은 쉼표로 본다. 원에는 소수가 없다
+  const plain = String(raw).normalize('NFKC').replace(/^\s*\d{1,3}(?:\.\d{3})+\s*원?\s*$/, all => all.replace(/\./g, ''));
   // "1월 50만원", "3회 50만원"처럼 다른 수가 섞이면 어느 것이 금액인지 알 수 없어 읽지 않는다
-  if (/\d(?:(?![억만천백십원정])[가-힣%/:]|\s*[^\d.,억만천백십원\s][^]*\d)/.test(raw)) {
+  if (/\d(?:(?![억만천백십원정])[가-힣%/:]|\s*[^\d.,억만천백십원\s][^]*\d)/.test(plain)) {
     return 0;
   }
-  const text = String(raw)
+  const text = plain
     // 한글 숫자는 단위 옆에 있을 때만 바꾼다. "100,000원 이상"의 "이"는 숫자가 아니다
     .replace(/([억만천백십]\s*)?([일이삼사오육칠팔구])(?=\s*(?:([억만천백십원])|$))/g, (all, before = '', digit, after) => (before || after ? `${before}${'일이삼사오육칠팔구'.indexOf(digit) + 1}` : all))
     .replace(/[^0-9.억만천백십원-]/g, '')

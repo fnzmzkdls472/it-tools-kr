@@ -58,7 +58,7 @@ export function home() {
   ? '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 대신합니다. 휴대폰에서 바로 쓰거나 엑셀로 받으세요. 모두 무료입니다.'
   : '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 엑셀 파일 하나로 끝냅니다. 무료로 받아 컴퓨터의 엑셀에서 씁니다.'}</p>
 ${PHONES.length
-  ? `<div class="go on-phone"><a class="btn" href="${PHONES[0].path}">휴대폰으로 바로 만들기</a><a class="btn line" href="${FILES[0].path}">엑셀 파일로 받기</a></div>
+  ? `<div class="go on-phone"><a class="btn" href="${PHONES[1] ? '#phone' : PHONES[0].path}">휴대폰으로 바로 만들기</a><a class="btn line" href="${FILES[0].path}">엑셀 파일로 받기</a></div>
 <div class="go on-pc"><a class="btn" href="${FILES[0].path}">월말 거래명세서 엑셀 받기</a><a class="btn line" href="#phone">휴대폰에서 쓰기</a></div>`
   : `<div class="go"><a class="btn" href="${FILES[0].path}">월말 거래명세서 무료로 받기</a><a class="btn line" href="#files">엑셀 네 가지 보기</a></div>`}
 </div>
