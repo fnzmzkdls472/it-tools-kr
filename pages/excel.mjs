@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { FILES } from './files.mjs';
+import { PHONES } from './phones.mjs';
 import { BUSINESS } from './config.mjs';
 import { crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
 
@@ -23,6 +24,7 @@ export function excel(f) {
   const sample = `${f.slug}-sample.xlsx`;
   const qs = [...f.faq, ...COMMON];
   const others = FILES.filter(x => x !== f);
+  const phone = PHONES.find(x => x.excel === f.key); // 같은 일을 하는 휴대폰 서류
   return shell({
     title: f.title,
     desc: f.desc,
@@ -37,6 +39,7 @@ export function excel(f) {
 <h1>${esc(f.name)} 엑셀</h1>
 <p class="lead">${esc(f.lead)}</p>
 <div class="kakao"><b>카카오톡 안에서 보고 계십니다.</b> 여기서는 파일이 받아지지 않을 수 있습니다.<br><a class="btn" href="${f.path}">다른 브라우저로 열기</a></div>
+${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href="${phone.path}">휴대폰에서 바로 만들 수 있습니다.</a></p>` : ''}
 <div class="get" id="get">
 <a class="btn" href="/s/files/${blank}" download="${esc(f.name)} 빈 파일.xlsx">빈 파일 받기 (${size(blank)})</a>
 <a class="btn line" href="/s/files/${sample}" download="${esc(f.name)} 예시.xlsx">예시가 든 파일 받기 (${size(sample)})</a>

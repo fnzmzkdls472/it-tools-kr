@@ -7,6 +7,7 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BUSINESS, INDEXNOW_KEY, SITE, UPDATED } from '../pages/config.mjs';
 import { FILES } from '../pages/files.mjs';
+import { PHONES } from '../pages/phones.mjs';
 import { home } from '../pages/home.mjs';
 import { excel } from '../pages/excel.mjs';
 import { notFound } from '../pages/other.mjs';
@@ -60,6 +61,9 @@ const HEADERS = `/*
 
 export async function pages() {
   const list = [['index.html', home()], ['404.html', notFound()], ...FILES.map(f => [`${f.path.slice(1)}.html`, excel(f)])];
+  for (const f of PHONES) {
+    list.push([`${f.path.slice(1)}.html`, await f.page()]);
+  }
   if (BUSINESS) {
     const { custom } = await import('../pages/custom.mjs');
     list.push(['custom.html', custom()]);
@@ -79,7 +83,7 @@ export async function buildPages(toolRoutes = []) {
   }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
-  const own = ['/', ...FILES.map(f => f.path), ...(BUSINESS ? ['/custom'] : [])];
+  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...(BUSINESS ? ['/custom'] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
 
@@ -89,6 +93,8 @@ export async function buildPages(toolRoutes = []) {
   const moved = [
     '/excel /#files 301',
     '/excel/ /#files 301',
+    ...(PHONES.length ? ['/phone /#phone 301', '/phone/ /#phone 301'] : []),
+    ...PHONES.map(f => `${f.path}/* ${f.path} 200`), // 도구 안에서 화면을 옮긴 주소로 바로 들어와도 열리게
     ...tools.flatMap(t => t.old.flatMap(o => [`${o} ${t.path} 301`, `${o}/ ${t.path} 301`])),
     ...rest.map(p => `${p}/ ${p} 200`),
   ];

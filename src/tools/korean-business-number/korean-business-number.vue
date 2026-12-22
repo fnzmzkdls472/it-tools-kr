@@ -17,7 +17,7 @@ const info = computed<CKeyValueListItems>(() => {
   return [
     {
       label: '번호 규칙',
-      value: isComplete ? (isValid ? '맞습니다. 등록된 번호인지는 홈택스에서 확인하세요.' : '맞지 않습니다. 잘못 적은 곳이 있는지 보세요.') : `10자리를 적으세요 (지금 ${digits.length}자리)`,
+      value: isComplete ? (isValid ? '맞습니다. 등록된 번호인지는 홈택스에서 확인하세요.' : '틀린 번호입니다. 잘못 적은 곳이 있는지 보세요.') : `10자리를 적으세요 (지금 ${digits.length}자리)`,
       showCopyButton: false,
     },
     {

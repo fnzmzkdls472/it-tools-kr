@@ -39,7 +39,7 @@ export function getBusinessType(raw: string): string {
     return '개인 과세사업자';
   }
   if (code === 80) {
-    return '아파트 관리사무소 등 단체, 다단계판매원';
+    return '아파트 관리사무소 같은 단체나 다단계판매원';
   }
   if (code >= 90 && code <= 99) {
     return '개인 면세사업자';
