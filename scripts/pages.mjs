@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CALCS } from '../pages/calcs.mjs';
 import { BUSINESS, CHANGED, FORMS, INDEXNOW_KEY, SITE } from '../pages/config.mjs';
 import { FILES } from '../pages/files.mjs';
 import { PHONES } from '../pages/phones.mjs';
@@ -84,7 +85,7 @@ const HEADERS = `/*
 
 export async function pages() {
   const list = [['index.html', home()], ['404.html', notFound()], ...FILES.map(f => [`${f.path.slice(1)}.html`, excel(f)])];
-  for (const f of PHONES) {
+  for (const f of [...PHONES, ...CALCS]) {
     list.push([`${f.path.slice(1)}.html`, await f.page()]);
   }
   if (GUIDES.length) {
@@ -111,7 +112,7 @@ export async function buildPages(toolRoutes = []) {
   }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
-  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...(BUSINESS ? ['/custom', '/custom/phone'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
+  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...CALCS.map(f => f.path), ...(BUSINESS ? ['/custom', '/custom/phone'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
   if (GUIDES.length) {
@@ -125,8 +126,11 @@ export async function buildPages(toolRoutes = []) {
     '/f/* /f 200',
     '/excel /#files 301',
     '/excel/ /#files 301',
+    '/calc /#calc 301',
+    '/calc/ /#calc 301',
     ...(PHONES.length ? ['/phone /#phone 301', '/phone/ /#phone 301'] : []),
     ...(GUIDES.length ? ['/guide/ /guide 200', ...GUIDES.map(g => `${guidePath(g)}/ ${guidePath(g)} 200`)] : []),
+    ...CALCS.map(f => `${f.path}/ ${f.path} 200`),
     ...PHONES.map(f => `${f.path}/* ${f.path} 200`), // 도구 안에서 화면을 옮긴 주소로 바로 들어와도 열리게
     ...tools.flatMap(t => t.old.flatMap(o => [`${o} ${t.path} 301`, `${o}/ ${t.path} 301`])),
     ...rest.map(p => `${p}/ ${p} 200`),

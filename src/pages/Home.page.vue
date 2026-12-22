@@ -66,7 +66,11 @@ onMounted(async () => {
     <p class="mb-0 mt-6px op-80">
       설치하지 않고 바로 씁니다. 위의 검색 칸에서 이름으로 찾을 수 있습니다.
     </p>
-    <a href="/#files" class="excel-link">가게에서 쓰는 무료 엑셀은 여기에서 받으세요.</a>
+    <nav class="shop-links" aria-label="가게에서 쓰는 다른 것">
+      <a href="/#files">무료 엑셀 네 가지 받기</a>
+      <a href="/#phone">휴대폰에서 바로 쓰는 월말 거래명세서, 작업확인서</a>
+      <a href="/calc/withholding">프리랜서 3.3%, 2.2% 계산기</a>
+    </nav>
     <div class="grid-wrapper">
       <div class="grid grid-cols-1 gap-12px lg:grid-cols-3 md:grid-cols-3 sm:grid-cols-2 xl:grid-cols-4">
         <ColoredCard v-if="config.showBanner" :title="$t('home.follow.title')" :icon="IconHeart">
@@ -133,16 +137,25 @@ onMounted(async () => {
 </template>
 
 <style scoped lang="less">
-.excel-link {
-  display: block;
+.shop-links {
+  display: grid;
   max-width: 600px;
   margin-top: 18px;
-  padding: 12px 14px;
   background: #fff0a1;
   border-left: 4px solid #1b4c9e;
-  color: #15233c;
-  font-weight: 600;
-  line-height: 1.5;
+
+  a {
+    padding: 12px 14px;
+    color: #15233c;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  a + a {
+    border-top: 1px solid #d9b01c;
+  }
 }
 
 .height-enter-active,

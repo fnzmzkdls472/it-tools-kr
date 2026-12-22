@@ -1,0 +1,176 @@
+// 계산 쪽들이 같이 쓰는 칸과 단추. 가벼워야 해서 phone/core/ui.js 는 쓰지 않고, 금액 읽기와 날짜와 복사만 core 에서 가져온다
+import { full, isDay, weekday } from '../phone/core/day.js';
+import { comma, read } from '../phone/core/money.js';
+import { copy } from '../phone/core/send.js';
+
+export const $ = id => document.getElementById(id);
+export const won = n => `${comma(n)}원`;
+
+// 한국의 오늘. 휴대폰이 다른 나라 시간이어도 한국 날짜가 나온다. 한국은 늘 세계 표준시보다 9시간 빠르다
+export const today = (now = Date.now()) => new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
+
+// 사람이 적은 금액. 빈칸은 0, 금액이 아니면 NaN. 다른 글자가 섞이면 짐작하지 않는다
+// 숫자 사이의 빈칸('3 500000')과 만이나 천 없이 찍은 점('400.000')도 무슨 뜻인지 알 수 없어 읽지 않는다
+export function readAmount(text) {
+  const s = text.normalize('NFKC').trim().replace(/^[₩\\]/, '').replace(/정$/, '');
+  const unsure = /\d\s+\d/.test(s) || (s.includes('.') && !/[십백천만억]/.test(s));
+  const n = unsure ? Number.NaN : read(s) ?? 0;
+  return Number.isInteger(n) && n >= 0 ? n : Number.NaN;
+}
+
+// 고르는 칸(날짜, 단추, 네모)을 화면에 계산해 둔 그대로 지킨다. moneyField 보다 먼저 만들고, 돌려주는 함수는 계산할 때마다 부른다
+// 뒤로 가기로 다시 열면 금액은 예시로 돌아가는데, 전에 고른 것은 브라우저가 말없이 되살린다. 크롬은 pageshow 바로 앞, 사파리는 스크립트보다 먼저다
+// 칸에 autocomplete="off" 를 적어 막지 않는다. 사파리는 그렇게 적은 칸을 다른 쪽에 잠깐 다녀와도 비워서, 남아 있는 금액과 어긋난다
+export function keepChoices(inputs) {
+  let seen = inputs.map(({ defaultValue: value, defaultChecked: checked }) => ({ value, checked }));
+  const back = () => inputs.forEach((input, i) => Object.assign(input, seen[i]));
+  back();
+  window.addEventListener('pageshow', back);
+  return () => {
+    seen = inputs.map(({ value, checked }) => ({ value, checked }));
+  };
+}
+
+// 날짜 칸. 브라우저마다 날짜를 다르게 보여 주어서, 우리말로 적고(shown) 그 위에 투명한 날짜 칸(input)을 둔다
+// 손님이 고르기 전과 지운 뒤에는 한국의 오늘이다. 밤 12시를 넘겨 다시 보아도 그날로 맞는다
+// 돌려주는 함수에는 손님이 적은 금액을 넣는다(없으면 0). { day: 고른 날(덜 적었으면 ''), moved: 그 금액을 적어 둔 사이에 날이 저절로 바뀌었는지 } 를 준다
+export function dayField(input, shown, change) {
+  let auto = ''; // 저절로 넣은 날. 칸에 든 것이 이 날이면 손님이 고르지 않은 것이다
+  let left = 0; // 적어 둔 채로 날이 바뀐 금액. 날을 고르거나 금액을 새로 적으면 0 이다
+  input.addEventListener('input', () => {
+    left = 0;
+    change();
+  });
+  input.addEventListener('blur', () => { // 해를 두 자리(27)로 적으면 0027년이 된다. 2027년으로 읽는다
+    if (/^00\d\d-/.test(input.value)) {
+      input.value = `20${input.value.slice(2)}`;
+      change();
+    }
+  });
+  input.addEventListener('click', () => { // 컴퓨터에서는 달력 그림을 눌러야만 달력이 열려서 대신 열어 준다
+    if (matchMedia('(pointer: fine)').matches) {
+      input.showPicker?.();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      change();
+    }
+  });
+  return (amount) => {
+    if (left !== amount) {
+      left = 0;
+    }
+    // 컴퓨터에서 자판으로 고치면 잠깐 없는 날(2월 31일)이 되기도 한다. 지운 것이 아니니 마저 적게 둔다
+    const empty = !input.value && !input.validity.badInput;
+    if (empty || input.value === auto) {
+      const now = today();
+      if (now !== auto) {
+        auto = now;
+        left = amount; // 처음 열 때는 적은 금액이 없어서 0 이다
+      }
+      input.value = auto;
+    }
+    const day = isDay(input.value) ? input.value : '';
+    shown.textContent = day ? `${full(day)} (${weekday(day)})` : '날짜 고르기';
+    return { day, moved: left > 0 };
+  };
+}
+
+// 자판의 완료(엔터)를 누르면 자판을 내린다. 그래야 자판에 가린 것이 보인다
+export function closeOnEnter(input) {
+  input.addEventListener('keydown', ({ key }) => key === 'Enter' && input.blur());
+}
+
+// 금액 칸. 처음 적혀 있는 금액은 예시다. 누르면 비우고, 아무것도 적지 않고 나가면 되돌린다(첫 화면의 부가세 칸과 같다)
+// say 는 칸 아래의 한 줄이다. 못 읽었으면 그렇다고 알리고, 글자로 적었으면 얼마로 읽었는지 보여 준다
+// 돌려주는 함수는 { amount: 적은 금액이나 예시, own: 손님이 적은 금액인지, bad: 못 쓰는 금액인지 } 를 준다
+export function moneyField(input, say, limit, change) {
+  const example = input.value;
+  let typed = false;
+
+  input.addEventListener('focus', () => {
+    if (!typed) {
+      input.value = '';
+      return;
+    }
+    setTimeout(() => { // 적은 금액이 있으면 통째로 골라 둔다. 바로 적으면 새 금액이 된다
+      if (document.activeElement === input) {
+        input.setSelectionRange(0, input.value.length);
+      }
+    });
+  });
+  input.addEventListener('input', (event) => {
+    typed = true;
+    const n = readAmount(input.value);
+    if (event.isComposing && Number.isNaN(n)) {
+      return; // 한글을 한 글자씩 만드는 동안에는 아직 틀렸다고 하지 않는다
+    }
+    // 맨 뒤에 숫자를 이어 적을 때만 쉼표를 찍는다. 가운데를 고칠 때 찍으면 커서가 맨 뒤로 간다
+    if (/^[\d,]+$/.test(input.value) && input.selectionEnd === input.value.length && n < 1e15) {
+      input.value = comma(n);
+    }
+    change();
+  });
+  input.addEventListener('compositionend', change);
+  // 답은 적는 동안 이미 나와 있으니 나갈 때 다시 그리지 않는다. 칸 아래의 한 줄이 사라지면 누르려던 단추가 비켜난다
+  input.addEventListener('blur', () => {
+    const n = readAmount(input.value);
+    if (n > 0 && n < limit) {
+      input.value = comma(n);
+    }
+    else if (n === 0) {
+      typed = false;
+      input.value = example;
+    }
+  });
+  closeOnEnter(input);
+  window.addEventListener('pageshow', () => { // 뒤로 가기로 돌아오면 브라우저가 전에 적은 것을 되살려 두기도 한다
+    typed = typed || input.value !== example;
+    change();
+  });
+
+  return () => {
+    const n = typed ? readAmount(input.value) : 0;
+    const bad = !(n < limit);
+    const letters = n > 0 && /[^\d,]/.test(input.value);
+    say.textContent = Number.isNaN(n)
+      ? '금액만 적어 주세요. 예: 500,000'
+      : bad ? `${limit / 1e8}억 원보다 적은 금액을 적어 주세요.` : letters ? `${won(n)}으로 읽었습니다.` : '';
+    say.classList.toggle('bad', bad);
+    return { amount: n || readAmount(example), own: n > 0 && !bad, bad };
+  };
+}
+
+// 글을 보내는 단추와 복사하는 단추. 공유창이 있는 휴대폰에서는 보내기를 앞세우고, 없으면 복사만 둔다
+// 돌려주는 함수는 글이 바뀌었을 때 부른다. 앞에 한 말과, 손으로 복사하라고 보여 준 옛 글을 치운다
+export function letterButtons({ sendButton, copyButton, said, area }, letter) {
+  const put = async () => {
+    said.textContent = await copy(letter(), area)
+      ? '복사했습니다. 카카오톡이나 문자에 붙여 넣으세요.'
+      : '여기서는 저절로 복사되지 않습니다. 아래 글을 길게 눌러 모두 고른 다음 복사하세요.';
+  };
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    sendButton.hidden = false;
+    copyButton.classList.add('line');
+  }
+  copyButton.addEventListener('click', put);
+  let opened = 0; // 보내기를 마지막으로 누른 때
+  sendButton.addEventListener('click', async () => {
+    const twice = Date.now() - opened < 1500;
+    opened = Date.now();
+    try {
+      await navigator.share({ text: letter() });
+    }
+    catch (error) {
+      // 그냥 닫았거나, 방금 두 번 눌러 공유창이 이미 열려 있으면 할 일이 없다. 나머지는 공유창이 안 되는 곳이다
+      if (error.name !== 'AbortError' && !(error.name === 'InvalidStateError' && twice)) {
+        await put();
+      }
+    }
+  });
+  return () => {
+    said.textContent = '';
+    area.hidden = true;
+  };
+}

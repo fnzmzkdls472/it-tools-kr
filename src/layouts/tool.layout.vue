@@ -60,13 +60,25 @@ const head = computed<HeadObject>(() => ({
 useHead(head);
 const { t } = useI18n();
 
-const excelLinks: Record<string, { href: string; text: string }> = {
-  '/korean-vat-calculator': { href: '/excel/monthly-statement', text: '월말 거래명세서가 저절로 나오는 무료 엑셀 받기' },
-  '/korean-business-number': { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
-  '/korean-salary-calculator': { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
-  '/percentage-calculator': { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
+const nextLinks: Record<string, { href: string; text: string }[]> = {
+  '/korean-vat-calculator': [
+    { href: '/excel/monthly-statement', text: '월말 거래명세서가 저절로 나오는 무료 엑셀 받기' },
+  ],
+  '/korean-business-number': [
+    { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
+  ],
+  '/korean-salary-calculator': [
+    { href: '/calc/withholding', text: '프리랜서 3.3%, 2.2% 계산기' },
+    { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
+  ],
+  '/percentage-calculator': [
+    { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
+  ],
+  '/image-to-pdf': [
+    { href: '/phone/work-report', text: '사진과 서명을 한 장에, 휴대폰 작업확인서' },
+  ],
 };
-const excelLink = computed(() => excelLinks[route.path]);
+const links = computed(() => nextLinks[route.path] ?? []);
 
 // 카카오톡 안에서는 파일이 받아지지 않는 일이 있어, 파일을 받는 도구에 다른 브라우저로 여는 줄을 둔다. 카카오톡에서만 보인다(index.html 이 표시해 둔다)
 const kakaoLink = computed(() => ['/image-to-pdf', '/qrcode-generator', '/wifi-qrcode-generator'].includes(route.path)
@@ -98,7 +110,7 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
           {{ toolDescription }}
         </div>
 
-        <a v-if="excelLink" class="excel-link" :href="excelLink.href">{{ excelLink.text }}</a>
+        <a v-for="link in links" :key="link.href" class="excel-link" :href="link.href">{{ link.text }}</a>
         <a v-if="kakaoLink" class="excel-link kakao-link" :href="kakaoLink">카카오톡 안에서는 파일이 받아지지 않을 수 있습니다. 여기를 눌러 다른 브라우저로 여세요.</a>
       </div>
     </div>
@@ -169,6 +181,10 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
       line-height: 1.5;
       text-decoration: underline;
       text-underline-offset: 4px;
+
+      + .excel-link {
+        margin-top: 8px;
+      }
     }
 
     .kakao-link {

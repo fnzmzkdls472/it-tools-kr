@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { CALCS } from './calcs.mjs';
 import { FILES } from './files.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
@@ -88,7 +89,7 @@ ${PHONES.length
 </div><dl aria-live="polite"><dt>공급가액</dt><dd id="o-supply">1,000,000원</dd><dt>부가세</dt><dd id="o-vat">100,000원</dd><dt>합계</dt><dd id="o-total">1,100,000원</dd></dl></div>
 </div>
 <div><h3>다른 계산기와 도구</h3>
-<div class="links"><a href="/korean-vat-calculator">부가세 계산기만 따로 열기</a><a href="/korean-business-number">사업자등록번호 형식 확인</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/percentage-calculator">퍼센트 계산기</a><a href="/korean-dday-calculator">디데이 계산기</a><a href="/image-to-pdf">사진 PDF 변환</a><a href="/qrcode-generator">QR코드 만들기</a><a href="/text-statistics">글자 수 세기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links">${CALCS.map(f => `<a href="${f.path}">${esc(f.name)}</a>`).join('')}<a href="/korean-vat-calculator">부가세 계산기만 따로 열기</a><a href="/korean-business-number">사업자등록번호 형식 확인</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/percentage-calculator">퍼센트 계산기</a><a href="/korean-dday-calculator">디데이 계산기</a><a href="/image-to-pdf">사진 PDF 변환</a><a href="/qrcode-generator">QR코드 만들기</a><a href="/text-statistics">글자 수 세기</a><a href="/tools">도구 모두 보기</a></div>
 </div>
 </div></section>
 

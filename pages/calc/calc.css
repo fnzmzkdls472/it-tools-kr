@@ -1,0 +1,67 @@
+/* 계산 쪽들이 같이 쓰는 모양. 색과 단추와 표는 style.css 의 것이다.
+   노란 칸은 적는 곳, 파란 바탕은 답이다. */
+.tool [hidden]{display:none!important}
+.tool button,.tool label,.tool summary{touch-action:manipulation}
+.tool .crumb{padding-top:6px}
+.tool .head{padding-top:0}
+.tool h1{font-size:clamp(26px,7.7vw,46px)}
+.tool .lead{margin-top:6px;font-size:16.5px;line-height:1.5}
+.tool .two{margin-top:16px}
+.tool .calc{--side:clamp(10px,3.6vw,14px);margin-top:0}
+.tool .ask{padding:14px var(--side) 16px;gap:10px}
+
+/* 이름과 칸을 한 줄에 둔다. 좁거나 글씨가 크면 칸이 아랫줄로 내려간다 */
+.tool .line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-weight:700;font-size:15px}
+.tool .line>span:first-child{flex:none;min-width:5.5em;line-height:1.3}
+.tool .line .cell{flex:1 1 19ch;min-width:0}
+.tool .ask input[type=text]{min-height:52px;font-size:25px}
+.tool .kind label{flex:1 1 0}
+.tool .kind legend{position:static;padding:0 0 6px;font-weight:700;font-size:15px;line-height:1.3}
+.date{display:flex;align-items:center;min-height:48px;padding:4px 10px}
+.date b{flex:1;font-size:17px;letter-spacing:-.01em;text-align:right}
+.date input{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;opacity:0;font-size:17px;cursor:pointer}
+.tool .say{font-size:15px;line-height:1.5}
+.tool .say:not(:empty){padding-top:8px}
+.tool .say.bad{color:var(--red);font-weight:700}
+
+/* 답. 글씨를 크게 해 둔 휴대폰에서 큰 금액이 화면 밖으로 나가지 않게, 안 들어가면 줄을 바꾼다 */
+.tool .calc dd{white-space:normal;overflow-wrap:anywhere}
+.calc .answer{display:block;border:0;padding:10px var(--side) 11px;background:var(--blue);color:#fff}
+.answer div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
+.calc .answer dt,.calc .answer dd{padding:0;border:0;background:none;color:inherit}
+.calc .answer dt{display:block;font-size:16px}
+.answer small{font-size:15px;font-weight:400}
+.calc .answer dd{margin-left:auto;font-size:20px;line-height:1.4}
+.calc .answer div:first-child dt{font-weight:700}
+.calc .answer div:first-child dd{font-size:31px;line-height:1.3;letter-spacing:-.02em}
+.calc .why{padding:11px var(--side);font-size:15px;line-height:1.5}
+.calc .few{border-top:1px solid var(--line)}
+.calc .few dt,.calc .few dd{padding:8px var(--side)}
+.calc .few dd{font-size:18px}
+
+/* 접어 둔 물음 */
+.calc .faq{margin-top:0;font-size:15px;line-height:1.55}
+.calc .faq details{padding:0 var(--side)}
+.calc .faq summary{min-height:48px;padding:8px 0}
+.calc .faq label{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;font-size:16px;cursor:pointer}
+.calc .faq input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--blue)}
+.calc .faq p{padding:0 0 14px}
+
+/* 내 금액을 적은 뒤에 나오는 것 */
+.wait{padding:14px 16px;background:var(--desk);color:var(--sub);font-size:16px;line-height:1.6}
+.tool h2{font-size:21px;line-height:1.4}
+.tool h2~h2{margin-top:36px}
+.tool label[for=memo]{display:block;margin-top:14px;font-weight:700;font-size:15px}
+.tool small{font-weight:400}
+.tool #memo,.letter{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif}
+.tool #memo{width:100%;min-height:52px;margin-top:8px;padding:6px 14px;border:0;border-radius:0;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-size:17px}
+.tool #memo::placeholder{color:#6f6126;opacity:1}
+.letter{display:block;width:100%;margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:0;background:var(--wash);color:inherit;white-space:pre-line;font-size:16px;line-height:1.65}
+textarea.letter{margin-top:10px;background:var(--paper)}
+.tool .go{margin-top:14px}
+.tool .ticks li{line-height:1.6}
+
+/* 설명 글 */
+.sec .text{padding-bottom:0}
+.text .ticks{padding-left:0;list-style:none}
+@media (min-width:900px){.tool .two{margin-top:22px}}

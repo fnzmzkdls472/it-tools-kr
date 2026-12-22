@@ -1,0 +1,6 @@
+// 계산 쪽. 여기에 적으면 첫 화면의 계산기 목록, 없는 쪽 안내, 사이트맵에 함께 나온다.
+// { path, name: 목록에 보일 이름, page: 쪽을 만드는 함수 }
+// page 는 () => import('./calc/이름.mjs').then(m => m.page()) 처럼 그때 불러온다. 까닭은 phones.mjs 에 있다.
+export const CALCS = [
+  { path: '/calc/withholding', name: '프리랜서 3.3%, 2.2% 계산기', page: () => import('./calc/withholding.mjs').then(m => m.page()) },
+];
