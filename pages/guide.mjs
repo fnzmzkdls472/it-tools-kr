@@ -9,6 +9,8 @@ const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 // 좁은 화면에서 표만 옆으로 밀리게 한다
 const tables = html => html.replace(/<table/g, '<div class="table"><table').replace(/<\/table>/g, '</table></div>');
+// '3월'과 '2일까지', '100만'과 '원' 사이에서 줄이 갈라지지 않게 한다
+const keep = html => html.replace(/(\d월) (\d+일)/g, '$1&nbsp;$2').replace(/(\d[만억]) (원)/g, '$1&nbsp;$2');
 
 export const guidePath = g => `/guide/${g.slug}`;
 
@@ -27,7 +29,7 @@ export function guide(g) {
     title: g.title,
     desc: g.desc,
     path,
-    og: g.files[0] ?? 'home',
+    og: g.og ?? g.files[0] ?? 'home',
     script: g.paper ? app : '', // 빈 양식을 받는 글에만 카카오톡 안내가 있다
     jsonld: [
       crumbLd(g.h1, path),
@@ -38,12 +40,12 @@ export function guide(g) {
 <p class="crumb"><a href="/guide">‹ 안내 글</a></p>
 <div class="head">
 <h1>${esc(g.h1)}</h1>
-<p class="lead">${esc(g.lead)}</p>
+<p class="lead">${keep(esc(g.lead))}</p>
 ${g.paper ? `${kakao(path)}\n${paper(PAPERS[g.paper])}` : ''}
 </div>
 <div class="text">
-${g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${tables(b.html)}`).join('\n')}
-${g.faq?.length ? `<h2>자주 묻는 것</h2>\n${faq(g.faq)}` : ''}
+${g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${keep(tables(b.html))}`).join('\n')}
+${g.faq?.length ? `<h2>자주 묻는 것</h2>\n${faq(g.faq.map(([q, a]) => [q, keep(a)]))}` : ''}
 ${phone ? `<div class="next on-phone"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>\n` : ''}<div class="next${phone ? ' on-pc' : ''}"><a class="btn" href="${g.next.href}">${esc(g.next.text)}</a></div>
 <p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
 </div>

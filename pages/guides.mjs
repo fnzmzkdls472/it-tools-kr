@@ -4,11 +4,13 @@ import vat from './guide/vat-one-won-difference.mjs';
 import quote from './guide/how-to-write-quote.mjs';
 import work from './guide/work-completion-report.mjs';
 import stock from './guide/minimum-stock-level.mjs';
+import january from './guide/january-2027-changes.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
 // date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key)
 export const GUIDES = [
+  { ...january, date: '2026-12-23', files: ['ledger'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
   { ...carry, date: '2026-12-23', files: ['statement'] },
   { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },

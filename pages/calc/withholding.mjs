@@ -108,7 +108,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links">${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/excel/ledger">준 돈을 적어 두는 장부 (무료 엑셀)</a><a href="/korean-vat-calculator">부가세 계산기</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links">${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/excel/ledger">준 돈을 적어 두는 장부 (무료 엑셀)</a><a href="/korean-vat-calculator">부가세 계산기</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }
