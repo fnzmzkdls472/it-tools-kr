@@ -22,7 +22,7 @@ const props = withDefaults(
     followHeightOf: null,
     language: 'txt',
     copyPlacement: 'top-right',
-    copyMessage: 'Copy to clipboard',
+    copyMessage: '복사하기',
   },
 );
 hljs.registerLanguage('sql', sqlHljs);
@@ -36,8 +36,8 @@ hljs.registerLanguage('markdown', markdownHljs);
 const { value, language, followHeightOf, copyPlacement, copyMessage } = toRefs(props);
 const { height } = followHeightOf.value ? useElementSize(followHeightOf) : { height: ref(null) };
 
-const { copy, isJustCopied } = useCopy({ source: value, createToast: false });
-const tooltipText = computed(() => isJustCopied.value ? 'Copied!' : copyMessage.value);
+const { copy, isJustCopied } = useCopy({ source: value, text: '복사했습니다' });
+const tooltipText = computed(() => isJustCopied.value ? '복사했습니다' : copyMessage.value);
 </script>
 
 <template>

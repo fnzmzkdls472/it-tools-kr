@@ -15,10 +15,14 @@ const result = computed<CKeyValueListItems>(() => {
     return [
       {
         label: '상태',
-        value: digits.length < 8 ? `⏳ 생년월일 8자리 입력 (현재 ${digits.length}자리)` : '❌ 존재하지 않는 날짜',
+        value: digits.length < 8 ? `생년월일 8자리를 적으세요 (지금 ${digits.length}자리)` : '없는 날짜입니다',
         showCopyButton: false,
       },
     ];
+  }
+
+  if (birth.getTime() > Date.now()) {
+    return [{ label: '상태', value: '생일이 오늘보다 뒤입니다', showCopyButton: false }];
   }
 
   const r = calculateAge(birth);
@@ -27,7 +31,7 @@ const result = computed<CKeyValueListItems>(() => {
     { label: '연 나이', value: `${r.yearAge}세 (올해 - 출생연도)`, showCopyButton: false },
     { label: '세는 나이 (참고)', value: `${r.countingAge}세`, showCopyButton: false },
     { label: '띠', value: `${r.zodiac}띠`, showCopyButton: false },
-    { label: '다음 생일까지', value: r.daysUntilBirthday === 0 ? '오늘이 생일이에요! 🎂' : `${r.daysUntilBirthday}일 남음`, showCopyButton: false },
+    { label: '다음 생일까지', value: r.daysUntilBirthday === 0 ? '오늘이 생일입니다' : `${r.daysUntilBirthday}일 남음`, showCopyButton: false },
     { label: '태어난 지', value: `${r.daysAlive.toLocaleString('ko-KR')}일`, showCopyButton: false },
   ];
 });
@@ -57,7 +61,9 @@ const description = `
   <div>
     <c-input-text
       v-model:value="rawBirth"
-      placeholder="생년월일을 입력하세요 (예: 1990-01-01)"
+      inputmode="numeric"
+      label="생년월일"
+      placeholder="예: 1990-01-01"
       test-id="birth-input"
     />
 

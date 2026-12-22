@@ -4,9 +4,8 @@ import { render } from '@regexper/render';
 import type { ShadowRootExpose } from 'vue-shadow-dom';
 import { matchRegex } from './regex-tester.service';
 import { useValidation } from '@/composable/validation';
-import { useQueryParamOrStorage } from '@/composable/queryParams';
 
-const regex = useQueryParamOrStorage({ name: 'regex', storageName: 'regex-tester:regex', defaultValue: '' });
+const regex = useStorage('regex-tester:regex', '');
 const text = ref('');
 const global = ref(true);
 const ignoreCase = ref(false);

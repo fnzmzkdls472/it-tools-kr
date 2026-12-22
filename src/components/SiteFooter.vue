@@ -1,0 +1,54 @@
+<template>
+  <footer class="site-footer">
+    <div class="links">
+      <a href="/#files">무료 엑셀</a>
+      <RouterLink to="/tools">
+        도구 모두 보기
+      </RouterLink>
+      <RouterLink to="/about">
+        소개
+      </RouterLink>
+      <RouterLink to="/privacy" class="strong">
+        개인정보처리방침
+      </RouterLink>
+    </div>
+    <div>
+      © {{ new Date().getFullYear() }} Corentin Thomasset, too-liz.
+      오픈소스 <a href="https://github.com/CorentinTh/it-tools" target="_blank" rel="noopener">it-tools</a>(GPL-3.0)를 바탕으로 만들었습니다.
+      <a href="https://github.com/fnzmzkdls472/it-tools-kr" target="_blank" rel="noopener">소스 보기</a>
+    </div>
+  </footer>
+</template>
+
+<style lang="less" scoped>
+.site-footer {
+  max-width: 600px;
+  margin: 72px auto 0;
+  padding: 20px 0 28px;
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+  font-size: 14px;
+  line-height: 1.7;
+  word-break: keep-all;
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      text-decoration: none;
+    }
+  }
+
+  .strong {
+    font-weight: 700;
+  }
+
+  a {
+    color: inherit;
+  }
+}
+</style>

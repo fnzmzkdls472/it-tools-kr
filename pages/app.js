@@ -26,7 +26,9 @@
       return cell;
     };
 
+    let shown = 0;
     const draw = function (index) {
+      shown = index;
       const customer = demo.customers[index];
       const rest = customer.lines.length - demo.show;
       $('[data-f=name]', sheet).textContent = `${customer.name} 귀하`;
@@ -57,52 +59,83 @@
     each('input[name=cust]', (input) => {
       input.addEventListener('change', () => draw(Number(input.value)));
     });
-    // 뒤로 가기로 돌아오면 브라우저가 전에 고른 거래처를 되살려 둔다
-    const chosen = $('input[name=cust]:checked');
-    if (chosen && chosen.value !== '0') {
-      draw(Number(chosen.value));
-    }
+    // 뒤로 가기로 돌아오면 브라우저가 전에 고른 거래처를 되살려 둔다. 되살리는 때가 브라우저마다 달라 다 뜬 뒤에 맞춘다.
+    window.addEventListener('pageshow', () => {
+      const index = Number($('input[name=cust]:checked').value);
+      if (index !== shown) {
+        draw(index);
+      }
+    });
   }
 
   // 부가세 계산. 부가가치세 계산기(/korean-vat-calculator)와 같은 규칙으로 반올림한다
   const amount = $('#amount');
   if (amount) {
+    const example = amount.value;
+    let typed = false; // 손님이 자기 금액을 적었는지
     const run = function () {
       const digits = amount.value.replace(/\D/g, '').slice(0, 13);
       const n = Number(digits);
       const included = $('input[name=kind]:checked').value === 'in';
       const supply = included ? Math.round(n / 1.1) : n;
       const vat = included ? n - supply : Math.round(n / 10);
-      amount.value = digits ? won(n) : '';
+      // 가운데를 고치는 동안에는 쉼표를 다시 찍지 않는다. 찍으면 커서가 맨 뒤로 가서 다음 숫자가 엉뚱한 곳에 들어간다. 칸을 벗어날 때 맞춘다.
+      if (document.activeElement !== amount || amount.selectionEnd === amount.value.length) {
+        amount.value = digits ? won(n) : '';
+      }
       $('#o-supply').textContent = `${won(supply)}원`;
       $('#o-vat').textContent = `${won(vat)}원`;
       $('#o-total').textContent = `${won(supply + vat)}원`;
     };
-    amount.addEventListener('input', run);
+    amount.addEventListener('input', () => {
+      typed = true;
+      run();
+    });
+    // 처음 적혀 있는 금액은 예시다. 누르면 비우고, 아무것도 적지 않고 나가면 되돌린다.
+    amount.addEventListener('focus', () => {
+      if (!typed) {
+        amount.value = '';
+      }
+    });
+    amount.addEventListener('blur', () => {
+      if (!/\d/.test(amount.value)) {
+        typed = false;
+        amount.value = example;
+      }
+      run();
+    });
     each('input[name=kind]', input => input.addEventListener('change', run));
-    run();
+    window.addEventListener('pageshow', () => {
+      typed = typed || amount.value !== example;
+      run();
+    });
   }
 
-  // 컴퓨터로 보내기: 휴대폰에서는 공유 창을 열고, 없으면 주소를 복사한다
+  // 컴퓨터로 보내기: 휴대폰에서는 공유 창을 열고, 안 되면 주소를 복사하고, 그것도 안 되면 주소를 보여 준다
   each('[data-share]', (button) => {
+    const url = location.origin + location.pathname;
+    const show = function () {
+      button.textContent = url;
+    };
+    const copy = function () {
+      if (!navigator.clipboard) {
+        show();
+        return;
+      }
+      navigator.clipboard.writeText(url).then(() => {
+        button.textContent = '주소를 복사했습니다';
+      }, show);
+    };
     button.addEventListener('click', () => {
-      const url = location.origin + location.pathname;
-      if (navigator.share) {
-        navigator.share({ title: document.title, url }).catch(() => {});
+      if (!navigator.share) {
+        copy();
+        return;
       }
-      else if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(
-          () => {
-            button.textContent = '주소를 복사했습니다';
-          },
-          () => {
-            button.textContent = url;
-          },
-        );
-      }
-      else {
-        button.textContent = url;
-      }
+      navigator.share({ title: document.title, url }).catch((error) => {
+        if (error.name !== 'AbortError') {
+          copy();
+        }
+      });
     });
   });
 

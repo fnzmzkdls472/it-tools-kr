@@ -6,7 +6,7 @@ test.describe('Tool - Percentage calculator', () => {
   });
 
   test('Has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('Percentage calculator - IT Tools');
+    await expect(page).toHaveTitle('퍼센트 계산기 | 무료 온라인 도구');
   });
 
   test('Correctly works out percentages', async ({ page }) => {
@@ -16,11 +16,11 @@ test.describe('Tool - Percentage calculator', () => {
 
     await page.getByTestId('numberX').locator('input').fill('123');
     await page.getByTestId('numberY').locator('input').fill('456');
-    await expect(page.getByTestId('numberResult').locator('input')).toHaveValue('26.973684210526315');
+    await expect(page.getByTestId('numberResult').locator('input')).toHaveValue('26.9736842105');
 
     await page.getByTestId('numberFrom').locator('input').fill('123');
     await page.getByTestId('numberTo').locator('input').fill('456');
-    await expect(page.getByTestId('percentageIncreaseDecrease').locator('input')).toHaveValue('270.7317073170732');
+    await expect(page.getByTestId('percentageIncreaseDecrease').locator('input')).toHaveValue('270.731707317');
   });
 
   test('Displays empty results for incomplete input', async ({ page }) => {

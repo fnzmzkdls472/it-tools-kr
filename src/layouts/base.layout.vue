@@ -7,6 +7,7 @@ import { Home2, Menu2 } from '@vicons/tabler';
 import { storeToRefs } from 'pinia';
 import MenuLayout from '../components/MenuLayout.vue';
 import NavbarButtons from '../components/NavbarButtons.vue';
+import SiteFooter from '../components/SiteFooter.vue';
 import { useStyleStore } from '@/stores/style.store';
 import type { ToolCategory } from '@/tools/tools.types';
 import { useToolStore } from '@/tools/tools.store';
@@ -24,9 +25,14 @@ const tools = computed<ToolCategory[]>(() => [
   ...(favoriteTools.value.length > 0 ? [{ name: t('tools.categories.favorite-tools'), components: favoriteTools.value }] : []),
   ...toolsByCategory.value,
 ]);
+
+const main = ref<HTMLElement>();
 </script>
 
 <template>
+  <button class="skip" type="button" @click="main?.focus()">
+    본문으로 가기
+  </button>
   <MenuLayout class="menu-layout" :class="{ isSmallScreen: styleStore.isSmallScreen }">
     <template #sider>
       <a href="/" class="brand-header">
@@ -50,31 +56,14 @@ const tools = computed<ToolCategory[]>(() => [
           </div>
         </div>
 
-        <CollapsibleToolMenu :tools-by-category="tools" />
+        <nav class="first-links" aria-label="주 메뉴">
+          <a href="/#files">무료 엑셀</a>
+          <RouterLink to="/tools">
+            도구 모두 보기
+          </RouterLink>
+        </nav>
 
-        <div class="footer">
-          <div class="links">
-            <a href="/">무료 엑셀</a>
-            ·
-            <RouterLink to="/privacy">
-              개인정보처리방침
-            </RouterLink>
-            ·
-            <RouterLink to="/about">
-              소개
-            </RouterLink>
-          </div>
-          <div>
-            © {{ new Date().getFullYear() }} too-liz
-          </div>
-          <div class="credit">
-            오픈소스
-            <c-link target="_blank" rel="noopener" href="https://github.com/CorentinTh/it-tools">
-              it-tools
-            </c-link>
-            (GPL-3.0) 기반
-          </div>
-        </div>
+        <CollapsibleToolMenu :tools-by-category="tools" />
       </div>
     </template>
 
@@ -93,8 +82,8 @@ const tools = computed<ToolCategory[]>(() => [
           <NIcon size="25" :component="Menu2" />
         </c-button>
 
-        <c-tooltip :tooltip="$t('home.home')" position="bottom">
-          <c-button to="/tools" circle variant="text" :aria-label="$t('home.home')">
+        <c-tooltip tooltip="첫 화면" position="bottom">
+          <c-button href="/" circle variant="text" aria-label="첫 화면">
             <NIcon size="25" :component="Home2" />
           </c-button>
         </c-tooltip>
@@ -107,53 +96,55 @@ const tools = computed<ToolCategory[]>(() => [
 
         <command-palette />
 
-        <locale-selector v-if="!styleStore.isSmallScreen" />
+        <locale-selector v-if="!styleStore.isSmallScreen" class="wide-only" />
 
-        <div>
+        <div class="wide-only">
           <NavbarButtons v-if="!styleStore.isSmallScreen" />
         </div>
       </div>
-      <slot />
+      <div ref="main" class="main" tabindex="-1">
+        <slot />
+      </div>
+      <SiteFooter />
     </template>
   </MenuLayout>
 </template>
 
 <style lang="less" scoped>
-// ::v-deep(.n-layout-scroll-container) {
-//     @percent: 4%;
-//     @position: 25px;
-//     @size: 50px;
-//     @color: #eeeeee25;
-//     background-image: radial-gradient(@color @percent, transparent @percent),
-//         radial-gradient(@color @percent, transparent @percent);
-//     background-position: 0 0, @position @position;
-//     background-size: @size @size;
-// }
+.skip {
+  position: absolute;
+  left: -999px;
+  z-index: 10;
+  padding: 10px 14px;
+  border: 0;
+  background: #1b4c9e;
+  color: #fff;
+  font: inherit;
 
-.footer {
-  text-align: center;
-  color: #838587;
-  margin-top: 20px;
-  padding: 20px 0;
-
-  .links {
-    font-size: 13px;
-    margin-bottom: 8px;
-
-    a {
-      color: inherit;
-      text-decoration: none;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
+  &:focus {
+    left: 12px;
+    top: 12px;
   }
+}
 
-  .credit {
-    font-size: 12px;
-    opacity: 0.8;
-    margin-top: 4px;
+.main:focus {
+  outline: none;
+}
+
+.first-links {
+  padding: 0 18px;
+
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -211,8 +202,8 @@ const tools = computed<ToolCategory[]>(() => [
   }
 
   .brand-tagline {
-    font-size: 11px;
-    opacity: 0.55;
+    font-size: 12px;
+    opacity: 0.75;
     margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;

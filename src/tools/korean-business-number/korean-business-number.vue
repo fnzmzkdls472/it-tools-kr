@@ -16,8 +16,8 @@ const info = computed<CKeyValueListItems>(() => {
 
   return [
     {
-      label: '유효성',
-      value: isComplete ? (isValid ? '✅ 유효한 사업자등록번호' : '❌ 유효하지 않은 번호') : `⏳ 10자리 입력 필요 (현재 ${digits.length}자리)`,
+      label: '번호 규칙',
+      value: isComplete ? (isValid ? '맞습니다. 등록된 번호인지는 홈택스에서 확인하세요.' : '맞지 않습니다. 잘못 적은 곳이 있는지 보세요.') : `10자리를 적으세요 (지금 ${digits.length}자리)`,
       showCopyButton: false,
     },
     {
@@ -44,11 +44,11 @@ const description = `
 ## 사용 방법
 
 1. 입력칸에 사업자등록번호 10자리를 입력하세요. (하이픈은 있어도 없어도 됩니다)
-2. 유효성, 사업자 구분(개인/법인·과세/면세), 표준 형식이 자동으로 표시됩니다.
+2. 번호가 규칙에 맞는지, 어떤 사업자인지가 나옵니다.
 
 ## 사업자 구분 보는 법
 
-번호의 4~5번째 자리로 사업자 유형을 알 수 있습니다. 01~79는 개인 과세사업자, 90~99는 개인 면세사업자, 81·86·87·88은 영리법인 본점, 85는 영리법인 지점입니다.
+번호의 가운데 두 자리로 사업자 유형을 알 수 있습니다. 01부터 79까지는 개인 과세사업자, 90부터 99까지는 개인 면세사업자, 81, 86, 87, 88은 영리법인 본점, 85는 영리법인 지점입니다.
 
 ## 자주 묻는 질문
 
@@ -62,7 +62,9 @@ const description = `
   <div>
     <c-input-text
       v-model:value="rawNumber"
-      placeholder="사업자등록번호를 입력하세요 (예: 123-45-67890)"
+      inputmode="numeric"
+      label="사업자등록번호"
+      placeholder="예: 123-45-67890"
       test-id="biz-number-input"
     />
 

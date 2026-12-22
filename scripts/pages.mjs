@@ -41,7 +41,13 @@ function sitemap(paths) {
 const HEADERS = `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
 /s/font/*
+  Cache-Control: public, max-age=31536000, immutable
+/s/figlet/*
   Cache-Control: public, max-age=31536000, immutable
 /s/img/*
   Cache-Control: public, max-age=86400
@@ -78,7 +84,14 @@ export async function buildPages(toolRoutes = []) {
   await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
 
   // 예전 주소로 들어온 사람은 지금 주소로 보낸다. 모르는 주소는 404.html 이 맡는다.
-  const moved = ['/excel /#files 301', '/excel/ /#files 301', ...tools.flatMap(t => t.old.map(o => `${o} ${t.path} 301`))];
+  // 200 줄은 지우면 안 된다. 예전 사이트가 /이름 을 /이름/ 으로 영구 이동시켜서, 왔던 손님의 브라우저는 지금도 / 를 붙여 온다.
+  // 이것을 다시 /이름 으로 돌려보내면 끝없이 돌아 쪽이 열리지 않는다. 그래서 / 가 붙은 주소에서도 같은 화면을 그대로 내준다.
+  const moved = [
+    '/excel /#files 301',
+    '/excel/ /#files 301',
+    ...tools.flatMap(t => t.old.flatMap(o => [`${o} ${t.path} 301`, `${o}/ ${t.path} 301`])),
+    ...rest.map(p => `${p}/ ${p} 200`),
+  ];
   await writeFile(join(dist, '_redirects'), `${moved.join('\n')}\n`);
   await writeFile(join(dist, '_headers'), HEADERS);
   await writeFile(join(dist, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);

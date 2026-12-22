@@ -44,7 +44,7 @@ about:
     ## 계산기와 도구
 
 
-    부가세 계산, 사업자등록번호 확인처럼 가게에서 쓰는 것부터 개발자용 도구까지, 설치 없이 브라우저에서 바로 쓸 수 있습니다. 적은 내용은 브라우저 안에서만 처리됩니다.
+    부가세 계산, 사업자등록번호 확인처럼 가게에서 쓰는 것부터 개발자용 도구까지, 설치 없이 브라우저에서 바로 쓸 수 있습니다. 적은 내용은 브라우저 안에서만 처리됩니다. 몇몇 도구는 이어서 쓸 수 있게 적은 내용을 브라우저에 남겨 둡니다.
 
 
     이 도구들은 [Corentin Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) 님이 만든 오픈소스 [it-tools](https://github.com/CorentinTh/it-tools)(GPL-3.0)를 바탕으로 한국어로 옮기고 한국에서 쓰는 도구를 더한 것입니다. 고친 소스는 [여기](https://github.com/fnzmzkdls472/it-tools-kr)에 공개되어 있습니다.
@@ -223,7 +223,7 @@ tools:
     description: '파일 권한과 chmod 명령을 계산합니다.'
   rsa-key-pair-generator:
     title: 'RSA 키쌍 생성기'
-    description: '무작위 RSA 개인키·공개키 PEM 인증서 쌍을 생성합니다.'
+    description: '무작위로 RSA 개인키와 공개키를 PEM 형식으로 만듭니다.'
   html-wysiwyg-editor:
     title: 'HTML 위지윅 편집기'
     description: '작성 즉시 소스 코드를 생성하는 온라인 위지윅(WYSIWYG) HTML 편집기입니다.'
@@ -288,7 +288,7 @@ tools:
     title: 'IPv4 주소 변환기'
     description: 'IP 주소를 10진수, 2진수, 16진수, IPv6 표현으로 변환합니다.'
   text-statistics:
-    title: '글자수 세기'
+    title: '글자 수 세기'
     description: '텍스트의 글자 수, 단어 수, 바이트 크기 등 통계를 보여줍니다.'
   text-to-nato-alphabet:
     title: 'NATO 음성기호 변환'

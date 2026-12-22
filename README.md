@@ -4,6 +4,8 @@
 
 - 첫 화면과 무료 엑셀 쪽: [`pages/`](pages/README.md)
 - 도구 모음(`/tools`): [it-tools](https://github.com/CorentinTh/it-tools)(GPL-3.0, Corentin Thomasset)를 한국어로 옮기고 한국에서 쓰는 도구를 더한 것입니다. 아래는 원작의 설명입니다.
+- 나눠 주는 엑셀 파일(`pages/assets/files/`)은 GPL-3.0 이 아닙니다. 가게나 회사에서 마음대로 쓰고 고쳐도 되고, 그대로 되파는 것만 안 됩니다.
+- 글꼴(`public/fonts/`, `pages/assets/font/`)은 SIL Open Font License 1.1 입니다. 각 폴더에 라이선스 글이 있습니다.
 
 ---
 

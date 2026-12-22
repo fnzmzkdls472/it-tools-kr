@@ -4,10 +4,10 @@ import { useCopy } from '@/composable/copy';
 const props = withDefaults(defineProps<{ value?: string }>(), { value: '' });
 const { value } = toRefs(props);
 
-const initialText = 'Copy to clipboard';
+const initialText = '복사하기';
 
-const { copy, isJustCopied } = useCopy({ source: value, createToast: false });
-const tooltipText = computed(() => isJustCopied.value ? 'Copied!' : initialText);
+const { copy, isJustCopied } = useCopy({ source: value, text: '복사했습니다' });
+const tooltipText = computed(() => isJustCopied.value ? '복사했습니다' : initialText);
 </script>
 
 <template>

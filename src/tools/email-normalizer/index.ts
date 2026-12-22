@@ -2,9 +2,9 @@ import { Mail } from '@vicons/tabler';
 import { defineTool } from '../tool';
 
 export const tool = defineTool({
-  name: 'Email normalizer',
+  name: '이메일 주소 정리기',
   path: '/email-normalizer',
-  description: 'Normalize email addresses to a standard format for easier comparison. Useful for deduplication and data cleaning.',
+  description: '이메일 주소를 같은 꼴로 맞춰 겹치는 주소를 찾기 쉽게 합니다.',
   keywords: ['email', 'normalizer'],
   component: () => import('./email-normalizer.vue'),
   icon: Mail,

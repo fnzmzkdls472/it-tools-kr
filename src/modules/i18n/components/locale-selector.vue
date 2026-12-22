@@ -2,6 +2,7 @@
 const { availableLocales, locale } = useI18n();
 
 const localesLong: Record<string, string> = {
+  ko: '한국어',
   en: 'English',
   de: 'Deutsch',
   es: 'Español',

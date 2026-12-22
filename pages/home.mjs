@@ -12,13 +12,13 @@ function sheet() {
   const row = l => `<tr><td class="num">${l.d}</td><td>${esc(l.i)}</td><td class="r">${won(l.q)}</td><td class="r wide">${won(l.p)}</td><td class="r">${won(l.s)}</td><td class="r wide">${won(l.t)}</td></tr>`;
   const f = (k, t, last) => `<dt${last ? ' class="last"' : ''}>${t}</dt><dd${last ? ' class="last"' : ''} data-f="${k}">${won(c[k])}원</dd>`;
   return `<div class="demo">
-<fieldset class="pick"><legend>거래처를 눌러 보세요</legend><div>${D.customers.map((x, i) => `<label><input type="radio" name="cust" value="${i}"${i ? '' : ' checked'}>${esc(x.name)}</label>`).join('')}</div></fieldset>
+<fieldset class="pick"><legend>거래처를 눌러 보세요</legend><div>${D.customers.map((x, i) => `<label><input type="radio" name="cust" value="${i}"${i ? '' : ' checked'}><span>${esc(x.name)}</span></label>`).join('')}</div></fieldset>
 <div class="sheet" id="sheet" aria-live="polite">
-<header><b>거래명세서</b><span>공급받는자 보관용</span></header>
+<header><b>거래명세서</b></header>
 <dl class="who"><dt>받는 곳</dt><dd data-f="name">${esc(c.name)} 귀하</dd><dt>기간</dt><dd class="num">${D.from} ~ ${D.to.slice(5)}</dd><dt>보내는 곳</dt><dd>${esc(D.me)}<span class="seal" aria-hidden="true">예시<br>도장</span></dd></dl>
 <table><thead><tr><th>날짜</th><th>품목</th><th class="r">수량</th><th class="r wide">단가</th><th class="r">공급가액</th><th class="r wide">세액</th></tr></thead>
 <tbody>${c.lines.slice(0, SHOW).map(row).join('')}<tr class="more"><td colspan="6">그 밖에 ${c.lines.length - SHOW}줄이 더 있습니다</td></tr></tbody></table>
-<dl class="sum">${f('supply', '공급가액')}${f('tax', '세액')}${f('total', '이번 달 합계')}${f('before', '전에 못 받은 돈')}${f('paid', '이번 달에 받은 돈')}${f('due', '받을 돈', true)}</dl>
+<dl class="sum">${f('supply', '공급가액')}${f('tax', '세액')}${f('total', '이번 기간 합계')}${f('before', '전에 못 받은 돈')}${f('paid', '이번 기간에 받은 돈')}${f('due', '지금 받을 돈', true)}</dl>
 </div>
 <p class="note">엑셀 파일에 들어 있는 예시와 같은 숫자입니다. 이름과 금액은 지어낸 것입니다.</p>
 <script type="application/json" id="demo-data">${JSON.stringify({ show: SHOW, customers: D.customers }).replace(/</g, '\\u003c')}</script>
@@ -27,15 +27,15 @@ function sheet() {
 
 const FAQ = [
   ['정말 무료인가요?', '네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.'],
-  ['적은 내용이 이 사이트로 넘어오나요?', '아니요. 받은 파일은 받은 컴퓨터 안에만 있습니다. 적은 내용은 이 사이트로 오지 않습니다.'],
-  ['매크로를 켜야 하나요?', '아니요. 네 파일 모두 매크로가 없습니다. 보통 엑셀 파일이라 그냥 열립니다.'],
-  ['거래명세서가 세금계산서를 대신하나요?', '아니요. 거래명세서는 무엇을 얼마에 보냈는지 적은 서류입니다. 세금계산서는 홈택스에서 따로 발행해야 합니다.'],
+  ['적은 내용이 이 사이트로 넘어오나요?', '아니요. 엑셀 파일은 이 사이트와 이어져 있지 않습니다. 적은 내용은 이 사이트로 오지 않습니다.'],
+  ['매크로를 켜야 하나요?', '아니요. 네 파일 모두 매크로가 없습니다. 처음 열 때 맨 위에 노란 줄이 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
+  ['거래명세서가 세금계산서를 대신하나요?', '아니요. 거래명세서는 무엇을 얼마에 보냈는지 적은 서류입니다. 세금계산서는 따로 발행해야 합니다. 홈택스에서 무료로 할 수 있습니다.'],
 ];
 
 export function home() {
   return shell({
-    title: '거래명세서, 견적서, 장부, 재고관리 엑셀 양식 무료 다운로드 | too-liz',
-    desc: '납품 내역만 적으면 거래처별 월말 거래명세서와 받을 돈이 나오는 엑셀을 무료로 받으세요. 견적서, 매출과 지출 장부, 재고장도 있습니다. 매크로와 회원 가입이 없습니다.',
+    title: '거래명세서, 견적서, 장부, 재고관리 엑셀 양식 무료 다운로드',
+    desc: '납품 내역만 적으면 월말 거래명세서가 나오는 무료 엑셀입니다. 견적서, 매출과 지출 장부, 재고장도 있습니다. 매크로와 회원 가입이 없습니다.',
     path: '/',
     og: 'home',
     jsonld: [
@@ -47,7 +47,7 @@ export function home() {
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">노란 칸만 적으세요</span> <span class="out">나머지는 저절로 채워집니다</span></h1>
-<p class="lead" style="margin-top:20px">월말마다 거래처별로 거르고, 옮겨 적고, 더하던 일을 엑셀 파일 하나로 끝냅니다. 무료로 받아서 바로 쓸 수 있습니다.</p>
+<p class="lead" style="margin-top:20px">월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 엑셀 파일 하나로 끝냅니다. 무료로 받아서 바로 쓸 수 있습니다.</p>
 <div class="go"><a class="btn" href="${FILES[0].path}">월말 거래명세서 무료로 받기</a><a class="btn line" href="#files">엑셀 네 가지 보기</a></div>
 </div>
 ${sheet()}
@@ -55,7 +55,7 @@ ${sheet()}
 
 <section class="sec" id="files"><div class="wrap">
 <h2>무료로 받는 엑셀 네 가지</h2>
-<p>매크로가 없어 그냥 열립니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
+<p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
 <ul class="rows">${FILES.map(f => `<li><a class="row" href="${f.path}"><div><h3>${esc(f.name)}</h3><p>${esc(f.line)}</p></div><dl class="io"><dt class="in">적는 것</dt><dd class="in">${esc(f.input)}</dd><dt class="to">나오는 것</dt><dd class="to">${esc(f.output)}</dd></dl></a></li>`).join('')}</ul>
 </div></section>
 
@@ -64,11 +64,11 @@ ${sheet()}
 <p>금액만 적으면 공급가액과 부가세를 나눠 보여 줍니다.</p>
 <div class="calc"><div class="ask">
 <label class="big" for="amount">금액<span class="cell"><input id="amount" type="text" inputmode="numeric" autocomplete="off" value="1,100,000"></span></label>
-<fieldset class="kind"><legend>적은 금액에 부가세가 들어 있는지</legend><label><input type="radio" name="kind" value="in" checked>부가세 포함</label><label><input type="radio" name="kind" value="out">부가세 별도</label></fieldset>
+<fieldset class="kind"><legend>적은 금액에 부가세가 들어 있는지</legend><div><label><input type="radio" name="kind" value="in" checked><span>부가세 포함</span></label><label><input type="radio" name="kind" value="out"><span>부가세 별도</span></label></div></fieldset>
 </div><dl aria-live="polite"><dt>공급가액</dt><dd id="o-supply">1,000,000원</dd><dt>부가세</dt><dd id="o-vat">100,000원</dd><dt>합계</dt><dd id="o-total">1,100,000원</dd></dl></div>
 </div>
 <div><h3>다른 계산기와 도구</h3>
-<div class="links"><a href="/korean-business-number">사업자등록번호가 맞는지 보기</a><a href="/korean-salary-calculator">연봉 실수령액 계산</a><a href="/percentage-calculator">퍼센트 계산</a><a href="/korean-dday-calculator">날짜 사이 며칠인지 세기</a><a href="/image-to-pdf">사진 여러 장을 PDF 하나로</a><a href="/qrcode-generator">QR 코드 만들기</a><a href="/text-statistics">글자 수 세기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/korean-business-number">사업자등록번호 형식이 맞는지 보기</a><a href="/korean-salary-calculator">연봉 실수령액 계산</a><a href="/percentage-calculator">퍼센트 계산</a><a href="/korean-dday-calculator">디데이와 날짜 세기</a><a href="/image-to-pdf">사진 여러 장을 PDF 하나로</a><a href="/qrcode-generator">QR 코드 만들기</a><a href="/text-statistics">글자 수 세기</a><a href="/tools">도구 모두 보기</a></div>
 </div>
 </div></section>
 

@@ -43,4 +43,9 @@ const router = createRouter({
   ],
 });
 
+// 예전 사이트의 주소는 끝에 / 가 붙어 있었다. 떼어 놓아야 대표 주소와 안내가 맞게 나온다.
+router.beforeEach(to => (to.path.length > 1 && to.path.endsWith('/')
+  ? { path: to.path.replace(/\/+$/, ''), query: to.query, hash: to.hash, replace: true }
+  : true));
+
 export default router;

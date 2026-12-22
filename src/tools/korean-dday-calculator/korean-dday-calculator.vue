@@ -14,7 +14,7 @@ const result = computed<CKeyValueListItems>(() => {
     }
     const target = parseDate(targetDate.value);
     if (!target) {
-      return [{ label: '상태', value: '⏳ 날짜 8자리 입력 (예: 2026-12-25)', showCopyButton: false }];
+      return [{ label: '상태', value: '날짜 8자리를 적으세요 (예: 2026-12-25)', showCopyButton: false }];
     }
     const r = calcDday(target);
     return [
@@ -23,7 +23,7 @@ const result = computed<CKeyValueListItems>(() => {
         label: '설명',
         value: r.daysFromToday > 0
           ? `${r.daysFromToday}일 남음`
-          : r.daysFromToday === 0 ? '오늘이에요!' : `${-r.daysFromToday}일 지남`,
+          : r.daysFromToday === 0 ? '오늘입니다' : `${-r.daysFromToday}일 지남`,
         showCopyButton: false,
       },
     ];
@@ -36,7 +36,7 @@ const result = computed<CKeyValueListItems>(() => {
   const start = parseDate(startDate.value);
   const end = parseDate(endDate.value);
   if (!start || !end) {
-    return [{ label: '상태', value: '⏳ 시작·종료 날짜를 모두 입력하세요', showCopyButton: false }];
+    return [{ label: '상태', value: '시작 날짜와 종료 날짜를 모두 적으세요', showCopyButton: false }];
   }
   const r = calcBetween(start, end);
   return [
@@ -76,13 +76,15 @@ const description = `
     <c-input-text
       v-if="mode === 'dday'"
       v-model:value="targetDate"
-      placeholder="목표 날짜 (예: 2026-12-25)"
+      inputmode="numeric"
+      label="목표 날짜"
+      placeholder="예: 2026-12-25"
       test-id="target-input"
     />
 
     <template v-else>
-      <c-input-text v-model:value="startDate" placeholder="시작 날짜 (예: 2026-01-01)" mb-3 />
-      <c-input-text v-model:value="endDate" placeholder="종료 날짜 (예: 2026-12-31)" />
+      <c-input-text v-model:value="startDate" inputmode="numeric" label="시작 날짜" placeholder="예: 2026-01-01" mb-3 />
+      <c-input-text v-model:value="endDate" inputmode="numeric" label="종료 날짜" placeholder="예: 2026-12-31" />
     </template>
 
     <c-card v-if="result.length > 0" mt-5>

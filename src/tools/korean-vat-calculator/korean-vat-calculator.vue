@@ -39,7 +39,7 @@ const description = `
 
 ## 자주 묻는 질문
 
-**영수증 총액에서 부가세만 분리하고 싶어요.** '합계금액 입력' 모드를 선택하고 총액을 넣으면 공급가액과 부가세가 분리되어 표시됩니다.
+**영수증 총액에서 부가세만 분리하고 싶어요.** '부가세 포함 금액으로 계산'을 고르고 총액을 적으면 공급가액과 부가세가 분리되어 표시됩니다.
 `;
 </script>
 
@@ -48,16 +48,18 @@ const description = `
     <c-select
       v-model:value="mode"
       mb-4
-      label="입력 기준"
+      label="적을 금액"
       :options="[
-        { label: '공급가액 입력 → 부가세·합계 계산', value: 'supply' },
-        { label: '합계금액 입력 → 공급가액·부가세 역산', value: 'total' },
+        { label: '부가세 별도 금액으로 계산', value: 'supply' },
+        { label: '부가세 포함 금액으로 계산', value: 'total' },
       ]"
     />
 
     <c-input-text
       v-model:value="rawAmount"
-      :placeholder="mode === 'supply' ? '공급가액을 입력하세요 (예: 1000000)' : '합계금액을 입력하세요 (예: 1100000)'"
+      inputmode="numeric"
+      label="금액 (원)"
+      :placeholder="mode === 'supply' ? '예: 1,000,000' : '예: 1,100,000'"
       test-id="vat-input"
     />
 

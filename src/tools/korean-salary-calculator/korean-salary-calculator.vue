@@ -11,7 +11,8 @@ const monthlyNonTax = ref('200000'); // 월 비과세액 (원)
 const dependents = ref('1'); // 공제대상 가족 수 (본인 포함)
 
 const result = computed<CKeyValueListItems>(() => {
-  const man = Number(String(annualManwon.value).replace(/[^0-9.]/g, ''));
+  const typed = Number(String(annualManwon.value).replace(/[^0-9.]/g, ''));
+  const man = typed >= 1000000 ? typed / 10000 : typed; // 36000000 처럼 원으로 적은 것도 알아듣는다
   if (!(man > 0)) {
     return [];
   }
@@ -30,7 +31,6 @@ const result = computed<CKeyValueListItems>(() => {
     { label: '월 실수령액', value: formatWon(r.netMonthly) },
     { label: '연 실수령액', value: formatWon(r.netAnnual), showCopyButton: false },
     { label: '월 급여(세전)', value: formatWon(r.monthlyGross), showCopyButton: false },
-    { label: '─ 월 공제 내역 ─', value: ' ', showCopyButton: false },
     { label: '국민연금', value: formatWon(r.nationalPension), showCopyButton: false },
     { label: '건강보험', value: formatWon(r.healthInsurance), showCopyButton: false },
     { label: '장기요양', value: formatWon(r.longTermCare), showCopyButton: false },
@@ -88,19 +88,24 @@ const description = computed(() => {
     />
     <c-input-text
       v-model:value="annualManwon"
+      inputmode="numeric"
       label="연봉 (만원)"
       placeholder="예: 3600"
-      mb-3
       test-id="salary-input"
     />
+    <div mb-3 mt-1 text-sm op-75>
+      만원 단위로 적어 주세요. 3,600만원이면 3600입니다.
+    </div>
     <c-input-text
       v-model:value="monthlyNonTax"
+      inputmode="numeric"
       label="월 비과세액 (원)"
       placeholder="식대 등, 기본 200,000"
       mb-3
     />
     <c-input-text
       v-model:value="dependents"
+      inputmode="numeric"
       label="공제대상 가족 수 (본인 포함)"
       placeholder="기본 1"
     />

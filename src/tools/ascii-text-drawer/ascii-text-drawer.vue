@@ -9,7 +9,8 @@ const output = ref('');
 const errored = ref(false);
 const processing = ref(false);
 
-figlet.defaults({ fontPath: '//unpkg.com/figlet@1.6.0/fonts/' });
+// 빌드할 때 scripts/prerender.mjs 가 node_modules 의 글자 모양을 여기에 넣는다
+figlet.defaults({ fontPath: import.meta.env.DEV ? '/node_modules/figlet/fonts' : '/s/figlet' });
 
 watchEffect(async () => {
   processing.value = true;

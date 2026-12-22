@@ -6,9 +6,15 @@ import { crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/files/${file}`, import.meta.url)).length / 1024)).toLocaleString('ko-KR')}KB`;
 
+// 그림의 너비와 높이는 PNG 파일 머리에서 읽는다
+function dims(file) {
+  const b = readFileSync(new URL(`./assets/img/${file}`, import.meta.url));
+  return `width="${b.readUInt32BE(16)}" height="${b.readUInt32BE(20)}"`;
+}
+
 const COMMON = [
   ['정말 무료인가요?', '네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.'],
-  ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010이나 그보다 새 판에서 쓰도록 만들었습니다. 매크로가 없어서 그냥 열립니다.'],
+  ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 처음 열 때 맨 위에 노란 줄이 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
   ['잠긴 칸은 왜 있나요?', '계산식이 실수로 지워지지 않게 잠가 두었습니다. 비밀번호는 없습니다. 엑셀의 검토 메뉴에서 시트 보호를 풀면 마음대로 고칠 수 있습니다.'],
 ];
 
@@ -35,7 +41,8 @@ export function excel(f) {
 <a class="btn" href="/s/files/${blank}" download="${esc(f.name)} 빈 파일.xlsx">빈 파일 받기 (${size(blank)})</a>
 <a class="btn line" href="/s/files/${sample}" download="${esc(f.name)} 예시.xlsx">예시가 든 파일 받기 (${size(sample)})</a>
 <p>바로 쓰려면 빈 파일을, 어떻게 나오는지 먼저 보려면 예시가 든 파일을 받으세요. 적는 일은 컴퓨터에서 하는 편이 쉽습니다.</p>
-<button class="btn line" type="button" data-share>이 화면을 컴퓨터로 보내기</button>
+<div class="send"><button class="btn line" type="button" data-share>이 화면을 컴퓨터로 보내기</button>
+<p style="margin-top:10px">카카오톡에서 나에게 보내면 컴퓨터에서 열 수 있습니다.</p></div>
 </div>
 </div>
 </div>
@@ -43,11 +50,11 @@ export function excel(f) {
 <section class="sec desk"><div class="wrap">
 <h2>이렇게 나옵니다</h2>
 <p>예시가 든 파일의 화면입니다. 이름과 금액은 지어낸 것입니다. 그림을 누르면 크게 보입니다.</p>
-<div class="pics">${f.pics.map((p, i) => `<figure><a class="shot" href="/s/img/${p.src}"><img src="/s/img/${p.src}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`).join('')}</div>
+<div class="pics">${f.pics.map((p, i) => `<figure><a class="shot" href="/s/img/${p.src}"><img src="/s/img/${p.src}" ${dims(p.src)} alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`).join('')}</div>
 </div></section>
 
 <section class="sec"><div class="wrap two">
-<div><h2>쓰는 순서</h2><ol class="steps">${f.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol></div>
+<div><h2>쓰는 순서</h2><p>굵은 글씨는 엑셀 아래쪽에 있는 시트 이름입니다.</p><ol class="steps">${f.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol></div>
 <div><h2>되는 일</h2><ul class="ticks">${f.does.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
 <h3 style="margin-top:38px">안 되는 일</h3><ul class="ticks no">${f.not.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
 </div></section>
@@ -60,7 +67,7 @@ ${faq(qs)}
 <section class="sec"><div class="wrap two">
 <div>${BUSINESS
   ? '<h2>쓰던 양식이 따로 있나요?</h2><p>쓰던 종이 양식이나 엑셀을 그 모양 그대로, 계산이 되는 파일로 만들어 드립니다.</p><div class="go"><a class="btn" href="/custom">가격과 순서 보기</a></div>'
-  : `<h2>이런 것도 필요하신가요?</h2><p>쓰다가 틀린 곳을 찾았거나, 있으면 좋겠다 싶은 양식이 있으면 메일로 알려 주세요. 많이 찾는 것부터 만들어 올리겠습니다.</p><div class="go"><a class="btn line" href="${mailto(`${f.name} 엑셀에 대해`, '필요한 양식이나 틀린 곳을 적어 주세요.\n\n')}">메일 쓰기</a></div>`}</div>
+  : `<h2>틀린 곳이나 필요한 양식이 있나요?</h2><p>쓰다가 틀린 곳을 찾았거나, 있으면 좋겠다 싶은 양식이 있으면 메일로 알려 주세요. 많이 찾는 것부터 만들어 올리겠습니다.</p><div class="go"><a class="btn line" href="${mailto(`${f.name} 엑셀에 대해`, '필요한 양식이나 틀린 곳을 적어 주세요.\n\n')}">메일 쓰기</a></div>`}</div>
 <div><h3>다른 무료 엑셀</h3><div class="links" style="grid-template-columns:1fr">${others.map(o => `<a href="${o.path}">${esc(o.name)}</a>`).join('')}</div></div>
 </div></section>`,
   });

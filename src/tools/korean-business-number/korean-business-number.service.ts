@@ -1,7 +1,7 @@
 const WEIGHTS = [1, 3, 7, 1, 3, 7, 1, 3, 5];
 
 export function getDigits(raw: string): string {
-  return raw.replace(/\D/g, '').slice(0, 10);
+  return raw.replace(/\D/g, '');
 }
 
 export function formatBusinessNumber(raw: string): string {
@@ -12,7 +12,7 @@ export function formatBusinessNumber(raw: string): string {
 
 export function validateBusinessNumber(raw: string): boolean {
   const d = getDigits(raw);
-  if (d.length !== 10) {
+  if (d.length !== 10 || /^0+$/.test(d)) {
     return false;
   }
 
@@ -39,7 +39,7 @@ export function getBusinessType(raw: string): string {
     return '개인 과세사업자';
   }
   if (code === 80) {
-    return '다단계판매원';
+    return '아파트 관리사무소 등 단체, 다단계판매원';
   }
   if (code >= 90 && code <= 99) {
     return '개인 면세사업자';

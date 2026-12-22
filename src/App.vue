@@ -9,6 +9,13 @@ const route = useRoute();
 const layout = computed(() => route?.meta?.layout ?? layouts.base);
 const styleStore = useStyleStore();
 
+// 휴대폰에서는 쪽이 바뀌거나 새로 열릴 때 메뉴를 닫아 둔다.
+watch(() => route.path, () => {
+  if (styleStore.isSmallScreen) {
+    styleStore.isMenuCollapsed = true;
+  }
+});
+
 const theme = computed(() => (styleStore.isDarkTheme ? darkTheme : null));
 const themeOverrides = computed(() => (styleStore.isDarkTheme ? darkThemeOverrides : lightThemeOverrides));
 
@@ -50,5 +57,12 @@ html {
 
 * {
   box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+  input,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 </style>

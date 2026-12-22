@@ -15,7 +15,7 @@ const info = computed<CKeyValueListItems>(() => {
     return [
       {
         label: '상태',
-        value: `⏳ 13자리 입력 필요 (현재 ${digits.length}자리)`,
+        value: `13자리를 적으세요 (지금 ${digits.length}자리)`,
         showCopyButton: false,
       },
     ];
@@ -26,12 +26,12 @@ const info = computed<CKeyValueListItems>(() => {
   return [
     {
       label: '체크섬',
-      value: result.checksumValid ? '✅ 통과' : '❌ 불일치 (2020.10 이후 발급분은 무작위화되어 통과 안 될 수 있음)',
+      value: result.checksumValid ? '맞습니다' : '맞지 않습니다. 2020년 10월부터 새로 받은 번호는 맞지 않을 수 있습니다',
       showCopyButton: false,
     },
     {
       label: '생년월일',
-      value: birthValid ? result.birthDate : '❌ 존재하지 않는 날짜',
+      value: birthValid ? result.birthDate : '없는 날짜입니다',
       showCopyButton: false,
     },
     {
@@ -82,7 +82,9 @@ const description = `
 
     <c-input-text
       v-model:value="rawRrn"
-      placeholder="주민등록번호 13자리를 입력하세요 (예: 900101-1234567)"
+      inputmode="numeric"
+      label="주민등록번호"
+      placeholder="예: 900101-1234567"
       test-id="rrn-input"
     />
 

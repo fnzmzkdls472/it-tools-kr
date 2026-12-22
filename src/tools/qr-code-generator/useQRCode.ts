@@ -18,16 +18,22 @@ export function useQRCode({
   watch(
     [text, background, foreground, errorCorrectionLevel].filter(isRef),
     async () => {
-      if (get(text)) {
-        qrcode.value = await QRCode.toDataURL(get(text).trim(), {
-          color: {
-            dark: get(foreground),
-            light: get(background),
-            ...options?.color,
-          },
-          errorCorrectionLevel: get(errorCorrectionLevel) ?? 'M',
-          ...options,
-        });
+      const value = get(text).trim();
+      try {
+        qrcode.value = value === ''
+          ? ''
+          : await QRCode.toDataURL(value, {
+            color: {
+              dark: get(foreground),
+              light: get(background),
+              ...options?.color,
+            },
+            errorCorrectionLevel: get(errorCorrectionLevel) ?? 'M',
+            ...options,
+          });
+      }
+      catch {
+        qrcode.value = ''; // 글이 너무 길면 만들 수 없다
       }
     },
     { immediate: true },

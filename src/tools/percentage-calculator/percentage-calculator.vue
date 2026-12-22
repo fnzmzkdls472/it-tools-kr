@@ -1,76 +1,65 @@
 <script setup lang="ts">
-const percentageX = ref();
-const percentageY = ref();
-const percentageResult = computed(() => {
-  if (percentageX.value === undefined || percentageY.value === undefined) {
-    return '';
-  }
-  return (percentageX.value / 100 * percentageY.value).toString();
-});
+const percentageX = ref('');
+const percentageY = ref('');
+const numberX = ref('');
+const numberY = ref('');
+const numberFrom = ref('');
+const numberTo = ref('');
 
-const numberX = ref();
-const numberY = ref();
-const numberResult = computed(() => {
-  if (numberX.value === undefined || numberY.value === undefined) {
-    return '';
-  }
-  const result = 100 * numberX.value / numberY.value;
-  return (!Number.isFinite(result) || Number.isNaN(result)) ? '' : result.toString();
-});
+// 쉼표, 빈칸, 원, % 를 떼고 읽는다. 숫자가 아니면 null.
+function toNumber(text: string) {
+  const plain = text.replace(/[,\s원%]/g, '');
+  return plain === '' || Number.isNaN(Number(plain)) ? null : Number(plain);
+}
 
-const numberFrom = ref();
-const numberTo = ref();
-const percentageIncreaseDecrease = computed(() => {
-  if (numberFrom.value === undefined || numberTo.value === undefined) {
+// 14.000000000000002 처럼 붙는 꼬리는 열두 자리에서 끊어 없앤다.
+function work(first: string, second: string, calc: (a: number, b: number) => number) {
+  const [a, b] = [toNumber(first), toNumber(second)];
+  if (a === null || b === null) {
     return '';
   }
-  const result = (numberTo.value - numberFrom.value) / numberFrom.value * 100;
-  return (!Number.isFinite(result) || Number.isNaN(result)) ? '' : result.toString();
-});
+  const value = calc(a, b);
+  return Number.isFinite(value) ? String(Number(value.toPrecision(12))) : '';
+}
+
+const percentageResult = computed(() => work(percentageX.value, percentageY.value, (x, y) => x / 100 * y));
+const numberResult = computed(() => work(numberX.value, numberY.value, (x, y) => 100 * x / y));
+const percentageIncreaseDecrease = computed(() => work(numberFrom.value, numberTo.value, (from, to) => (to - from) / from * 100));
 </script>
 
 <template>
   <div style="flex: 0 0 100%">
     <div style="margin: 0 auto; max-width: 600px">
       <c-card mb-3>
-        <div mb-3 sm:hidden>
-          What is
+        <div mb-3>
+          얼마의 몇 %는 얼마인가요?
         </div>
-        <div flex gap-2>
-          <div hidden pt-1 sm:block style="min-width: 48px;">
-            What is
-          </div>
-          <n-input-number v-model:value="percentageX" data-test-id="percentageX" placeholder="X" />
-          <div min-w-fit pt-1>
-            % of
-          </div>
-          <n-input-number v-model:value="percentageY" data-test-id="percentageY" placeholder="Y" />
-          <input-copyable v-model:value="percentageResult" data-test-id="percentageResult" readonly placeholder="Result" style="max-width: 150px;" />
-        </div>
-      </c-card>
-
-      <c-card mb-3>
-        <div mb-3 sm:hidden>
-          X is what percent of Y
-        </div>
-        <div flex gap-2>
-          <n-input-number v-model:value="numberX" data-test-id="numberX" placeholder="X" />
-          <div hidden min-w-fit pt-1 sm:block>
-            is what percent of
-          </div>
-          <n-input-number v-model:value="numberY" data-test-id="numberY" placeholder="Y" />
-          <input-copyable v-model:value="numberResult" data-test-id="numberResult" readonly placeholder="Result" style="max-width: 150px;" />
+        <div flex flex-col gap-2 sm:flex-row>
+          <n-input v-model:value="percentageY" :input-props="{ 'inputmode': 'decimal', 'aria-label': '금액이나 수' }" data-test-id="percentageY" placeholder="금액이나 수" />
+          <n-input v-model:value="percentageX" :input-props="{ 'inputmode': 'decimal', 'aria-label': '퍼센트' }" data-test-id="percentageX" placeholder="퍼센트" />
+          <input-copyable v-model:value="percentageResult" data-test-id="percentageResult" readonly placeholder="결과" />
         </div>
       </c-card>
 
       <c-card mb-3>
         <div mb-3>
-          What is the percentage increase/decrease
+          일부는 전체의 몇 %인가요?
         </div>
-        <div flex gap-2>
-          <n-input-number v-model:value="numberFrom" data-test-id="numberFrom" placeholder="From" />
-          <n-input-number v-model:value="numberTo" data-test-id="numberTo" placeholder="To" />
-          <input-copyable v-model:value="percentageIncreaseDecrease" data-test-id="percentageIncreaseDecrease" readonly placeholder="Result" style="max-width: 150px;" />
+        <div flex flex-col gap-2 sm:flex-row>
+          <n-input v-model:value="numberX" :input-props="{ 'inputmode': 'decimal', 'aria-label': '일부' }" data-test-id="numberX" placeholder="일부" />
+          <n-input v-model:value="numberY" :input-props="{ 'inputmode': 'decimal', 'aria-label': '전체' }" data-test-id="numberY" placeholder="전체" />
+          <input-copyable v-model:value="numberResult" data-test-id="numberResult" readonly placeholder="결과" />
+        </div>
+      </c-card>
+
+      <c-card mb-3>
+        <div mb-3>
+          처음보다 몇 % 늘거나 줄었나요?
+        </div>
+        <div flex flex-col gap-2 sm:flex-row>
+          <n-input v-model:value="numberFrom" :input-props="{ 'inputmode': 'decimal', 'aria-label': '처음 값' }" data-test-id="numberFrom" placeholder="처음 값" />
+          <n-input v-model:value="numberTo" :input-props="{ 'inputmode': 'decimal', 'aria-label': '나중 값' }" data-test-id="numberTo" placeholder="나중 값" />
+          <input-copyable v-model:value="percentageIncreaseDecrease" data-test-id="percentageIncreaseDecrease" readonly placeholder="결과" />
         </div>
       </c-card>
     </div>

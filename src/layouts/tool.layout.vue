@@ -114,6 +114,7 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
 
   ::v-deep(& > *) {
     flex: 0 1 600px;
+    min-width: 0;
   }
 }
 
@@ -148,7 +149,7 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
     .description {
       margin: 0;
 
-      opacity: 0.7;
+      opacity: 0.8;
     }
 
     .excel-link {

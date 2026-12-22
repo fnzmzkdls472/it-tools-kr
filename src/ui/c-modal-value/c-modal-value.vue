@@ -24,7 +24,7 @@ const toggleModal = useToggle(isModalOpen);
 
     <div mt-4 flex justify-center>
       <c-button class="w-full" @click="copy">
-        {{ isJustCopied ? 'Copied!' : 'Copy' }}
+        {{ isJustCopied ? '복사했습니다' : '복사하기' }}
       </c-button>
     </div>
   </c-modal>

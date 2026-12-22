@@ -62,6 +62,7 @@ export default defineConfig({
       strategies: 'generateSW',
       manifest: {
         name: 'too-liz',
+        short_name: 'too-liz',
         description: '무료 엑셀 양식과 온라인 도구',
         display: 'standalone',
         lang: 'ko-KR',

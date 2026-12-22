@@ -42,6 +42,10 @@ function close() {
 
 const selectedOptionIndex = ref(0);
 
+watch(searchPrompt, () => {
+  selectedOptionIndex.value = 0;
+});
+
 function handleKeydown(event: KeyboardEvent) {
   const { key } = event;
   const isEnterPressed = key === 'Enter';
@@ -64,7 +68,9 @@ function handleKeydown(event: KeyboardEvent) {
       .nth(selectedOptionIndex.value)
       .value();
 
-    activateOption(option);
+    if (option) {
+      activateOption(option);
+    }
   }
 }
 
@@ -113,25 +119,28 @@ function activateOption(option: PaletteOption) {
 <template>
   <div flex-1>
     <c-button w-full important:justify-start @click="isModalOpen = true">
-      <span flex items-center gap-3 op-40>
+      <span flex items-center gap-3 op-75>
 
         <icon-mdi-search />
         {{ $t('search.label') }}
 
-        <span hidden flex-1 border border-current border-op-40 rounded border-solid px-5px py-3px sm:inline>
+        <span hidden flex-1 border border-current border-op-75 rounded border-solid px-5px py-3px sm:inline>
           {{ isMac ? 'Cmd' : 'Ctrl' }}&nbsp;+&nbsp;K
         </span>
       </span>
     </c-button>
 
     <c-modal v-model:open="isModalOpen" class="palette-modal" shadow-xl important:max-w-650px important:pa-12px @keydown="handleKeydown">
-      <c-input-text ref="inputRef" v-model:value="searchPrompt" raw-text placeholder="Type to search a tool or a command..." autofocus clearable />
+      <c-input-text ref="inputRef" v-model:value="searchPrompt" raw-text placeholder="찾는 도구 이름을 적으세요" autofocus clearable />
 
       <div v-for="(options, category) in filteredSearchResult" :key="category">
         <div ml-3 mt-3 text-sm text-primary font-bold op-60>
           {{ category }}
         </div>
         <command-palette-option v-for="option in options" :key="option.name" :option="option" :selected="selectedOptionIndex === getOptionIndex(option)" @activated="activateOption" />
+      </div>
+      <div v-if="searchPrompt.trim() !== '' && Object.keys(filteredSearchResult).length === 0" ml-3 mt-3 op-60>
+        찾는 도구가 없습니다. 다른 말로 찾아 보세요.
       </div>
     </c-modal>
   </div>

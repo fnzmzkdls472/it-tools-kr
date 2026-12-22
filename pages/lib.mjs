@@ -1,10 +1,15 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { BUSINESS, MAIL, SITE } from './config.mjs';
+
+// 글꼴은 1년 동안 저장해 두게 하므로, 내용이 바뀌면 주소도 바뀌게 한다. 그래야 전에 온 손님도 새 글꼴을 받는다.
+const font = name => `/s/font/${name}.woff2?v=${createHash('md5').update(readFileSync(new URL(`./assets/font/${name}.woff2`, import.meta.url))).digest('hex').slice(0, 8)}`;
 
 const css = readFileSync(new URL('./style.css', import.meta.url), 'utf-8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s*\n\s*/g, '')
-  .replace(/\s*([{}:;,>])\s*/g, '$1');
+  .replace(/\s*([{}:;,>])\s*/g, '$1')
+  .replace(/\/s\/font\/(\w+)\.woff2/g, (_, name) => font(name));
 
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const won = n => Math.round(n).toLocaleString('ko-KR');
@@ -27,7 +32,7 @@ function footer() {
   return `<footer class="foot"><div class="wrap">
 <nav aria-label="아래 메뉴"><a href="/#files">무료 엑셀</a>${b ? '<a href="/custom">맞춤 제작</a>' : ''}<a href="/tools">도구 모두 보기</a><a href="/about">소개</a><a href="/privacy">개인정보처리방침</a></nav>
 ${info}
-<p>계산기와 개발자용 도구는 오픈소스 <a href="https://github.com/CorentinTh/it-tools">it-tools</a>(GPL-3.0)를 바탕으로 만들었습니다. <a href="https://github.com/fnzmzkdls472/it-tools-kr">소스 보기</a></p>
+<p>계산기와 개발자용 도구는 오픈소스 <span class="keep"><a href="https://github.com/CorentinTh/it-tools">it-tools</a>(GPL-3.0)를</span> 바탕으로 만들었습니다. <a href="https://github.com/fnzmzkdls472/it-tools-kr">소스 보기</a></p>
 </div></footer>`;
 }
 
@@ -53,7 +58,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="/s/font/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${font('sans')}" as="font" type="font/woff2" crossorigin>
 <style>${css}</style>
 ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>

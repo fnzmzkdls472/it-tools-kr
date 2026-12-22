@@ -26,6 +26,7 @@ const props = withDefaults(
     spellcheck?: 'true' | 'false' | boolean
     rawText?: boolean
     type?: 'text' | 'password'
+    inputmode?: 'text' | 'numeric' | 'decimal'
     multiline?: boolean
     rows?: number | string
     autosize?: boolean
@@ -53,6 +54,7 @@ const props = withDefaults(
     spellcheck: undefined,
     rawText: false,
     type: 'text',
+    inputmode: undefined,
     multiline: false,
     rows: 3,
     autosize: false,
@@ -184,6 +186,7 @@ defineExpose({
             'leading-5 !font-mono': monospace,
           }"
           size="1"
+          :inputmode="inputmode"
           :placeholder="placeholder"
           :readonly="readonly"
           :disabled="disabled"

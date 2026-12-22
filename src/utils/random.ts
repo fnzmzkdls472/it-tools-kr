@@ -1,4 +1,4 @@
-const random = () => Math.random();
+const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
 const randFromArray = (array: unknown[]) => array[Math.floor(random() * array.length)];
 
@@ -7,7 +7,7 @@ const randIntFromInterval = (min: number, max: number) => Math.floor(random() * 
 // Durstenfeld shuffle
 function shuffleArrayMutate<T>(array: T[]): T[] {
   for (let i = array.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [array[i], array[j]] = [array[j], array[i]];
   }
 

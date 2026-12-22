@@ -46,7 +46,7 @@ const themeVars = useThemeVars();
 
 <template>
   <div v-for="{ name, tools, isCollapsed } of menuOptions" :key="name">
-    <div ml-6px mt-12px flex cursor-pointer items-center op-60 @click="toggleCategoryCollapse({ name })">
+    <button type="button" class="category" :aria-expanded="!isCollapsed" @click="toggleCategoryCollapse({ name })">
       <span :class="{ 'rotate-0': isCollapsed, 'rotate-90': !isCollapsed }" text-16px lh-1 op-50 transition-transform>
         <icon-mdi-chevron-right />
       </span>
@@ -54,7 +54,7 @@ const themeVars = useThemeVars();
       <span ml-8px text-13px>
         {{ name }}
       </span>
-    </div>
+    </button>
 
     <n-collapse-transition :show="!isCollapsed">
       <div class="menu-wrapper">
@@ -75,6 +75,21 @@ const themeVars = useThemeVars();
 </template>
 
 <style scoped lang="less">
+.category {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  margin-top: 4px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
 .menu-wrapper {
   display: flex;
   flex-direction: row;

@@ -8,7 +8,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   multiple: false,
   accept: undefined,
-  title: 'Drag and drop files here, or click to select files',
+  title: '파일을 여기에 끌어다 놓거나 눌러서 고르세요',
 });
 
 const emit = defineEmits<{
@@ -30,6 +30,7 @@ function handleFileInput(event: Event) {
   const files = (event.target as HTMLInputElement).files;
 
   handleUpload(files);
+  (event.target as HTMLInputElement).value = ''; // 같은 파일을 다시 골라도 받는다
 }
 
 function handleDrop(event: DragEvent) {
@@ -82,13 +83,13 @@ function handleUpload(files: FileList | null | undefined) {
       <div my-4 w-full flex items-center justify-center op-70>
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
         <div class="mx-2 text-gray-400">
-          or
+          또는
         </div>
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
       </div>
 
       <c-button>
-        Browse files
+        파일 고르기
       </c-button>
     </slot>
   </div>

@@ -8,7 +8,8 @@ const { markdown } = toRefs(props);
 marked.use({
   renderer: {
     link(href, title, text) {
-      return `<a class="text-primary transition decoration-none hover:underline" href="${href}" target="_blank" rel="noopener">${text}</a>`;
+      const outside = /^https?:/.test(href ?? '') ? ' target="_blank" rel="noopener"' : '';
+      return `<a class="text-primary dark:text-#8db4f5 transition underline underline-offset-3" href="${href}"${outside}>${text}</a>`;
     },
   },
 });

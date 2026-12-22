@@ -4,11 +4,11 @@ import { useCopy } from '@/composable/copy';
 const props = withDefaults(defineProps<{ value?: string; displayedValue?: string; showIcon?: boolean }>(), { value: '', displayedValue: undefined, showIcon: true });
 const { value, displayedValue, showIcon } = toRefs(props);
 
-const { copy, isJustCopied } = useCopy({ source: value, createToast: false });
+const { copy, isJustCopied } = useCopy({ source: value, text: '복사했습니다' });
 </script>
 
 <template>
-  <c-tooltip :tooltip="isJustCopied ? 'Copied!' : 'Copy to clipboard'" cursor-pointer @click="copy">
+  <c-tooltip :tooltip="isJustCopied ? '복사했습니다' : '복사하기'" cursor-pointer @click="copy">
     <span flex items-center gap-2>
       {{ displayedValue ?? value }}
       <icon-mdi-content-copy v-if="showIcon" op-40 />

@@ -11,7 +11,7 @@ import { config } from '@/config';
 const toolStore = useToolStore();
 
 useHead({
-  title: '무료 온라인 도구 모음 | too-liz',
+  title: '부가세 계산기, 연봉 계산기, 사업자등록번호 확인 | 무료 도구 모음',
   link: [{ rel: 'canonical', href: 'https://too-liz.com/tools' }],
   script: [
     {
@@ -35,10 +35,29 @@ const favoriteTools = computed(() => toolStore.favoriteTools);
 function onUpdateFavoriteTools() {
   toolStore.updateFavoriteTools(favoriteTools.value); // Update the store with the new order
 }
+
+// 도구를 보고 뒤로 오면 보던 자리로 돌아간다
+const box = () => document.querySelector('.content .n-layout-scroll-container');
+onBeforeRouteLeave(() => {
+  sessionStorage.setItem('tools-at', String(box()?.scrollTop ?? 0));
+});
+onMounted(async () => {
+  if (window.history.state?.forward) {
+    await nextTick();
+    box()?.scrollTo(0, Number(sessionStorage.getItem('tools-at') ?? 0));
+  }
+});
 </script>
 
 <template>
-  <div class="pt-50px">
+  <div class="pt-24px">
+    <h1 class="m-0 text-28px">
+      계산기와 도구
+    </h1>
+    <p class="mb-0 mt-6px op-80">
+      설치하지 않고 바로 씁니다. 위의 검색 칸에서 이름으로 찾을 수 있습니다.
+    </p>
+    <a href="/#files" class="excel-link">가게에서 쓰는 무료 엑셀은 여기에서 받으세요.</a>
     <div class="grid-wrapper">
       <div class="grid grid-cols-1 gap-12px lg:grid-cols-3 md:grid-cols-3 sm:grid-cols-2 xl:grid-cols-4">
         <ColoredCard v-if="config.showBanner" :title="$t('home.follow.title')" :icon="IconHeart">
@@ -63,7 +82,7 @@ function onUpdateFavoriteTools() {
 
       <transition name="height">
         <div v-if="toolStore.favoriteTools.length > 0">
-          <h3 class="mb-5px mt-25px text-neutral-400 font-500">
+          <h3 class="mb-5px mt-25px text-neutral-600 font-500 dark:text-neutral-400">
             {{ $t('home.categories.favoriteTools') }}
             <c-tooltip :tooltip="$t('home.categories.favoritesDndToolTip')">
               <n-icon :component="IconDragDrop" size="18" />
@@ -84,7 +103,7 @@ function onUpdateFavoriteTools() {
       </transition>
 
       <div v-if="toolStore.newTools.length > 0">
-        <h3 class="mb-5px mt-25px text-neutral-400 font-500">
+        <h3 class="mb-5px mt-25px text-neutral-600 font-500 dark:text-neutral-400">
           {{ t('home.categories.newestTools') }}
         </h3>
         <div class="grid grid-cols-1 gap-12px lg:grid-cols-3 md:grid-cols-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -92,7 +111,7 @@ function onUpdateFavoriteTools() {
         </div>
       </div>
 
-      <h3 class="mb-5px mt-25px text-neutral-400 font-500">
+      <h3 class="mb-5px mt-25px text-neutral-600 font-500 dark:text-neutral-400">
         {{ $t('home.categories.allTools') }}
       </h3>
       <div class="grid grid-cols-1 gap-12px lg:grid-cols-3 md:grid-cols-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -103,6 +122,18 @@ function onUpdateFavoriteTools() {
 </template>
 
 <style scoped lang="less">
+.excel-link {
+  display: block;
+  max-width: 600px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  background: #fff0a1;
+  border-left: 4px solid #1b4c9e;
+  color: #15233c;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .height-enter-active,
 .height-leave-active {
   transition: all 0.5s ease-in-out;

@@ -24,7 +24,7 @@ export const { useTheme } = defineThemes({
     warning: {
       backgroundColor: appThemes.light.warning.colorFaded,
       borderColor: appThemes.light.warning.color,
-      textColor: darken(appThemes.light.warning.color, 40),
+      textColor: darken(appThemes.light.warning.color, 90),
       icon: WarningIcon,
     },
     error: {

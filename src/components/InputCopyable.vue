@@ -6,8 +6,8 @@ const props = defineProps<{ value: string }>();
 const emit = defineEmits(['update:value']);
 
 const value = useVModel(props, 'value', emit);
-const { copy, isJustCopied } = useCopy({ source: value, createToast: false });
-const tooltipText = computed(() => isJustCopied.value ? 'Copied!' : 'Copy to clipboard');
+const { copy, isJustCopied } = useCopy({ source: value, text: '복사했습니다' });
+const tooltipText = computed(() => isJustCopied.value ? '복사했습니다' : '복사하기');
 </script>
 
 <template>
