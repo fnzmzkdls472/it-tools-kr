@@ -20,7 +20,7 @@ function sheet() {
 <dl class="who"><dt>받는 곳</dt><dd data-f="name">${esc(c.name)} 귀하</dd><dt>기간</dt><dd class="num">${D.from} ~ ${D.to.slice(5)}</dd><dt>보내는 곳</dt><dd>${esc(D.me)}<span class="seal" aria-hidden="true">예시<br>도장</span></dd></dl>
 <table><thead><tr><th>날짜</th><th>품목</th><th class="r">수량</th><th class="r wide">단가</th><th class="r">공급가액</th><th class="r wide">세액</th></tr></thead>
 <tbody>${c.lines.slice(0, SHOW).map(row).join('')}<tr class="more"><td colspan="6">그 밖에 ${c.lines.length - SHOW}줄이 더 있습니다</td></tr></tbody></table>
-<dl class="sum">${f('supply', '공급가액')}${f('tax', '세액')}${f('total', '이번 기간 합계')}${f('before', '전에 못 받은 돈')}${f('paid', '이번 기간에 받은 돈')}${f('due', '지금 받을 돈', true)}</dl>
+<dl class="sum">${f('supply', '공급가액')}${f('tax', '세액')}${f('total', '이번 기간 합계')}${f('before', '이전 잔액')}${f('paid', '이번 기간 입금')}${f('due', '내실 금액', true)}</dl>
 </div>
 <p class="note">엑셀 파일에 들어 있는 예시와 같은 숫자입니다. 이름과 금액은 지어낸 것입니다.</p>
 <script type="application/json" id="demo-data">${JSON.stringify({ show: SHOW, customers: D.customers }).replace(/</g, '\\u003c')}</script>

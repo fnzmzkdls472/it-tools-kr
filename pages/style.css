@@ -75,6 +75,7 @@ h1{font-size:clamp(35px,10.1vw,60px);line-height:1.22;font-weight:800;letter-spa
 .sheet th{background:var(--blue);color:#fff;font-weight:600;font-size:12.5px;padding:6px 6px;text-align:left;white-space:nowrap}
 .sheet td{border-bottom:1px solid var(--line);padding:6px 6px;height:33px}
 .sheet .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet td.num{white-space:nowrap}
 .sheet .more td{color:var(--sub);font-size:13px}
 .sheet .wide{display:none}
 .sum{display:grid;grid-template-columns:1fr auto;margin-top:10px;color:var(--ink)}
@@ -219,7 +220,8 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
   .rows .price{justify-self:end;padding-right:22px}
   .rows>li{grid-template-columns:48px minmax(0,1fr)}
   .rows>li::before{padding-top:30px}
-  .pics{grid-template-columns:1fr 1fr;gap:34px}
+  .pics{grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+  .pics .tall{grid-row:span 2}
   .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:56px;align-items:start}
   .two>div+div{margin-top:0}
 }

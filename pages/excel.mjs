@@ -8,10 +8,11 @@ import { crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/files/${file}`, import.meta.url)).length / 1024)).toLocaleString('ko-KR')}KB`;
 
-// 그림의 너비와 높이는 PNG 파일 머리에서 읽는다
-function dims(file) {
-  const b = readFileSync(new URL(`./assets/img/${file}`, import.meta.url));
-  return `width="${b.readUInt32BE(16)}" height="${b.readUInt32BE(20)}"`;
+// 그림의 너비와 높이는 PNG 파일 머리에서 읽는다. 세로로 긴 그림은 넓은 화면에서 두 줄 높이를 차지한다
+function picture(p, i) {
+  const b = readFileSync(new URL(`./assets/img/${p.src}`, import.meta.url));
+  const [w, h] = [b.readUInt32BE(16), b.readUInt32BE(20)];
+  return `<figure${h > w ? ' class="tall"' : ''}><a class="shot" href="/s/img/${p.src}"><img src="/s/img/${p.src}" width="${w}" height="${h}" alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`;
 }
 
 const COMMON = [
@@ -55,7 +56,7 @@ ${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href=
 <section class="sec desk"><div class="wrap">
 <h2>이렇게 나옵니다</h2>
 <p>예시가 든 파일의 화면입니다. 이름과 금액은 지어낸 것입니다. 그림을 누르면 크게 보입니다.</p>
-<div class="pics">${f.pics.map((p, i) => `<figure><a class="shot" href="/s/img/${p.src}"><img src="/s/img/${p.src}" ${dims(p.src)} alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`).join('')}</div>
+<div class="pics">${f.pics.map(picture).join('')}</div>
 </div></section>
 
 <section class="sec"><div class="wrap two">
