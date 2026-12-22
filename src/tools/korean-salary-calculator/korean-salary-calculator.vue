@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { SALARY_YEARS, YEAR_RATES, calculateSalary, formatManwon, formatPercent, formatWon, getDefaultYear } from './korean-salary-calculator.service';
+import { parseAmount } from '@/tools/korean-vat-calculator/korean-vat-calculator.service';
 import type { CKeyValueListItems } from '@/ui/c-key-value-list/c-key-value-list.types';
 
 const yearOptions = SALARY_YEARS.map(value => ({ label: `${value}년`, value }));
@@ -11,8 +12,9 @@ const monthlyNonTax = ref('200000'); // 월 비과세액 (원)
 const dependents = ref('1'); // 공제대상 가족 수 (본인 포함)
 
 const result = computed<CKeyValueListItems>(() => {
-  const typed = Number(String(annualManwon.value).replace(/[^0-9.]/g, ''));
-  const man = typed >= 1000000 ? typed / 10000 : typed; // 36000000 처럼 원으로 적은 것도 알아듣는다
+  // 숫자만 적으면 만원으로 본다. "1억"이나 "3,600만원", 36000000 처럼 적은 것도 알아듣는다
+  const typed = parseAmount(annualManwon.value);
+  const man = typed >= 1000000 || /[억만]/.test(annualManwon.value) ? typed / 10000 : typed;
   if (!(man > 0)) {
     return [];
   }
@@ -20,7 +22,7 @@ const result = computed<CKeyValueListItems>(() => {
   const r = calculateSalary({
     year: year.value,
     annualSalary: man * 10000,
-    monthlyNonTax: Number(String(monthlyNonTax.value).replace(/[^0-9.]/g, '')) || 0,
+    monthlyNonTax: parseAmount(monthlyNonTax.value),
     dependents: Number(String(dependents.value).replace(/[^0-9.]/g, '')) || 1,
   });
   if (!r) {

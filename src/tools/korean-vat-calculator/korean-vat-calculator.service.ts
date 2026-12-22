@@ -7,10 +7,10 @@ export interface VatResult {
 }
 
 export function parseAmount(raw: string): number {
-  // "1,000,000원", "100만", "1억 2,000만"을 읽는다. 못 읽는 글이면 0.
-  const text = String(raw).replace(/[,\s원]/g, '');
-  const match = text.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+(?:\.\d+)?)만)?(\d+(?:\.\d+)?)?$/);
-  if (text === '' || !match) {
+  // "1,000,000원", "₩10,000", "100만", "1억 2,000만"을 읽는다. 못 읽는 글이면 0.
+  const text = String(raw).replace(/[^0-9.억만천백십-]/g, '');
+  const match = text.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+(?:\.\d+)?)만)?(\d+(?:\.\d+)?)?-?$/);
+  if (!match) {
     return 0;
   }
   const [, eok = '0', man = '0', won = '0'] = match;

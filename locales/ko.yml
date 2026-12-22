@@ -87,8 +87,8 @@ tools:
     title: '스톱워치'
     description: '경과 시간을 측정하는 간단한 스톱워치입니다.'
   token-generator:
-    title: '토큰 생성기'
-    description: '대문자·소문자·숫자·기호를 원하는 대로 조합해 무작위 문자열(토큰)을 생성합니다.'
+    title: '비밀번호 생성기'
+    description: '대문자, 소문자, 숫자, 기호를 섞어 비밀번호나 토큰을 만듭니다.'
   percentage-calculator:
     title: '퍼센트 계산기'
     description: '값과 값 사이의 비율, 또는 퍼센트로부터 값을 손쉽게 계산합니다.'

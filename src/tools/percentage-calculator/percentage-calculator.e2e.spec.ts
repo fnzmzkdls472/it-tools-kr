@@ -16,11 +16,11 @@ test.describe('Tool - Percentage calculator', () => {
 
     await page.getByTestId('numberX').locator('input').fill('123');
     await page.getByTestId('numberY').locator('input').fill('456');
-    await expect(page.getByTestId('numberResult').locator('input')).toHaveValue('26.9736842105');
+    await expect(page.getByTestId('numberResult').locator('input')).toHaveValue('26.973684210526');
 
     await page.getByTestId('numberFrom').locator('input').fill('123');
     await page.getByTestId('numberTo').locator('input').fill('456');
-    await expect(page.getByTestId('percentageIncreaseDecrease').locator('input')).toHaveValue('270.731707317');
+    await expect(page.getByTestId('percentageIncreaseDecrease').locator('input')).toHaveValue('270.73170731707');
   });
 
   test('Displays empty results for incomplete input', async ({ page }) => {

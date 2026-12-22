@@ -128,8 +128,10 @@ export function useWifiQRCode({
         eapIdentity: get(eapIdentity),
         eapPhase2Method: get(eapPhase2Method),
       });
-      if (text) {
-        qrcode.value = await QRCode.toDataURL(get(text).trim(), {
+      // 덜 적었으면 앞에 만든 그림을 지운다. 남겨 두면 옛 이름과 비밀번호가 담긴 그림을 받아 가게 된다
+      qrcode.value = !text
+        ? ''
+        : await QRCode.toDataURL(text.trim(), {
           color: {
             dark: get(foreground),
             light: get(background),
@@ -138,7 +140,6 @@ export function useWifiQRCode({
           errorCorrectionLevel: 'M',
           ...options,
         });
-      }
     },
     { immediate: true },
   );

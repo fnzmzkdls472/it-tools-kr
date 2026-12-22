@@ -88,6 +88,12 @@ const browser = await puppeteer.launch({
 // 앱이 뜰 때 #app 안을 새로 그리면서 이 줄도 함께 없어진다.
 const FIRST_VIEW = '<style>@media (max-width:700px){.n-layout-sider,.wide-only{display:none!important}}</style>';
 
+// 열쇠를 만드는 도구는 그릴 때 만든 열쇠가 파일에 남는다. 모든 손님이 같은 열쇠를 받지 않게 지운다. 앱이 뜨면 새로 만들어 보여 준다.
+function withoutSecrets(route, html) {
+  const clean = html.replace(/-----BEGIN [^<]*?-----END [^<]*?KEY-----/g, '');
+  return route === '/otp-generator' ? clean.replace(/src="data:image\/png;base64,[^"]*"/g, 'src="data:,"') : clean;
+}
+
 let done = 0;
 async function render(route, tries = 2) {
   const page = await browser.newPage();
@@ -97,7 +103,7 @@ async function render(route, tries = 2) {
     // head 의 useHead 적용이 끝나도록 짧게 대기
     await new Promise(resolve => setTimeout(resolve, 300));
 
-    const html = (await page.content()).replace(/<div id="app"[^>]*>/, tag => tag + FIRST_VIEW);
+    const html = withoutSecrets(route, await page.content()).replace(/<div id="app"[^>]*>/, tag => tag + FIRST_VIEW);
     if (!html.includes(FIRST_VIEW)) {
       throw new Error('앱이 들어갈 자리를 찾지 못했습니다');
     }

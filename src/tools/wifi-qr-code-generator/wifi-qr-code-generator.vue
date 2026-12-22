@@ -42,14 +42,14 @@ const { download } = useDownloadFileFromBase64({ source: qrcode, filename: 'qr-c
         <c-select
           v-model:value="encryption"
           mb-4
-          label="Encryption method"
+          label="보안 방식"
           default-value="WPA"
           label-position="left"
           label-width="130px"
           label-align="right"
           :options="[
             {
-              label: 'No password',
+              label: '비밀번호 없음',
               value: 'nopass',
             },
             {
@@ -66,20 +66,20 @@ const { download } = useDownloadFileFromBase64({ source: qrcode, filename: 'qr-c
             },
           ]"
         />
-        <div class="mb-6 flex flex-row items-center gap-2">
+        <div class="mb-6 flex flex-row flex-wrap items-center gap-2">
           <c-input-text
             v-model:value="ssid"
             label-position="left"
             label-width="130px"
             label-align="right"
-            label="SSID:"
+            label="와이파이 이름"
             rows="1"
             autosize
-            placeholder="Your WiFi SSID..."
+            placeholder="이름을 적으세요"
             mb-6
           />
           <n-checkbox v-model:checked="isHiddenSSID">
-            Hidden SSID
+            숨긴 와이파이
           </n-checkbox>
         </div>
         <c-input-text
@@ -88,17 +88,17 @@ const { download } = useDownloadFileFromBase64({ source: qrcode, filename: 'qr-c
           label-position="left"
           label-width="130px"
           label-align="right"
-          label="Password:"
+          label="비밀번호"
           rows="1"
           autosize
           type="password"
-          placeholder="Your WiFi Password..."
+          placeholder="비밀번호를 적으세요"
           mb-6
         />
         <c-select
           v-if="encryption === 'WPA2-EAP'"
           v-model:value="eapMethod"
-          label="EAP method"
+          label="EAP 방식"
           label-position="left"
           label-width="130px"
           label-align="right"
@@ -111,20 +111,20 @@ const { download } = useDownloadFileFromBase64({ source: qrcode, filename: 'qr-c
             label-position="left"
             label-width="130px"
             label-align="right"
-            label="Identity:"
+            label="사용자 이름"
             rows="1"
             autosize
-            placeholder="Your EAP Identity..."
+            placeholder="사용자 이름을 적으세요"
             mb-6
           />
           <n-checkbox v-model:checked="eapAnonymous">
-            Anonymous?
+            익명
           </n-checkbox>
         </div>
         <c-select
           v-if="encryption === 'WPA2-EAP'"
           v-model:value="eapPhase2Method"
-          label="EAP Phase 2 method"
+          label="EAP 2단계 방식"
           label-position="left"
           label-width="130px"
           label-align="right"
@@ -132,10 +132,10 @@ const { download } = useDownloadFileFromBase64({ source: qrcode, filename: 'qr-c
           searchable mb-4
         />
         <n-form label-width="130" label-placement="left">
-          <n-form-item label="Foreground color:">
+          <n-form-item label="무늬 색">
             <n-color-picker v-model:value="foreground" :modes="['hex']" />
           </n-form-item>
-          <n-form-item label="Background color:">
+          <n-form-item label="바탕 색">
             <n-color-picker v-model:value="background" :modes="['hex']" />
           </n-form-item>
         </n-form>
@@ -144,7 +144,7 @@ const { download } = useDownloadFileFromBase64({ source: qrcode, filename: 'qr-c
         <div flex flex-col items-center gap-3>
           <img alt="wifi-qrcode" :src="qrcode" width="200">
           <c-button @click="download">
-            Download qr-code
+            그림으로 받기
           </c-button>
         </div>
       </div>

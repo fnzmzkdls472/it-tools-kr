@@ -9,12 +9,13 @@ const endDate = ref('');
 
 const result = computed<CKeyValueListItems>(() => {
   if (mode.value === 'dday') {
-    if (targetDate.value.replace(/[^0-9]/g, '').length === 0) {
+    const digits = targetDate.value.replace(/[^0-9]/g, '').length;
+    if (digits === 0) {
       return [];
     }
     const target = parseDate(targetDate.value);
     if (!target) {
-      return [{ label: '상태', value: '날짜 8자리를 적으세요 (예: 2026-12-25)', showCopyButton: false }];
+      return [{ label: '상태', value: digits === 8 ? '없는 날짜입니다' : '날짜 8자리를 적으세요 (예: 2026-12-25)', showCopyButton: false }];
     }
     const r = calcDday(target);
     return [

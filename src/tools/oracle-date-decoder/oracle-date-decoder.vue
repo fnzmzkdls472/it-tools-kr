@@ -11,15 +11,15 @@ const info = computed<CKeyValueListItems>(() => {
 
   const result = decodeOracleDate(rawHex.value);
   if (!result) {
-    return [{ label: '상태', value: '⏳ 16진수 7바이트를 입력하세요 (예: 78 7e 06 12 0f 08 33)', showCopyButton: false }];
+    return [{ label: '상태', value: '16진수 7바이트를 입력하세요 (예: 78 7e 06 12 0f 08 33)', showCopyButton: false }];
   }
   if ('error' in result) {
-    return [{ label: '오류', value: `❌ ${result.error}`, showCopyButton: false }];
+    return [{ label: '오류', value: result.error, showCopyButton: false }];
   }
 
   return [
     { label: '날짜/시간', value: result.formatted },
-    { label: '유효성', value: result.valid ? '✅ 정상 범위' : '⚠️ 범위를 벗어난 값 (잘못된 DATE일 수 있음)', showCopyButton: false },
+    { label: '유효성', value: result.valid ? '정상 범위' : '범위를 벗어난 값 (잘못된 DATE일 수 있음)', showCopyButton: false },
     { label: '분해', value: `${result.year}년 ${result.month}월 ${result.day}일 ${result.hour}시 ${result.minute}분 ${result.second}초`, showCopyButton: false },
     {
       label: '바이트',

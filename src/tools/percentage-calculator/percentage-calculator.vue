@@ -12,14 +12,14 @@ function toNumber(text: string) {
   return plain === '' || Number.isNaN(Number(plain)) ? null : Number(plain);
 }
 
-// 14.000000000000002 처럼 붙는 꼬리는 열두 자리에서 끊어 없앤다.
+// 14.000000000000002 처럼 붙는 꼬리는 열네 자리에서 끊어 없앤다.
 function work(first: string, second: string, calc: (a: number, b: number) => number) {
   const [a, b] = [toNumber(first), toNumber(second)];
   if (a === null || b === null) {
     return '';
   }
   const value = calc(a, b);
-  return Number.isFinite(value) ? String(Number(value.toPrecision(12))) : '';
+  return Number.isFinite(value) ? String(Number(value.toPrecision(14))) : '';
 }
 
 const percentageResult = computed(() => work(percentageX.value, percentageY.value, (x, y) => x / 100 * y));

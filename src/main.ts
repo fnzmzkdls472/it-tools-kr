@@ -24,4 +24,4 @@ app.use(plausible);
 app.use(shadow);
 
 // 쪽이 준비된 다음에 띄운다. 먼저 띄우면 미리 그려 둔 화면이 사라지고 잠깐 빈 화면이 된다.
-router.isReady().then(() => app.mount('#app'));
+router.isReady().finally(() => app.mount('#app'));

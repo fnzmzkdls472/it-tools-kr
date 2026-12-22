@@ -11,7 +11,7 @@ const info = computed<CKeyValueListItems>(() => {
 
   const result = decodeOracleNumber(rawHex.value);
   if (!result) {
-    return [{ label: '상태', value: '⏳ 16진수 바이트를 입력하세요 (예: c1 0d)', showCopyButton: false }];
+    return [{ label: '상태', value: '16진수 바이트를 입력하세요 (예: c1 0d)', showCopyButton: false }];
   }
 
   const signLabel = result.sign === '0' ? '0 (영)' : result.sign === '+' ? '양수 (+)' : '음수 (−)';
