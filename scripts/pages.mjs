@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { BUSINESS, INDEXNOW_KEY, SITE, UPDATED } from '../pages/config.mjs';
+import { BUSINESS, CHANGED, INDEXNOW_KEY, SITE } from '../pages/config.mjs';
 import { FILES } from '../pages/files.mjs';
 import { PHONES } from '../pages/phones.mjs';
 import { GUIDES } from '../pages/guides.mjs';
@@ -13,6 +13,7 @@ import { home } from '../pages/home.mjs';
 import { excel } from '../pages/excel.mjs';
 import { guide, guideList, guidePath } from '../pages/guide.mjs';
 import { notFound } from '../pages/other.mjs';
+import { esc } from '../pages/lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -36,9 +37,18 @@ async function readTools() {
   return tools;
 }
 
+const when = g => g.changed ?? g.date;
+
 function sitemap(paths) {
-  const urls = paths.map(p => `  <url>\n    <loc>${SITE}${p}</loc>\n    <lastmod>${UPDATED}</lastmod>\n  </url>`).join('\n');
+  const days = { ...CHANGED, ...Object.fromEntries(GUIDES.map(g => [guidePath(g), when(g)])), '/guide': GUIDES.map(when).sort().at(-1) };
+  const urls = paths.map(p => `  <url>\n    <loc>${SITE}${p}</loc>${days[p] ? `\n    <lastmod>${days[p]}</lastmod>` : ''}\n  </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+// 네이버 서치어드바이저가 새 글을 알아보는 데 쓴다
+function rss() {
+  const items = GUIDES.map(g => `<item><title>${esc(g.title)}</title><link>${SITE}${guidePath(g)}</link><guid>${SITE}${guidePath(g)}</guid><description>${esc(g.lead)}</description><pubDate>${new Date(`${g.date}T09:00:00+09:00`).toUTCString()}</pubDate></item>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>too-liz 안내 글</title><link>${SITE}/guide</link><description>작은 가게에서 자주 막히는 것을 채운 예시로 보여 줍니다.</description><language>ko</language>\n${items.join('\n')}\n</channel></rss>\n`;
 }
 
 const HEADERS = `/*
@@ -91,6 +101,9 @@ export async function buildPages(toolRoutes = []) {
   const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...(BUSINESS ? ['/custom'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
+  if (GUIDES.length) {
+    await writeFile(join(dist, 'rss.xml'), rss());
+  }
 
   // 예전 주소로 들어온 사람은 지금 주소로 보낸다. 모르는 주소는 404.html 이 맡는다.
   // 200 줄은 지우면 안 된다. 예전 사이트가 /이름 을 /이름/ 으로 영구 이동시켜서, 왔던 손님의 브라우저는 지금도 / 를 붙여 온다.

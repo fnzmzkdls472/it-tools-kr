@@ -1,3 +1,18 @@
+import delivery from './guide/how-to-write-delivery-statement.mjs';
+import carry from './guide/carry-over-unpaid-balance.mjs';
+import vat from './guide/vat-one-won-difference.mjs';
+import quote from './guide/how-to-write-quote.mjs';
+import work from './guide/work-completion-report.mjs';
+import stock from './guide/minimum-stock-level.mjs';
+
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
-export const GUIDES = [];
+// date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key)
+export const GUIDES = [
+  { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
+  { ...carry, date: '2026-12-23', files: ['statement'] },
+  { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },
+  { ...quote, date: '2026-12-23', files: ['quote'], paper: 'quote' },
+  { ...work, date: '2026-12-23', files: [], paper: 'work' },
+  { ...stock, date: '2026-12-23', files: ['stock'] },
+];

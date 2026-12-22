@@ -1,7 +1,8 @@
 import { GUIDES } from './guides.mjs';
 import { PHONES } from './phones.mjs';
+import { PAPERS } from './papers.mjs';
 import { SITE } from './config.mjs';
-import { crumbLd, esc, faq, faqLd, shell } from './lib.mjs';
+import { asset, crumbLd, esc, faq, faqLd, shell } from './lib.mjs';
 
 const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 // 좁은 화면에서 표만 옆으로 밀리게 한다
@@ -9,15 +10,22 @@ const tables = html => html.replace(/<table/g, '<div class="table"><table').repl
 
 export const guidePath = g => `/guide/${g.slug}`;
 
+// 손으로 적는 빈 양식. 양식을 찾아온 사람이 바로 보게 글 앞에 둔다
+function paper(p) {
+  const file = asset(`files/${p.file}`);
+  return `<div class="paper"><a href="${file}" tabindex="-1" aria-hidden="true"><img src="${asset(`img/${p.img}`)}" width="794" height="1123" alt="${esc(p.alt)}"></a><div><b>${esc(p.name)}</b><p>${esc(p.note)}</p><a class="btn line" href="${file}">PDF로 받기</a></div></div>`;
+}
+
 export function guide(g) {
   const path = guidePath(g);
   const phone = PHONES.find(p => p.path === g.phone);
-  const others = GUIDES.filter(x => x !== g).slice(0, 4);
-  const seen = g.sources.filter(s => s.seen === '직접 봄');
+  const at = GUIDES.indexOf(g);
+  const others = [...GUIDES.slice(at + 1), ...GUIDES.slice(0, at)]; // 다음 글부터 차례로
   return shell({
     title: g.title,
     desc: g.desc,
     path,
+    og: g.files[0] ?? 'home',
     jsonld: [
       crumbLd(g.h1, path),
       { '@context': 'https://schema.org', '@type': 'Article', 'headline': g.h1, 'description': g.desc, 'inLanguage': 'ko', 'datePublished': g.date, 'dateModified': g.changed ?? g.date, 'mainEntityOfPage': SITE + path, 'author': { '@type': 'Organization', 'name': '오토플로우', 'url': `${SITE}/about` }, 'publisher': { '@type': 'Organization', 'name': 'too-liz', 'url': `${SITE}/` } },
@@ -28,12 +36,13 @@ export function guide(g) {
 <div class="head">
 <h1>${esc(g.h1)}</h1>
 <p class="lead">${esc(g.lead)}</p>
+${g.paper ? paper(PAPERS[g.paper]) : ''}
 </div>
 <div class="text">
 ${g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${tables(b.html)}`).join('\n')}
 ${g.faq?.length ? `<h2>자주 묻는 것</h2>\n${faq(g.faq)}` : ''}
-<div class="next"><a class="btn" href="${g.next.href}">${esc(g.next.text)}</a>${phone ? `<a class="btn line" href="${phone.path}">휴대폰에서 바로 만들기</a>` : ''}</div>
-<p class="when">${seen.length ? `참고한 곳: ${seen.map(s => `<a href="${esc(s.url)}" rel="noopener">${esc(s.name)}</a>`).join(', ')}<br>` : ''}${day(g.changed ?? g.date)}에 확인했습니다.</p>
+${phone ? `<div class="next on-phone"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>\n` : ''}<div class="next${phone ? ' on-pc' : ''}"><a class="btn" href="${g.next.href}">${esc(g.next.text)}</a></div>
+<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
 </div>
 </article>
 ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내 글</h2><div class="links">${others.map(o => `<a href="${guidePath(o)}">${esc(o.h1)}</a>`).join('')}</div></div></section>` : ''}`,
@@ -43,14 +52,14 @@ ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내
 export function guideList() {
   return shell({
     title: '거래명세서, 견적서, 부가세 안내 글 | too-liz',
-    desc: '거래명세서와 견적서 쓰는 법, 부가세 셈하는 법처럼 작은 가게에서 자주 막히는 것을 짧게 적었습니다.',
+    desc: '거래명세서, 견적서, 작업확인서 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">
 <p class="crumb"><a href="/">‹ 첫 화면</a></p>
 <div class="head">
 <h1>안내 글</h1>
-<p class="lead">작은 가게에서 자주 막히는 것을 짧게 적었습니다.</p>
+<p class="lead">작은 가게에서 자주 막히는 것을 채운 예시로 보여 줍니다.</p>
 <ul class="rows">${GUIDES.map(g => `<li><a class="row one" href="${guidePath(g)}"><div><h3>${esc(g.h1)}</h3><p>${esc(g.desc)}</p></div></a></li>`).join('')}</ul>
 </div></div>`,
   });

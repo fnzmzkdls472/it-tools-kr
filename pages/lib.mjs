@@ -4,14 +4,14 @@ import { BUSINESS, MAIL, SITE } from './config.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 
-// 글꼴은 1년 동안 저장해 두게 하므로, 내용이 바뀌면 주소도 바뀌게 한다. 그래야 전에 온 손님도 새 글꼴을 받는다.
-const font = name => `/s/font/${name}.woff2?v=${createHash('md5').update(readFileSync(new URL(`./assets/font/${name}.woff2`, import.meta.url))).digest('hex').slice(0, 8)}`;
+// 글꼴은 1년, 그림은 하루, 엑셀은 네 시간까지 손님 브라우저에 남는다. 내용이 바뀌면 주소도 바뀌게 해서, 전에 온 손님도 새 것을 받게 한다.
+export const asset = name => `/s/${name}?v=${createHash('md5').update(readFileSync(new URL(`./assets/${name}`, import.meta.url))).digest('hex').slice(0, 8)}`;
 
 const css = readFileSync(new URL('./style.css', import.meta.url), 'utf-8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s*\n\s*/g, '')
   .replace(/\s*([{}:;,>])\s*/g, '$1')
-  .replace(/\/s\/font\/(\w+)\.woff2/g, (_, name) => font(name));
+  .replace(/\/s\/(font\/\w+\.woff2)/g, (_, name) => asset(name));
 
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const won = n => Math.round(n).toLocaleString('ko-KR');
@@ -49,7 +49,7 @@ export function shell({ title, desc, path, og = 'home', current = '', jsonld = [
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`}
+${noindex ? '<meta name="robots" content="noindex">' : `<meta name="robots" content="max-image-preview:large">\n<link rel="canonical" href="${url}">`}
 <meta name="naver-site-verification" content="b8c72d5e07072998e5fa4d88cef5d7d3313ea924">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="too-liz">
@@ -57,12 +57,12 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITE}/s/img/og-${og}.png">
+<meta property="og:image" content="${SITE}${asset(`img/og-${og}.png`)}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preload" href="${font('sans')}" as="font" type="font/woff2" crossorigin>
+${GUIDES.length ? '<link rel="alternate" type="application/rss+xml" title="too-liz 안내 글" href="/rss.xml">\n' : ''}<link rel="preload" href="${asset('font/sans.woff2')}" as="font" type="font/woff2" crossorigin>
 <style>${css}</style>
 ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>

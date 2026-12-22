@@ -1,0 +1,148 @@
+// 손으로 적어 쓰는 빈 양식(PDF) 세 가지를 만든다. 모양을 고쳤을 때만 돌리고, 나온 파일을 함께 올린다.
+// 쓰는 법: node scripts/blank-forms.mjs <Pretendard-Regular.woff2 와 Pretendard-Bold.woff2 가 든 폴더>
+import { readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer';
+
+const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
+const face = async (name, weight) => `@font-face{font-family:P;font-weight:${weight};src:url(data:font/woff2;base64,${(await readFile(join(process.argv[2], `Pretendard-${name}.woff2`))).toString('base64')})}`;
+
+// 흑백으로 뽑아도 줄이 또렷하고 잉크를 많이 쓰지 않게, 바탕은 옅게 두고 줄은 진하게 긋는다.
+const CSS = `
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font:400 9.6pt/1.25 P;color:#1a1a1a}
+.page{width:210mm;height:297mm;padding:12mm 13mm;overflow:hidden;position:relative}
+:root{--c:#1b4c9e;--w:#eaf0fa}
+.red{--c:#a8322a;--w:#fbeeed}
+h1{font-size:21pt;font-weight:700;letter-spacing:.32em;text-indent:.32em;text-align:center;color:var(--c);line-height:1.1}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+td,th{border:.28mm solid var(--c);padding:0 1.6mm;font-weight:400;text-align:left;vertical-align:middle;overflow:hidden}
+table{border:.5mm solid var(--c)}
+th{background:var(--w);color:var(--c);font-weight:700;text-align:center;font-size:9pt;padding:0 .6mm}
+.r{text-align:right}.c{text-align:center}
+.hint{color:#6b6b6b;font-size:8.4pt}
+.gap{height:2mm}
+.box{display:inline-block;width:3.1mm;height:3.1mm;border:.3mm solid #444;vertical-align:-.4mm;margin:0 1mm 0 3mm}
+.box:first-child{margin-left:0}
+.foot{position:absolute;left:13mm;right:13mm;bottom:6mm;font-size:7.2pt;color:#8a8a8a;text-align:right}
+.side{writing-mode:vertical-rl;letter-spacing:.3em;padding:0;text-align:center}
+`;
+
+const rows = (n, cells, h) => Array.from({ length: n }, () => `<tr style="height:${h}mm">${'<td></td>'.repeat(cells)}</tr>`).join('');
+const cols = list => `<colgroup>${list.map(w => `<col style="width:${w}mm">`).join('')}</colgroup>`;
+
+// 거래명세서: 한 장에 두 부. 위는 받는 쪽, 아래는 보내는 쪽이 갖는다.
+function delivery() {
+  const half = (cls, who) => `<section class="${cls}" style="height:134.4mm">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;height:10mm;padding-bottom:1.6mm"><span style="width:46mm;color:#444">날짜 <span style="letter-spacing:.02em">&emsp;&emsp;&emsp;년&emsp;&ensp;월&emsp;&ensp;일</span></span><h1>거래명세서</h1><span style="width:46mm;text-align:right;color:var(--c);font-weight:700;font-size:9pt">${who}</span></div>
+<table>${cols([7, 18, 67, 7, 18, 67])}
+<tr style="height:6.4mm"><th rowspan="4" class="side">받는 곳</th><th>상호</th><td class="r hint">귀하</td><th rowspan="4" class="side">보내는 곳</th><th>등록번호</th><td></td></tr>
+<tr style="height:6.4mm"><th>담당자</th><td></td><th>상호, 대표자</th><td class="r hint">(인)</td></tr>
+<tr style="height:6.4mm"><th>전화</th><td></td><th>전화</th><td></td></tr>
+<tr style="height:6.4mm"><th>주소</th><td></td><th>주소</th><td></td></tr>
+</table>
+<div class="gap"></div>
+<table>${cols([62, 26, 17, 26, 30, 23])}
+<tr style="height:5.6mm"><th>품목</th><th>규격</th><th>수량</th><th>단가</th><th>공급가액</th><th>세액</th></tr>
+${rows(10, 6, 6.7)}
+<tr style="height:6.7mm"><th colspan="4">공급가액과 세액</th><td></td><td></td></tr>
+</table>
+<div class="gap"></div>
+<table>${cols([21, 25, 21, 25, 21, 25, 21, 25])}
+<tr style="height:7.4mm"><th>이전 잔액</th><td></td><th>이번 합계</th><td></td><th>받은 돈</th><td></td><th>남은 돈</th><td></td></tr>
+<tr style="height:7.4mm"><th>메모</th><td colspan="3"></td><th>받은 사람</th><td colspan="3" class="r hint">(서명)</td></tr>
+</table>
+</section>`;
+  return `<div class="page" style="padding-top:9mm">${half('', '받는 곳 보관용')}
+<div style="height:8mm;display:flex;align-items:center;gap:3mm;color:#8a8a8a;font-size:7.6pt"><i style="flex:1;border-top:.25mm dashed #9a9a9a"></i>자르는 곳<i style="flex:1;border-top:.25mm dashed #9a9a9a"></i></div>
+${half('red', '보내는 곳 보관용')}
+<p class="foot" style="bottom:5mm">too-liz.com</p></div>`;
+}
+
+function quote() {
+  return `<div class="page">
+<h1 style="font-size:26pt;letter-spacing:.7em;text-indent:.7em;margin-bottom:6mm">견적서</h1>
+<table>${cols([22, 65, 7, 22, 68])}
+<tr style="height:8mm"><th>받는 곳</th><td class="r hint">귀하</td><th rowspan="5" class="side">보내는 곳</th><th>등록번호</th><td></td></tr>
+<tr style="height:8mm"><th>담당자</th><td></td><th>상호</th><td></td></tr>
+<tr style="height:8mm"><th>건명</th><td></td><th>대표자</th><td class="r hint">(인)</td></tr>
+<tr style="height:8mm"><th>견적 날짜</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</td><th>주소</th><td></td></tr>
+<tr style="height:8mm"><th>유효 기간</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일까지</td><th>전화</th><td></td></tr>
+</table>
+<div class="gap" style="height:3mm"></div>
+<table>${cols([22, 102, 60])}
+<tr style="height:11mm"><th style="font-size:10.5pt">합계 금액</th><td>일금<span style="float:right">원</span></td><td>₩<span style="float:right" class="hint"><i class="box"></i>부가세 포함<i class="box"></i>별도</span></td></tr>
+</table>
+<div class="gap" style="height:3mm"></div>
+<table>${cols([62, 28, 16, 25, 30, 23])}
+<tr style="height:7mm"><th>품목</th><th>규격</th><th>수량</th><th>단가</th><th>공급가액</th><th>세액</th></tr>
+${rows(15, 6, 8)}
+<tr style="height:8mm"><th colspan="4">공급가액과 세액</th><td></td><td></td></tr>
+<tr style="height:8.6mm"><th colspan="4" style="font-size:10.5pt">합계</th><td colspan="2"></td></tr>
+</table>
+<div class="gap" style="height:3mm"></div>
+<table>${cols([30, 154])}
+<tr style="height:8.6mm"><th>돈을 받는 날</th><td class="hint">계약할 때&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;원,&emsp;끝난 날&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;원</td></tr>
+<tr style="height:8.6mm"><th>따로 받는 비용</th><td></td></tr>
+<tr style="height:8.6mm"><th>입금 계좌</th><td></td></tr>
+<tr style="height:15mm"><th>메모</th><td></td></tr>
+</table>
+<p class="foot">too-liz.com</p></div>`;
+}
+
+function work() {
+  return `<div class="page">
+<h1 style="font-size:24pt;letter-spacing:.4em;text-indent:.4em;margin-bottom:6mm">작업확인서</h1>
+<table>${cols([24, 68, 24, 68])}
+<tr style="height:9.6mm"><th>작업한 업체</th><td></td><th>전화</th><td></td></tr>
+<tr style="height:9.6mm"><th>작업한 사람</th><td></td><th>작업한 날</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</td></tr>
+<tr style="height:9.6mm"><th>고객</th><td></td><th>전화</th><td></td></tr>
+<tr style="height:9.6mm"><th>작업한 곳</th><td colspan="3"></td></tr>
+</table>
+<div class="gap" style="height:3.4mm"></div>
+<table>${cols([24, 122, 38])}
+<tr style="height:7mm"><th></th><th>한 일</th><th>금액(원)</th></tr>
+${['처음 견적', '', '', '추가 작업 1', '추가 작업 2', '추가 작업 3', '추가 작업 4'].map((name, i) => (i === 1 || i === 2 ? '<tr style="height:10.4mm"><td></td><td></td></tr>' : `<tr style="height:10.4mm"><th${i ? '' : ' rowspan="3"'}>${name}</th><td></td><td></td></tr>`)).join('\n')}
+<tr style="height:10.4mm"><th>합계</th><td class="hint"><i class="box"></i>부가세 포함<i class="box"></i>부가세 별도</td><td></td></tr>
+<tr style="height:10.4mm"><th>미리 받은 돈</th><td class="hint">받은 날과 방법</td><td></td></tr>
+<tr style="height:10.4mm"><th style="font-size:10pt">남은 돈</th><td class="hint">언제까지, 어떻게</td><td></td></tr>
+</table>
+<div class="gap" style="height:3.4mm"></div>
+<table>${cols([24, 160])}
+<tr style="height:10.4mm"><th>쓴 부품</th><td></td></tr>
+<tr style="height:10.4mm"><th>사진</th><td class="hint">작업 전&emsp;&emsp;&emsp;장,&emsp;작업 후&emsp;&emsp;&emsp;장</td></tr>
+<tr style="height:24mm"><th>남길 말</th><td></td></tr>
+</table>
+<div style="margin-top:8mm;text-align:center;font-size:11.5pt;font-weight:700">위 작업이 끝난 것을 확인했습니다.</div>
+<div style="margin-top:4mm;text-align:center;color:#444">&emsp;&emsp;&emsp;&emsp;년&emsp;&emsp;&emsp;월&emsp;&emsp;&emsp;일</div>
+<div style="margin-top:6mm;display:flex;gap:8mm">
+<div style="flex:1;border-bottom:.3mm solid #444;height:16mm;display:flex;align-items:flex-end;justify-content:space-between;padding:0 1mm 1.6mm"><b style="color:var(--c)">고객</b><span class="hint">(서명)</span></div>
+<div style="flex:1;border-bottom:.3mm solid #444;height:16mm;display:flex;align-items:flex-end;justify-content:space-between;padding:0 1mm 1.6mm"><b style="color:var(--c)">작업한 사람</b><span class="hint">(서명)</span></div>
+</div>
+<p class="foot">too-liz.com</p></div>`;
+}
+
+const FORMS = [
+  ['delivery-statement-blank.pdf', '거래명세서 빈 양식, 한 장에 두 부', delivery()],
+  ['quote-form-blank.pdf', '견적서 빈 양식', quote()],
+  ['work-report-blank.pdf', '작업확인서 빈 양식', work()],
+];
+
+const css = CSS + (await face('Regular', 400)) + (await face('Bold', 700));
+const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+for (const [name, title, body] of FORMS) {
+  const page = await browser.newPage();
+  await page.setContent(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`);
+  await page.evaluate(() => document.fonts.ready);
+  await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+  // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
+  await page.setViewport({ width: 794, height: 1123 });
+  await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot());
+  await page.close();
+  console.log(name);
+}
+await browser.close();

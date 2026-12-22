@@ -11,5 +11,19 @@ export const BUSINESS = null;
 // 네이버와 빙에 새 쪽을 알릴 때 쓰는 열쇠(IndexNow). 비밀번호가 아니라 공개하는 값이다.
 export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 
-// 내용을 바꾼 날. 사이트맵에 들어간다.
-export const UPDATED = '2026-12-23';
+// 쪽마다 내용을 바꾼 날. 사이트맵에 들어간다. 글을 고치면 그 쪽의 날만 바꾼다.
+// 여기에 없는 도구는 날짜 없이 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
+export const CHANGED = {
+  '/': '2026-12-23',
+  '/excel/monthly-statement': '2026-12-23',
+  '/excel/quote': '2026-12-23',
+  '/excel/ledger': '2026-12-23',
+  '/excel/stock': '2026-12-23',
+  '/tools': '2026-12-23',
+  '/about': '2026-12-23',
+  '/privacy': '2026-12-23',
+  '/korean-vat-calculator': '2026-12-23',
+  '/korean-business-number': '2026-12-23',
+  '/korean-salary-calculator': '2026-12-23',
+  '/percentage-calculator': '2026-12-23',
+};

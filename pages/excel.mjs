@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { FILES } from './files.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
+import { PAPERS } from './papers.mjs';
 import { BUSINESS } from './config.mjs';
-import { crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
+import { asset, crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/files/${file}`, import.meta.url)).length / 1024)).toLocaleString('ko-KR')}KB`;
@@ -12,7 +13,7 @@ const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/fi
 function picture(p, i) {
   const b = readFileSync(new URL(`./assets/img/${p.src}`, import.meta.url));
   const [w, h] = [b.readUInt32BE(16), b.readUInt32BE(20)];
-  return `<figure${h > w ? ' class="tall"' : ''}><a class="shot" href="/s/img/${p.src}"><img src="/s/img/${p.src}" width="${w}" height="${h}" alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`;
+  return `<figure${h > w ? ' class="tall"' : ''}><a class="shot" href="${asset(`img/${p.src}`)}"><img src="${asset(`img/${p.src}`)}" width="${w}" height="${h}" alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`;
 }
 
 const COMMON = [
@@ -26,7 +27,7 @@ export function excel(f) {
   const sample = `${f.slug}-sample.xlsx`;
   const qs = [...f.faq, ...COMMON];
   const others = FILES.filter(x => x !== f);
-  const read = GUIDES.filter(g => g.next.href === f.path);
+  const read = GUIDES.filter(g => g.files.includes(f.key));
   const phone = PHONES.find(x => x.excel === f.key); // 같은 일을 하는 휴대폰 서류
   return shell({
     title: f.title,
@@ -44,12 +45,13 @@ export function excel(f) {
 <div class="kakao"><b>카카오톡 안에서 보고 계십니다.</b> 여기서는 파일이 받아지지 않을 수 있습니다.<br><a class="btn" href="${f.path}">다른 브라우저로 열기</a></div>
 ${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href="${phone.path}">휴대폰에서 바로 만들 수 있습니다.</a></p>` : ''}
 <div class="get" id="get">
-<a class="btn" href="/s/files/${blank}" download="${esc(f.name)} 빈 파일.xlsx">빈 파일 받기 (${size(blank)})</a>
-<a class="btn line" href="/s/files/${sample}" download="${esc(f.name)} 예시.xlsx">예시가 든 파일 받기 (${size(sample)})</a>
+<a class="btn" href="${asset(`files/${blank}`)}" download="${esc(f.name)} 빈 파일.xlsx">빈 파일 받기 (${size(blank)})</a>
+<a class="btn line" href="${asset(`files/${sample}`)}" download="${esc(f.name)} 예시.xlsx">예시가 든 파일 받기 (${size(sample)})</a>
 <p>바로 쓰려면 빈 파일을, 어떻게 나오는지 먼저 보려면 예시가 든 파일을 받으세요. 적는 일은 컴퓨터에서 하는 편이 쉽습니다.</p>
 <div class="send"><button class="btn line" type="button" data-share>이 화면을 컴퓨터로 보내기</button>
 <p style="margin-top:10px">카카오톡에서 나에게 보내면 컴퓨터에서 열 수 있습니다.</p></div>
 </div>
+${f.papers ? `<div class="papers"><p>손으로 적어 쓰려면 빈 양식을 인쇄하세요.</p><ul>${f.papers.map(k => PAPERS[k]).map(p => `<li><a href="${asset(`files/${p.file}`)}">${esc(p.name)} (PDF)</a></li>`).join('')}</ul></div>` : ''}
 </div>
 </div>
 

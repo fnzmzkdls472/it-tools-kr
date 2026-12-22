@@ -94,6 +94,7 @@ h1{font-size:clamp(35px,10.1vw,60px);line-height:1.22;font-weight:800;letter-spa
 h2{font-size:clamp(27px,7.2vw,38px);line-height:1.32;letter-spacing:-.03em;font-weight:800}
 h2+p{margin-top:12px;color:var(--sub);max-width:38em}
 h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
+.head h1,h2,h3{text-wrap:balance}
 
 /* 엑셀 목록: 표처럼 줄을 맞춘다 */
 .rows{margin-top:28px;border-top:2px solid var(--blue);counter-reset:n}
@@ -160,6 +161,9 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .head .lead{margin-top:14px;color:var(--sub)}
 .get{margin-top:22px;border:2px solid var(--blue);padding:18px 16px;background:var(--paper);display:grid;gap:12px;max-width:560px}
 .get .btn{width:100%}
+.papers{margin-top:20px;font-size:16px;line-height:1.6}
+.papers p{color:var(--sub)}
+.papers a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .tip{margin-top:20px;background:var(--yellow);border-left:4px solid var(--blue);padding:13px 16px;font-size:16px;line-height:1.6;max-width:560px}
 .tip a{font-weight:700}
 .get p{font-size:15px;color:var(--sub);line-height:1.6}
@@ -177,6 +181,11 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .kakao .btn{margin-top:10px;min-height:46px;font-size:15.5px}
 
 /* 안내 글 */
+.paper{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;max-width:700px;margin-top:22px;border:2px solid var(--blue);padding:14px}
+.paper img{border:1px solid var(--line)}
+.paper b{font-size:18px;line-height:1.4}
+.paper p{font-size:15px;line-height:1.55;color:var(--sub);margin:3px 0 12px}
+.paper .btn{min-height:46px;padding:8px 18px;font-size:16px}
 .text{max-width:700px;padding-bottom:64px}
 .text h2{font-size:clamp(23px,6.2vw,29px);margin-top:46px}
 .text h2:first-child{margin-top:0}
@@ -188,6 +197,10 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .text table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.5}
 .text th{background:var(--blue);color:#fff;font-weight:600;font-size:14px;padding:8px 10px;text-align:left}
 .text td{border-top:1px solid var(--line);padding:8px 10px}
+.text tbody th{white-space:nowrap;border-top:1px solid rgba(255,255,255,.3)}
+.text tbody tr:first-child th{border-top-color:var(--blue)}
+@media (max-width:479px){.text table{font-size:14.5px}.text th,.text td{padding-left:8px;padding-right:8px}}
+@media (max-width:374px){.text th,.text td{padding-left:6px;padding-right:6px}}
 .text .in{background:var(--yellow)}
 .text .to{background:var(--wash)}
 .text .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
