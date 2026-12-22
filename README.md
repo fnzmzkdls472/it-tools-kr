@@ -1,3 +1,12 @@
+# too-liz
+
+[too-liz.com](https://too-liz.com) 의 소스입니다. 작은 가게와 회사가 쓰는 무료 엑셀 양식과 온라인 도구를 모아 둔 사이트입니다.
+
+- 첫 화면과 무료 엑셀 쪽: [`pages/`](pages/README.md)
+- 도구 모음(`/tools`): [it-tools](https://github.com/CorentinTh/it-tools)(GPL-3.0, Corentin Thomasset)를 한국어로 옮기고 한국에서 쓰는 도구를 더한 것입니다. 아래는 원작의 설명입니다.
+
+---
+
 <picture>
     <source srcset="./.github/logo-dark.png" media="(prefers-color-scheme: light)">
     <source srcset="./.github/logo-white.png" media="(prefers-color-scheme: dark)">

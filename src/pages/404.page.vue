@@ -20,7 +20,7 @@ useHead({ title: '페이지를 찾을 수 없음 | too-liz' });
       {{ $t('404.maybe') }}
     </div>
 
-    <c-button to="/">
+    <c-button to="/tools">
       {{ $t('404.backHome') }}
     </c-button>
   </div>

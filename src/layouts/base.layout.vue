@@ -8,12 +8,12 @@ import { storeToRefs } from 'pinia';
 import MenuLayout from '../components/MenuLayout.vue';
 import NavbarButtons from '../components/NavbarButtons.vue';
 import { useStyleStore } from '@/stores/style.store';
-import { config } from '@/config';
 import type { ToolCategory } from '@/tools/tools.types';
 import { useToolStore } from '@/tools/tools.store';
 import CollapsibleToolMenu from '@/components/CollapsibleToolMenu.vue';
 
 const styleStore = useStyleStore();
+const isDev = import.meta.env.DEV; // 만드는 사람에게만 보이는 화면. 배포한 사이트에는 나오지 않는다.
 
 const { t } = useI18n();
 
@@ -29,10 +29,8 @@ const tools = computed<ToolCategory[]>(() => [
 <template>
   <MenuLayout class="menu-layout" :class="{ isSmallScreen: styleStore.isSmallScreen }">
     <template #sider>
-      <RouterLink to="/" class="brand-header">
-        <div class="brand-mark">
-          t
-        </div>
+      <a href="/" class="brand-header">
+        <div class="brand-mark" aria-hidden="true" />
         <div class="brand-text">
           <div class="brand-name">
             too-liz
@@ -41,7 +39,7 @@ const tools = computed<ToolCategory[]>(() => [
             {{ $t('home.subtitle') }}
           </div>
         </div>
-      </RouterLink>
+      </a>
 
       <div class="sider-content">
         <div v-if="styleStore.isSmallScreen" flex flex-col items-center>
@@ -56,6 +54,8 @@ const tools = computed<ToolCategory[]>(() => [
 
         <div class="footer">
           <div class="links">
+            <a href="/">무료 엑셀</a>
+            ·
             <RouterLink to="/privacy">
               개인정보처리방침
             </RouterLink>
@@ -80,6 +80,10 @@ const tools = computed<ToolCategory[]>(() => [
 
     <template #content>
       <div flex items-center justify-center gap-2>
+        <a v-if="styleStore.isSmallScreen" href="/" class="top-brand" aria-label="too-liz 첫 화면">
+          <span class="brand-mark" aria-hidden="true" />
+        </a>
+
         <c-button
           circle
           variant="text"
@@ -90,13 +94,13 @@ const tools = computed<ToolCategory[]>(() => [
         </c-button>
 
         <c-tooltip :tooltip="$t('home.home')" position="bottom">
-          <c-button to="/" circle variant="text" :aria-label="$t('home.home')">
+          <c-button to="/tools" circle variant="text" :aria-label="$t('home.home')">
             <NIcon size="25" :component="Home2" />
           </c-button>
         </c-tooltip>
 
-        <c-tooltip :tooltip="$t('home.uiLib')" position="bottom">
-          <c-button v-if="config.app.env === 'development'" to="/c-lib" circle variant="text" :aria-label="$t('home.uiLib')">
+        <c-tooltip v-if="isDev" :tooltip="$t('home.uiLib')" position="bottom">
+          <c-button to="/c-lib" circle variant="text" :aria-label="$t('home.uiLib')">
             <icon-mdi:brush-variant text-20px />
           </c-button>
         </c-tooltip>
@@ -158,6 +162,34 @@ const tools = computed<ToolCategory[]>(() => [
   padding-bottom: 120px;
 }
 
+.brand-mark {
+  flex-shrink: 0;
+  width: 30px;
+  height: 24px;
+  margin-right: 4px;
+  background: #fff0a1;
+  border: 3px solid #1b4c9e;
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 8px;
+    height: 8px;
+    background: #1b4c9e;
+    border: 1.5px solid #fff;
+  }
+}
+
+.top-brand {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px 0 2px;
+}
+
 .brand-header {
   display: flex;
   align-items: center;
@@ -166,22 +198,6 @@ const tools = computed<ToolCategory[]>(() => [
   text-decoration: none;
   color: inherit;
   border-bottom: 1px solid rgba(128, 128, 128, 0.16);
-
-  .brand-mark {
-    flex-shrink: 0;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #818cf8 0%, #4f46e5 100%);
-    color: #fff;
-    font-size: 22px;
-    font-weight: 800;
-    line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
-  }
 
   .brand-text {
     line-height: 1.25;

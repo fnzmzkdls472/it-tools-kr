@@ -1,18 +1,60 @@
 // =========================================================================
-// 2025년 기준 연봉 실수령액 계산 (연말정산 기준 추정)
-// - 4대보험 요율: 2025년
-// - 소득세: 소득세법 누진세율 + 근로소득공제 + 근로소득세액공제 (연말정산 기준)
-// - 실제 매월 명세서의 원천징수(간이세액표)와는 차이가 있으며 연말정산으로 정산됨
-// 요율 변경 시 아래 상수만 수정하면 됨.
+// 연봉 실수령액 추정
+// - 해마다 바뀌는 보험료율은 YEAR_RATES 표에 모아 둠. 새해에는 한 해를 더하면 됨
+// - 소득세는 1년 치를 연말정산 방식으로 계산해 12로 나눔 (매달 떼는 간이세액표와 다름)
+// - 보험료는 원 단위로 반올림함 (실제 고지는 보통 10원 미만을 버림)
 // =========================================================================
 
-// --- 4대보험 본인부담 (2025) ---
-const NP_RATE = 0.045; // 국민연금 4.5%
-const NP_BASE_MAX = 6_170_000; // 기준소득월액 상한 (2024.7~2025.6)
-const NP_BASE_MIN = 390_000; // 기준소득월액 하한
-const HEALTH_RATE = 0.03545; // 건강보험 3.545%
-const LTC_RATE = 0.1295; // 장기요양 = 건강보험료 × 12.95%
-const EI_RATE = 0.009; // 고용보험(실업급여) 0.9%
+export type SalaryYear = 2026 | 2027;
+
+interface PensionBase {
+  months: number // 이 상한과 하한을 쓰는 개월 수
+  min: number // 기준소득월액 하한
+  max: number // 기준소득월액 상한
+}
+
+// 모두 근로자 몫 (노사 합계의 절반)
+interface YearRates {
+  pension: number // 국민연금
+  pensionBases: PensionBase[] // 상한과 하한은 해마다 7월에 바뀜
+  health: number // 건강보험
+  longTermCare: number // 장기요양보험. 건강보험료에 곱함
+  employment: number // 고용보험(실업급여)
+  notice?: string // 확정되지 않은 값이 있으면 화면에 띄울 말
+}
+
+export const YEAR_RATES: Record<SalaryYear, YearRates> = {
+  // 노사 합계: 국민연금 9.5%, 건강보험 7.19%, 장기요양 0.9448%(건강보험료의 13.14%), 고용보험 1.8%
+  2026: {
+    pension: 0.0475,
+    pensionBases: [
+      { months: 6, min: 400_000, max: 6_370_000 }, // 1~6월
+      { months: 6, min: 410_000, max: 6_590_000 }, // 7~12월 (복지부 고시 제2026-31호)
+    ],
+    health: 0.03595,
+    longTermCare: 0.1314,
+    employment: 0.009,
+  },
+  // 노사 합계: 국민연금 10%, 건강보험 7.19% 동결, 장기요양 0.9994%(건강보험료의 13.90%)
+  // 고용보험은 2.0%로 올리는 안이 입법예고됐으나 2026-12-22까지 공포를 확인하지 못해 1.8%로 둠
+  2027: {
+    pension: 0.05,
+    pensionBases: [
+      { months: 12, min: 410_000, max: 6_590_000 }, // 7월부터의 값이 발표되면 6개월씩 나눌 것
+    ],
+    health: 0.03595,
+    longTermCare: 0.139,
+    employment: 0.009,
+    notice: '고용보험은 추정입니다. 1.0%로 올리는 안이 있지만 2026년 12월 22일까지 확정 발표를 찾지 못해 지금의 0.9%로 계산합니다. 7월에 바뀔 국민연금 상한도 발표 전이라 지금 상한을 씁니다. 소득세 계산법은 2026년과 같게 두었습니다.',
+  },
+};
+
+export const SALARY_YEARS = Object.keys(YEAR_RATES).map(Number) as SalaryYear[];
+
+/** 올해가 표에 있으면 올해, 없으면 표의 마지막 해 */
+export function getDefaultYear(today = new Date()): SalaryYear {
+  return SALARY_YEARS.find(year => year === today.getFullYear()) ?? SALARY_YEARS[SALARY_YEARS.length - 1];
+}
 
 // --- 근로소득공제 (한도 2,000만원) ---
 function earnedIncomeDeduction(grossForTax: number): number {
@@ -35,7 +77,7 @@ function earnedIncomeDeduction(grossForTax: number): number {
   return Math.min(d, 20_000_000);
 }
 
-// --- 종합소득세 누진세율 (2025) ---
+// --- 종합소득세 누진세율 (2023년 소득부터 같음. 2027년에도 바뀐다는 발표 없음) ---
 const TAX_BRACKETS = [
   { limit: 14_000_000, rate: 0.06, deduct: 0 },
   { limit: 50_000_000, rate: 0.15, deduct: 1_260_000 },
@@ -78,7 +120,7 @@ function earnedIncomeTaxCredit(calcTax: number, grossForTax: number): number {
 }
 
 export interface SalaryResult {
-  // 월 기준
+  // 월 기준 (국민연금은 그해 마지막 상한으로 계산)
   monthlyGross: number
   nationalPension: number
   healthInsurance: number
@@ -88,37 +130,43 @@ export interface SalaryResult {
   localTax: number
   totalDeduction: number
   netMonthly: number
-  // 연 기준
+  // 연 기준 (열두 달 실수령액의 합)
   netAnnual: number
 }
 
 export interface SalaryInput {
+  year: SalaryYear // 요율을 가져올 해
   annualSalary: number // 연봉 (원)
   monthlyNonTax: number // 월 비과세액 (원, 식대 등)
   dependents: number // 공제대상 가족 수 (본인 포함)
 }
 
-export function calculateSalary({ annualSalary, monthlyNonTax, dependents }: SalaryInput): SalaryResult | null {
+export function calculateSalary({ year, annualSalary, monthlyNonTax, dependents }: SalaryInput): SalaryResult | null {
   if (!(annualSalary > 0)) {
     return null;
   }
+  const rates = YEAR_RATES[year];
   const deps = Math.max(1, Math.floor(dependents) || 1);
   const annualNonTax = Math.max(0, monthlyNonTax) * 12;
   const monthlyTaxable = Math.max(0, (annualSalary - annualNonTax) / 12);
 
   // 4대보험 (월)
-  const npBase = Math.min(Math.max(monthlyTaxable, NP_BASE_MIN), NP_BASE_MAX);
-  const nationalPension = Math.round(npBase * NP_RATE);
-  const healthInsurance = Math.round(monthlyTaxable * HEALTH_RATE);
-  const longTermCare = Math.round(healthInsurance * LTC_RATE);
-  const employmentInsurance = Math.round(monthlyTaxable * EI_RATE);
+  const pensions = rates.pensionBases.map(({ months, min, max }) => ({
+    months,
+    amount: Math.round(Math.min(Math.max(monthlyTaxable, min), max) * rates.pension),
+  }));
+  const nationalPension = pensions[pensions.length - 1].amount;
+  const annualPension = pensions.reduce((sum, { months, amount }) => sum + months * amount, 0);
+  const healthInsurance = Math.round(monthlyTaxable * rates.health);
+  const longTermCare = Math.round(healthInsurance * rates.longTermCare);
+  const employmentInsurance = Math.round(monthlyTaxable * rates.employment);
   const insuranceMonthly = nationalPension + healthInsurance + longTermCare + employmentInsurance;
 
   // 소득세 (연 → 월) : 연말정산 기준
   const grossForTax = Math.max(0, annualSalary - annualNonTax); // 총급여
   const earnedIncome = grossForTax - earnedIncomeDeduction(grossForTax); // 근로소득금액
   const personalDeduction = 1_500_000 * deps; // 인적공제 (본인 포함)
-  const pensionDeduction = nationalPension * 12; // 연금보험료공제 (국민연금 전액)
+  const pensionDeduction = annualPension; // 연금보험료공제 (국민연금 전액)
   const insuranceDeduction = (healthInsurance + longTermCare + employmentInsurance) * 12; // 보험료 특별소득공제
   const taxBase = Math.max(0, earnedIncome - personalDeduction - pensionDeduction - insuranceDeduction);
 
@@ -143,10 +191,18 @@ export function calculateSalary({ annualSalary, monthlyNonTax, dependents }: Sal
     localTax,
     totalDeduction,
     netMonthly,
-    netAnnual: netMonthly * 12,
+    netAnnual: (netMonthly + nationalPension) * 12 - annualPension,
   };
 }
 
 export function formatWon(value: number): string {
   return `${Math.round(value).toLocaleString('ko-KR')}원`;
+}
+
+export function formatManwon(value: number): string {
+  return `${(value / 10_000).toLocaleString('ko-KR')}만원`;
+}
+
+export function formatPercent(rate: number): string {
+  return `${Number((rate * 100).toFixed(3))}%`;
 }

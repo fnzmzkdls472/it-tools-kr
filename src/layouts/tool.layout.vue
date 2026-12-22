@@ -60,6 +60,14 @@ const head = computed<HeadObject>(() => ({
 useHead(head);
 const { t } = useI18n();
 
+const excelLinks: Record<string, { href: string; text: string }> = {
+  '/korean-vat-calculator': { href: '/excel/monthly-statement', text: '거래처가 여러 곳이면, 월말 거래명세서가 저절로 나오는 무료 엑셀을 써 보세요.' },
+  '/korean-business-number': { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀도 있습니다.' },
+  '/korean-salary-calculator': { href: '/excel/ledger', text: '들어온 돈과 나간 돈을 달마다 모아 주는 무료 엑셀 장부도 있습니다.' },
+  '/percentage-calculator': { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀도 있습니다.' },
+};
+const excelLink = computed(() => excelLinks[route.path]);
+
 const i18nKey = computed<string>(() => route.path.trim().replace('/', ''));
 const toolTitle = computed<string>(() => t(`tools.${i18nKey.value}.title`, String(route.meta.name)));
 const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.description`, String(route.meta.description)));
@@ -84,6 +92,8 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
         <div class="description">
           {{ toolDescription }}
         </div>
+
+        <a v-if="excelLink" class="excel-link" :href="excelLink.href">{{ excelLink.text }}</a>
       </div>
     </div>
 
@@ -118,10 +128,12 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
 
     .n-h1 {
       opacity: 0.9;
-      font-size: 40px;
-      font-weight: 400;
+      font-size: clamp(28px, 7.4vw, 40px);
+      font-weight: 700;
       margin: 0;
-      line-height: 1;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      word-break: keep-all;
     }
 
     .separator {
@@ -137,6 +149,22 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
       margin: 0;
 
       opacity: 0.7;
+    }
+
+    .excel-link {
+      display: block;
+      margin-top: 18px;
+      padding: 12px 14px;
+      background: #fff0a1;
+      border-left: 4px solid #1b4c9e;
+      color: #15233c;
+      font-weight: 600;
+      line-height: 1.5;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
     }
   }
 }

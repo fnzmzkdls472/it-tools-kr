@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { calculateSalary, formatWon } from './korean-salary-calculator.service';
+import { SALARY_YEARS, YEAR_RATES, calculateSalary, formatManwon, formatPercent, formatWon, getDefaultYear } from './korean-salary-calculator.service';
 import type { CKeyValueListItems } from '@/ui/c-key-value-list/c-key-value-list.types';
+
+const yearOptions = SALARY_YEARS.map(value => ({ label: `${value}년`, value }));
+const year = ref(getDefaultYear());
+const rates = computed(() => YEAR_RATES[year.value]);
 
 const annualManwon = ref(''); // 연봉 (만원)
 const monthlyNonTax = ref('200000'); // 월 비과세액 (원)
@@ -13,6 +17,7 @@ const result = computed<CKeyValueListItems>(() => {
   }
 
   const r = calculateSalary({
+    year: year.value,
     annualSalary: man * 10000,
     monthlyNonTax: Number(String(monthlyNonTax.value).replace(/[^0-9.]/g, '')) || 0,
     dependents: Number(String(dependents.value).replace(/[^0-9.]/g, '')) || 1,
@@ -36,28 +41,51 @@ const result = computed<CKeyValueListItems>(() => {
   ];
 });
 
-const description = `
+const description = computed(() => {
+  const { pension, pensionBases, health, longTermCare, employment } = rates.value;
+  const { max: pensionMax } = pensionBases[pensionBases.length - 1];
+
+  return `
 ## 연봉 실수령액 계산기
 
-연봉에서 4대보험과 소득세를 공제한 뒤 실제로 손에 들어오는 월·연 실수령액을 계산합니다. 2025년 4대보험 요율과 소득세 누진세율을 기준으로 합니다.
-
-## 공제 항목
-
-- **국민연금** 4.5%, **건강보험** 3.545%, **장기요양보험**(건강보험료의 12.95%), **고용보험** 0.9% (근로자 부담분)
-- **소득세**(근로소득공제·누진세율·근로소득세액공제 반영) + **지방소득세** 10%
+연봉에서 4대보험료와 소득세를 빼고 실제로 받는 돈을 추정합니다. 연도를 고르면 그해 보험료율로 계산합니다.
 
 ## 사용 방법
 
-연봉(만원)과 월 비과세액(식대 등, 기본 20만원), 부양가족 수를 입력하면 월/연 실수령액과 공제 내역이 표시됩니다.
+연도를 고르고 연봉, 월 비과세액, 공제대상 가족 수를 넣으세요. 비과세액은 식대처럼 세금을 매기지 않는 돈입니다. 처음에는 식대 20만원이 들어 있습니다. 식대가 없으면 0으로 바꾸세요.
 
-## 참고 사항
+## ${year.value}년에 월급에서 빼는 돈
 
-소득세는 연말정산 기준으로 추정하므로, 매월 급여명세서의 원천징수(간이세액표)와는 다소 차이가 있을 수 있으며 연말정산으로 정산됩니다. 자녀세액공제·연금저축 등 개별 공제는 반영하지 않습니다.
+- **국민연금** ${formatPercent(pension)}. 월급 ${formatManwon(pensionMax)}까지만 계산합니다.
+- **건강보험** ${formatPercent(health)}
+- **장기요양보험** 건강보험료의 ${formatPercent(longTermCare)}
+- **고용보험** ${formatPercent(employment)}
+- **소득세** 1년 치 세금을 12로 나눈 금액
+- **지방소득세** 소득세의 10%
+
+보험료율은 회사가 내는 몫을 뺀 근로자 몫입니다.
+
+## 자주 묻는 질문
+
+**급여명세서와 왜 다른가요?** 회사는 매달 간이세액표로 소득세를 떼고 다음 해 연말정산에서 차액을 맞춥니다. 이 계산기는 연말정산 방식으로 1년 치 세금을 구해 12로 나눕니다. 보험료도 추정입니다. 여기서는 원 단위로 반올림하지만 실제로는 보통 10원 미만을 버립니다. 자녀세액공제, 표준세액공제, 연금저축 같은 공제는 넣지 않아 세금이 실제보다 많게 나올 수 있습니다.
+
+**월 실수령액에 12를 곱하면 왜 연 실수령액과 다른가요?** 2026년에 월급이 국민연금 상한보다 많으면 그렇습니다. 상한이 7월에 637만원에서 659만원으로 올랐습니다. 월 실수령액은 오른 상한으로 계산하고, 연 실수령액은 6월까지와 7월부터를 나눠 계산합니다.
+
+**공제대상 가족은 누구인가요?** 본인과 소득세 기본공제를 받는 가족입니다. 한 해 소득이 정해진 금액보다 많은 가족은 넣을 수 없고, 부모와 자녀는 나이 조건도 있습니다.
 `;
+});
 </script>
 
 <template>
   <div>
+    <c-buttons-select
+      v-model:value="year"
+      :options="yearOptions"
+      label="기준 연도"
+      label-position="top"
+      mb-3
+      data-test-id="salary-year"
+    />
     <c-input-text
       v-model:value="annualManwon"
       label="연봉 (만원)"
@@ -82,8 +110,10 @@ const description = `
     </c-card>
 
     <c-alert type="warning" mt-5>
-      <b>2025년 기준</b> 추정치입니다 (4대보험 요율·소득세 누진세율). 소득세는 <b>연말정산 기준</b>으로 계산되어, 매월 급여명세서의 원천징수(간이세액표)와는 차이가 있을 수 있고 연말정산으로 정산됩니다.
-      자녀세액공제·연금저축 등 개별 공제는 미반영이며, 비과세 식대(기본 월 20만원)·부양가족 수에 따라 달라집니다. 실제 금액은 회사·개인 상황에 따라 다를 수 있습니다.
+      <b>{{ year }}년 보험료율</b>로 계산한 추정 금액입니다. 매달 받는 급여명세서와 다를 수 있습니다.
+      <div v-if="rates.notice" mt-2>
+        {{ rates.notice }}
+      </div>
     </c-alert>
 
     <c-markdown :markdown="description" mt-8 />

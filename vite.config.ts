@@ -54,17 +54,21 @@ export default defineConfig({
     markdown(),
     svgLoader(),
     VitePWA({
+      // 새 화면을 올려도 옛 화면이 계속 보이던 문제 때문에 오프라인 저장을 끈다.
+      // 이미 저장해 둔 방문자의 브라우저에서는 이 sw.js 가 저장분을 지우고 사라진다.
+      selfDestroying: true,
+      injectRegister: null,
       registerType: 'autoUpdate',
       strategies: 'generateSW',
       manifest: {
         name: 'too-liz',
-        description: '실무자와 개발자를 위한 무료 온라인 도구 모음',
+        description: '무료 엑셀 양식과 온라인 도구',
         display: 'standalone',
         lang: 'ko-KR',
-        start_url: `${baseUrl}?utm_source=pwa&utm_medium=pwa`,
+        start_url: `${baseUrl}tools`,
         orientation: 'any',
-        theme_color: '#6366f1',
-        background_color: '#f1f5f9',
+        theme_color: '#1b4c9e',
+        background_color: '#ffffff',
         icons: [
           {
             src: '/favicon-16x16.png',

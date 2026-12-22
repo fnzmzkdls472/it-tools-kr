@@ -1,0 +1,105 @@
+// 사이트 첫 화면과 무료 엑셀 쪽을 만든다. 글은 pages/ 폴더에 있다.
+// 빌드할 때는 prerender.mjs 가 마지막에 부른다. 혼자 돌리면(node scripts/pages.mjs) dist 에 이 쪽들만 다시 만든다.
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { BUSINESS, INDEXNOW_KEY, SITE, UPDATED } from '../pages/config.mjs';
+import { FILES } from '../pages/files.mjs';
+import { home } from '../pages/home.mjs';
+import { excel } from '../pages/excel.mjs';
+import { notFound } from '../pages/other.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dist = join(root, 'dist');
+const toolsDir = join(root, 'src', 'tools');
+
+// 도구의 주소와, 예전 주소에서 옮겨 온 것들
+async function readTools() {
+  const tools = [];
+  for (const entry of await readdir(toolsDir, { withFileTypes: true })) {
+    const file = join(toolsDir, entry.name, 'index.ts');
+    if (!entry.isDirectory() || !existsSync(file)) {
+      continue;
+    }
+    const text = await readFile(file, 'utf-8');
+    const path = text.match(/path:\s*['"`](\/[^'"`]+)['"`]/)?.[1];
+    if (path) {
+      const old = text.match(/redirectFrom:\s*\[([^\]]*)\]/)?.[1] ?? '';
+      tools.push({ path, old: [...old.matchAll(/['"`](\/[^'"`]+)['"`]/g)].map(m => m[1]) });
+    }
+  }
+  return tools;
+}
+
+function sitemap(paths) {
+  const urls = paths.map(p => `  <url>\n    <loc>${SITE}${p}</loc>\n    <lastmod>${UPDATED}</lastmod>\n  </url>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+const HEADERS = `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/s/font/*
+  Cache-Control: public, max-age=31536000, immutable
+/s/img/*
+  Cache-Control: public, max-age=86400
+/s/files/*
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+`;
+
+export async function pages() {
+  const list = [['index.html', home()], ['404.html', notFound()], ...FILES.map(f => [`${f.path.slice(1)}.html`, excel(f)])];
+  if (BUSINESS) {
+    const { custom } = await import('../pages/custom.mjs');
+    list.push(['custom.html', custom()]);
+  }
+  return list;
+}
+
+export async function buildPages(toolRoutes = []) {
+  const tools = await readTools();
+  await cp(join(root, 'pages', 'assets'), join(dist, 's'), { recursive: true });
+  await cp(join(root, 'pages', 'sw.js'), join(dist, 'sw.js'));
+  const list = await pages();
+  for (const [name, html] of list) {
+    const file = join(dist, name);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, html);
+  }
+
+  // 사이트맵: 새 쪽이 먼저, 그다음 도구
+  const own = ['/', ...FILES.map(f => f.path), ...(BUSINESS ? ['/custom'] : [])];
+  const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
+  await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
+
+  // 예전 주소로 들어온 사람은 지금 주소로 보낸다. 모르는 주소는 404.html 이 맡는다.
+  const moved = ['/excel /#files 301', '/excel/ /#files 301', ...tools.flatMap(t => t.old.map(o => `${o} ${t.path} 301`))];
+  await writeFile(join(dist, '_redirects'), `${moved.join('\n')}\n`);
+  await writeFile(join(dist, '_headers'), HEADERS);
+  await writeFile(join(dist, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
+
+  // 글꼴 파일에 없는 글자가 있으면 알려 준다(그 글자만 휴대폰 기본 글꼴로 보인다)
+  const known = new Set(await readFile(join(root, 'pages', 'font-chars.txt'), 'utf-8').catch(() => ''));
+  const used = new Set(list.map(([, html]) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>/g, '')).join(''));
+  const missing = [...used].filter(c => c > '~' && !known.has(c));
+  if (missing.length) {
+    console.warn(`글꼴에 없는 글자 ${missing.length}개: ${missing.join('')}\n  scripts/pages-font.sh 를 돌려 글꼴을 다시 만드세요.`);
+  }
+  console.log(`새 화면 ${list.length}쪽, 사이트맵 ${own.length + rest.length}개 주소`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  if (process.argv.includes('--chars')) {
+    const sources = (await readdir(join(root, 'pages'))).filter(name => /\.m?js$|\.json$/.test(name));
+    const text = (await Promise.all(sources.map(name => readFile(join(root, 'pages', name), 'utf-8')))).join('');
+    process.stdout.write([...new Set(text)].filter(c => c >= ' ').sort().join(''));
+  }
+  else {
+    await buildPages();
+  }
+}

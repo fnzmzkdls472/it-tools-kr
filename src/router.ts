@@ -22,7 +22,7 @@ const router = createRouter({
   history: createWebHistory(config.app.baseUrl),
   routes: [
     {
-      path: '/',
+      path: '/tools',
       name: 'home',
       component: HomePage,
     },

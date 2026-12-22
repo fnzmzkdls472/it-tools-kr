@@ -2,10 +2,10 @@ import type { GlobalThemeOverrides } from 'naive-ui';
 
 export const lightThemeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor: '#4f46e5FF',
-    primaryColorHover: '#6366f1FF',
-    primaryColorPressed: '#4338caFF',
-    primaryColorSuppl: '#6366f1FF',
+    primaryColor: '#1b4c9eFF',
+    primaryColorHover: '#2b62bdFF',
+    primaryColorPressed: '#123266FF',
+    primaryColorSuppl: '#2b62bdFF',
     fontFamily: '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif',
   },
 
@@ -24,10 +24,10 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
 
 export const darkThemeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor: '#6366f1FF',
-    primaryColorHover: '#818cf8FF',
-    primaryColorPressed: '#4f46e5FF',
-    primaryColorSuppl: '#818cf8FF',
+    primaryColor: '#6d9bedFF',
+    primaryColorHover: '#8fb3f3FF',
+    primaryColorPressed: '#4c7ed6FF',
+    primaryColorSuppl: '#8fb3f3FF',
     fontFamily: '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif',
   },
 

@@ -4,7 +4,7 @@ import CashMultiple from '~icons/mdi/cash-multiple';
 export const tool = defineTool({
   name: '연봉 실수령액 계산기',
   path: '/korean-salary-calculator',
-  description: '연봉을 입력하면 4대보험·소득세를 공제한 월/연 실수령액을 계산합니다. 2025년 요율·세율 기준(연말정산 기준 추정).',
+  description: '연봉을 넣으면 4대보험료와 소득세를 뺀 월 실수령액과 연 실수령액을 추정합니다. 2026년과 2027년 중에서 고를 수 있습니다.',
   keywords: ['korean', 'salary', 'net', 'calculator', '연봉', '실수령액', '실수령', '월급 계산기', '세후', '4대보험'],
   component: () => import('./korean-salary-calculator.vue'),
   icon: CashMultiple,

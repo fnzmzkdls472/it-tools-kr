@@ -60,6 +60,7 @@ search:
 tools:
   categories:
     favorite-tools: 'Your favorite tools'
+    business: Business
     crypto: Crypto
     converter: Converter
     web: Web

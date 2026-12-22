@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
+import { buildPages } from './pages.mjs';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const distDir = join(currentDir, '..', 'dist');
@@ -13,8 +14,8 @@ if (!existsSync(distDir)) {
   throw new Error('dist 디렉터리가 없습니다. 먼저 vite build를 실행하세요.');
 }
 
-// 1. 프리렌더할 라우트 수집 (홈 + about + 모든 도구)
-const routes = ['/', '/about', '/privacy'];
+// 1. 프리렌더할 라우트 수집 (도구 모음 첫 화면 + 소개 + 모든 도구). 사이트 첫 화면(/)은 pages/ 가 만든다.
+const routes = ['/tools', '/about', '/privacy'];
 for (const entry of await readdir(toolsDir, { withFileTypes: true })) {
   if (!entry.isDirectory()) {
     continue;
@@ -46,6 +47,7 @@ const MIME = {
   '.woff': 'font/woff',
 };
 
+const shell = await readFile(join(distDir, 'index.html')); // 렌더하는 동안 바뀌지 않게 붙잡아 둔다
 const server = http.createServer(async (req, res) => {
   const urlPath = decodeURIComponent((req.url ?? '/').split('?')[0]);
   let filePath = join(distDir, urlPath);
@@ -57,7 +59,7 @@ const server = http.createServer(async (req, res) => {
     filePath = join(distDir, 'index.html');
   }
   try {
-    const data = await readFile(filePath);
+    const data = filePath === join(distDir, 'index.html') ? shell : await readFile(filePath);
     res.writeHead(200, { 'Content-Type': MIME[extname(filePath)] ?? 'application/octet-stream' });
     res.end(data);
   }
@@ -77,29 +79,48 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox'],
 });
 
+// 주소 끝에 / 가 붙어 다시 옮겨 가는 일이 없게 '이름.html' 로 저장한다.
+// (이름/index.html 로 두면 Cloudflare 가 /이름 을 /이름/ 으로 돌려보내서, 검색 엔진에 알려 준 주소와 어긋난다)
 let done = 0;
-for (const route of routes) {
+async function render(route, tries = 2) {
   const page = await browser.newPage();
   try {
     await page.goto(`http://localhost:${port}${route}`, { waitUntil: 'networkidle2', timeout: 30000 });
     await page.waitForSelector('#app > *', { timeout: 15000 }).catch(() => {});
     // head 의 useHead 적용이 끝나도록 짧게 대기
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(resolve => setTimeout(resolve, 300));
 
     const html = await page.content();
-    const outDir = route === '/' ? distDir : join(distDir, route);
-    await mkdir(outDir, { recursive: true });
-    await writeFile(join(outDir, 'index.html'), html);
+    const outFile = join(distDir, `${route}.html`);
+    await mkdir(dirname(outFile), { recursive: true });
+    await writeFile(outFile, html);
     done += 1;
   }
   catch (err) {
     console.error(`프리렌더 실패: ${route} - ${err.message}`);
+    if (tries > 1) {
+      await render(route, tries - 1);
+    }
   }
   finally {
     await page.close();
   }
 }
 
+// 세 쪽씩 나란히 만든다.
+const queue = [...routes];
+await Promise.all(Array.from({ length: 3 }, async () => {
+  while (queue.length > 0) {
+    await render(queue.shift());
+  }
+}));
+
 await browser.close();
 server.close();
 console.log(`프리렌더 완료: ${done}/${routes.length} 페이지`);
+if (done < routes.length) {
+  throw new Error('만들지 못한 쪽이 있어 멈춥니다. 빠진 쪽이 있는 채로 올리지 않기 위해서입니다.');
+}
+
+// 4. 첫 화면, 무료 엑셀, 없는 쪽 안내, 사이트맵을 만든다.
+await buildPages(routes);

@@ -13,10 +13,10 @@ export const { themes: appThemes, useTheme: useAppTheme } = defineThemes({
       colorPressed: 'rgba(46, 51, 56, 0.22)',
     },
     primary: {
-      color: '#4f46e5',
-      colorHover: '#6366f1',
-      colorPressed: '#4338ca',
-      colorFaded: '#4f46e52f',
+      color: '#1b4c9e',
+      colorHover: '#2b62bd',
+      colorPressed: '#123266',
+      colorFaded: '#1b4c9e2f',
     },
     warning: {
       color: '#f59e0b',
@@ -49,10 +49,10 @@ export const { themes: appThemes, useTheme: useAppTheme } = defineThemes({
       colorPressed: 'rgba(255, 255, 255, 0.24)',
     },
     primary: {
-      color: '#6366f1',
-      colorHover: '#818cf8',
-      colorPressed: '#4f46e5',
-      colorFaded: '#6366f12f',
+      color: '#6d9bed',
+      colorHover: '#8fb3f3',
+      colorPressed: '#4c7ed6',
+      colorFaded: '#6d9bed2f',
     },
     warning: {
       color: '#f59e0b',
