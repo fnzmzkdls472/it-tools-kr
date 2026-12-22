@@ -38,9 +38,9 @@ function onUpdateFavoriteTools() {
 
 // 도구를 보고 뒤로 오면 보던 자리로 돌아간다
 const box = () => document.querySelector('.content .n-layout-scroll-container');
-onBeforeRouteLeave(() => {
-  sessionStorage.setItem('tools-at', String(box()?.scrollTop ?? 0));
-});
+const keepPlace = () => sessionStorage.setItem('tools-at', String(box()?.scrollTop ?? 0));
+onBeforeRouteLeave(keepPlace);
+useEventListener(window, 'pagehide', keepPlace);
 onMounted(async () => {
   if (window.history.state?.forward) {
     await nextTick();

@@ -202,7 +202,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
   .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:56px;align-items:start}
   .two>div+div{margin-top:0}
 }
-@media (max-width:300px){.top{position:static}}
+@media (max-width:300px){.top{position:static}.rows .row,.io{grid-template-columns:minmax(0,1fr)}}
 /* 휴대폰과 컴퓨터에서 다르게 권한다 */
 .on-pc{display:none}
 @media (hover:hover) and (pointer:fine){.send,.on-phone{display:none}.on-pc{display:grid}}

@@ -5,10 +5,10 @@ const props = defineProps<{ signature: SignatureInfo }>();
 const { signature } = toRefs(props);
 
 const tableHeaders = {
-  validityPeriod: 'Validity period',
-  issuedBy: 'Issued by',
-  issuedTo: 'Issued to',
-  pemCertificate: 'PEM certificate',
+  validityPeriod: '유효 기간',
+  issuedBy: '발급한 곳',
+  issuedTo: '발급받은 곳',
+  pemCertificate: 'PEM 인증서',
 };
 
 const certs = computed(() => signature.value.meta.certs.map((certificate, index) => ({
@@ -17,7 +17,7 @@ const certs = computed(() => signature.value.meta.certs.map((certificate, index)
     notBefore: new Date(certificate.validityPeriod.notBefore).toLocaleString(),
     notAfter: new Date(certificate.validityPeriod.notAfter).toLocaleString(),
   },
-  certificateName: `Certificate ${index + 1}`,
+  certificateName: `인증서 ${index + 1}`,
 })),
 );
 </script>
@@ -28,10 +28,10 @@ const certs = computed(() => signature.value.meta.certs.map((certificate, index)
       <template #validityPeriod="{ value }">
         <c-key-value-list
           :items="[{
-            label: 'Not before',
+            label: '시작',
             value: value.notBefore,
           }, {
-            label: 'Not after',
+            label: '끝',
             value: value.notAfter,
           }]"
         />
@@ -40,22 +40,22 @@ const certs = computed(() => signature.value.meta.certs.map((certificate, index)
       <template #issuedBy="{ value }">
         <c-key-value-list
           :items="[{
-            label: 'Common name',
+            label: '이름',
             value: value.commonName,
           }, {
-            label: 'Organization name',
+            label: '기관',
             value: value.organizationName,
           }, {
-            label: 'Country name',
+            label: '나라',
             value: value.countryName,
           }, {
-            label: 'Locality name',
+            label: '지역',
             value: value.localityName,
           }, {
-            label: 'Organizational unit name',
+            label: '부서',
             value: value.organizationalUnitName,
           }, {
-            label: 'State or province name',
+            label: '시도',
             value: value.stateOrProvinceName,
           }]"
         />
@@ -64,22 +64,22 @@ const certs = computed(() => signature.value.meta.certs.map((certificate, index)
       <template #issuedTo="{ value }">
         <c-key-value-list
           :items="[{
-            label: 'Common name',
+            label: '이름',
             value: value.commonName,
           }, {
-            label: 'Organization name',
+            label: '기관',
             value: value.organizationName,
           }, {
-            label: 'Country name',
+            label: '나라',
             value: value.countryName,
           }, {
-            label: 'Locality name',
+            label: '지역',
             value: value.localityName,
           }, {
-            label: 'Organizational unit name',
+            label: '부서',
             value: value.organizationalUnitName,
           }, {
-            label: 'State or province name',
+            label: '시도',
             value: value.stateOrProvinceName,
           }]"
         />

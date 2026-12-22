@@ -19,7 +19,7 @@ const base64InputValidation = useValidation({
   source: base64Input,
   rules: [
     {
-      message: 'Invalid base 64 string',
+      message: '올바른 base64 글이 아닙니다',
       validator: value => isValidBase64(value.trim()),
     },
   ],
@@ -69,7 +69,7 @@ function downloadFile() {
 
 const fileInput = ref() as Ref<File>;
 const { base64: fileBase64 } = useBase64(fileInput);
-const { copy: copyFileBase64 } = useCopy({ source: fileBase64, text: 'Base64 string copied to the clipboard' });
+const { copy: copyFileBase64 } = useCopy({ source: fileBase64, text: 'base64 글을 복사했습니다' });
 
 async function onUpload(file: File) {
   if (file) {
@@ -79,21 +79,21 @@ async function onUpload(file: File) {
 </script>
 
 <template>
-  <c-card title="Base64 to file">
+  <c-card title="base64를 파일로">
     <n-grid cols="3" x-gap="12">
       <n-gi span="2">
         <c-input-text
           v-model:value="fileName"
-          label="File Name"
-          placeholder="Download filename"
+          label="파일 이름"
+          placeholder="받을 파일 이름"
           mb-2
         />
       </n-gi>
       <n-gi>
         <c-input-text
           v-model:value="fileExtension"
-          label="Extension"
-          placeholder="Extension"
+          label="확장자"
+          placeholder="예: png"
           mb-2
         />
       </n-gi>
@@ -101,7 +101,7 @@ async function onUpload(file: File) {
     <c-input-text
       v-model:value="base64Input"
       multiline
-      placeholder="Put your base64 file string here..."
+      placeholder="base64로 된 글을 붙여 넣으세요"
       rows="5"
       :validation="base64InputValidation"
       mb-2
@@ -113,21 +113,21 @@ async function onUpload(file: File) {
 
     <div flex justify-center gap-3>
       <c-button :disabled="base64Input === '' || !base64InputValidation.isValid" @click="previewImage()">
-        Preview image
+        그림 미리 보기
       </c-button>
       <c-button :disabled="base64Input === '' || !base64InputValidation.isValid" @click="downloadFile()">
-        Download file
+        파일로 받기
       </c-button>
     </div>
   </c-card>
 
-  <c-card title="File to base64">
-    <c-file-upload title="Drag and drop a file here, or click to select a file" @file-upload="onUpload" />
-    <c-input-text :value="fileBase64" multiline readonly placeholder="File in base64 will be here" rows="5" my-2 />
+  <c-card title="파일을 base64로">
+    <c-file-upload title="파일을 끌어다 놓거나 눌러서 고르세요" @file-upload="onUpload" />
+    <c-input-text :value="fileBase64" multiline readonly placeholder="base64로 바꾼 글이 여기에 나옵니다" rows="5" my-2 />
 
     <div flex justify-center>
       <c-button @click="copyFileBase64()">
-        Copy
+        복사
       </c-button>
     </div>
   </c-card>

@@ -59,6 +59,11 @@ html {
   box-sizing: border-box;
 }
 
+.dark .text-primary,
+.dark [text-primary] {
+  color: #8db4f5;
+}
+
 @media (max-width: 700px) {
   input,
   textarea {

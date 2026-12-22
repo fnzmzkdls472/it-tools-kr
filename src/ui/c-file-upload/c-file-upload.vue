@@ -80,9 +80,9 @@ function handleUpload(files: FileList | null | undefined) {
       </span>
 
       <!-- separator -->
-      <div my-4 w-full flex items-center justify-center op-70>
+      <div my-4 w-full flex items-center justify-center>
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
-        <div class="mx-2 text-gray-400">
+        <div class="mx-2 text-gray-600 dark:text-gray-400">
           또는
         </div>
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />

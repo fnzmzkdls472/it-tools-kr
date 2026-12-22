@@ -15,7 +15,7 @@
     <div>
       © {{ new Date().getFullYear() }} Corentin Thomasset, too-liz.
       오픈소스 <a href="https://github.com/CorentinTh/it-tools" target="_blank" rel="noopener">it-tools</a>(GPL-3.0)를 바탕으로 만들었습니다.
-      <a href="https://github.com/fnzmzkdls472/it-tools-kr" target="_blank" rel="noopener">소스 보기</a>
+      <a href="https://github.com/fnzmzkdls472/it-tools-kr" target="_blank" rel="noopener" class="keep">소스 보기</a>
     </div>
   </footer>
 </template>
@@ -45,6 +45,10 @@
 
   .strong {
     font-weight: 700;
+  }
+
+  .keep {
+    white-space: nowrap;
   }
 
   a {

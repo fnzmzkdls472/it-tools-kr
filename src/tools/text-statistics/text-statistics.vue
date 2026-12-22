@@ -13,7 +13,7 @@ const text = ref('');
       <n-statistic label="글자 수" :value="text.length" flex-1 />
       <n-statistic label="단어 수" :value="text.trim() === '' ? 0 : text.trim().split(/\s+/).length" flex-1 />
       <n-statistic label="줄 수" :value="text === '' ? 0 : text.split(/\r\n|\r|\n/).length" flex-1 />
-      <n-statistic label="바이트" :value="formatBytes(getStringSizeInBytes(text))" flex-1 />
+      <n-statistic label="바이트" :value="formatBytes(getStringSizeInBytes(text)).replace(' Bytes', '')" flex-1 />
     </div>
   </c-card>
 </template>

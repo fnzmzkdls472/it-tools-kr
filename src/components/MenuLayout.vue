@@ -4,6 +4,22 @@ import { useStyleStore } from '@/stores/style.store';
 const styleStore = useStyleStore();
 const { isMenuCollapsed, isSmallScreen } = toRefs(styleStore);
 const siderPosition = computed(() => (isSmallScreen.value ? 'absolute' : 'static'));
+
+// 휴대폰에서는 메뉴가 화면을 덮는다. 도구를 고르거나 다른 쪽에서 들어오면 닫아 둔다
+function closeOnPhone() {
+  if (isSmallScreen.value) {
+    isMenuCollapsed.value = true;
+  }
+}
+const route = useRoute();
+watch(() => route.path, closeOnPhone, { immediate: true });
+
+// 지금 보고 있는 도구를 다시 눌러도 닫는다
+function onMenuClick(event: MouseEvent) {
+  if ((event.target as HTMLElement).closest('a')) {
+    closeOnPhone();
+  }
+}
 </script>
 
 <template>
@@ -18,7 +34,10 @@ const siderPosition = computed(() => (isSmallScreen.value ? 'absolute' : 'static
       :native-scrollbar="false"
       :position="siderPosition"
     >
-      <slot name="sider" />
+      <!-- 닫힌 메뉴 속 링크 백여 개가 키보드와 화면 읽기에 걸리지 않게 한다 -->
+      <div :inert="isMenuCollapsed" @click="onMenuClick">
+        <slot name="sider" />
+      </div>
     </n-layout-sider>
     <n-layout class="content">
       <slot name="content" />

@@ -92,10 +92,17 @@
       run();
     });
     // 처음 적혀 있는 금액은 예시다. 누르면 비우고, 아무것도 적지 않고 나가면 되돌린다.
+    // 이미 적은 금액이 있으면 통째로 골라 둔다. 바로 적으면 새 금액이 되고, 한 번 더 누르면 가운데를 고칠 수 있다.
     amount.addEventListener('focus', () => {
       if (!typed) {
         amount.value = '';
+        return;
       }
+      setTimeout(() => {
+        if (document.activeElement === amount) {
+          amount.setSelectionRange(0, amount.value.length);
+        }
+      });
     });
     amount.addEventListener('blur', () => {
       if (!/\d/.test(amount.value)) {
