@@ -85,7 +85,7 @@ function checkFields(note, fields, map, place, kind) {
     if (options && start && start !== 'last' && ![start].flat().every(one => options.includes(one))) {
       bad(where, 'start 에 적은 말이 options 에 없습니다');
     }
-    condition(where, field.when, map);
+    condition(where, field.when, { ...map, [name]: field }); // 제 이름도 쓸 수 있다. 그렇게 적혀 있는 동안에는 숨지 않는다
     condition(where, field.free, map);
     const op = OPS.find(one => one in field);
     for (const one of op ? [field[op]].flat().filter(isText) : []) {
@@ -202,6 +202,9 @@ export function check(def) {
   const map = {};
   checkFields(note, def.me ?? [], map, ['me'], 'me');
   def.ask.forEach(({ title, fields }) => checkFields(note, fields, map, [title], 'ask'));
+  if (def.kind && !def.ask.some(({ fields }) => fields.some(({ name, type }) => name === def.kind && type === 'pick'))) {
+    bad('kind', '서류마다 고르는 칸(ask 의 pick)의 이름을 적습니다');
+  }
   if (wrong.length) {
     return wrong;
   }

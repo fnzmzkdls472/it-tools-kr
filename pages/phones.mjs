@@ -13,6 +13,15 @@ export const PHONES = [
     page: () => import('./phone/build.mjs').then(m => m.statementPage()),
   },
   {
+    path: '/phone/quote',
+    name: '견적서',
+    line: '품목과 단가만 적어 견적서를 보내고, 일이 정해지면 거래명세서로 바꿉니다.',
+    input: '받는 곳, 품목, 수량, 단가',
+    output: '견적서, 거래명세서',
+    excel: 'quote',
+    page: () => import('./phone/build.mjs').then(m => m.quotePage()),
+  },
+  {
     path: '/phone/work-report',
     name: '작업확인서',
     line: '작업 내용과 전후 사진을 넣고 고객 서명을 받아 바로 보냅니다.',

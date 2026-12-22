@@ -6,7 +6,7 @@ import { beforeWriting, moveOut } from './move.js';
 import { askFor, gone, home, screen, titleOf } from './parts.js';
 import { place, update } from './place.js';
 import { signRow } from './sign.js';
-import { allOf, begin, change, dropSign, formOf, isSigned, lacks, now, setUs, snapshot, whole } from './state.js';
+import { allOf, begin, change, dropSign, formOf, isSigned, lacks, nameOf, now, setUs, snapshot, whole } from './state.js';
 
 // 적는 칸들. changed 는 무엇이든 바뀔 때마다, sign 은 서명 칸의 단추를 누르면 부른다
 // 돌려주는 것의 check() 는 잘못 적었거나 비어 있는 칸으로 데려간다. 다 되었으면 true
@@ -75,17 +75,23 @@ function fold({ label, name }, row) {
   return box;
 }
 
-// like 는 본뜰 서류의 번호. 빈 새 서류면 '' 이고, 있던 서류를 열면 없다. from 은 서류를 보다가 고치러 왔는지
-export function write({ id, like, from }) {
+// like 는 본뜰 서류의 번호. 빈 새 서류면 '' 이고, 있던 서류를 열면 없다. as 는 본뜨면서 바꿀 서류의 이름. from 은 서류를 보다가 고치러 왔는지
+export function write({ id, like, as, from }) {
   if (!whole(id) && like !== undefined) {
-    begin(id, like);
+    begin(id, like, as);
   }
   if (!whole(id)) {
     return gone();
   }
   const doc = now.keep.docs.get(id);
   const signed = Boolean(doc) && isSigned(doc);
-  const view = fields(id, { sign: see });
+  const title = h('span', nameOf(id));
+  const view = fields(id, {
+    sign: see,
+    changed: () => { // 견적서를 적다가 거래명세서로 바꾸면 맨 위의 말도 바뀐다
+      title.textContent = nameOf(id);
+    },
+  });
 
   // 다 적었는지 보고 서류를 보여 준다. 본떠 쓴 것은 고칠 것이 없었어도 여기서 저장된다
   function see() {
@@ -98,7 +104,7 @@ export function write({ id, like, from }) {
     from === 'sheet' ? back() : go('sheet', { id, from: 'write' });
   }
 
-  return screen(titleOf(id, now.form.name),
+  return screen(titleOf(id, title),
     !now.keep.docs.size && [moveOut(), beforeWriting()],
     signed
       ? h('div.notice.tip',

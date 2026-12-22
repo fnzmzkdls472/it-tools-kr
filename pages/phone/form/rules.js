@@ -33,6 +33,7 @@ export const TOP = {
   v: count,
   size: [v => (numbers(2)(v) && v.every(side => side >= 20 && side <= 600)) || (isText(v) && Boolean(SHEETS[v.replace(/ 가로$/, '')])), 'A4, A5, B5, \'A4 가로\', [너비, 높이]. 너비와 높이는 20부터 600까지'],
   copies: [isThing, '{ names, down, swap }'],
+  kind: word,
   title: word,
   file: word,
   list: [v => Array.isArray(v) && v.length === 3 && v.every(isWords), '[날짜, 받는 곳, 금액] 으로 보일 글 셋. 없으면 \'\''],
@@ -62,7 +63,7 @@ export const TYPES = {
   serial: typed({ max: count, start: word }),
   number,
   money: number,
-  date: typed(start(v => v === 'today' || LATER.test(v) || (isText(v) && isDay(v)), '\'today\'(오늘), \'12달 뒤\'(오늘에서), \'2026-12-31\' 처럼 적은 날')),
+  date: typed(start(v => v === 'today' || LATER.test(v) || (isText(v) && isDay(v)), '\'today\'(오늘), \'14일 뒤\' \'12달 뒤\'(오늘에서), \'2026-12-31\' 처럼 적은 날')),
   time: typed(start(v => v === 'now' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v), '\'now\'(지금), \'09:30\' 처럼 적은 시각')),
   pick: typed({ options: words, ...start(isText, 'options 에 있는 말') }),
   many: typed({ options: words, ...start(listOf(isText), 'options 에 있는 말의 목록') }),
@@ -77,14 +78,15 @@ export const NOT_IN = { me: ['rows', 'serial', 'photo', 'sign'], cols: ['rows', 
 
 const sums = [v => listOf(one => isText(one) || Number.isFinite(one))(v), '[칸 이름이나 수, …]'];
 const won = oneOf('버림', '반올림');
-const taxes = { vat: word, free: when, won };
+const worked = more => ({ ...FIELD, quiet: yes, won, ...more });
+const taxes = { vat: word, free: when };
 export const CALC = {
-  times: { ...FIELD, times: sums, won },
-  add: { ...FIELD, add: sums, won },
-  less: { ...FIELD, less: sums, won },
-  supply: { ...FIELD, supply: word, ...taxes },
-  tax: { ...FIELD, tax: word, ...taxes },
-  total: { ...FIELD, total: word, ...taxes },
+  times: worked({ times: sums }),
+  add: worked({ add: sums }),
+  less: worked({ less: sums }),
+  supply: worked({ supply: word, ...taxes }),
+  tax: worked({ tax: word, ...taxes }),
+  total: worked({ total: word, ...taxes }),
 };
 
 // ---- 종이

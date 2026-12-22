@@ -68,6 +68,12 @@ describe('셈', () => {
     expect(run(fields, { ...values, '받는 법': '찾아감' })).toMatchObject({ 주소: '', 합계: 20000 });
   });
 
+  it('조건에 제 이름을 쓰면, 그렇게 적혀 있는 동안에는 숨지 않는다', () => {
+    const fields = [rows([{ name: '과세', type: 'pick', options: ['과세', '면세'], when: [{ 켬: true }, { 과세: '면세' }] }])];
+    const picked = 켬 => run([{ name: '켬', type: 'pick', options: ['예'] }, ...fields], { 켬, 품목: [{ 과세: '과세' }, { 과세: '면세' }] })['품목'].map(line => line['과세']);
+    expect([picked('예'), picked('')]).toEqual([['과세', '면세'], ['', '면세']]);
+  });
+
   it('수량끼리 셈한 것은 돈이 아니라 소수다', () => {
     const form = build(tiny([rows([{ name: '가로', type: 'number' }, { name: '세로', type: 'number' }, { name: '넓이', times: ['가로', '세로'] }])]));
     const size = (가로, 세로) => calc(form, { 품목: [{ 가로, 세로 }] })['품목'][0]['넓이'];

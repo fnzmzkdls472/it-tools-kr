@@ -80,9 +80,10 @@ fieldset:disabled .in button,fieldset:disabled .add,fieldset:disabled .acts,fiel
 
 /* 종이 화면 */
 .owed small{color:var(--sub);font-size:16px}
-.tools{display:flex;margin:12px 0 16px;border:1px solid var(--line)}
+.tools{display:flex;flex-wrap:wrap;margin:12px 0 16px;border:1px solid var(--line)}
 .tools button{flex:1;min-height:50px;color:var(--blue);font-weight:700;text-align:center}
 .tools button+button{border-left:1px solid var(--line)}
+.tools button:nth-child(n+4){flex-basis:100%;border-top:1px solid var(--line);border-left:0} /* 다른 서류로 바꾸기는 아랫줄에 넓게 */
 .screen .notice .btn{margin-top:10px}
 .papers .notice{display:block;aspect-ratio:auto;margin:0;padding:12px 14px;text-align:left;color:var(--ink)}
 .papers,.dock [role=status]{scroll-margin-top:calc(var(--bar) + 12px)}

@@ -39,6 +39,11 @@ describe('새 서류', () => {
     expect(clean(list)['점검']).toEqual([{ 항목: '소화기', 결과: '' }, { 항목: '유도등', 결과: '' }]); // 빈 종이
   });
 
+  it('오늘에서 며칠이나 몇 달 뒤로 시작하는 날짜. 그달에 없는 날이면 마지막 날이다', () => {
+    const last = ['14일 뒤', '12달 뒤', '1달 뒤', '13달 뒤'].map((start, i) => ({ name: `날${i}`, type: 'date', start }));
+    expect(Object.values(blank(build(tiny(last)), {}, new Date(2027, 0, 31)))).toEqual(['2027-02-14', '2028-01-31', '2027-02-28', '2028-02-29']);
+  });
+
   it('새 서류의 목록을 고쳐도 정의와 앞 서류는 그대로다', () => {
     const days = build(tiny([{ name: '요일', type: 'many', options: ['월', '화'], start: ['월'] }, { name: '도구', type: 'many', options: ['솔', '빗'], start: 'last' }]));
     const last = { 도구: ['솔'] };

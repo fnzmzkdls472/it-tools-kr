@@ -51,14 +51,14 @@ export function forget() {
   begun = {};
 }
 
-// 새 서류를 시작한다. like 를 주면 그 서류를 본떠 쓴다. 무엇이든 적으면 그때 저장된다
+// 새 서류를 시작한다. like 를 주면 그 서류를 본떠 쓴다. as 는 본뜨면서 바꿀 서류의 이름(kind). 무엇이든 적으면 그때 저장된다
 // 부가세 방식처럼 셈을 바꾸는 우리 정보는 서류에 함께 적는다. 나중에 우리 정보를 바꿔도 전에 쓴 서류의 금액은 그대로다
-export function begin(id, like) {
+export function begin(id, like, as) {
   const { form, keep } = now;
   const last = [...keep.docs.values()].reduce((a, b) => (a?.made > b.made ? a : b), null)?.values;
   const old = keep.docs.has(like) ? keep.whole(like) : null;
   const rules = form.rules.map(({ name }) => [name, { ...us(), ...old }[name]]);
-  begun = { id, values: { ...Object.fromEntries(rules), ...(old ? copy(form, old, last) : blank(form, last)) } };
+  begun = { id, values: { ...Object.fromEntries(rules), ...(old ? copy(form, old, last) : blank(form, last)), ...(as && { [form.kind]: as }) } };
 }
 
 // 서류 하나의 값. 저장된 것이면 사진까지 꺼낸(keep.open) 다음에 부른다. 지워졌으면 null
@@ -69,6 +69,12 @@ export function whole(id) {
 
 // 셈한 값까지 모두
 export const allOf = id => calc(formOf(now.keep.docs.get(id)), { ...us(), ...whole(id) });
+
+// 서류의 이름. 한 양식으로 여러 서류를 쓰면(kind) 고른 말이 이름이다
+export function nameOf(id) {
+  const { kind, name } = formOf(now.keep.docs.get(id));
+  return allOf(id)[kind] || name;
+}
 
 // 목록에 보일 [날짜, 이름, 금액]. 사진을 꺼내지 않아도 된다
 export function rowOf(id) {

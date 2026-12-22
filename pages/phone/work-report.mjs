@@ -80,7 +80,7 @@ ${BUSINESS
 <p>쓰던 종이 양식을 사진으로 보내 주시면, 같은 모양으로 나오는 휴대폰 서류를 만들어 드립니다.</p>
 <div class="links" style="grid-template-columns:1fr"><a href="/custom/phone">본보기 눌러 보기</a><a href="/custom">값과 순서 보기</a></div>`
   : `<h2>함께 쓰면 좋은 것</h2>
-<div class="links" style="grid-template-columns:1fr"><a href="/phone/monthly-statement">휴대폰 월말 거래명세서</a><a href="/excel/quote">견적서와 거래명세서 엑셀</a></div>`}
+<div class="links" style="grid-template-columns:1fr"><a href="/phone/quote">휴대폰 견적서</a><a href="/phone/monthly-statement">휴대폰 월말 거래명세서</a></div>`}
 </div></section>
 </div>`,
   })

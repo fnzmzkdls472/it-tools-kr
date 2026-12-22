@@ -1,14 +1,14 @@
 // 서류를 종이로 그려서 보여 주고 보낸다
 import { fileName, isIPhone, save, send } from '../core/send.js';
-import { back, button, go, h, refresh, replace } from '../core/ui.js';
+import { back, button, go, h, refresh, replace, toast } from '../core/ui.js';
 import { matches } from './calc.js';
 import { clean } from './doc.js';
 import { fill, titleOn } from './look.js';
 import { paint } from './paint.js';
-import { gone, home, link, screen, titleOf, whereSaved } from './parts.js';
+import { gone, home, link, screen, titleOf, whereSaved, withJosa } from './parts.js';
 import { loadImage } from './photo.js';
 import { shrinking } from './photos.js';
-import { allOf, asks, formOf, isSigned, newId, now, rowOf, setSent, us, whole } from './state.js';
+import { allOf, asks, formOf, isSigned, nameOf, newId, now, rowOf, setSent, us, whole } from './state.js';
 import { ask } from './us.js';
 import { remove } from './write.js';
 
@@ -115,6 +115,17 @@ function sender(picture, title, done = () => '') {
   return h('div.dock', say, buttons);
 }
 
+// 이 내용으로 다른 서류를 새로 쓰는 단추. 견적서면 '거래명세서로 바꾸기' 이고, 견적서는 그대로 남는다. 앞의 서류로 되돌아가는 단추는 두지 않는다
+function turns(id) {
+  const { kind, map } = now.form;
+  const name = nameOf(id);
+  const { options = [] } = map[kind] ?? {};
+  return options.slice(options.indexOf(name) + 1).map(as => button('button', `${withJosa(as, '으로', '로')} 바꾸기`, () => {
+    go('write', { id: newId(), like: id, as });
+    toast(`${withJosa(name, '은', '는')} 목록에 그대로 있습니다.`);
+  }));
+}
+
 // 서류 화면. 여기서 서명을 받고 보낸다. from 은 적는 화면에서 왔는지
 // 상호처럼 꼭 있어야 하는 우리 정보가 비어 있으면, 어디로 들어왔든 그것부터 묻는다
 export function sheet(params) {
@@ -130,7 +141,8 @@ export function sheet(params) {
   const form = formOf(doc);
   const all = allOf(id);
   const [day, , sum] = rowOf(id);
-  const title = titleOf(id, form.name);
+  const name = nameOf(id);
+  const title = titleOf(id, name);
   if (shrinking()) { // 사진이 다 들어가기 전에 서명을 받으면, 늦게 온 사진은 들어갈 수 없다
     const wait = screen(title, h('p.say', '사진을 줄이고 있습니다. 끝나면 서류가 나옵니다.'));
     shrinking().then(() => wait.isConnected && refresh());
@@ -149,14 +161,15 @@ export function sheet(params) {
         button('button', '고치기', () => (from === 'write' ? back() : go('write', { id, from: 'sheet' }))),
         button('button', '본떠 쓰기', () => go('write', { id: newId(), like: id })),
       ],
-      button('button', '지우기', () => remove(id))),
+      button('button', '지우기', () => remove(id)),
+      !now.closed && turns(id)),
     signs.length > 0 && h('div.notice.tip',
       h('p', `아래 서류를 보여 주고 서명을 받으세요. ${later ? `${later.label}처럼 ` : ''}더 적을 것이 있으면 먼저 적으세요. 서명을 받은 뒤에 고치면 서명이 지워집니다.`),
       signs.map(({ name, label }) => button('button.btn', `${label} 받기`, () => go('sign', { id, name })))),
     h('p.small', '그림을 누르면 크게 보입니다. 보내기 전에 확인하세요.'),
     picture,
     !now.closed && form.me.length > 0 && !(doc && isSigned(doc)) && h('div.more', link('우리 정보', empty.length ? `비어 있는 칸: ${empty.join(', ')}` : '서류마다 들어가는 것을 고칩니다', () => go('company'))),
-    !must && sender(picture, fileName(fill(form.file, form.map, all)) || form.name, (result) => {
+    !must && sender(picture, fileName(fill(form.file, form.map, all)) || name, (result) => {
       setSent(id, result !== 'sent');
       return h('div.after', button('button', '목록으로', home), button('button', '이 서류 지우기', () => remove(id)));
     }));

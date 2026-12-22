@@ -126,7 +126,7 @@ function subject(form, { say = '' }, all) {
   const [first, ...more] = all[name] ?? [];
   const work = first && fill(`{${cols[0].name}}`, { [cols[0].name]: cols[0] }, first);
   return h('div.what',
-    h('p', h('b', mine(titleOn(form, all))), ' ', mine(form.list.map(words).filter(Boolean).join(', '))),
+    h('p', !form.kind && [h('b', mine(titleOn(form, all))), ' '], mine(form.list.map(words).filter(Boolean).join(', '))),
     work && h('p', mine(work), more.length > 0 && ` 외 ${more.length}건`),
     say && h('p', h('b', mine(words(say)))));
 }

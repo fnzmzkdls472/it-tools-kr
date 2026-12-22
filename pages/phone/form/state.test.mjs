@@ -6,7 +6,7 @@ import { inOrder } from './home.js';
 import { openKeep } from './keep.js';
 import { askFor, withJosa } from './parts.js';
 import { curve, sign } from './sign.js';
-import { addSign, allOf, asks, begin, change, dropSign, formOf, isSigned, lacks, now, rowOf, setSent, setUs, snapshot, whole } from './state.js';
+import { addSign, allOf, asks, begin, change, dropSign, formOf, isSigned, lacks, nameOf, now, rowOf, setSent, setUs, snapshot, whole } from './state.js';
 import { tiny } from './tiny.mjs';
 
 const first = tiny([
@@ -85,6 +85,17 @@ describe('셈을 바꾸는 우리 정보', () => {
     begin('b', 'a');
     put('b', { 고객: '최예시' });
     expect(allOf('b')).toMatchObject({ 값: 10000, 합계: 10000 });
+  });
+});
+
+describe('한 양식으로 쓰는 두 서류', () => {
+  it('고른 말이 서류의 이름이고, 다른 서류로 바꿔 본떠 써도 앞 서류는 그대로다', () => {
+    publish({ ...first, kind: '서류', ask: [{ title: '묶음', fields: [{ name: '서류', type: 'pick', options: ['견적서', '거래명세서'], start: '견적서', must: true }, ...first.ask[0].fields] }], example: { ...first.example, 서류: '견적서' } });
+    begin('a');
+    put('a', { 고객: '박보기', 값: 10000 });
+    begin('b', 'a', '거래명세서');
+    expect(['a', 'b'].map(nameOf)).toEqual(['견적서', '거래명세서']);
+    expect(whole('b')).toMatchObject({ 서류: '거래명세서', 고객: '박보기', 값: 10000 });
   });
 });
 

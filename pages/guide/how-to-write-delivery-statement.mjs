@@ -78,6 +78,6 @@ export default {
     },
   ],
   next: { href: '/excel/quote', text: '견적서와 거래명세서 엑셀 받기' },
-  phone: '/phone/monthly-statement',
+  phone: '/phone/quote',
   law: true,
 };

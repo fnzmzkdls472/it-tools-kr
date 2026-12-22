@@ -17,9 +17,9 @@ export const place = (field, get, put, id) => (KINDS[field.type] ?? ((_, get, pu
 
 // 지금 보일 칸만 보이고, 셈한 값을 새로 적는다
 export function update(fields, rows, all) {
-  fields.forEach(({ name, when }) => {
+  fields.forEach(({ name, when, quiet }) => {
     const row = rows.get(name);
-    row.hidden = !matches(when, all);
+    row.hidden = Boolean(quiet) || !matches(when, all);
     row.update?.(all);
   });
 }

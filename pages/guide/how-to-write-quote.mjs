@@ -95,6 +95,6 @@ export default {
     },
   ],
   next: { href: '/excel/quote', text: '견적서 엑셀 무료로 받기' },
-  phone: null,
+  phone: '/phone/quote',
   law: true,
 };

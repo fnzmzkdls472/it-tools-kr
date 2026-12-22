@@ -1,6 +1,6 @@
 // 서류 한 장의 값. { 칸 이름: 값 } 인 보통 자료라서 그대로 저장하고 파일로 내보낼 수 있다.
 // 우리 정보(me)는 따로 저장해 두고, 셈하거나 그릴 때 { ...우리 정보, ...서류 } 로 합쳐 넘긴다.
-import { date, isDay, parts, today } from '../core/day.js';
+import { date, isDay, moveDay, parts, today } from '../core/day.js';
 import { calc, filled, matches, nothing } from './calc.js';
 
 const clock = now => [now.getHours(), now.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
@@ -9,11 +9,15 @@ const next = text => text.replace(/\d+(?=\D*$)/, n => String(Number(n) + 1).padS
 // 칸마다 값을 만든다. 셈하는 칸은 저장하지 않으므로 뺀다
 const each = (fields, make) => Object.fromEntries(fields.filter(field => !field.op).map(field => [field.name, make(field)]));
 
-export const LATER = /^([1-9]\d{0,2})달 뒤$/; // 날짜 칸의 처음 값으로 쓰는 '12달 뒤'
-// 오늘에서 몇 달 뒤의 같은 날. 그 달에 없는 날이면 그달의 마지막 날이다(1월 31일의 한 달 뒤는 2월 28일)
-function later(now, months) {
+export const LATER = /^([1-9]\d{0,2})([일달]) 뒤$/; // 날짜 칸의 처음 값으로 쓰는 '14일 뒤', '12달 뒤'
+// 오늘에서 센다. 몇 달 뒤면 같은 날이고, 그 달에 없는 날이면 그달의 마지막 날이다(1월 31일의 한 달 뒤는 2월 28일)
+function later(now, start) {
+  const [, count, unit] = start.match(LATER);
+  if (unit === '일') {
+    return moveDay(today(now), Number(count));
+  }
   const [y, m, d] = parts(today(now));
-  const [same, end] = [date(y, m + months, d), date(y, m + months + 1, 0)];
+  const [same, end] = [date(y, m + Number(count), d), date(y, m + Number(count) + 1, 0)];
   return same < end ? same : end;
 }
 
@@ -26,7 +30,7 @@ function first(field, last, now) {
     return fixed.map(line => ({ ...newLine(field, now), ...line }));
   }
   if (type === 'date' && LATER.test(start)) {
-    return later(now, Number(start.match(LATER)[1]));
+    return later(now, start);
   }
   const words = { today: today(now), now: clock(now), last: last[name] };
   const value = (start in words ? words[start] : start) ?? nothing(field);

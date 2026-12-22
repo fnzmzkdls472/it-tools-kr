@@ -57,7 +57,7 @@ export function line({ id, name, i, was, more, empty }) {
     const all = calc(form, withMe());
     const me = all[name][at ?? all[name].length - 1];
     cols.forEach((col, n) => {
-      rows[n].hidden = !matches(col.when, { ...all, ...me });
+      rows[n].hidden = Boolean(col.quiet) || !matches(col.when, { ...all, ...me });
       rows[n].update?.(me);
     });
   }
