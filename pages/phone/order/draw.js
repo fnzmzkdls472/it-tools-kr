@@ -3,34 +3,19 @@
 import { korean, weekday } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { A4 } from '../core/paper.js';
-import { BLUE, INK, LINE, RED, SUB, WASH, YELLOW, kept, scaled, stack, step, writing } from '../core/stack.js';
+import { slipPage } from '../core/slip.js';
+import { BLUE, INK, LINE, RED, SUB, WASH, YELLOW, kept, scaled, step, writing } from '../core/stack.js';
 import { clockText } from '../core/time.js';
 import { amount, bill, moneyWord, nameOf, owed, qtyText, toMake } from './model.js';
 
+export { WIDTH } from '../core/slip.js';
+
 const PAGE = 'https://too-liz.com/phone/order-form';
 
-// ---- 손님에게 보낼 확인
-export const WIDTH = 120;
-const PAD = 7;
-const INNER = WIDTH - PAD * 2;
-
-// p 는 글자 너비를 재는 데만 쓴다. 돌려주는 것은 { height, draw(붓) }
+// ---- 손님에게 보낼 확인. p 는 글자 너비를 재는 데만 쓴다. 돌려주는 것은 { height, draw(붓) }
 export function slip(p, order, shop, { when = '' } = {}) {
   const { total, left, priced, missing } = bill(order);
-  const page = stack(PAD);
-  const text = (str, style, gap = 0) => {
-    const one = writing(p, str, INNER, style);
-    page.put(one.height + gap, (brush, y) => one.draw(brush, PAD, y));
-  };
-  // 이름표를 위에 작게 달고 그 아래에 글을 적은 칸
-  const note = (label, str, { fill = '', size = 13, bold = false } = {}) => {
-    const one = writing(p, str, INNER - 8, { size, bold });
-    page.put(one.height + 11.5, (brush, y) => {
-      brush.box(PAD, y, INNER, one.height + 9, { fill, line: LINE });
-      brush.text(label, PAD, y + 1.6, INNER, 5, { size: 10.5, color: SUB, pad: 4 });
-      one.draw(brush, PAD + 4, y + 6.6);
-    });
-  };
+  const { gap, text, note, table, sums, foot, done } = slipPage(p);
 
   shop.name && text(shop.name, { size: 14, bold: true }, 0.5);
   text('주문 확인', { size: 25, bold: true, color: BLUE }, 2.5);
@@ -38,56 +23,24 @@ export function slip(p, order, shop, { when = '' } = {}) {
   order.name && note('주문하신 분', `${order.name} 님`, { size: 14, bold: true });
   order.send && order.place && note('배달할 곳', order.place);
 
-  // 품목 표. 값을 하나도 적지 않았으면 금액 칸을 뺀다
-  const won = priced ? 30 : 0;
-  const qty = 25;
-  const item = INNER - won - qty;
-  const head = { size: 11, bold: true, color: '#fff', fill: BLUE };
-  page.put(7.5, (brush, y) => brush.row(PAD, y, 7.5, [
-    [item, '품목', { ...head, pad: 3 }],
-    [qty, '수량', { ...head, align: 'center' }],
-    ...won ? [[won, '금액', { ...head, align: 'right', pad: 3 }]] : [],
-  ]));
-  const line = (name, count, money) => {
-    const one = writing(p, name, item - 6, { size: 13.5, bold: true });
-    const height = Math.max(10, one.height + 3.6);
-    page.put(height, (brush, y) => {
-      one.draw(brush, PAD + 3, y + (height - one.height) / 2);
-      brush.text(count, PAD + item, y, qty, height, { size: 13.5, min: 7, align: 'center', pad: 1, color: INK });
-      won && brush.text(money, PAD + item + qty, y, won, height, { size: 13.5, min: 9, align: 'right', pad: 3, color: INK });
-      brush.line(PAD, y + height, PAD + INNER, y + height, LINE);
-    });
-  };
-  order.items.forEach(one => line(one.name, qtyText(one), one.price === null ? '' : comma(amount(one))));
-  order.fee > 0 && line('배달비', '', comma(order.fee));
-
-  // 합계와 낸 돈. 값을 적지 않은 품목이 있으면 합계를 말하지 않는다
-  const sums = [
+  // 값을 하나도 적지 않았으면 금액 칸을 빼고, 값을 적지 않은 품목이 있으면 합계를 말하지 않는다
+  table('품목', [
+    ...order.items.map(one => [one.name, qtyText(one), one.price === null ? '' : comma(amount(one))]),
+    ...order.fee > 0 ? [['배달비', '', comma(order.fee)]] : [],
+  ], priced);
+  sums([
     priced && !missing && ['합계', total],
     order.got > 0 && ['미리 내신 돈', order.got],
     priced && !missing && order.got > 0 && (left > 0 ? ['남은 돈', left] : ['모두 내셨습니다']),
-  ].filter(Boolean);
-  sums.forEach(([label, money], i) => {
-    const last = i === sums.length - 1;
-    const height = last ? 11 : 9;
-    page.put(height, (brush, y) => {
-      last && brush.box(PAD, y, INNER, height, { fill: WASH });
-      const style = { size: last ? 15.5 : 13, bold: last, color: last ? BLUE : INK, pad: 3 };
-      brush.text(label, PAD, y, INNER, height, style);
-      money !== undefined && brush.text(`${comma(money)}원`, PAD, y, INNER, height, { ...style, align: 'right' });
-    });
-  });
-  page.put(4, () => {});
+  ].filter(Boolean));
+  gap(4);
 
   left > 0 && shop.account && note('입금하실 곳', shop.account, { size: 13.5, bold: true });
   order.memo && note('부탁하신 말', order.memo);
   shop.words && text(shop.words, { size: 11.5 }, 2);
   shop.phone && text(`문의 ${shop.phone}`, { size: 12, bold: true }, 1);
-  (when || shop.foot) && page.put(5, (brush, y) => {
-    when && brush.text(`${when} 주문`, PAD, y, INNER, 5, { size: 8.5, color: SUB, pad: 0 });
-    shop.foot && brush.text('too-liz.com에서 만든 주문 확인입니다', PAD, y, INNER, 5, { size: 8.5, color: SUB, align: 'right', pad: 0, link: PAGE });
-  });
-  return { height: page.y + PAD - 2, draw: brush => page.blocks.forEach(({ y, draw }) => draw(brush, y)) };
+  foot(when && `${when} 주문`, shop.foot && 'too-liz.com에서 만든 주문 확인입니다', PAGE);
+  return done();
 }
 
 // ---- 하루치 주문표

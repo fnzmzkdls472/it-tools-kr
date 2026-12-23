@@ -58,6 +58,7 @@ export const CHANGED = {
   '/phone/expense-report': '2026-12-23',
   '/phone/staff-schedule': '2026-12-23',
   '/phone/order-form': '2026-12-23',
+  '/phone/claim-ticket': '2026-12-24',
   '/phone/closing-report': '2026-12-23',
   '/phone/shop-notice': '2026-12-24',
   '/phone/vehicle-log': '2026-12-23',

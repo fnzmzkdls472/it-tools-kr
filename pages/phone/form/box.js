@@ -2,7 +2,7 @@
 const STORES = ['docs', 'pictures', 'rest', 'before'];
 const SLOW = 4000; // 열다가 멈추는 브라우저가 있어서, 이만큼 기다려도 안 되면 저장 없이 간다
 
-// all(어디) 는 [[이름, 값], …], get(어디, 이름) 은 값. write([[어디, 이름, 값], …]) 는 값이 없으면(undefined) 지운다
+// all(어디) 는 [[이름, 값], …], keys(어디) 는 이름들, get(어디, 이름) 은 값. write([[어디, 이름, 값], …]) 는 값이 없으면(undefined) 지운다
 export async function disk(name) {
   const open = () => new Promise((resolve, reject) => {
     setTimeout(reject, SLOW);
@@ -37,6 +37,7 @@ export async function disk(name) {
       const [keys, values] = await deal('readonly', at => [at(store).getAllKeys(), at(store).getAll()]);
       return keys.result.map((key, i) => [key, values.result[i]]);
     },
+    keys: async store => (await deal('readonly', at => at(store).getAllKeys())).result,
     get: async (store, key) => (await deal('readonly', at => at(store).get(key))).result,
     write: list => deal('readwrite', at => list.forEach(([store, key, value]) => (value === undefined ? at(store).delete(key) : at(store).put(value, key)))),
   };
@@ -47,6 +48,7 @@ export function memory() {
   const stores = Object.fromEntries(STORES.map(store => [store, new Map()]));
   return {
     all: async store => [...stores[store]],
+    keys: async store => [...stores[store].keys()],
     get: async (store, key) => stores[store].get(key),
     write: async list => list.forEach(([store, key, value]) => (value === undefined ? stores[store].delete(key) : stores[store].set(key, value))),
   };

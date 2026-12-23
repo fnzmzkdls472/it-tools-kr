@@ -1,11 +1,13 @@
 // 예약 주문서의 자료와 셈. 화면과 그림은 여기서 나온 것만 쓴다
+import { amount, bill } from '../core/bill.js';
 import { isDay, korean, moveDay, weekday } from '../core/day.js';
 import { newId } from '../core/id.js';
-import { comma, round } from '../core/money.js';
+import { comma } from '../core/money.js';
 import { digits } from '../core/phone.js';
 import { clockText, isTime } from '../core/time.js';
 
-export { newId };
+export { amount, bill, newId };
+export { dayWord } from '../core/day.js';
 export { doubt, isMobile, phoneText } from '../core/phone.js';
 
 export const MAX = { account: 60, words: 150, name: 20, phone: 20, place: 100, item: 40, unit: 6, memo: 300 };
@@ -22,18 +24,7 @@ export function empty() {
 }
 export const newOrder = () => ({ id: newId(), day: '', time: '', send: false, place: '', name: '', phone: '', items: [], fee: 0, got: 0, memo: '', given: '', told: '', wrote: '' });
 
-// ---- 돈
-export const amount = ({ qty, price }) => (price === null ? null : round(qty * price));
-
-// total 합계, left 남은 돈(더 받았으면 음수), priced 값을 하나라도 적었는지, missing 값을 적지 않은 품목이 있는지
-export function bill({ items, fee, got }) {
-  const prices = items.map(amount);
-  const priced = fee > 0 || prices.some(won => won !== null);
-  const total = prices.reduce((sum, won) => sum + (won ?? 0), fee);
-  return { total, left: priced ? total - got : 0, priced, missing: prices.includes(null) };
-}
-
-// 돈이 어떻게 되었는지 짧게. [작은 말, 큰 말]. 값을 적지 않은 품목이 있으면 남은 돈이라고 말하지 않는다
+// ---- 돈이 어떻게 되었는지 짧게. [작은 말, 큰 말]. 값을 적지 않은 품목이 있으면 남은 돈이라고 말하지 않는다
 export function moneyWord(order) {
   const { left, priced, missing } = bill(order);
   if (!priced) {
@@ -48,12 +39,6 @@ export const itemText = item => `${item.name}\u00A0${qtyText(item)}`;
 export const itemsText = items => items.map(itemText).join(', ');
 export const nameOf = ({ name, phone }) => name || phone || '이름 없음';
 export const whenText = ({ day, time }) => [`${korean(day)} ${weekday(day)}요일`, time && clockText(time)].filter(Boolean).join(' ');
-
-// '오늘', '내일', '3일 뒤', '2일 전'
-export function dayWord(day, today) {
-  const n = Math.round((Date.parse(day) - Date.parse(today)) / 864e5);
-  return { '-1': '어제', '0': '오늘', '1': '내일', '2': '모레' }[n] ?? (n > 0 ? `${n}일 뒤` : `${-n}일 전`);
-}
 
 // ---- 목록
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);

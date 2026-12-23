@@ -52,6 +52,15 @@ export const PHONES = [
     page: () => import('./phone/build.mjs').then(m => m.orderPage()),
   },
   {
+    path: '/phone/claim-ticket',
+    name: '세탁·수리 접수증',
+    part: '가게에서 날마다 쓰는 것',
+    line: '맡은 물건의 흠과 사진을 남겨 손님에게 접수증을 보내고, 다 되면 문자로 알립니다.',
+    input: '맡은 것, 흠과 사진, 찾는 날',
+    output: '접수증, 찾으러 오실 분 목록',
+    page: () => import('./phone/build.mjs').then(m => m.claimPage()),
+  },
+  {
     path: '/phone/closing-report',
     name: '마감 정산표',
     part: '가게에서 날마다 쓰는 것',

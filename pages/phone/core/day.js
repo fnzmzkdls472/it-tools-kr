@@ -46,3 +46,9 @@ export function dateText(day) {
 
 // '2026년 12월 22일'
 export const full = day => `${parts(day)[0]}년 ${korean(day)}`;
+
+// '오늘', '내일', '3일 뒤', '2일 전'
+export function dayWord(day, today) {
+  const n = Math.round((Date.parse(day) - Date.parse(today)) / 864e5);
+  return { '-1': '어제', '0': '오늘', '1': '내일', '2': '모레' }[n] ?? (n > 0 ? `${n}일 뒤` : `${-n}일 전`);
+}

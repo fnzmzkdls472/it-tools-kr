@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BUSINESS } from '../config.mjs';
+import { claimTicket } from './claim-ticket.mjs';
 import { closingReport } from './closing-report.mjs';
 import { consentForm } from './consent-form.mjs';
 import { deliveryReceipt } from './delivery-receipt.mjs';
@@ -61,6 +62,9 @@ export async function schedulePage() {
 export async function orderPage() {
   return orderForm({ script: await bundle('order/app.js'), css: await bundle('order/order.css') });
 }
+export async function claimPage() {
+  return claimTicket({ script: await bundle('claim/app.js'), css: await bundle('claim/claim.css') });
+}
 export async function closingPage() {
   return closingReport({ script: await bundle('closing/app.js'), css: await bundle('closing/closing.css') });
 }
@@ -97,6 +101,7 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
   const expense = await expensePage();
   const schedule = await schedulePage();
   const order = await orderPage();
+  const claim = await claimPage();
   const closing = await closingPage();
   const notice = await noticePage();
   const drive = await drivePage();
@@ -116,6 +121,8 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/staff-schedule/sheet.html', schedule],
     ['phone/order-form.html', order],
     ['phone/order-form/sheet.html', order],
+    ['phone/claim-ticket.html', claim],
+    ['phone/claim-ticket/sheet.html', claim],
     ['phone/closing-report.html', closing],
     ['phone/closing-report/sheet.html', closing],
     ['phone/shop-notice.html', notice],

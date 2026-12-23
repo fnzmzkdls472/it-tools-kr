@@ -1,5 +1,6 @@
 /* 예약 주문서 화면에만 있는 모양. 색과 칸과 단추는 월말 거래명세서와 같다 */
 @import "../phone.css";
+@import "../item.css";
 
 /* 주문 목록: 시각, 이름과 품목, 남은 돈 */
 .orders>:first-child{border-top:0}
@@ -46,38 +47,5 @@ button.date em::after{content:" ›"}
 .opener::after{content:"";float:right;width:9px;height:9px;margin:4px 6px 0 0;border-right:2px solid var(--blue);border-bottom:2px solid var(--blue);transform:rotate(45deg)}
 .opener[aria-expanded=true]::after{margin-top:9px;transform:rotate(225deg)}
 
-/* 품목: 이름, 수량과 단위, 값 */
-.item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 52px;border-bottom:1px solid var(--line)}
-.item+.item{border-top:2px solid var(--blue)}
-.item .in{position:relative;display:flex;min-width:0;background:var(--yellow)}
-.item>.in:first-child{grid-column:1/3;border-bottom:1px solid var(--gold)}
-.item .each{grid-column:2/4;border-left:1px solid var(--gold)}
-.item input,.item select{flex:1;width:100%;min-width:0;min-height:50px;border:0;border-radius:0;background:none;padding:4px 10px;font-size:18px;font-weight:600;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
-.item ::placeholder{color:#6f6126;font-weight:400;opacity:1}
-.item input:focus,.item select:focus{box-shadow:inset 0 0 0 3px var(--blue)}
-.item .qty input{flex:1 1 40px;padding-inline:2px;text-align:center}
-.item .qty input[aria-label="단위"]{flex:0 0 58px;border-left:1px solid var(--gold)}
-.item .qty button{flex:0 0 40px;font-size:24px;line-height:1;color:var(--blue);text-align:center}
-.item select{flex:0 0 66px;padding:4px 18px 4px 6px;border-left:1px solid var(--gold);background:linear-gradient(45deg,transparent 50%,var(--blue) 50%) calc(100% - 11px) 50%/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,var(--blue) 50%) calc(100% - 5px) 50%/6px 6px no-repeat}
-.item .each input{text-align:right}
-.item .drop{border-bottom:1px solid var(--line);color:var(--red);font-size:15px;text-align:center}
-.item .times{grid-column:1/-1;padding:6px 12px;background:var(--wash);color:var(--blue);font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
-.item .times:empty,.hint.wrongs:empty{display:none}
-.hint.wrongs{padding:8px 12px;color:var(--red);font-weight:600;font-size:15px}
-.known small{color:var(--sub)}
-.screen form h2{margin-top:24px}
-
-/* 주문 하나 */
-.one .big{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:12px;background:var(--yellow);font-size:21px;line-height:1.35;letter-spacing:-.02em}
-.one .big small{font-size:16px}
-.facts{display:grid;grid-template-columns:86px minmax(0,1fr)}
-.facts dt,.facts dd{padding:8px 12px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
-.facts dt{padding-inline:10px 6px;background:var(--wash);color:var(--blue);font-size:15px;font-weight:700}
-.facts a{display:inline-block;padding:6px 0;margin:-6px 0;color:var(--blue);font-weight:700}
-.four dt small{color:var(--sub);font-size:16px}
-
-/* 그림의 높이는 품목 수마다 다르다 */
-.sheet img{aspect-ratio:auto}
-.sheet p{aspect-ratio:1}
-@media (max-width:339px){.item{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 46px}.item .qty button{flex-basis:32px}.item select{flex-basis:58px}.order{grid-template-columns:minmax(50px,auto) minmax(0,1fr) auto}}
-@media (max-width:300px){.item{grid-template-columns:minmax(0,1fr) 52px}.item>.in:first-child{grid-column:1}.item .qty,.item .each{grid-column:1/-1;border-left:0;border-top:1px solid var(--gold)}.order{grid-template-columns:minmax(48px,auto) minmax(0,1fr)}.order .won{grid-column:2;text-align:left}.facts{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:339px){.order{grid-template-columns:minmax(50px,auto) minmax(0,1fr) auto}}
+@media (max-width:300px){.order{grid-template-columns:minmax(48px,auto) minmax(0,1fr)}.order .won{grid-column:2;text-align:left}}

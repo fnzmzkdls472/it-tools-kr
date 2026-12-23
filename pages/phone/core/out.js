@@ -22,7 +22,7 @@ export function papers(key, width, plan, alt) {
       }
     };
     now.ready = (async () => {
-      const one = plan(ruler(width));
+      const one = await plan(ruler(width)); // 사진을 먼저 열어야 하는 그림도 있다
       const sheets = brush => one.pages.map(draw => () => draw(brush));
       if (one.pages && one.height > LONG) {
         return print(sheets, show);
