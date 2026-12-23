@@ -126,6 +126,15 @@ export const PHONES = [
     page: () => import('./phone/build.mjs').then(m => m.riskPage()),
   },
   {
+    path: '/phone/fire-check',
+    name: '안전시설등 세부점검표',
+    part: '일터의 안전',
+    line: '노래연습장, PC방, 2층 음식점이 분기마다 쓰는 소방 점검표를 눌러서 채웁니다.',
+    input: '양호와 불량, 조치사항, 서명',
+    output: '법에 나온 양식 그대로 A4 PDF',
+    page: () => import('./phone/build.mjs').then(m => m.firePage()),
+  },
+  {
     path: '/phone/expense-report',
     name: '지출결의서',
     part: '경비와 차',

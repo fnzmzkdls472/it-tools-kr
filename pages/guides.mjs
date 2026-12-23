@@ -30,6 +30,7 @@ import opening from './guide/shop-opening-closing-checklists.mjs';
 import food from './guide/food-shop-checklists.mjs';
 import toilet from './guide/toilet-cleaning-checklist.mjs';
 import vending from './guide/vending-machine-checklist.mjs';
+import facility from './guide/quarterly-fire-safety-checklist.mjs';
 import fire from './guide/fire-extinguisher-checklist.mjs';
 import forklift from './guide/forklift-checklist.mjs';
 
@@ -58,7 +59,8 @@ export const GUIDES = [
   { ...opening, date: '2026-12-24', files: [], paper: ['opening', 'unmanned', 'empty'], og: 'checklist' },
   { ...food, date: '2026-12-24', files: [], paper: ['fridge', 'kitchen'], og: 'checklist' },
   { ...toilet, date: '2026-12-24', files: [], paper: 'toilet', og: 'checklist' },
-  { ...vending, date: '2026-12-24', files: [], paper: 'vending', og: 'checklist' }, // 별표 17 의 지금 판을 열 수 있게 되면 칸을 다시 견주어 본다
+  { ...vending, date: '2026-12-24', files: [], paper: 'vending', og: 'checklist' }, // 별표 17 과 23 이 바뀌었는지 해마다 본다
+  { ...facility, date: '2026-12-24', files: [], paper: 'facility', og: 'fire-check' }, // 양식이 바뀌면 pages/phone/fire/form.js 를 고친다. 해마다 별지 제10호서식의 개정일을 본다
   { ...fire, date: '2026-12-24', files: [], paper: 'fire', og: 'checklist' },
   { ...forklift, date: '2026-12-24', files: [], paper: ['forklift', 'machines'], og: 'checklist' },
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },

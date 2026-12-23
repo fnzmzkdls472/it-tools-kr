@@ -70,6 +70,8 @@ const HEADERS = `/*
 /s/files/*
   Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex
+/s/files/fire-check.ics
+  Content-Type: text/calendar; charset=utf-8
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
 /f/*

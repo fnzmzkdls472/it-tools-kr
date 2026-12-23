@@ -58,6 +58,7 @@ const ELSEWHERE = {
   'too-liz.notice': ({ shop }) => ({ name: shop }),
   'too-liz.schedule': ({ shop }) => ({ name: shop }),
   'too-liz.closing': ({ shop }) => ({ name: shop }),
+  'too-liz.fire': ({ shop }) => ({ name: shop.name, tel: shop.tel, addr: shop.addr, owner: shop.owner }),
   'too-liz.safety': ({ site }) => ({ name: site.name }),
   'too-liz.check': ({ shop }) => ({ name: shop }),
 };

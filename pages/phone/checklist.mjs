@@ -53,7 +53,7 @@ export function checklist(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/shop-opening-closing-checklists', '업종마다 다른 오픈·마감 체크리스트'], ['/guide/food-shop-checklists', '냉장고 온도 점검표와 주방 위생 점검표'], ['/guide/toilet-cleaning-checklist', '화장실 청소 점검표와 붙여 둘 글'], ['/guide/vending-machine-checklist', '자동판매기 점검표 쓰는 법'], ['/guide/fire-extinguisher-checklist', '소화기 점검표와 바늘 보는 법'], ['/guide/forklift-checklist', '지게차 작업 시작 전 점검표'], ['/phone/closing-report', '마감 정산표: 금고의 돈 맞추기'], ['/phone/tbm-log', 'TBM 일지: 작업 전 안전회의와 서명'], ['/phone/shop-notice', '휴무 안내문과 화장실 안내문'], ['/forms', '인쇄해서 쓰는 빈 양식 모음']]),
+      beside([['/guide/shop-opening-closing-checklists', '업종마다 다른 오픈·마감 체크리스트'], ['/guide/food-shop-checklists', '냉장고 온도 점검표와 주방 위생 점검표'], ['/guide/toilet-cleaning-checklist', '화장실 청소 점검표와 붙여 둘 글'], ['/guide/vending-machine-checklist', '자동판매기 점검표 쓰는 법'], ['/guide/fire-extinguisher-checklist', '소화기 점검표와 바늘 보는 법'], ['/phone/fire-check', '다중이용업소가 분기마다 쓰는 안전시설등 세부점검표'], ['/guide/forklift-checklist', '지게차 작업 시작 전 점검표'], ['/phone/closing-report', '마감 정산표: 금고의 돈 맞추기'], ['/phone/tbm-log', 'TBM 일지: 작업 전 안전회의와 서명'], ['/phone/shop-notice', '휴무 안내문과 화장실 안내문'], ['/forms', '인쇄해서 쓰는 빈 양식 모음']]),
     ],
   }, made);
 }
