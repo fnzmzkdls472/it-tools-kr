@@ -245,7 +245,7 @@ export function sheet(p, s, me, { stamp = null, today = '', example = false } = 
       drawTail(y);
     }
     if (me.foot) {
-      p.text('too-liz.com에서 만든 명세서입니다', LEFT, 286, WIDTH, 4, { size: 7, color: PALE, align: 'center' });
+      p.text('too-liz.com에서 만든 명세서입니다', LEFT, 286, WIDTH, 4, { size: 7, color: PALE, align: 'center', link: 'https://too-liz.com/phone/monthly-statement' });
     }
   });
 }

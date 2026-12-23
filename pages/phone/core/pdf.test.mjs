@@ -28,4 +28,12 @@ describe('pdf', () => {
     expect(starts.length).toBe(8);
     starts.forEach((at, i) => expect(text.slice(at, at + 8)).toBe(`${i + 1} 0 obj\n`.slice(0, 8)));
   });
+
+  it('누르면 열리는 자리는 그 쪽에만, 아래에서부터 잰 자리로 들어간다', async () => {
+    const jpg = new Uint8Array([0xFF, 0xD8, 0xFF, 0xD9]);
+    const text = latin(await bytes(pdf([jpg, jpg], [10, 10], undefined, [[], [[80, 280, 50, 10, 'https://too-liz.com/phone/quote']]])));
+    const [first, second] = text.match(/<<\/Type\/Page\/.*/g);
+    expect(first).not.toContain('/Annots');
+    expect(second).toContain('/Annots[<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[226.77 19.84 368.50 48.19]/A<</S/URI/URI(https://too-liz.com/phone/quote)>>>>]');
+  });
 });

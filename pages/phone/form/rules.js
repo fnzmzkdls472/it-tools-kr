@@ -111,6 +111,7 @@ export const STYLE = {
   dash: mm,
   split: count,
   ring: when,
+  link: [v => /^https:\/\/[\w./#?=&%-]+$/.test(v), 'https:// 로 시작하는 주소'],
 };
 export const CELL = { ...STYLE, span: count, down: count };
 const write = [isWords, '1000자까지의 글'];

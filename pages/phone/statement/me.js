@@ -56,7 +56,7 @@ export function me({ at } = {}) {
     h('div.block', vat, now.vat !== 'none' && cents, close),
     h('h2', '명세서 맨 아래'),
     h('div.block', choice('작은 글씨', [[true, '넣기'], [false, '빼기']], now.foot, value => set('foot', value))),
-    h('p.small', '\'too-liz.com에서 만든 명세서입니다\'라는 줄입니다.'));
+    h('p.small', '\'too-liz.com에서 만든 명세서입니다\'라는 줄입니다. PDF에서 누르면 too-liz.com이 열립니다.'));
 }
 
 function seal(now, set) {

@@ -216,7 +216,7 @@ export default {
     { name: '부가세 방식', type: 'pick', options: ['별도', '포함', '없음'], start: '별도', must: true, hint: '별도는 적은 금액에 10%를 더하고, 포함은 적은 금액에서 나눕니다' },
     // 고르기(pick)로 하면 새 서류부터 바뀌어서, 이미 적던 서류에는 켤 길이 없다
     { name: '면세 품목', type: 'many', options: ['함께 팝니다'], hint: '식자재처럼 부가세 없는 물건도 팔 때 누르세요. 품목마다 과세와 면세를 고릅니다' },
-    { name: '맨 아랫줄', type: 'pick', options: ['보이기', '숨기기'], start: '보이기', hint: 'too-liz.com에서 만들었다는 글' },
+    { name: '맨 아랫줄', type: 'pick', options: ['보이기', '숨기기'], start: '보이기', hint: 'too-liz.com에서 만들었다는 작은 글. PDF에서 누르면 too-liz.com이 열립니다' },
   ],
 
   ask: [
@@ -329,7 +329,7 @@ export default {
         ...stack(FOOT, sums, FILLED),
         ...all(FOOT, blankSums, { ...EMPTY, ...TAXED }),
         ...all(FOOT, blankSums.slice(2), { ...EMPTY, ...NO_TAX }),
-        { text: 'too-liz.com에서 만든 {서류|견적서}입니다', at: [LEFT, 285, WIDTH, 5], size: 7, color: '#9AA5B1', align: 'center', when: { '맨 아랫줄': '보이기' } },
+        { text: 'too-liz.com에서 만든 {서류|견적서}입니다', at: [LEFT, 285, WIDTH, 5], size: 7, color: '#9AA5B1', align: 'center', link: 'https://too-liz.com/phone/quote', when: { '맨 아랫줄': '보이기' } },
       ],
     },
     {

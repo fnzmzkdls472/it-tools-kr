@@ -34,7 +34,7 @@ export default {
     { name: '전화', type: 'phone' },
     { name: '로고', type: 'image' },
     { name: '도장', type: 'seal' },
-    { name: '맨 아랫줄', type: 'pick', options: ['보이기', '숨기기'], start: '보이기', hint: 'too-liz.com에서 만들었다는 작은 글' },
+    { name: '맨 아랫줄', type: 'pick', options: ['보이기', '숨기기'], start: '보이기', hint: 'too-liz.com에서 만들었다는 작은 글. PDF에서 누르면 too-liz.com이 열립니다' },
   ],
 
   ask: [
@@ -146,7 +146,7 @@ export default {
         },
         { text: '(서명)', at: [LEFT + 136, 253, 46, 26], look: 'small', align: 'center', when: HANDED.map(one => ({ ...one, '받은 사람 서명': false })) },
         { image: '받은 사람 서명', at: [LEFT + 138, 255, 42, 22] },
-        { text: 'too-liz.com에서 만든 서류입니다', at: [LEFT, 283, WIDTH, 5], size: 7, color: LINE, align: 'center', when: { '맨 아랫줄': '보이기' } },
+        { text: 'too-liz.com에서 만든 서류입니다', at: [LEFT, 283, WIDTH, 5], size: 7, color: LINE, align: 'center', link: 'https://too-liz.com/phone/delivery-receipt', when: { '맨 아랫줄': '보이기' } },
       ],
     },
     {

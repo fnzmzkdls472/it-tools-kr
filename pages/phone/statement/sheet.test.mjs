@@ -41,6 +41,16 @@ describe('명세서', () => {
     }
   });
 
+  it('맨 아래 작은 글을 누르면 명세서를 만드는 쪽이 열리고, 글을 빼면 없다', () => {
+    const links = (foot) => {
+      const p = paper(fakeCanvas(), WIDTH);
+      sheet(p, sums(example, '2026-12').get('0'), { ...me, foot }).forEach(page => page());
+      return p.links.map(([, y,, h, url]) => [y > 275 && y + h < 297, url]);
+    };
+    expect(links(true)).toEqual([[true, 'https://too-liz.com/phone/monthly-statement']]);
+    expect(links(false)).toEqual([]);
+  });
+
   it('150줄은 네 쪽이다. 표 머리와 쪽 번호는 쪽마다, 합계는 마지막 쪽에만 있다', () => {
     const pages = draw(of({ rows: sales(150) }));
     expect(pages).toHaveLength(4);

@@ -56,7 +56,7 @@ export default {
     { name: '부가세 방식', type: 'pick', options: ['없음', '포함', '별도'], start: '없음', when: MONEY, hint: '별도는 적은 금액에 10%를 더하고, 포함은 적은 금액에 이미 들어 있습니다' },
     { name: '서류 제목', type: 'text', max: 12, start: '작업확인서', hint: '예: 공사완료확인서, 시공확인서, AS 확인서' },
     { name: '확인 문구', type: 'text', max: 60, start: '위 작업이 끝난 것을 확인했습니다.' },
-    { name: '맨 아랫줄', type: 'pick', options: ['보이기', '숨기기'], start: '보이기', hint: 'too-liz.com에서 만들었다는 작은 글' },
+    { name: '맨 아랫줄', type: 'pick', options: ['보이기', '숨기기'], start: '보이기', hint: 'too-liz.com에서 만들었다는 작은 글. PDF에서 누르면 too-liz.com이 열립니다' },
   ],
 
   ask: [
@@ -181,7 +181,7 @@ export default {
         { text: '{고객 서명|                    년            월            일}', at: [LEFT, 242, WIDTH, 7], align: 'center' },
         { table: [LEFT, 252], cols: [[20, 'label'], [54, 'name', { align: 'center' }], [20, 'label'], 88], rows: [[24, '고객 이름', '{고객 이름}', '서명', '']] },
         { image: '고객 서명', at: [LEFT + 98, 254, 80, 20] },
-        { text: 'too-liz.com에서 만든 작업확인서입니다', at: [LEFT, 283, WIDTH, 5], size: 7, color: LINE, align: 'center', when: { '맨 아랫줄': '보이기' } },
+        { text: 'too-liz.com에서 만든 작업확인서입니다', at: [LEFT, 283, WIDTH, 5], size: 7, color: LINE, align: 'center', link: 'https://too-liz.com/phone/work-report', when: { '맨 아랫줄': '보이기' } },
       ],
     },
     {

@@ -55,6 +55,7 @@ export function paginate(heights, room, keep = 2) {
 export function paper(ctx, width, sheet = A4) {
   const k = width / sheet.w;
   const px = mm => Math.round(mm * k);
+  const links = []; // PDF 에서 누르면 열리는 자리. [왼쪽, 위, 너비, 높이, 주소]
 
   function measure(str, size, bold) {
     ctx.font = `${bold ? 700 : 400} ${size * PT * k}px ${FONT}`;
@@ -97,7 +98,7 @@ export function paper(ctx, width, sheet = A4) {
   }
 
   // 칸 안에 글을 쓴다. 위아래는 늘 가운데다
-  // style: size, bold, color, align('left' | 'center' | 'right'), lines(몇 줄까지), min(가장 작은 글자), pad(양옆 빈틈), lead(줄 사이)
+  // style: size, bold, color, align('left' | 'center' | 'right'), lines(몇 줄까지), min(가장 작은 글자), pad(양옆 빈틈), lead(줄 사이), link(PDF 에서 누르면 열리는 주소)
   function text(str, x, y, w, h, style = {}) {
     const { bold = false, color = '#1F2933', align = 'left', pad = 2, lead = 1.3 } = style;
     const { size, lines } = fit(str, w - pad * 2, style);
@@ -110,6 +111,11 @@ export function paper(ctx, width, sheet = A4) {
     for (const part of lines) {
       ctx.fillText(part, at * k, base * k, (w - pad * 2) * k);
       base += step;
+    }
+    if (style.link) { // 작은 글도 손가락으로 누를 수 있게 넉넉히 잡는다
+      const wide = Math.max(...lines.map(part => measure(part, size, bold))) + 8;
+      const high = Math.max(h, 10);
+      links.push([{ left: at - 4, center: at - wide / 2, right: at + 4 - wide }[align], y + (h - high) / 2, wide, high, style.link]);
     }
   }
 
@@ -130,5 +136,5 @@ export function paper(ctx, width, sheet = A4) {
     }
   }
 
-  return { ctx, k, measure, fit, line, box, text, image, row };
+  return { ctx, k, links, measure, fit, line, box, text, image, row };
 }

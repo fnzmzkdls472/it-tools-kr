@@ -250,7 +250,11 @@ export function plan(p, form, values, images, onTight) {
     if (i < list.length) {
       p.ctx.save();
       p.ctx.translate(0, Math.round(down * copy * p.k));
+      const from = p.links.length;
       draw(copy, i);
+      p.links.slice(from).forEach((link) => {
+        link[1] += down * copy;
+      });
       p.ctx.restore();
     }
   }));

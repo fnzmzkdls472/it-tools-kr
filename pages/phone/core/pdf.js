@@ -4,8 +4,11 @@ import { A4, paper } from './paper.js';
 const WIDTH = 1654; // A4 를 200dpi 로 그린 너비
 
 // jpgs: 쪽마다 JPEG 파일의 바이트. size: 그림의 너비와 높이. sheet: 종이의 크기(mm)
-export function pdf(jpgs, [width, height], sheet = A4) {
-  const [W, H] = [sheet.w, sheet.h].map(mm => (mm * 72 / 25.4).toFixed(2));
+// links: 쪽마다 누르면 열리는 자리의 목록 [[왼쪽, 위, 너비, 높이, 주소], …]. 자리는 mm 로 적고, PDF 는 아래에서부터 잰다
+export function pdf(jpgs, [width, height], sheet = A4, links = []) {
+  const pt = mm => (mm * 72 / 25.4).toFixed(2);
+  const [W, H] = [sheet.w, sheet.h].map(pt);
+  const open = ([x, y, w, h, url]) => `<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[${[x, sheet.h - y - h, x + w, sheet.h - y].map(pt).join(' ')}]/A<</S/URI/URI(${url})>>>>`;
   const parts = [];
   const starts = [];
   let length = 0;
@@ -32,7 +35,8 @@ export function pdf(jpgs, [width, height], sheet = A4) {
   object('<</Type/Catalog/Pages 2 0 R>>');
   object(`<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_, i) => `${page(i)} 0 R`).join(' ')}]>>`);
   jpgs.forEach((jpg, i) => {
-    object(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${page(i) + 2} 0 R>>>>/Contents ${page(i) + 1} 0 R>>`);
+    const notes = links[i]?.length ? `/Annots[${links[i].map(open).join('')}]` : '';
+    object(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${page(i) + 2} 0 R>>>>/Contents ${page(i) + 1} 0 R${notes}>>`);
     object(`<</Length ${draw.length}>>`, draw);
     object(`<</Type/XObject/Subtype/Image/Width ${width}/Height ${height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`, jpg);
   });
@@ -63,13 +67,16 @@ export async function print(plan, onPage, sheet = A4) {
   const size = [canvas.width, canvas.height];
   const ctx = canvas.getContext('2d', { alpha: false });
   await painted();
-  const pages = plan(paper(ctx, canvas.width, sheet));
+  const brush = paper(ctx, canvas.width, sheet);
+  const pages = plan(brush);
   const pngs = [];
   const jpgs = [];
+  const links = [];
   for (const draw of pages) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, ...size);
     draw();
+    links.push(brush.links.splice(0));
     const png = new Blob([encode(canvas, 'image/png')], { type: 'image/png' });
     pngs.push(png);
     onPage?.(png, pngs.length, pages.length);
@@ -78,5 +85,5 @@ export async function print(plan, onPage, sheet = A4) {
     await painted();
   }
   canvas.width = canvas.height = 0;
-  return { pngs, pdf: pdf(jpgs, size, sheet) };
+  return { pngs, pdf: pdf(jpgs, size, sheet, links) };
 }

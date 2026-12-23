@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { fakeCanvas } from '../core/fake-canvas.mjs';
 import { paper } from '../core/paper.js';
 import expense from '../forms/expense-report.js';
+import quote from '../forms/quote.js';
+import receipt from '../forms/delivery-receipt.js';
 import rice from '../forms/rice-cake.js';
 import work from '../forms/work-report.js';
 import { read } from './check.js';
@@ -21,13 +23,16 @@ function draw(def, values) {
   const calls = ['save', 'restore', 'translate', 'scale', 'beginPath', 'moveTo', 'lineTo', 'quadraticCurveTo', 'stroke', 'arc', 'ellipse', 'drawImage'];
   const ctx = { ...fakeCanvas(), ...Object.fromEntries(calls.map(name => [name, (...args) => done.push([name, ...args])])) };
   const tight = [];
-  const pages = plan(paper(ctx, form.paper.w * K, form.paper), form, clean(form, values ?? form.example), { get: () => ({ width: 360, height: 480 }) }, text => tight.push(text));
+  const brush = paper(ctx, form.paper.w * K, form.paper);
+  const pages = plan(brush, form, clean(form, values ?? form.example), { get: () => ({ width: 360, height: 480 }) }, text => tight.push(text));
+  const links = [];
   const drawn = pages.map((page) => {
     const from = ctx.drawn.length;
     page();
+    links.push(brush.links.splice(0));
     return ctx.drawn.slice(from).filter(({ max }) => max !== undefined); // 도장의 글자는 빼고
   });
-  return { pages: drawn, words: drawn.map(page => page.map(({ str }) => str)), done, tight };
+  return { pages: drawn, words: drawn.map(page => page.map(({ str }) => str)), done, tight, links };
 }
 const one = (el, fields = [{ name: '글', type: 'text', max: 200 }], values = {}) => draw(tiny(fields, [el]), values);
 const example = (def, more) => ({ ...read(def).example, ...more });
@@ -92,6 +97,21 @@ describe('양식마다', () => {
   it('두 벌: 종이를 따로 쓰면 벌마다 한 장씩 나온다', () => {
     const def = tiny([{ name: '글', type: 'text' }], [{ text: '{보관용}', at: [0, 0, 90, 10] }], { copies: { names: ['고객 보관용', '업체 보관용'] } });
     expect(draw(def).words).toEqual([['고객 보관용'], ['업체 보관용']]);
+  });
+
+  it('두 벌: 누르면 열리는 자리도 벌마다 제자리에 온다', () => {
+    const def = tiny([{ name: '글', type: 'text' }], [{ text: '누리집', at: [0, 20, 90, 10], link: 'https://too-liz.com/' }], { copies: { names: ['위', '아래'], down: 148.5 } });
+    expect(draw(def).links.map(page => page.map(([, y,, h, url]) => [y, h, url]))).toEqual([[[20, 10, 'https://too-liz.com/'], [168.5, 10, 'https://too-liz.com/']]]);
+  });
+
+  it.each([['expense-report', expense], ['work-report', work], ['quote', quote], ['delivery-receipt', receipt]])('%s: 맨 아랫줄을 누르면 그 서류를 만드는 쪽이 열리고, 숨기면 없다', (name, def) => {
+    const shown = draw(def).links;
+    expect(shown.flat().length).toBeGreaterThan(0);
+    for (const [x, y, w, h, url] of shown.flat()) {
+      expect(url).toBe(`https://too-liz.com/phone/${name}`);
+      expect(x > 0 && x + w < 210 && y > 275 && y + h < 297 && h >= 10 && w > 30).toBe(true);
+    }
+    expect(draw(def, example(def, { '맨 아랫줄': '숨기기' })).links.flat()).toEqual([]);
   });
 });
 

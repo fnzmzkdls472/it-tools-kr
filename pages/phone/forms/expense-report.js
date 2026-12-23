@@ -67,7 +67,7 @@ export default {
     { name: '받을 계좌', type: 'text', max: 60, hint: '내 돈으로 낸 것을 돌려받을 계좌' },
     { name: '도장', type: 'seal' },
     { name: '결재 칸', type: 'pick', options: [...SIGNERS, '없음'], start: SIGNERS[0], hint: '맨 위에 도장이나 서명을 받는 칸' },
-    { name: '맨 아랫줄', type: 'pick', options: ['보이기', '숨기기'], start: '보이기', hint: 'too-liz.com에서 만들었다는 작은 글' },
+    { name: '맨 아랫줄', type: 'pick', options: ['보이기', '숨기기'], start: '보이기', hint: 'too-liz.com에서 만들었다는 작은 글. PDF에서 누르면 too-liz.com이 열립니다' },
   ],
 
   ask: [
@@ -176,7 +176,7 @@ export default {
         { text: '{이름}', at: [LEFT + 66, 260, 52, 10], look: 'name', align: 'center' },
         { text: '(인)', at: [LEFT + 118, 260, 14, 10], look: 'small', size: 10, align: 'center', when: { 도장: false } },
         { image: '도장', at: [LEFT + 116, 256, 18, 18] },
-        { text: 'too-liz.com에서 만든 서류입니다', at: [LEFT, 283, WIDTH, 5], size: 7, color: LINE, align: 'center', when: { '맨 아랫줄': '보이기' } },
+        { text: 'too-liz.com에서 만든 서류입니다', at: [LEFT, 283, WIDTH, 5], size: 7, color: LINE, align: 'center', link: 'https://too-liz.com/phone/expense-report', when: { '맨 아랫줄': '보이기' } },
       ],
     },
     {
