@@ -1,7 +1,8 @@
 // 엑셀 양식을 맡기려는 사람이 읽는 쪽. 실제로 만들어 본 예시 세 가지에 값을 붙여 보인다. 맞춤 제작을 열었을 때만 만들어진다.
 // 값은 custom.mjs 의 EXCEL 을 그대로 쓴다. 예시 파일을 만든 코드와 그림의 원본은 저장소 밖에 있다.
 import { readFileSync } from 'node:fs';
-import { EXCEL, ask } from './custom.mjs';
+import { askForm } from './ask/ask.mjs';
+import { EXCEL, ask, askSection } from './custom.mjs';
 import { FILES } from './files.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell, won } from './lib.mjs';
 
@@ -53,7 +54,7 @@ const EXAMPLES = [
   },
 ];
 
-// 값을 빨리 알려 드릴 수 있게, 메일에 적어 주시면 좋은 것
+// 값을 빨리 알려 드릴 수 있게, 함께 적어 주시면 좋은 것
 const TELL = [
   '<b>쓰시던 것</b>을 보내 주세요. 종이를 찍은 사진이나 엑셀 파일이면 됩니다.',
   '<b>손으로 세거나 옮겨 적는 곳</b>을 알려 주세요. 종이에 동그라미를 쳐서 찍으셔도 됩니다.',
@@ -80,13 +81,13 @@ const NOT = [
 ];
 
 const FAQ = [
-  ['쓰던 엑셀을 고치는 일도 되나요?', '네. 계산이 틀리거나 깨진 파일, 칸을 더 넣고 싶은 파일도 보내 주세요. 되는지와 값을 답장으로 알려 드립니다.'],
+  ['쓰던 엑셀을 고치는 일도 되나요?', '네. 계산이 틀리거나 깨진 파일, 칸을 더 넣고 싶은 파일도 보내 주세요. 되는지와 값을 답으로 알려 드립니다.'],
   ['매크로를 쓰나요?', '아니요. 계산식만으로 저절로 채워지게 만듭니다. 그래서 파일을 열 때 매크로를 켜라는 말이 나오지 않습니다.'],
   ['한셀이나 구글 시트에서도 되나요?', '컴퓨터의 엑셀 2010 이상에 맞춰 만듭니다. 한셀이나 구글 시트에서 쓰셔야 하면 보내실 때 적어 주세요. 되는지 먼저 알려 드립니다.'],
   ['나중에 제가 고칠 수 있나요?', '네. 계산식이 실수로 지워지지 않게 잠가 두지만 비밀번호는 없습니다. 엑셀의 검토 메뉴에서 시트 보호를 풀면 마음대로 고칠 수 있습니다.'],
   ['인터넷의 무료 엑셀이나 AI로 하면 안 되나요?', '되면 그것이 가장 쌉니다. 곱하고 더하는 정도면 직접 해 보셔도 됩니다. 쓰던 종이 모양에 맞추거나, 여러 장을 잇거나, 두 표를 맞춰 보는 데서 막히면 보내 주세요.'],
   ['외주로 맡긴 파일을 회사에서 마음대로 써도 되나요?', '네. 가게나 회사 안에서는 마음대로 고치고 복사해 쓰셔도 됩니다. 다른 곳에 파는 것은 안 됩니다. 보내 주신 양식의 권리는 맡기신 분에게 있고, 다른 곳에 보여 주거나 견본으로 쓰지 않습니다.'],
-  ['얼마나 걸리나요?', '걸리는 날은 양식을 보고 답장으로 알려 드립니다. 만든 화면을 먼저 보시고, 돈을 보내신 날부터 3영업일 안에 파일을 보내 드립니다. 영업일은 토요일, 일요일, 공휴일을 뺀 날입니다.'],
+  ['얼마나 걸리나요?', '걸리는 날은 양식을 보고 답으로 알려 드립니다. 만든 화면을 먼저 보시고, 돈을 보내신 날부터 3영업일 안에 파일을 보내 드립니다. 영업일은 토요일, 일요일, 공휴일을 뺀 날입니다.'],
   ['마음에 들지 않으면 어떻게 하나요?', '돈을 보내기 전에는 그냥 그만두셔도 됩니다. 받으신 뒤에도 7일 안에는 까닭을 묻지 않고 돈을 돌려 드립니다. 자세한 것은 <a href="/terms">이용약관</a>에 있습니다.'],
 ];
 
@@ -116,7 +117,8 @@ ${ticks(x.does)}
 </div></section>`;
 }
 
-export function customExcel() {
+export async function customExcel() {
+  const form = await askForm({ want: 'excel' });
   return shell({
     title: '엑셀 양식 제작, 종이나 쓰던 파일을 계산되는 엑셀로 | too-liz',
     desc: `쓰던 종이 양식이나 엑셀을 보내 주시면 모양은 되도록 그대로 두고 계산되는 엑셀로 만들어 드립니다. 예시 세 가지와 값이 있습니다. ${ONE}부터이고, 만든 화면을 먼저 보고 정하시면 됩니다.`,
@@ -124,6 +126,7 @@ export function customExcel() {
     og: 'custom-excel',
     current: 'custom',
     jsonld: [crumbLd('엑셀 양식 제작', PATH), faqLd(FAQ)],
+    script: form.script,
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">쓰던 양식을</span> <span class="out">계산되는 엑셀로<br>만들어 드립니다</span></h1>
@@ -134,7 +137,7 @@ export function customExcel() {
 ${EXAMPLES.map((x, i) => `<a href="#ex${i + 1}" style="flex-wrap:wrap"><span>${x.name}</span><b class="num" style="margin-left:auto">${x.price}</b></a>`).join('\n')}
 </div>
 ${ask('양식 보내고 값 물어보기')}
-<p>물어보시는 데는 돈이 들지 않습니다. 만든 화면을 먼저 보시고, 마음에 들 때만 돈을 내시면 됩니다. 메일의 5번은 <a href="/custom#ai">AI 도구에 넣는 것에 대한 동의</a>입니다.</p>
+<p>물어보시는 데는 돈이 들지 않습니다. 만든 화면을 먼저 보시고, 마음에 들 때만 돈을 내시면 됩니다.</p>
 </div>
 </div></section>
 
@@ -142,19 +145,17 @@ ${EXAMPLES.map(example).join('\n\n')}
 
 <section class="sec"><div class="wrap two">
 <div><h2>값은 이렇게 정합니다</h2>
-<p>양식을 보고, 만들기 전에 정한 값을 답장으로 알려 드립니다. 그 밖에 더 내실 돈은 없습니다.</p>
+<p>양식을 보고, 만들기 전에 정한 값을 답으로 알려 드립니다. 그 밖에 더 내실 돈은 없습니다.</p>
 <h3 style="margin-top:30px">값이 올라가는 것</h3>${ticks(MORE)}</div>
 <div><h3>값에 들어 있는 것</h3>${ticks(IN)}
 <h3 style="margin-top:38px">안 되는 일</h3>${ticks(NOT, ' no')}</div>
 </div></section>
 
-<section class="sec desk"><div class="wrap">
-<h2>이렇게 보내시면 답이 빠릅니다</h2>
-<p>아는 것만 적으셔도 됩니다. 모자라면 답장으로 여쭙겠습니다.</p>
+${askSection(form, `
+<h3 style="margin-top:30px">이렇게 보내시면 답이 빠릅니다</h3>
 <ol class="steps">${TELL.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
-<p style="margin-top:22px">손님 이름, 전화번호, 주소, 주민등록번호가 있으면 가리거나 지어낸 것으로 바꿔서 보내 주세요.</p>
-<div class="go">${ask('양식 보내고 값 물어보기')}<a class="btn line" href="/custom">맡기는 순서와 약속 보기</a></div>
-</div></section>
+<p style="margin-top:18px">아는 것만 적으셔도 됩니다. 모자라면 여쭙겠습니다.</p>
+<div class="links" style="margin-top:20px;grid-template-columns:1fr"><a href="/custom">맡기는 순서와 약속 보기</a></div>`)}
 
 <section class="sec"><div class="wrap two">
 <div><h2>이런 양식을 맡기실 수 있습니다</h2>

@@ -1,19 +1,26 @@
 // 맞춤 제작 신청을 받는 곳. functions/api/ask/[[path]].js 가 부르고, Cloudflare 에서 돈다.
 //
-// 저장하는 곳(KV)에 두는 것. 모두 저장할 때 기한(DAYS)을 함께 적어서, 아무도 손대지 않아도 저절로 지워진다.
-//   ask:<번호>            신청 하나(무엇으로, 답 받을 곳, 동의한 글의 날, 열쇠. 열쇠는 답을 알릴 때 신청 확인 화면의 주소를 적는 데 쓴다)
+// 저장하는 곳(KV)에 두는 것. 모두 저장할 때 기한을 함께 적어서, 아무도 손대지 않아도 저절로 지워진다.
+//   ask:<번호>            신청 하나(무엇으로, 답 받을 곳, 동의한 글의 날, 열쇠)
 //   say:<번호>:<때>-<누구>  주고받은 말 하나. 누구는 guest(보낸 이)나 us(저희)
 //   file:<번호>:<이름표>    사진이나 파일. 이름표가 g 로 시작하면 보낸 이의 것, u 로 시작하면 저희 것
-//   bell:<번호>:<때>       운영자에게 알릴 것. 알리고 나면 지운다
-//   gone:<번호>           보낸 이가 지운 신청의 번호. 이미 읽어 간 것도 지우라고 운영자에게 알린다
-//   door:<섞은 열쇠>        운영자가 잠깐 쓰는 열쇠. Cloudflare 계정에 들어갈 수 있는 사람만 만들 수 있고 몇 분 뒤 없어진다
-// <번호>는 보낸 이가 가진 열쇠를 섞은 값이다. 번호만 보고는 열쇠를 알 수 없다.
+//   bell:<번호>:<때>       운영자에게 메일로 알릴 것. bell.js 가 알리고 지운다
+//   door:<섞은 열쇠>        알림 메일에 든 열쇠로 열 수 있는 신청의 번호
+//   open:<번호>           운영자가 보고 AI 도구에 넣어도 된다고 한 신청. 본 파일(seen)과 가린 파일(hidden)의 이름표가 있다
+//   gone:<번호>           보낸 이가 지운 신청의 번호. 이미 읽어 간 것도 지우라고 알린다
+// <번호>는 보낸 이의 열쇠를 섞은 값이다. 번호만 보고는 열쇠를 알 수 없다.
 //
-// 보낸 이(x-key)가 할 수 있는 것: 자기 신청을 보내고, 주고받은 말을 보고, 저희가 올린 파일을 받고, 모두 지우는 것.
-// 보낸 양식을 다시 내려받는 것은 운영자(x-door)만 한다.
-import { AGREED, DAYS, MAX_FILES, MAX_SAY, MAX_SIZE, WANTS, contactOf, fits, isKey, numberOf, veil } from './rules.js';
+// 누가 무엇을 할 수 있나:
+//   guest(x-key)   자기 신청을 보내고, 주고받은 말을 보고, 저희가 올린 파일을 받고, 모두 지운다. 보낸 양식은 다시 내려받지 못한다
+//   owner(x-door)  운영자. 신청 하나를 다 보고, 사진에 남은 손님 정보를 가리고, AI 도구에 넣어도 되는지 정한다
+//   desk(x-desk)   AI 도구. 운영자가 보고 넘긴 것만 읽고 답을 적는다. 답 받을 번호나 메일 주소는 보지 못한다
+import { AGREED, DAYS, FILE_DAYS, MAX_FILES, MAX_SAY, MAX_SIZE, WANTS, contactOf, fits, isDoor, isKey, newDoor, numberOf, veil } from './rules.js';
 
-const KEEP = { expirationTtl: DAYS * 86400 };
+// AI 도구가 쓰는 열쇠를 섞은 값. 열쇠는 저장소에 두지 않는다. 잃어버리면 새로 만들어 이 값만 바꾼다
+export const DESK = '33c26e38b38f0ad6c7884b3aba46775bb63e4297e93ec02b37d9d79f46199929';
+
+const DAY = 86400;
+const KEEP = { expirationTtl: DAYS * DAY };
 const MAX_SAYS = 60; // 한 신청에서 주고받는 말의 수
 
 const HEAD = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
@@ -27,14 +34,27 @@ async function mix(text) {
 export const idOf = async key => (await mix(`ask:${key}`)).slice(0, 32);
 export const doorOf = async key => `door:${await mix(`door:${key}`)}`;
 
-// 누가 왔는지. 보낸 이는 열쇠에서 번호가 나오고, 운영자는 문에 적힌 번호 하나에만 들어간다
-async function whoIs(request, store) {
-  const door = request.headers.get('x-door');
-  if (door) {
-    const open = /^[\w-]{43}$/.test(door) && await store.get(await doorOf(door), 'json');
-    return open ? { side: 'us', id: open.id } : null;
+// 신청 하나를 열 수 있는 열쇠를 만든다. 알림 메일(bell.js)과 desk 가 쓴다
+export async function makeDoor(store, id, days) {
+  const door = newDoor();
+  await store.put(await doorOf(door), JSON.stringify({ id }), { expirationTtl: days * DAY });
+  return door;
+}
+
+async function whoIs(request, store, desk) {
+  const [key, door, tool] = ['x-key', 'x-door', 'x-desk'].map(name => request.headers.get(name));
+  if (tool) {
+    if (!isDoor(tool) || await mix(`desk:${tool}`) !== desk) {
+      return null;
+    }
+    const id = request.headers.get('x-ask');
+    const open = /^[0-9a-f]{32}$/.test(id ?? '') && await store.get(`open:${id}`, 'json');
+    return open ? { side: 'desk', id, open } : { side: 'list' };
   }
-  const key = request.headers.get('x-key');
+  if (door) {
+    const one = isDoor(door) && await store.get(await doorOf(door), 'json');
+    return one ? { side: 'owner', id: one.id } : null;
+  }
   return isKey(key) ? { side: 'guest', id: await idOf(key), key } : null;
 }
 
@@ -54,7 +74,7 @@ async function bodyOf(request) {
 
 // 함께 보낸 파일의 목록. 맞지 않는 것이 하나라도 있으면 null
 function filesOf(list, side) {
-  const tag = side === 'us' ? /^u[a-z2-7]{9}$/ : /^g[a-z2-7]{9}$/;
+  const tag = side === 'guest' ? /^g[a-z2-7]{9}$/ : /^u[a-z2-7]{9}$/;
   if (!Array.isArray(list ?? []) || (list?.length ?? 0) > MAX_FILES) {
     return null;
   }
@@ -63,9 +83,10 @@ function filesOf(list, side) {
 }
 
 async function putFile(request, store, { side, id }, tag) {
-  if (!new RegExp(`^${side === 'us' ? 'u' : 'g'}[a-z2-7]{9}$`).test(tag)) {
+  if (!new RegExp(`^${side === 'desk' ? 'u' : 'g'}[a-z2-7]{9}$`).test(tag)) {
     return no(400, 'tag');
   }
+  const place = `file:${id}:${tag}`;
   const size = Number(request.headers.get('content-length'));
   let name = '';
   try {
@@ -81,19 +102,41 @@ async function putFile(request, store, { side, id }, tag) {
   if (!fits({ name, type, size })) {
     return no(size > MAX_SIZE ? 413 : 415, 'file');
   }
-  await store.put(`file:${id}:${tag}`, request.body, { ...KEEP, metadata: { type, name, size } });
+  const now = Math.floor(Date.now() / 1000);
+  let until = now + (side === 'guest' ? FILE_DAYS : DAYS) * DAY;
+  if (side === 'owner') { // 가린 사진이 먼저 것을 대신한다. 지워지는 날은 그대로다
+    const { value, metadata } = await store.getWithMetadata(place, 'stream');
+    await value?.cancel?.();
+    if (!metadata) {
+      return no(404, 'none');
+    }
+    until = Math.max(metadata.until, now + 3600);
+  }
+  else if (side === 'guest' && (await store.get(`open:${id}`, 'json'))?.seen.includes(tag)) {
+    return no(409, 'seen'); // 운영자가 이미 보고 넘긴 파일은 바꾸지 못한다. 새로 보낸 것은 새로 본다
+  }
+  await store.put(place, request.body, { expiration: until, metadata: { type, name, size, until, ...(side === 'owner' ? { hidden: true } : {}) } });
   return json(200, { ok: true });
 }
 
-async function getFile(store, { side, id }, tag) {
-  if (side !== 'us' && !tag.startsWith('u')) {
+async function getFile(store, { side, id, open }, tag) {
+  if (side === 'guest' ? !tag.startsWith('u') : side === 'desk' && !open.seen.includes(tag)) {
     return no(404, 'none');
   }
   const { value, metadata } = await store.getWithMetadata(`file:${id}:${tag}`, 'stream');
   if (!value) {
     return no(404, 'none');
   }
+  if (side === 'desk' && open.hidden.includes(tag) && !metadata.hidden) {
+    return no(425, 'later'); // 가린 사진이 아직 이곳까지 퍼지지 않았다. 가리기 전의 것은 주지 않는다
+  }
   return new Response(value, { headers: { ...HEAD, 'Content-Type': metadata.type, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(metadata.name)}`, 'Content-Security-Policy': 'sandbox; default-src \'none\'' } });
+}
+
+// 가지고 있으면 안 되는 것(주민등록번호 등)이 든 파일은 운영자가 바로 지운다
+async function dropFile(store, { id }, tag) {
+  await store.delete(`file:${id}:${tag}`);
+  return json(200, { ok: true });
 }
 
 const ring = (store, id, at, data) => store.put(`bell:${id}:${at}`, JSON.stringify(data), KEEP);
@@ -140,7 +183,7 @@ async function newSay(request, store, { side, id }) {
   const body = await bodyOf(request);
   const files = body && filesOf(body.files, side);
   const say = String(body?.say ?? '').trim();
-  if (!files || (!files.length && !say) || say.length > MAX_SAY * (side === 'us' ? 2 : 1)) {
+  if (!files || (!files.length && !say) || say.length > MAX_SAY * (side === 'guest' ? 1 : 2)) {
     return no(400, 'body');
   }
   const { keys } = await store.list({ prefix: `say:${id}:`, limit: MAX_SAYS });
@@ -148,16 +191,18 @@ async function newSay(request, store, { side, id }) {
     return no(429, 'many');
   }
   // 저희 글에는 누를 곳을 하나 붙일 수 있다. 이 사이트 안의 주소만 된다
-  const link = side === 'us' && /^\/(?!\/)[\w#./-]*$/.test(body.link?.href ?? '') ? { link: { href: body.link.href, label: String(body.link.label ?? '').slice(0, 40) } } : {};
+  const link = side !== 'guest' && /^\/(?!\/)[\w#./-]*$/.test(body.link?.href ?? '') ? { link: { href: body.link.href, label: String(body.link.label ?? '').slice(0, 40) } } : {};
   const at = new Date().toISOString();
-  await store.put(`say:${id}:${at}-${side}`, JSON.stringify({ say, files, ...link }), KEEP);
+  await store.put(`say:${id}:${at}-${side === 'guest' ? 'guest' : 'us'}`, JSON.stringify({ say, files, ...link }), KEEP);
   if (side === 'guest') {
+    // 보낸 이가 이어서 말하면 신청의 기한을 그날부터 다시 센다. 저희가 말할 때는 하지 않는다. 막 지운 신청이 되살아날 수 있다
+    await store.put(`ask:${id}`, JSON.stringify(ask), { ...KEEP, metadata: { number: ask.number, at: ask.at } });
     await ring(store, id, at, { what: 'say', number: ask.number, files: files.length });
   }
   return json(200, { at });
 }
 
-async function read(store, { side, id }) {
+async function read(store, { side, id, open }) {
   const ask = await store.get(`ask:${id}`, 'json');
   if (!ask) {
     return no(404, 'none');
@@ -168,26 +213,55 @@ async function read(store, { side, id }) {
     return { at, by, ...await store.get(name, 'json') };
   }));
   const { number, at, want, contact, agreed, key } = ask;
-  const more = side === 'us' ? { contact, agreed, key } : { contact: { by: contact.by, to: veil(contact) } };
+  const more = { contact: { by: contact.by, to: veil(contact) } };
+  if (side === 'owner') { // 답을 알리는 문자에 신청 확인 화면의 주소를 적어야 해서 열쇠도 본다
+    const { keys: files } = await store.list({ prefix: `file:${id}:g` });
+    const tags = list => list.map(f => f.name.split(':').at(-1));
+    Object.assign(more, { contact, agreed, key, left: tags(files), hidden: tags(files.filter(f => f.metadata?.hidden)), open: await store.get(`open:${id}`, 'json') });
+  }
+  if (side === 'desk') {
+    Object.assign(more, { agreed, open });
+  }
   return json(200, { number, at, want, ...more, says: says.filter(s => s.files) });
 }
 
-async function erase(store, { id }) {
+// 운영자가 다 보았다. 본 파일과 가린 파일의 이름표를 적어 두면, desk 는 그것만 읽을 수 있다
+async function release(request, store, { id }) {
   const ask = await store.get(`ask:${id}`, 'json');
-  const names = [];
-  for (const prefix of [`file:${id}:`, `say:${id}:`, `bell:${id}:`]) {
+  const body = await bodyOf(request);
+  const tags = ['seen', 'hidden'].map(k => Array.isArray(body?.[k]) && body[k].every(t => /^g[a-z2-7]{9}$/.test(t)) ? body[k].slice(0, 300) : null);
+  if (!ask || tags.includes(null)) {
+    return no(ask ? 400 : 404, ask ? 'body' : 'none');
+  }
+  const at = new Date().toISOString();
+  await store.put(`open:${id}`, JSON.stringify({ number: ask.number, at, seen: tags[0], hidden: tags[1] }), { ...KEEP, metadata: { number: ask.number, at } });
+  return json(200, { at });
+}
+
+// 넘겨받은 신청과, 보낸 이가 지운 신청의 목록
+async function listAll(store) {
+  const [open, gone] = await Promise.all(['open:', 'gone:'].map(prefix => store.list({ prefix })));
+  return json(200, { open: open.keys.map(({ name, metadata }) => ({ id: name.slice(5), ...metadata })), gone: gone.keys.map(({ name, metadata }) => ({ id: name.slice(5), ...metadata })) });
+}
+
+// 보낸 이가 지우거나, 일이 끝나고 기한이 되어 desk 가 지운다
+async function erase(store, { side, id }) {
+  const ask = await store.get(`ask:${id}`, 'json');
+  const names = [`ask:${id}`, `open:${id}`];
+  for (const prefix of [`file:${id}:`, `say:${id}:`, ...(ask ? [`bell:${id}:`] : [])]) { // 두 번 지워도, 지웠다고 알리는 것은 남는다
     const { keys } = await store.list({ prefix });
     names.push(...keys.map(k => k.name));
   }
   await Promise.all(names.map(name => store.delete(name)));
-  await store.delete(`ask:${id}`);
-  if (ask) { // 이미 읽어 간 것이 있으면 그것도 지워야 한다. 번호만 남겨 알린다
-    await store.put(`gone:${id}`, JSON.stringify({ what: 'gone', number: ask.number }), KEEP);
+  if (ask && side === 'guest') { // 이미 읽어 간 것이 있으면 그것도 지워야 한다. 번호만 남겨 알린다
+    const at = new Date().toISOString();
+    await store.put(`gone:${id}`, '1', { ...KEEP, metadata: { number: ask.number, at } });
+    await ring(store, id, at, { what: 'gone', number: ask.number });
   }
   return json(200, { ok: true });
 }
 
-export async function serve(request, store, path = []) {
+export async function serve(request, store, path = [], desk = DESK) {
   if (!store) {
     return no(503, 'closed');
   }
@@ -197,17 +271,26 @@ export async function serve(request, store, path = []) {
   if (origin && origin !== 'null' && origin !== new URL(request.url).origin) {
     return no(403, 'origin');
   }
-  const who = await whoIs(request, store);
+  const who = await whoIs(request, store, desk);
   if (!who) {
     return no(401, 'key');
   }
   const [what, tag, ...rest] = path;
   const at = `${request.method} ${what ?? ''}`;
+  const { side } = who;
   if (rest.length) {
     return no(404, 'path');
   }
+  if (side === 'list') { // 신청을 고르지 않았거나, 고른 것이 아직 넘어오지 않았다
+    return at === 'GET list' ? listAll(store) : no(403, 'later');
+  }
   if (what === 'f' && tag) {
-    return at === 'PUT f' ? putFile(request, store, who, tag) : at === 'GET f' ? getFile(store, who, tag) : no(405, 'method');
+    switch (at) {
+      case 'PUT f': return putFile(request, store, who, tag);
+      case 'GET f': return getFile(store, who, tag);
+      case 'DELETE f': return side === 'owner' ? dropFile(store, who, tag) : no(405, 'method');
+      default: return no(405, 'method');
+    }
   }
   if (tag) {
     return no(404, 'path');
@@ -216,7 +299,9 @@ export async function serve(request, store, path = []) {
     case 'GET ': return read(store, who);
     case 'POST ': return newAsk(request, store, who);
     case 'POST say': return newSay(request, store, who);
-    case 'DELETE ': return who.side === 'guest' ? erase(store, who) : no(405, 'method');
+    case 'POST open': return side === 'owner' ? release(request, store, who) : no(405, 'method');
+    case 'POST door': return side === 'desk' ? json(200, { door: await makeDoor(store, who.id, 3) }) : no(405, 'method');
+    case 'DELETE ': return side === 'owner' ? no(405, 'method') : erase(store, who);
     default: return no(404, 'path');
   }
 }

@@ -1,8 +1,8 @@
 import { Buffer } from 'node:buffer';
-import { webcrypto } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { AGREED, DAYS, MAX_FILES, MAX_SIZE, contactOf, fits, newKey, newTag, numberOf, veil } from './rules.js';
-import { doorOf, idOf, serve } from './server.js';
+import { AGREED, DAYS, FILE_DAYS, MAX_FILES, MAX_SIZE, contactOf, fits, isDoor, newDoor, newKey, newTag, numberOf, veil } from './rules.js';
+import { DESK, doorOf, idOf, makeDoor, serve } from './server.js';
 
 globalThis.crypto ??= webcrypto;
 
@@ -11,8 +11,9 @@ function fakeStore() {
   const data = new Map();
   return {
     data,
-    async put(name, value, { expirationTtl, metadata } = {}) {
-      expect(expirationTtl).toBe(DAYS * 86400);
+    async put(name, value, { expirationTtl, expiration, metadata } = {}) {
+      const days = Math.round((expirationTtl ?? expiration - Date.now() / 1000) / 86400);
+      expect(days).toBe(name.startsWith('door:') ? 3 : name.startsWith('file:') && name.split(':')[2].startsWith('g') ? FILE_DAYS : DAYS);
       data.set(name, { value: typeof value === 'string' ? value : Buffer.from(await new Response(value).arrayBuffer()), metadata: metadata ?? null });
     },
     async get(name, how) {
@@ -32,6 +33,9 @@ function fakeStore() {
 }
 
 const SITE = 'https://too-liz.com';
+// AI 도구. 열쇠를 섞은 값만 받는 곳에 있다
+const tool = newDoor();
+const TOOL = createHash('sha256').update(`desk:${tool}`).digest('hex');
 let store;
 let key;
 
@@ -43,7 +47,7 @@ async function call(method, path, { body, head = {}, as = { 'x-key': key }, to =
     headers: { ...as, ...(raw ? { 'content-length': String(body.length) } : {}), ...head },
     body: raw || body === undefined ? body : JSON.stringify(body),
   });
-  const answer = await serve(request, to, path ? path.split('/') : undefined);
+  const answer = await serve(request, to, path ? path.split('/') : undefined, TOOL);
   return { status: answer.status, head: answer.headers, body: /json/.test(answer.headers.get('content-type')) ? await answer.json() : Buffer.from(await answer.arrayBuffer()) };
 }
 
@@ -57,11 +61,15 @@ async function send(more = {}) {
   return { tag, ...await call('POST', '', { body: { ...GOOD, files: [{ tag, name: '주문서.jpg', type: 'image/jpeg', size: photo.length }], ...more } }) };
 }
 
-// 운영자의 문을 하나 연다. 진짜로는 Cloudflare 계정에 들어가 넣는다
-async function door() {
-  const open = 'd'.repeat(43);
-  store.data.set(await doorOf(open), { value: JSON.stringify({ id: await idOf(key) }) });
-  return { 'x-door': open };
+// 운영자. 진짜로는 알림 메일에 든 주소로 연다
+const owner = async () => ({ 'x-door': await makeDoor(store, await idOf(key), 3) });
+
+const desk = async () => ({ 'x-desk': tool, 'x-ask': await idOf(key) });
+
+// 운영자가 보고 넘긴다
+async function release(seen, hidden = []) {
+  const done = await call('POST', 'open', { as: await owner(), body: { seen, hidden } });
+  expect(done.status).toBe(200);
 }
 
 beforeEach(() => {
@@ -114,7 +122,7 @@ describe('신청 받기', () => {
     expect(body.number).toMatch(/^\d{4}-[A-HJ-NP-Z2-9]{4}$/);
     const id = await idOf(key);
     expect([...store.data.keys()].map(n => n.replace(/:\d{4}-.*?(?=-|$)/, '').split(':')[0]).sort()).toEqual(['ask', 'bell', 'file', 'say']);
-    expect(store.data.get(`file:${id}:${tag}`)).toEqual({ value: Buffer.from(photo), metadata: { type: 'image/jpeg', name: '주문서.jpg', size: 6 } });
+    expect(store.data.get(`file:${id}:${tag}`)).toEqual({ value: Buffer.from(photo), metadata: { type: 'image/jpeg', name: '주문서.jpg', size: 6, until: expect.any(Number) } });
     expect(await store.get(`ask:${id}`, 'json')).toMatchObject({ want: 'phone', contact: { by: 'phone', to: '010-1234-5678' }, agreed: { text: AGREED } });
   });
 
@@ -215,15 +223,16 @@ describe('답과 이어지는 말', () => {
   it('보낸 양식은 보낸 이의 주소로도 다시 받을 수 없고, 운영자만 받는다', async () => {
     const { tag } = await send();
     expect((await call('GET', `f/${tag}`)).status).toBe(404);
-    const got = await call('GET', `f/${tag}`, { as: await door() });
+    const got = await call('GET', `f/${tag}`, { as: await owner() });
     expect(got.body).toEqual(Buffer.from(photo));
     expect(got.head.get('content-disposition')).toBe('attachment; filename*=UTF-8\'\'%EC%A3%BC%EB%AC%B8%EC%84%9C.jpg');
     expect(got.head.get('content-security-policy')).toContain('sandbox');
   });
 
-  it('운영자가 답과 그림을 올리면 보낸 이가 본다', async () => {
-    await send();
-    const as = await door();
+  it('답과 그림을 올리면 보낸 이가 본다', async () => {
+    const { tag: first } = await send();
+    await release([first]);
+    const as = await desk();
     const tag = newTag('u');
     expect((await call('PUT', `f/${tag}`, { as, body: photo, head: { 'content-type': 'image/png', 'x-name': 'see.png' } })).status).toBe(200);
     expect((await call('POST', 'say', { as, body: { say: '됩니다. 55,000원입니다.', files: [{ tag, name: 'see.png', type: 'image/png', size: 6 }], link: { href: '/f/ab12#k', label: '눌러 보기' } } })).status).toBe(200);
@@ -231,13 +240,14 @@ describe('답과 이어지는 말', () => {
     expect(body.says.map(s => s.by)).toEqual(['guest', 'us']);
     expect(body.says[1]).toMatchObject({ say: '됩니다. 55,000원입니다.', link: { href: '/f/ab12#k', label: '눌러 보기' } });
     expect((await call('GET', `f/${tag}`)).body).toEqual(Buffer.from(photo));
-    // 답을 알리는 문자에 신청 확인 화면의 주소를 적어야 해서, 운영자는 열쇠도 본다
-    expect((await call('GET', '', { as })).body).toMatchObject({ contact: { to: '010-1234-5678' }, agreed: { text: AGREED }, key });
+    // 답을 알리는 문자에 신청 확인 화면의 주소를 적어야 해서, 운영자는 번호와 열쇠도 본다
+    expect((await call('GET', '', { as: await owner() })).body).toMatchObject({ contact: { to: '010-1234-5678' }, agreed: { text: AGREED }, key });
   });
 
   it('바깥으로 나가는 주소는 붙지 않는다', async () => {
-    await send();
-    const as = await door();
+    const { tag } = await send();
+    await release([tag]);
+    const as = await desk();
     for (const href of ['https://example.com', '//example.com', 'javascript:alert(1)', '/x"onclick']) {
       expect((await call('POST', 'say', { as, body: { say: href, link: { href, label: '눌러 보기' } } })).status).toBe(200);
       await new Promise(resolve => setTimeout(resolve, 3)); // 같은 때에 적으면 앞의 것을 덮는다
@@ -263,16 +273,23 @@ describe('답과 이어지는 말', () => {
     expect((await call('POST', 'say', { body: { say: '저기요' } })).status).toBe(404);
   });
 
-  it('보낸 이가 지우면 번호 하나만 남는다', async () => {
-    const { body: { number } } = await send();
+  it('보낸 이가 지우면 번호만 남고, 운영자에게 알린다', async () => {
+    const { tag, body: { number } } = await send();
     await call('POST', 'say', { body: { say: '하나 더' } });
-    expect((await call('DELETE', '', { as: await door() })).status).toBe(405);
-    store.data.delete(await doorOf('d'.repeat(43)));
+    await release([tag]);
+    const as = await owner();
+    expect((await call('DELETE', '', { as })).status).toBe(405);
+    [...store.data.keys()].filter(name => name.startsWith('door:')).slice(0, -1).forEach(name => store.data.delete(name));
     expect((await call('DELETE', '')).status).toBe(200);
-    expect([...store.data.values()].map(v => JSON.parse(v.value))).toEqual([{ what: 'gone', number }]);
+    const id = await idOf(key);
+    const left = [...store.data].filter(([name]) => !name.startsWith('door:'));
+    expect(left.map(([name]) => name.replace(/:2\d{3}-.*/, ''))).toEqual([`gone:${id}`, `bell:${id}`]);
+    expect(JSON.parse(left[1][1].value)).toEqual({ what: 'gone', number });
     expect((await call('GET', '')).status).toBe(404);
+    expect((await call('GET', '', { as })).status).toBe(404); // 알림 메일에 든 주소로도 볼 것이 없다
+    expect((await call('GET', 'list', { as: { 'x-desk': tool } })).body).toMatchObject({ open: [], gone: [{ id, number }] });
     expect((await call('DELETE', '')).status).toBe(200);
-    expect(store.data.size).toBe(1);
+    expect(store.data.size).toBe(3);
   });
 
   it('말이 너무 많으면 멈춘다', async () => {
@@ -282,5 +299,99 @@ describe('답과 이어지는 말', () => {
       store.data.set(`say:${id}:2020-01-01T00:00:${i}-guest`, { value: '{"say":"가","files":[]}' });
     }
     expect((await call('POST', 'say', { body: { say: '하나 더' } })).status).toBe(429);
+  });
+});
+
+describe('운영자와 AI 도구', () => {
+  it('운영자가 넘기기 전에는 AI 도구가 아무것도 읽지 못한다', async () => {
+    const { tag } = await send();
+    const as = await desk();
+    for (const [method, path] of [['GET', ''], ['GET', `f/${tag}`], ['POST', 'say'], ['POST', 'door'], ['POST', 'open'], ['DELETE', '']]) {
+      expect((await call(method, path, { as, ...(method === 'POST' ? { body: { say: '가', seen: [tag], hidden: [] } } : {}) })).status).toBe(403);
+    }
+    expect((await call('GET', 'list', { as })).body).toEqual({ open: [], gone: [] });
+  });
+
+  it('넘기면 본 파일만 읽고, 답 받을 곳은 가려져 있다', async () => {
+    const { tag, body: { number } } = await send();
+    await release([tag]);
+    const as = await desk();
+    expect((await call('GET', 'list', { as: { 'x-desk': tool } })).body.open).toMatchObject([{ id: as['x-ask'], number }]);
+    const { body } = await call('GET', '', { as });
+    expect(body).toMatchObject({ number, want: 'phone', contact: { by: 'phone', to: '010-****-5678' }, agreed: { text: AGREED }, open: { seen: [tag], hidden: [] } });
+    expect(JSON.stringify(body)).not.toContain('1234-5678');
+    expect(JSON.stringify(body)).not.toContain(key);
+    expect((await call('GET', `f/${tag}`, { as })).body).toEqual(Buffer.from(photo));
+    // 넘긴 뒤에 새로 온 파일은 운영자가 다시 볼 때까지 읽지 못한다
+    const late = newTag();
+    await call('PUT', `f/${late}`, { body: photo, head: { 'content-type': 'image/jpeg', 'x-name': 'b.jpg' } });
+    expect((await call('GET', `f/${late}`, { as })).status).toBe(404);
+  });
+
+  it('운영자가 가린 사진은, 가린 것이 퍼지기 전까지 AI 도구에 주지 않는다', async () => {
+    const { tag } = await send();
+    const place = `file:${await idOf(key)}:${tag}`;
+    const first = store.data.get(place);
+    const black = new Uint8Array([9, 9, 9]);
+    expect((await call('PUT', `f/${tag}`, { as: await owner(), body: black, head: { 'content-type': 'image/jpeg', 'x-name': 'a.jpg' } })).status).toBe(200);
+    expect(store.data.get(place).metadata).toMatchObject({ hidden: true, until: first.metadata.until });
+    expect((await call('GET', '', { as: await owner() })).body).toMatchObject({ left: [tag], hidden: [tag], open: null });
+    await release([tag], [tag]);
+    const as = await desk();
+    expect((await call('GET', `f/${tag}`, { as })).body).toEqual(Buffer.from(black));
+    store.data.set(place, first); // 다른 나라의 저장소에는 아직 먼저 것이 있다
+    expect((await call('GET', `f/${tag}`, { as })).status).toBe(425);
+  });
+
+  it('운영자가 보고 넘긴 파일은 보낸 이도 바꾸지 못한다', async () => {
+    const { tag } = await send();
+    const again = () => call('PUT', `f/${tag}`, { body: photo, head: { 'content-type': 'image/jpeg', 'x-name': 'a.jpg' } });
+    expect((await again()).status).toBe(200);
+    await release([tag]);
+    expect(await again()).toMatchObject({ status: 409, body: { why: 'seen' } });
+  });
+
+  it('운영자는 없는 사진을 만들지 못하고, 보낸 이는 넘기지 못한다', async () => {
+    const { tag } = await send();
+    const head = { 'content-type': 'image/jpeg', 'x-name': 'a.jpg' };
+    expect((await call('PUT', `f/${newTag()}`, { as: await owner(), body: photo, head })).status).toBe(404);
+    expect((await call('PUT', `f/${newTag('u')}`, { as: await owner(), body: photo, head })).status).toBe(400);
+    expect((await call('POST', 'open', { body: { seen: [tag], hidden: [] } })).status).toBe(405);
+    expect((await call('POST', 'open', { as: await owner(), body: { seen: ['../x'], hidden: [] } })).status).toBe(400);
+    expect((await call('POST', 'door', {})).status).toBe(405);
+  });
+
+  it('AI 도구가 만든 주소로 운영자가 그 신청만 연다', async () => {
+    const { tag } = await send();
+    await release([tag]);
+    const { body: { door } } = await call('POST', 'door', { as: await desk() });
+    expect(isDoor(door)).toBe(true);
+    expect((await call('GET', '', { as: { 'x-door': door } })).body.contact.to).toBe('010-1234-5678');
+    expect([...store.data].filter(([name, { value }]) => `${name}${value}`.includes(door))).toEqual([]); // 열쇠 그대로는 어디에도 없다
+    expect(store.data.has(await doorOf(door))).toBe(true);
+  });
+
+  it('운영자만 파일 하나를 지울 수 있다', async () => {
+    const { tag } = await send();
+    expect((await call('DELETE', `f/${tag}`)).status).toBe(405);
+    expect((await call('DELETE', `f/${tag}`, { as: await owner() })).status).toBe(200);
+    expect((await call('GET', '', { as: await owner() })).body.left).toEqual([]);
+    expect((await call('GET', `f/${tag}`, { as: await owner() })).status).toBe(404);
+  });
+
+  it('틀린 열쇠로는 열리지 않는다', async () => {
+    await send();
+    for (const as of [{ 'x-door': newDoor() }, { 'x-door': 'x' }, { 'x-desk': newDoor(), 'x-ask': await idOf(key) }, { 'x-desk': 'x' }, { 'x-key': 'x' }]) {
+      expect((await call('GET', '', { as })).status).toBe(401);
+    }
+    expect((await serve(new Request(`${SITE}/api/ask/list`, { headers: { 'x-desk': tool } }), store, ['list'])).status).toBe(401); // 진짜 값과는 맞지 않는다
+    expect(DESK).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('일이 끝나고 AI 도구가 지우면 아무것도 남지 않는다', async () => {
+    const { tag } = await send();
+    await release([tag]);
+    expect((await call('DELETE', '', { as: await desk() })).status).toBe(200);
+    expect([...store.data.keys()].filter(name => !name.startsWith('door:'))).toEqual([]);
   });
 });

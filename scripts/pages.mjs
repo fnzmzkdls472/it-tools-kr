@@ -76,7 +76,12 @@ const HEADERS = `/*
   Referrer-Policy: no-referrer
   Cache-Control: public, max-age=86400, no-transform
   X-Robots-Tag: noindex
-/s/f/*
+${['/ask', '/ask/', '/desk', '/desk/'].map(path => `${path}
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  X-Robots-Tag: noindex
+`).join('')}/s/f/*
   ! Referrer-Policy
   Referrer-Policy: no-referrer
   Cache-Control: public, max-age=0, must-revalidate, no-transform
@@ -96,8 +101,10 @@ export async function pages() {
   if (BUSINESS) {
     const { custom } = await import('../pages/custom.mjs');
     const { customExcel } = await import('../pages/custom-excel.mjs');
+    const { askPage, deskPage } = await import('../pages/ask/ask.mjs');
     const { terms } = await import('../pages/terms.mjs');
-    list.push(['custom.html', custom()], ['terms.html', terms()], ['custom/phone.html', await phone.samplePage()], ['custom/excel.html', customExcel()]);
+    list.push(['custom.html', await custom()], ['terms.html', terms()], ['custom/phone.html', await phone.samplePage()], ['custom/excel.html', await customExcel()]);
+    list.push(['ask.html', await askPage()], ['desk.html', await deskPage()]); // 주소에 열쇠가 있어야 볼 것이 있는 쪽. 사이트맵에는 넣지 않는다
   }
   return list;
 }
@@ -129,6 +136,7 @@ export async function buildPages(toolRoutes = []) {
   // 이것을 다시 /이름 으로 돌려보내면 끝없이 돌아 쪽이 열리지 않는다. 그래서 / 가 붙은 주소에서도 같은 화면을 그대로 내준다.
   const moved = [
     '/f/* /f 200',
+    ...(BUSINESS ? ['/ask/ /ask 200', '/desk/ /desk 200'] : []),
     '/excel /#files 301',
     '/excel/ /#files 301',
     '/calc /#calc 301',
@@ -166,7 +174,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (process.argv.includes('--chars')) {
     const sources = (await readdir(join(root, 'pages'), { recursive: true })).filter(name => /\.m?js$|\.json$/.test(name) && !/\.test\.mjs$/.test(name));
     // 휴대폰 서류와 맞춤 제작에만 나오는 글자는 따로 담는다(--chars more). 그래야 첫 화면과 안내 글이 가볍다
-    const later = name => /^(?:phone[\\/]|custom(?:-excel)?\.mjs|terms\.mjs)/.test(name);
+    const later = name => /^(?:phone[\\/]|ask[\\/]|custom(?:-excel)?\.mjs|terms\.mjs)/.test(name);
     const read = async names => new Set((await Promise.all(names.map(name => readFile(join(root, 'pages', name), 'utf-8')))).join(''));
     const first = await read(sources.filter(name => !later(name)));
     const more = [...await read(sources.filter(later))].filter(c => !first.has(c) && c > '~');

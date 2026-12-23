@@ -1,0 +1,111 @@
+/* 신청 칸(/custom#ask)과 신청 확인 화면(/ask). 색과 단추는 style.css 의 것을 쓴다 */
+.askform{border:2px solid var(--blue);background:var(--paper)}
+.askform [hidden],.thread [hidden],.askform+.tip[hidden]{display:none!important}
+.askform .q{margin:0;padding:20px 16px 22px;border:0;border-top:1px solid var(--line);min-width:0}
+.askform .q:first-child{border-top:0}
+.askform h2,.askform h3,.askform legend,.askform .h{display:block;padding:0;font-size:19px;font-weight:800;line-height:1.4;letter-spacing:-.02em;color:var(--ink)}
+.askform legend{margin-bottom:12px}
+.askform .q .pick{margin:0}
+.askform .h small{margin-left:6px;font-size:15px;font-weight:400;color:var(--sub);letter-spacing:0}
+.askform .q p{margin-top:6px;font-size:15.5px;line-height:1.6;color:var(--sub)}
+.askform .q p b{color:var(--ink)}
+
+/* 적는 칸. 손님이 적는 글에는 사이트 글꼴에 없는 글자가 있어서 휴대폰의 글꼴로 보인다 */
+.askform textarea,.askform input[type=tel],.askform input[type=email]{display:block;width:100%;min-height:56px;margin-top:12px;padding:13px 14px;border:0;border-radius:0;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);color:var(--ink);font:600 18px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;-webkit-appearance:none;appearance:none}
+.askform textarea{resize:vertical}
+.askform ::placeholder{color:#6f6126;font-weight:400;opacity:1}
+.askform textarea:focus,.askform input[type=tel]:focus,.askform input[type=email]:focus{outline:0;box-shadow:inset 0 0 0 3px var(--blue)}
+.askform .agree{display:flex;align-items:center;gap:12px;min-height:58px;margin-top:14px;padding:10px 14px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-weight:700;cursor:pointer}
+.askform .agree input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--blue)}
+.askform .agree:focus-within{box-shadow:inset 0 0 0 3px var(--blue)}
+.askform .io{margin-top:14px;font-size:14.5px;overflow-wrap:anywhere}
+.askform .io dd{font-weight:400}
+.askform .btn{width:100%}
+.askform [aria-disabled=true]{opacity:.5}
+.askform .q .why{font-weight:700;color:var(--red)}
+.askform .why:empty,.said:empty{display:none}
+.askform .q .said{font-weight:700;color:var(--blue)}
+.askform .q .no{color:var(--red)}
+.askform .wrong{box-shadow:inset 5px 0 0 var(--red)}
+.askform .wrong textarea,.askform .wrong input[type=tel],.askform .wrong input[type=email],.askform .wrong .agree{box-shadow:inset 0 0 0 3px var(--red)}
+
+/* 고르는 단추와 고른 것 */
+.acts{display:grid;gap:10px;margin-top:14px}
+label.btn{position:relative}
+label.btn:focus-within{outline:3px solid var(--blue);outline-offset:3px}
+label.btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.pick-files .btn{min-height:52px;padding:8px 10px;font-size:16.5px}
+.pick-files .mouse{display:none}
+.pick-files .touch:nth-child(3){grid-column:1/-1}
+.pick-files .acts{grid-template-columns:1fr 1fr}
+@media (hover:hover) and (pointer:fine){.pick-files .touch{display:none}.pick-files .mouse{display:flex}.pick-files .acts{grid-template-columns:1fr}}
+.picked{display:grid;gap:10px;margin-top:14px}
+.picked:empty{display:none}
+.picked li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;border:1px solid var(--line);padding:8px}
+.picked .see{display:grid;place-items:center;width:64px;height:64px;background:var(--wash);color:var(--blue);font-size:14px;font-weight:800;overflow:hidden}
+.picked img{width:64px;height:64px;object-fit:cover}
+.picked .name{font-size:15px;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.picked small{display:block;color:var(--sub)}
+.picked .do{display:grid}
+.picked button,.quit{min-height:44px;padding:0 10px;border:0;background:none;color:var(--blue);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+
+/* 다 보낸 뒤 */
+.askform.done{padding:22px 16px 24px}
+.askform.done h3{font-size:24px;outline:0}
+.askform.done p{margin-top:10px}
+.fine{margin-top:12px;font-size:15px;line-height:1.6;color:var(--sub)}
+.letter{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);font-size:16px}
+.by-mail{margin-top:18px;font-size:16px;color:var(--sub);overflow-wrap:anywhere}
+#ask-before{margin:0 0 18px;max-width:none}
+#ask-before a{display:inline-flex;align-items:center;min-height:44px;margin-left:12px}
+
+/* 가리기: 화면을 가득 쓴다 */
+.masking{overflow:hidden}
+.mask{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:var(--paper)}
+.mask-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mask h2{font-size:20px;outline:0}
+.mask-see{display:grid;place-items:center;min-height:0;background:var(--desk)}
+.mask canvas{display:block;max-width:100%;max-height:100%;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
+.mask .acts{grid-template-columns:1fr 1.3fr;margin:0}
+.mask .btn{padding-inline:8px}
+.mask .btn:disabled{opacity:.4}
+
+/* 신청 확인 화면 */
+.thread{max-width:720px;padding-top:34px;padding-bottom:64px}
+.thread h1{font-size:clamp(30px,8vw,42px)}
+.thread>h1+p{margin-top:14px}
+.thread>p{margin-top:8px}
+.thread>.btn{margin-top:22px}
+.thread .links{grid-template-columns:1fr}
+.thread .links small{margin-left:auto;font-weight:400;color:var(--sub)}
+.says{display:grid;gap:14px;margin-top:26px}
+.says>li{border:1px solid var(--line);padding:14px 16px 16px;min-width:0}
+.says>.us{border:2px solid var(--blue)}
+.says .by{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.says .us .by b{color:var(--blue)}
+.says small{color:var(--sub)}
+.says .words{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif}
+.says .names{margin-top:8px;display:grid;gap:4px;font-size:15.5px;overflow-wrap:anywhere}
+.says .names li::before{content:"";display:inline-block;width:12px;height:10px;margin-right:9px;background:var(--yellow);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.says .btn{width:100%;margin-top:12px}
+.ours-file{margin-top:14px}
+.thread .askform{margin-top:34px}
+.tail{margin-top:30px}
+.tail .btn{width:100%}
+.erase{margin-top:22px}
+.erase .acts{grid-template-columns:1fr 1fr}
+.btn.red{background:var(--red)}
+.btn:disabled{opacity:.5}
+@media (max-width:339px){.pick-files .acts,.erase .acts{grid-template-columns:1fr}.picked li{grid-template-columns:48px minmax(0,1fr) auto}.picked .see,.picked img{width:48px;height:48px}}
+
+/* 운영자 화면 */
+.todo{margin-top:24px;border:3px solid var(--blue);padding:18px 16px 20px}
+.todo h2{font-size:22px}
+.todo p{margin-top:8px}
+.todo .btn{width:100%;margin-top:16px}
+.todo .quit{display:block;margin:10px auto 0}
+.sent-file{margin-top:16px;border-top:1px solid var(--line);padding-top:12px;min-width:0}
+.sent-file .by{overflow-wrap:anywhere}
+.sent-file .shot{margin-top:8px}
+.sent-file .acts{grid-template-columns:1fr 1fr}
+.quote{margin-top:10px;background:var(--wash);padding:12px 14px;font-size:16px}

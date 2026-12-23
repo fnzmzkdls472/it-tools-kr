@@ -1,5 +1,7 @@
 // 맞춤 제작 신청 칸의 규칙. 화면(form.js, thread.js)과 받는 곳(server.js)이 같은 것을 본다.
-export const DAYS = 60; // 보내신 것을 두는 날 수. 저장할 때 기한을 함께 적어 두어서 저절로 지워진다. 처리방침 5번과 같아야 한다
+// 두는 날 수. 저장할 때 기한을 함께 적어 두어서 저절로 지워진다. 처리방침 5번, 6번과 같아야 한다
+export const DAYS = 60; // 주고받은 글과 답
+export const FILE_DAYS = 30; // 보내신 사진과 파일
 export const AGREED = '2026-12-23'; // 동의를 받는 글(ask.mjs 의 ABROAD)을 바꾼 날. 글을 바꾸면 이 날도 바꾼다
 export const MAX_FILES = 5; // 한 번에 보내는 수
 export const MAX_SIZE = 8 * 1024 * 1024; // 하나의 크기
@@ -42,11 +44,17 @@ export function numberOf(id, at) {
   return `${day}-${[0, 2, 4, 6].map(i => LETTERS[Number.parseInt(id.slice(i, i + 2), 16) % 32]).join('')}`;
 }
 
-// 보낸 이만 아는 열쇠(128비트). 신청 확인 화면 주소의 # 뒤에 붙는다. 받는 곳에는 이것을 섞은 값만 남는다
+// 보낸 이가 가지는 열쇠(128비트). 신청 확인 화면 주소의 # 뒤에 붙는다
 export function newKey() {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 export const isKey = key => /^[\w-]{22}$/.test(key ?? '');
+
+// 운영자가 신청 하나를 열어 보는 열쇠(256비트). 알림 메일에 든 주소(/desk)의 # 뒤에 붙는다
+export function newDoor() {
+  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+export const isDoor = key => /^[\w-]{43}$/.test(key ?? '');
 
 // 파일 이름표. 보낸 이의 것은 g, 저희 것은 u 로 시작한다
 export function newTag(side = 'g') {
