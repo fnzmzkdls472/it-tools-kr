@@ -76,7 +76,7 @@ function list() {
       link('내 정보', data.me.number ? '' : '등록번호, 입금 계좌, 도장을 넣을 수 있습니다', () => go('me')),
       link('적은 것 보관하기', '파일로 저장하기, 다시 불러오기, 되돌리기', () => go('keep')),
       link('쓰는 순서와 자주 묻는 것', '', () => jump(document.querySelector('.about'))),
-      offer && link('쓰던 양식 그대로 만들기', '맞춤 제작입니다. 물어보시는 데는 돈이 들지 않습니다', () => offer.click()),
+      offer && link('쓰던 양식 그대로 만들기', '맞춤 제작입니다. 값은 무료로 알려 드립니다', () => offer.click()),
       comeBack()));
 }
 

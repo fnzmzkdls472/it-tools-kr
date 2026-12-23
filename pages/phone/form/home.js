@@ -127,6 +127,6 @@ function list() {
       link('적은 서류 보관하기', '파일로 저장하기, 다시 불러오기', () => go('backup')),
       !closed && link('빈 종이', '뽑아서 손으로 적을 때', () => go('empty')),
       about && link('쓰는 순서와 자주 묻는 것', '', () => jump(about)),
-      offer && link('쓰던 양식 그대로 만들기', '맞춤 제작입니다. 물어보시는 데는 돈이 들지 않습니다', () => offer.click()),
+      offer && link('쓰던 양식 그대로 만들기', '맞춤 제작입니다. 값은 무료로 알려 드립니다', () => offer.click()),
       !closed && comeBack()));
 }
