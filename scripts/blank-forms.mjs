@@ -16,6 +16,7 @@ import { HOLIDAYS } from '../pages/phone/core/holidays.js';
 import { ICONS } from '../pages/phone/notice/icons.js';
 import { CARE, WHATS, WHY, dayWord, holidayOf } from '../pages/phone/notice/model.js';
 import { CONSENT_CSS, HOTEL, consentPaper, fitConsent } from './blank-consent.mjs';
+import { CHECK_CSS, empty, fire, forklift, fridge, kitchen, machines, opening, toilet, unmanned, vending } from './blank-check.mjs';
 import { CLAIM_CSS, laundry, mending, repair, unclaimed } from './blank-claim.mjs';
 import { own, places, room } from './blank-own.mjs';
 import { SAFETY_CSS, lesson, risk, rule, tbm } from './blank-safety.mjs';
@@ -754,6 +755,16 @@ const FORMS = [
   ['work-report-blank.pdf', '작업확인서 빈 양식', work()],
   ['expense-report-blank.pdf', '지출결의서 빈 양식과 영수증 붙이는 종이', expense()],
   ['delivery-receipt-blank.pdf', '납품확인서, 인수증, 물품수령증 빈 양식', ['납품확인서', '인수증', '물품수령증'].map(receipt).join('')],
+  ['check-vending-blank.pdf', '자동판매기 점검표 빈 양식과 앞면 표시', vending()],
+  ['check-forklift-blank.pdf', '지게차 작업 시작 전 점검표 빈 양식', forklift(wide)],
+  ['check-machines-blank.pdf', '고소작업대, 이동식 크레인, 컨베이어 작업 시작 전 점검표 빈 양식', machines(wide)],
+  ['check-fridge-blank.pdf', '냉장고·냉동고 온도 점검표 빈 양식', fridge()],
+  ['check-kitchen-blank.pdf', '주방 위생 점검표 빈 양식', kitchen(wide)],
+  ['check-toilet-blank.pdf', '화장실 청소 점검표 빈 양식', toilet(wide)],
+  ['check-opening-blank.pdf', '매장 오픈 체크리스트와 마감 체크리스트 빈 양식', opening(wide)],
+  ['check-unmanned-blank.pdf', '무인 가게 점검표 빈 양식', unmanned(wide)],
+  ['check-fire-blank.pdf', '소화기와 비상구 점검표 빈 양식, 소화기에 거는 꼬리표', fire(wide)],
+  ['check-empty-blank.pdf', '빈 점검표(체크리스트): 한 달, 한 주, 한 번', empty(wide)],
   ['safety-risk-blank.pdf', '위험성평가표 빈 양식', risk(wide)],
   ['safety-rule-blank.pdf', '위험성평가 실시규정 빈 양식', rule()],
   ['safety-tbm-blank.pdf', '작업 전 안전회의(TBM) 일지 빈 양식, 하루치와 한 달 기록', tbm()],
@@ -765,7 +776,7 @@ const FORMS = [
 const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(key => PAPERS[key]?.file === name)).slug}`;
 
 const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
-const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
+const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
 // 벽에 붙이는 것은 틀의 높이가 정해져 있어, 넘친 글이 테두리나 맨 아래 주소를 덮는다. 덮은 것이 있으면 그 글을 돌려준다
 function covered() {
   return [...document.querySelectorAll('.sign, .letter')].flatMap((frame) => {
@@ -801,8 +812,8 @@ for (const [name, title, body] of FORMS.filter(f => !only || only === '--own' ||
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서와 접수증, 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지는 가로라서 한 쪽을 다 보인다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary|safety-risk)/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup|safety)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 접수증, 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지, 달력처럼 적는 점검표는 가로라서 한 쪽을 다 보인다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary|safety-risk|check-(?!vending|fridge|toilet))/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup|safety|check)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();

@@ -58,7 +58,7 @@ export function tbmLog(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/phone/risk-assessment', '휴대폰 위험성평가표'], ['/guide/tbm-log-for-small-sites', 'TBM 일지 쓰는 법과 종이에 적는 빈 양식'], ['/guide/risk-assessment-for-small-business', '위험성평가표 쓰는 법과 업종별 예시'], ['/phone/work-report', '작업확인서: 전후 사진과 고객 서명'], ['/phone/staff-schedule', '직원 근무표'], ['/phone/vehicle-log', '차량 운행일지'], ['/phone/expense-report', '지출결의서']]),
+      beside([['/phone/risk-assessment', '휴대폰 위험성평가표'], ['/phone/checklist#forklift', '지게차 작업 시작 전 점검표'], ['/guide/tbm-log-for-small-sites', 'TBM 일지 쓰는 법과 종이에 적는 빈 양식'], ['/guide/risk-assessment-for-small-business', '위험성평가표 쓰는 법과 업종별 예시'], ['/phone/work-report', '작업확인서: 전후 사진과 고객 서명'], ['/phone/staff-schedule', '직원 근무표'], ['/phone/vehicle-log', '차량 운행일지'], ['/phone/expense-report', '지출결의서']]),
     ],
   }, made);
 }

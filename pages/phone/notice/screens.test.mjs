@@ -479,7 +479,7 @@ describe('문구 고르기', () => {
     await tap('재료 소진', '오늘 준비한 것을');
     expect(box('알릴 말').value).toBe('오늘 준비한 것을 모두 팔았습니다. 찾아 주셔서 고맙습니다.\n내일 오전 11시에 다시 열겠습니다.');
     await open();
-    await tap('화장실');
+    await tap('가게 이전');
     expect(document.querySelector('.words')).toBeNull();
   });
 });

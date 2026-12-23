@@ -57,7 +57,7 @@ export function riskAssessment(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/phone/tbm-log', '휴대폰 TBM 일지: 작업 전 안전회의와 서명'], ['/guide/risk-assessment-for-small-business', '위험성평가표 쓰는 법과 종이에 적는 빈 양식'], ['/guide/tbm-log-for-small-sites', 'TBM 일지 쓰는 법과 말하기 예시'], ['/phone/work-report', '작업확인서: 전후 사진과 고객 서명'], ['/phone/staff-schedule', '직원 근무표'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것']]),
+      beside([['/phone/tbm-log', '휴대폰 TBM 일지: 작업 전 안전회의와 서명'], ['/guide/risk-assessment-for-small-business', '위험성평가표 쓰는 법과 종이에 적는 빈 양식'], ['/guide/tbm-log-for-small-sites', 'TBM 일지 쓰는 법과 말하기 예시'], ['/phone/checklist', '지게차, 고소작업대, 소화기 점검표'], ['/phone/work-report', '작업확인서: 전후 사진과 고객 서명'], ['/phone/staff-schedule', '직원 근무표'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것']]),
     ],
   }, made);
 }

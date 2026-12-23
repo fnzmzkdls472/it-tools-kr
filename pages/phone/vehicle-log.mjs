@@ -57,7 +57,7 @@ export function vehicleLog(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-write-vehicle-log', '운행기록부 쓰는 법과 인쇄할 빈 양식'], ['/excel/vehicle-log', '컴퓨터에서 쓰는 업무용승용차 운행기록부 엑셀'], ['/phone/expense-report', '기름값과 통행료 영수증을 모으는 지출결의서'], ['/excel/ledger', '부가세 때 볼 합계가 나오는 매출 매입 장부 엑셀'], ['/phone/work-report', '현장 사진과 서명을 한 장에, 작업확인서'], ['/phone/delivery-receipt', '납품확인서와 인수증'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것']]),
+      beside([['/guide/how-to-write-vehicle-log', '운행기록부 쓰는 법과 인쇄할 빈 양식'], ['/excel/vehicle-log', '컴퓨터에서 쓰는 업무용승용차 운행기록부 엑셀'], ['/phone/checklist#vehicle', '타이어와 불을 날마다 보는 차량 점검표'], ['/phone/expense-report', '기름값과 통행료 영수증을 모으는 지출결의서'], ['/excel/ledger', '부가세 때 볼 합계가 나오는 매출 매입 장부 엑셀'], ['/phone/work-report', '현장 사진과 서명을 한 장에, 작업확인서'], ['/phone/delivery-receipt', '납품확인서와 인수증'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것']]),
     ],
   }, made);
 }

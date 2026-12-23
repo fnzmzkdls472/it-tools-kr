@@ -26,6 +26,12 @@ import january from './guide/january-2027-changes.mjs';
 import risk from './guide/risk-assessment-for-small-business.mjs';
 import tbm from './guide/tbm-log-for-small-sites.mjs';
 import greetings from './guide/new-year-greetings-for-shops.mjs';
+import opening from './guide/shop-opening-closing-checklists.mjs';
+import food from './guide/food-shop-checklists.mjs';
+import toilet from './guide/toilet-cleaning-checklist.mjs';
+import vending from './guide/vending-machine-checklist.mjs';
+import fire from './guide/fire-extinguisher-checklist.mjs';
+import forklift from './guide/forklift-checklist.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
@@ -49,6 +55,12 @@ export const GUIDES = [
   { ...claim, date: '2026-12-24', files: [], paper: ['laundry', 'mending', 'repair'], og: 'claim-ticket' },
   { ...unclaimed, date: '2026-12-24', files: [], paper: 'unclaimed', og: 'claim-ticket' },
   { ...till, date: '2026-12-23', files: ['daily'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
+  { ...opening, date: '2026-12-24', files: [], paper: ['opening', 'unmanned', 'empty'], og: 'checklist' },
+  { ...food, date: '2026-12-24', files: [], paper: ['fridge', 'kitchen'], og: 'checklist' },
+  { ...toilet, date: '2026-12-24', files: [], paper: 'toilet', og: 'checklist' },
+  { ...vending, date: '2026-12-24', files: [], paper: 'vending', og: 'checklist' }, // 별표 17 의 지금 판을 열 수 있게 되면 칸을 다시 견주어 본다
+  { ...fire, date: '2026-12-24', files: [], paper: 'fire', og: 'checklist' },
+  { ...forklift, date: '2026-12-24', files: [], paper: ['forklift', 'machines'], og: 'checklist' },
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
   { ...ncr, date: '2026-12-24', files: ['quote'], paper: ['delivery', 'quote', 'receipt', 'work'], og: 'forms' }, // 인쇄 값은 한 해에 한 번 다시 찾아본다
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },

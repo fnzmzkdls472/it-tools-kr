@@ -7,6 +7,7 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { blanks } from '../blanks.mjs';
 import { BUSINESS } from '../config.mjs';
+import { checklist } from './checklist.mjs';
 import { claimTicket } from './claim-ticket.mjs';
 import { closingReport } from './closing-report.mjs';
 import { consentForm } from './consent-form.mjs';
@@ -80,6 +81,9 @@ export async function drivePage() {
 export async function consentPage() {
   return consentForm({ script: await bundle('consent/app.js'), css: await bundle('consent/consent.css') });
 }
+export async function checkPage() {
+  return checklist({ script: await bundle('checklist/app.js'), css: await bundle('checklist/checklist.css') });
+}
 // 안전 서류 두 쪽은 도구 하나를 함께 쓴다. 첫 화면만 다르다
 const safety = async () => ({ script: await bundle('safety/app.js'), css: await bundle('safety/safety.css') });
 export async function tbmPage() {
@@ -123,6 +127,7 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
   const consent = await consentPage();
   const tbm = await tbmPage();
   const risk = await riskPage();
+  const check = await checkPage();
   return [
     ['phone/monthly-statement.html', html],
     ['phone/monthly-statement/sheet.html', html],
@@ -152,6 +157,8 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/tbm-log/sheet.html', tbm],
     ['phone/risk-assessment.html', risk],
     ['phone/risk-assessment/sheet.html', risk],
+    ['phone/checklist.html', check],
+    ['phone/checklist/sheet.html', check],
     ['forms.html', await blanksPage()],
     ['f.html', await openPage()],
     ...(selling ? [['custom/phone.html', await samplePage()], ['custom/sign.html', await signPage()]] : []),

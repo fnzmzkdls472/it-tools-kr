@@ -1,0 +1,96 @@
+/* 점검표 화면에만 있는 모양 */
+@import "../phone.css";
+.sheet img{aspect-ratio:auto}
+.wrongs{padding:8px 12px;color:var(--red);font-size:16px;font-weight:600;line-height:1.5}
+.wrongs:empty{display:none}
+.block>.wrongs:empty+.add{border-top:0}
+.verdict small,.card small{overflow-wrap:anywhere}
+
+.screen form>.small+.block{margin-top:12px}
+
+/* 첫 화면의 점검표 하나: 이름과 오늘 했는지, 점검하는 단추 */
+.card .entry{min-height:72px}
+.card .entry b{font-size:19px;font-weight:800;line-height:1.35}
+.card .entry small{font-size:16px}
+.entry small.minus,.verdict.minus b{color:var(--red)}
+.card .btn{margin:0;border-radius:0;box-shadow:none}
+.card .btn.line{border-top:1px solid var(--line)}
+.card+.btn{margin-top:16px}
+
+/* 점검할 것 하나: 번호, 이름, ○ 와 × 단추. 글자를 키워서 자리가 모자라면 단추가 아랫줄로 간다 */
+.point{border-top:1px solid var(--line)}
+.point:first-child{border-top:0}
+.spot{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;min-height:64px;padding-left:32px}
+.spot>b{position:absolute;top:0;bottom:0;left:0;display:grid;place-items:center;width:32px;background:var(--wash);color:var(--blue);border-right:1px solid var(--line);font-size:16px}
+.spot>p{flex:1 1 76px;min-width:0;padding:8px 8px 8px 10px;font-size:17px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.spot>p small{display:block;font-size:15px;font-weight:400;color:var(--sub)}
+.done .spot>b{background:var(--blue);color:#fff}
+.bad .spot>b{background:var(--red);color:#fff}
+.point.yet{box-shadow:inset 0 0 0 3px var(--red)}
+.marks{display:grid;grid-template-columns:58px 58px;gap:8px;padding:6px 8px 6px 0}
+.marks button{min-height:52px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-size:26px;line-height:1;text-align:center;color:var(--sub)}
+.marks .x{padding-bottom:6px;font-size:38px}
+.marks .o[aria-pressed=true]{background:var(--wash);box-shadow:inset 0 0 0 3px var(--blue);color:var(--blue);font-weight:800}
+.marks .x[aria-pressed=true]{background:#fbe3e1;box-shadow:inset 0 0 0 3px var(--red);color:var(--red);font-weight:800}
+.why{border-top:1px solid var(--line)}
+.yet .why{padding:0 3px 3px}
+.why .known{display:flex;flex-wrap:wrap;border-bottom:0}
+.why .known button{flex:1 1 40%;overflow-wrap:normal}
+
+/* 온도나 숫자 칸: 영하 단추, 숫자, 단위 */
+.degree{display:flex;align-items:stretch;margin:6px 8px 6px 0;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold)}
+.pit{position:relative;display:grid;align-items:center;min-height:52px} /* 글자를 키우면 칸도 함께 넓어지게, 숫자만 한 보이지 않는 글로 너비를 정한다 */
+.pit::before{content:"000.00";visibility:hidden;padding:0 6px;font-size:20px;font-weight:700}
+.degree input{position:absolute;inset:0;width:100%;min-width:0;border:0;border-radius:0;padding:4px 6px;background:none;font-size:20px;font-weight:700;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;outline:0}
+.degree input:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.degree i{display:grid;place-items:center;padding-right:8px;font-style:normal;font-size:16px}
+.degree .sign{min-width:46px;padding:0 6px;border-right:1px solid var(--gold);font-size:15px;color:var(--sub);text-align:center}
+.degree .sign[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700}
+.bad .degree{background:#fbe3e1;box-shadow:inset 0 0 0 2px var(--red)}
+.bad .degree input{color:var(--red)}
+
+/* 점검할 것 정하기: 번호, 이름, 위로, 빼기 / 숫자면 범위 */
+.thing{display:grid;grid-template-columns:minmax(32px,auto) minmax(0,1fr) minmax(46px,auto) minmax(46px,auto);border-bottom:1px solid var(--line)}
+.thing>b{display:grid;place-items:center;background:var(--wash);color:var(--blue);border-right:1px solid var(--line);font-size:16px}
+.thing textarea{width:100%;min-height:52px;border:0;border-radius:0;padding:13px 10px;resize:none;overflow:hidden;background:var(--yellow);font-size:17px;font-weight:600;line-height:1.45;letter-spacing:inherit;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
+.thing textarea:focus,.ends>input:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.thing ::placeholder{color:#6f6126;font-weight:400;opacity:1}
+.thing>button{padding:0 4px;color:var(--blue);font-size:15px;text-align:center;white-space:nowrap}
+.thing>button:disabled{opacity:.3}
+.thing>.drop{color:var(--red)}
+.limits{grid-column:2/-1;border-top:1px solid var(--line)}
+.limits summary{padding-left:10px;font-size:16px}
+.limits .known{grid-template-columns:1fr;border-top:1px solid var(--line)}
+.ends{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 10px;min-height:60px;padding:0 0 0 10px;border-top:1px solid var(--line);font-size:16px}
+.ends>span:first-child{flex:1 1 60px}
+.ends>input{width:120px;min-height:52px;margin:6px 8px 6px 0;border:0;border-radius:0;padding:4px 10px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-size:18px;font-weight:600;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
+
+/* 한 달 달력: 날짜와 ○ × */
+.cal{width:100%;table-layout:fixed;border-collapse:collapse;line-height:1.2}
+.cal th{padding:7px 0;background:var(--wash);font-size:14px;font-weight:700}
+.cal td{height:1px;padding:0;border:1px solid var(--line);border-width:1px 0 0 1px}
+.cal td:first-child{border-left:0}
+.cal button{display:grid;align-content:center;gap:2px;width:100%;height:100%;min-height:56px;padding:3px 1px;text-align:center}
+.cal button b{font-size:15px;font-weight:600}
+.cal button small{min-height:20px;font-size:17px;font-weight:700;color:var(--blue)}
+.cal .sun{color:var(--red)}
+.cal .sat{color:var(--blue)}
+.cal .bad{background:#fbe3e1}
+.cal .bad small{color:var(--red)}
+.cal .today{box-shadow:inset 0 0 0 3px var(--blue)}
+.cal :disabled{opacity:.35;cursor:default}
+
+/* 점검 한 번의 결과 */
+.verdict{padding:12px;background:var(--wash);color:var(--blue)}
+.verdict b{display:block;font-size:22px;font-weight:800;line-height:1.35}
+.verdict small{display:block;font-size:16px;color:var(--ink)}
+.verdict.minus{background:#fdeeec}
+.results{margin:0;padding:0;list-style:none}
+.results li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:9px 12px;border-top:1px solid var(--line);font-size:17px;line-height:1.45}
+.results li>span{overflow-wrap:anywhere}
+.results b{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.results .bad b{color:var(--red)}
+.results p{grid-column:1/-1;font-size:16px;color:var(--sub)}
+.memo{padding:10px 12px;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+
+@media (max-width:339px){.marks{grid-template-columns:50px 50px;gap:6px}.thing{grid-template-columns:minmax(28px,auto) minmax(0,1fr) minmax(42px,auto) minmax(42px,auto)}}

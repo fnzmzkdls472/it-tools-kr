@@ -37,6 +37,9 @@ const CALLED = {
   rule: { name: '사업장 이름', owner: '대표' },
   tbm: { name: '사업장 이름' },
   lesson: { name: '사업장 이름' },
+  forklift: { name: '사업장 이름' },
+  machines: { name: '사업장 이름' },
+  vending: { name: '상호', permit: '영업신고번호' },
 };
 export const labelOf = (paper, key) => CALLED[paper]?.[key] ?? FIELDS[key].label;
 
@@ -56,6 +59,7 @@ const ELSEWHERE = {
   'too-liz.schedule': ({ shop }) => ({ name: shop }),
   'too-liz.closing': ({ shop }) => ({ name: shop }),
   'too-liz.safety': ({ site }) => ({ name: site.name }),
+  'too-liz.check': ({ shop }) => ({ name: shop }),
 };
 export function known(read) {
   const all = Object.entries(ELSEWHERE).map(([key, pick]) => {

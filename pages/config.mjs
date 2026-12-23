@@ -64,6 +64,7 @@ export const CHANGED = {
   '/phone/shop-notice': '2026-12-24',
   '/phone/tbm-log': '2026-12-24',
   '/phone/risk-assessment': '2026-12-24',
+  '/phone/checklist': '2026-12-24',
   '/phone/vehicle-log': '2026-12-23',
   '/phone/consent-form': '2026-12-23',
   '/tools': '2026-12-23',

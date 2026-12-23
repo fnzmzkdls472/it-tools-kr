@@ -11,8 +11,11 @@ const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 const tables = html => html.replace(/<table/g, '<div class="table"><table').replace(/<\/table>/g, '</table></div>');
 // 글 안의 그림. 안내 글은 lib.mjs 보다 먼저 읽힐 때가 있어서 주소를 여기서 붙인다
 const pictures = html => html.replace(/ src="(img\/[^"]+)"/g, (all, file) => ` src="${asset(file)}"`);
-// '3월'과 '2일까지', '100만'과 '원' 사이에서 줄이 갈라지지 않게 한다
-const keep = html => html.replace(/(\d월) (\d+일)/g, '$1&nbsp;$2').replace(/(\d[만억]) (원)/g, '$1&nbsp;$2').replace(/운영·관리/g, '<span class="keep">$&</span>');
+// '3월'과 '2일까지', '100만'과 '원', '10℃'와 '를' 사이에서 줄이 갈라지지 않게 한다
+function keep(html) {
+  return html.replace(/(\d월) (\d+일)/g, '$1&nbsp;$2').replace(/(\d[만억]) (원)/g, '$1&nbsp;$2')
+    .replace(/(<[^>]*>)|운영·관리|-?\d[\d,.]*(?:~-?\d+)?[℃㎡][가-힣]*/g, (all, tag) => tag ?? `<span class="keep">${all}</span>`);
+}
 
 export const guidePath = g => `/guide/${g.slug}`;
 
@@ -75,7 +78,7 @@ ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내
 export function guideList() {
   return shell({
     title: '거래명세서, 견적서, 동의서, 회원가입서, 주문서 안내 글 | too-liz',
-    desc: '거래명세서, 견적서, 동의서, 회원가입서, 입관원서, 수강신청서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, 새해 인사말, CCTV 안내판, 차량 운행일지, 위험성평가표, TBM 일지 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
+    desc: '거래명세서, 견적서, 동의서, 회원가입서, 입관원서, 수강신청서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, 새해 인사말, CCTV 안내판, 차량 운행일지, 위험성평가표, TBM 일지, 점검표 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">

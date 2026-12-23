@@ -1,38 +1,12 @@
 // A4 서류 넷: 작업 전 안전회의 일지, 한 달 기록, 사람마다 모인 시간, 위험성평가표(눕힌 A4)
 // 적을 것은 종이 양식(scripts/blank-safety.mjs)과 같다. 돌려주는 것은 { height, pages: [그리는 함수(붓), …] } 이고 늘 A4 로만 나눈다
+import { BROAD, FLAT, LEFT, SIDE, TOP, WIDE, bind } from '../core/bind.js';
 import { full } from '../core/day.js';
 import { drawSign, unpack } from '../core/ink.js';
 import { marks } from '../core/marks.js';
-import { A4 } from '../core/paper.js';
 import { BLUE, INK, LINE, RED, SUB, YELLOW, step, writing } from '../core/stack.js';
-import { HEAD, flow, gap, paint, row } from '../core/table.js';
+import { HEAD, gap, row } from '../core/table.js';
 import { CHECKS, GRADES, KINDS, WAYS, dayText, gradeText, halfText, headText, hoursOf, meanings, meetsOf, minutes, monthsOf, spanText, sumOf, timeText } from './model.js';
-
-const HOME = 'https://too-liz.com';
-const [LEFT, TOP] = [13, 12];
-const WIDE = A4.w - LEFT * 2;
-const FOOT = 17; // 맨 아래에서 이만큼은 쪽 번호 자리다
-const FLAT = { w: A4.h, h: A4.w }; // 눕힌 A4
-const [SIDE, BROAD] = [12, FLAT.w - 24];
-
-// 쪽마다 머리와 쪽 번호를 얹는다. open: 첫 쪽의 제목 { height, draw(붓) }, name: 다음 쪽의 머리에 적을 말, path: 작은 글씨를 누르면 열릴 곳
-// photo(번호): 사진을 여는 약속. 사진이 든 쪽은 그릴 때 연다
-function bind(blocks, { sheet = A4, left = LEFT, wide = WIDE, open, name, site, path, photo }) {
-  const pages = flow(blocks, page => TOP + (page ? 8 : open.height), sheet.h - FOOT);
-  return {
-    height: Number.POSITIVE_INFINITY,
-    sheet,
-    pages: pages.map((list, number) => async (brush) => {
-      const ids = list.flatMap(({ photos = [] }) => photos);
-      const found = new Map(await Promise.all(ids.map(async id => [id, await photo(id)])));
-      number ? brush.text(name, left, TOP - 1, wide - 20, 6, { size: 9, color: SUB, pad: 0 }) : open.draw(brush);
-      paint(brush, list, left, wide, found);
-      const at = sheet.h - 12;
-      pages.length > 1 && brush.text(`${number + 1} / ${pages.length}`, left, at, wide, 5, { size: 9, color: SUB, align: 'center', pad: 0 });
-      site.foot && brush.text('too-liz.com에서 만든 서류입니다', left, at, wide, 5, { size: 8.5, color: SUB, align: 'right', pad: 0, link: HOME + path });
-    }),
-  };
-}
 
 const big = { size: 10.5 };
 const center = { align: 'center' };
@@ -87,7 +61,7 @@ export function meetPaper(p, meet, site, photo) {
     blocks.push(gap(2), { height: words.height, draw: (brush, y) => words.draw(brush, LEFT, y) });
   }
   return bind(blocks, {
-    site,
+    foot: site.foot,
     photo,
     path: '/phone/tbm-log',
     name: ['작업 전 안전회의 일지', full(meet.day), site.name].filter(Boolean).join(', '),
@@ -147,7 +121,7 @@ export function monthPaper(p, data, month) {
     ]), { least: 7.6, frame: 'month', head });
   });
   const sum = row(p, LEFT, [[41, '한 달 합계', HEAD], [WIDE - 41, `${meets.length}번 모여 ${timeText(sumOf(meets))}`, { size: 11, bold: true, color: BLUE }]], { least: 9, frame: 'month', head });
-  return bind([head, ...rows, sum], { site, path: '/phone/tbm-log', name: `작업 전 안전회의 기록, ${y}년 ${m}월`, open: titled('작업 전 안전회의 한 달 기록', `${y}년 ${m}월`, site) });
+  return bind([head, ...rows, sum], { foot: site.foot, path: '/phone/tbm-log', name: `작업 전 안전회의 기록, ${y}년 ${m}월`, open: titled('작업 전 안전회의 한 달 기록', `${y}년 ${m}월`, site) });
 }
 
 // ---- 사람마다 모인 시간. 빠진 회의의 시간은 넣지 않는다
@@ -162,7 +136,7 @@ export function hoursPaper(p, data, half) {
     [24, timeText(total), { size: 10, bold: true, color: BLUE, pad: 0.6, ...center }],
   ], { least: 9, frame: 'hours', head }));
   const words = writing(p, '작업 전 안전회의에 온 시간만 더했습니다. 빠진 회의의 시간은 넣지 않았습니다. 날마다 적은 일지에 진행한 사람과 시각, 서명이 있습니다.', WIDE, { size: 8.5, color: SUB });
-  return bind([head, ...rows, gap(2), { height: words.height, draw: (brush, y) => words.draw(brush, LEFT, y) }], { site, path: '/phone/tbm-log', name: `사람마다 모인 시간, ${halfText(half)}`, open: titled('작업 전 안전회의에 모인 시간', halfText(half), site) });
+  return bind([head, ...rows, gap(2), { height: words.height, draw: (brush, y) => words.draw(brush, LEFT, y) }], { foot: site.foot, path: '/phone/tbm-log', name: `사람마다 모인 시간, ${halfText(half)}`, open: titled('작업 전 안전회의에 모인 시간', halfText(half), site) });
 }
 
 // ---- 위험성평가표. 눕힌 A4 에 위험 하나를 한 줄로 적는다
@@ -211,7 +185,7 @@ export function riskPaper(p, sheet, site) {
     sheet: FLAT,
     left: SIDE,
     wide: BROAD,
-    site,
+    foot: site.foot,
     path: '/phone/risk-assessment',
     name: ['위험성평가표', sheet.title, sheet.day && full(sheet.day)].filter(Boolean).join(', '),
     open: {

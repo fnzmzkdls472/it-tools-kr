@@ -81,6 +81,15 @@ export const PHONES = [
     page: () => import('./phone/build.mjs').then(m => m.schedulePage()),
   },
   {
+    path: '/phone/checklist',
+    name: '점검표',
+    part: '가게에서 날마다 쓰는 것',
+    line: '화장실 청소, 냉장고 온도, 자판기처럼 날마다 보는 것을 ○ 와 × 로 누르면 한 달 표가 됩니다.',
+    input: '점검할 것, ○ 와 ×, 온도',
+    output: '한 달 점검표 PDF, 빈 표',
+    page: () => import('./phone/build.mjs').then(m => m.checkPage()),
+  },
+  {
     path: '/phone/shop-notice',
     name: '가게 안내문',
     part: '손님에게 보이고 받는 것',

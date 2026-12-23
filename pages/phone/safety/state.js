@@ -1,4 +1,5 @@
 // 이 휴대폰에 저장된 안전회의와 위험성평가표
+import { shelf } from '../core/shelf.js';
 import { openStore } from '../core/store.js';
 import { clean, empty } from './model.js';
 import { sweep } from './photos.js';
@@ -12,33 +13,15 @@ export const store = openStore({
 });
 
 // ---- 회의(meets)와 표(sheets)를 넣고, 고치고, 지운다. 돌려주는 것은 되돌리는 함수
-const find = (kind, id) => store.data[kind].find(one => one.id === id);
+const { find, put, drop } = shelf(store);
 export const meetOf = id => find('meets', id);
 export const sheetOf = id => find('sheets', id);
-
-// count: 보관하라고 알릴 때 셀 것인지. 서명과 상·중·하는 한 번에 여럿을 누르므로 세지 않는다
-function put(kind, one, count = 1) {
-  const old = find(kind, one.id);
-  store.change((data) => {
-    const at = data[kind].findIndex(({ id }) => id === one.id);
-    data[kind].splice(at < 0 ? data[kind].length : at, 1, one);
-  }, count);
-  return () => (old ? put(kind, old) : drop(kind, [one.id]));
-}
-function drop(kind, ids) {
-  const old = store.data[kind];
-  store.change(data => (data[kind] = data[kind].filter(({ id }) => !ids.includes(id))));
-  return () => store.change((data) => { // 지운 것을 있던 자리에 되돌린다. 그사이 고치거나 더 적은 것은 그대로 둔다
-    const now = data[kind];
-    data[kind] = [...old.map(one => now.find(({ id }) => id === one.id) ?? one).filter(({ id }) => ids.includes(id) || now.some(one => one.id === id)), ...now.filter(({ id }) => !old.some(one => one.id === id))];
-  });
-}
 export const putMeet = meet => put('meets', meet);
 export const dropMeets = ids => drop('meets', ids);
 export const putSheet = sheet => put('sheets', sheet);
 export const dropSheet = id => drop('sheets', [id]);
 
-// 한 사람의 서명이나, 왔는지를 고친다. 다른 창에서 지웠으면 아무 일도 하지 않는다
+// 한 사람의 서명이나, 왔는지를 고친다. 다른 창에서 지웠으면 아무 일도 하지 않는다. 한 번에 여럿이 서명해서 보관하라고 알릴 때는 세지 않는다
 export function setPerson(id, name, values) {
   const meet = meetOf(id);
   return meet ? put('meets', { ...meet, people: meet.people.map(one => (one.name === name ? { ...one, ...values } : one)) }, 0) : () => {};

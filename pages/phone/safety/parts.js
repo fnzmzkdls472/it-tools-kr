@@ -5,6 +5,7 @@ import { button, choice, dayField, h } from '../core/ui.js';
 import { GRADES, TRADES, gradeText, meanings } from './model.js';
 import { store } from './state.js';
 
+export { chips, withChips } from '../core/chips.js';
 export { autoSaved, copyButton, link, mine } from '../core/local.js';
 export const { alarm, worried, tell, screen, gone, moveOut, comeBack } = frame({
   store,
@@ -14,22 +15,6 @@ export const { alarm, worried, tell, screen, gone, moveOut, comeBack } = frame({
 
 // 위험성평가표 쪽(/phone/risk-assessment)에서 열었는지. 두 쪽이 같은 자료를 쓰고, 첫 화면만 다르다
 export const isRisk = () => document.getElementById('app').dataset.main === 'risk';
-
-// 전에 적은 것을 눌러서 넣는 단추들. list: [글, …]
-export const chips = (say, list, pick) => [list.length > 0 && h('p', say), ...list.map(text => button('button', mine(text), () => pick(text)))].filter(Boolean);
-
-// 글 칸 하나와, 눌러서 넣는 단추들. list(): 지금 보일 글들. 누르면 칸의 글이 그것으로 바뀐다. took(글): 넣은 다음 할 일
-export function withChips(row, say, list, took = () => {}) {
-  const box = h('div.known');
-  const paint = () => box.replaceChildren(...chips(say, list().filter(text => text !== row.input.value.trim()).slice(0, 4), (text) => {
-    row.input.value = text;
-    took(text);
-    row.input.dispatchEvent(new Event('input', { bubbles: true }));
-  }));
-  row.input.addEventListener('input', paint);
-  paint();
-  return [row, box];
-}
 
 // 비워 둘 수 있는 날짜 칸. offers: 눌러서 넣는 날 [[날, 글], …], put(날 또는 ''): 바뀔 때마다 부른다
 export function maybeDay(label, value, put, offers, hint = '') {

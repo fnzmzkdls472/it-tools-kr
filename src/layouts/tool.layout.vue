@@ -86,6 +86,9 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
   '/qrcode-generator': [
     { href: '/phone/shop-notice', text: '휴무 안내문과 영업시간 안내문을 그림으로 만들기' },
   ],
+  '/temperature-converter': [
+    { href: '/phone/checklist#fridge', text: '냉장고와 냉동고 온도를 날마다 적는 점검표 만들기' },
+  ],
   '/image-to-pdf': [
     { href: '/phone/work-report', text: '사진과 서명을 한 장에, 휴대폰 작업확인서' },
   ],
