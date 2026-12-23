@@ -6,7 +6,7 @@ import { hoursPaper, meetPaper, monthPaper, riskPaper } from './draw.js';
 import { crew, diner, meet, sheet } from './example.js';
 import { CHECKS, GRADES, MANY, MAX, WAYS, empty, newItem, newMeet, newSheet } from './model.js';
 
-const nothing = () => {};
+function nothing() {}
 // 획을 긋는 일은 그냥 넘기고, 사진은 자리를 적어 둔다
 function canvas() {
   const ctx = Object.assign(fakeCanvas(), { pictures: [], strokes: 0 });

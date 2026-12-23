@@ -55,6 +55,7 @@ const ELSEWHERE = {
   'too-liz.notice': ({ shop }) => ({ name: shop }),
   'too-liz.schedule': ({ shop }) => ({ name: shop }),
   'too-liz.closing': ({ shop }) => ({ name: shop }),
+  'too-liz.safety': ({ site }) => ({ name: site.name }),
 };
 export function known(read) {
   const all = Object.entries(ELSEWHERE).map(([key, pick]) => {

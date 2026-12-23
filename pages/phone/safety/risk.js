@@ -247,7 +247,7 @@ export function about({ id, at }) {
   };
   const day = dayField('평가한 날', sheet.day || now);
   day.input.addEventListener('input', () => setSheet(id, { day: day.input.value }));
-  const helped = auto('함께한 직원', 'with', longInput, { maxLength: MAX.with, placeholder: '예: 이하늘, 박바다' }, '그 일을 하는 직원과 함께 합니다.');
+  const helped = auto('함께한 직원', 'with', longInput, { maxLength: MAX.with, placeholder: '예: 이하늘, 박바다' }, '그 일을 하는 직원과 함께 합니다. 근로자대표도 함께했으면 이름 옆에 적으세요.');
   const names = h('div.known');
   const paint = () => names.replaceChildren(...chips('회의에 모인 사람입니다. 누를 때마다 더해집니다.', knownNames(data).filter(name => !helped.input.value.includes(name)).slice(0, 6), (name) => {
     helped.input.value = [helped.input.value.trim(), name].filter(Boolean).join(', ').slice(0, MAX.with);

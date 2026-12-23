@@ -51,7 +51,7 @@ export function riskAssessment(made) {
     title: '위험성평가표 만들기: 업종별 예시를 눌러 PDF로 | too-liz',
     desc: '음식점, 카페, 인테리어, 청소, 창고, 미용실의 흔한 위험을 눌러 고르고 상·중·하를 정하면 위험성평가표가 A4 PDF로 나옵니다. 휴대폰에서 무료로, 가입 없이 만듭니다.',
     og: 'risk-assessment',
-    lead: '업종별로 흔한 위험을 눌러 고르고 상, 중, 하를 정합니다. 줄일 대책과 고친 결과까지 A4 한 장에 나옵니다.',
+    lead: '업종별로 흔한 위험을 눌러 고르고 상, 중, 하를 정합니다. 줄일 대책과 고친 결과까지 A4 표로 나옵니다.',
     questions,
     sections: [
       order(steps),

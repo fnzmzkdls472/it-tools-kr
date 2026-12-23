@@ -54,7 +54,7 @@ export default {
     },
     {
       h2: '표에 무엇을 적나요?',
-      html: `<figure><table><thead><tr><th>위험 요인</th><th>지금 하는 것</th><th>위험성</th><th>줄일 대책</th></tr></thead><tbody>
+      html: `<figure><table><thead><tr><th>위험 요인</th><th>지금 하는 조치</th><th>위험성</th><th>줄일 대책</th></tr></thead><tbody>
 <tr><td>고기 가는 기계에 손이 말려 들어감</td><td>조심하라고 말함</td><td class="in">상</td><td>누름봉을 사기 전까지 쓰지 않음. 전원을 뽑고 닦음</td></tr>
 <tr><td>튀김기 앞 바닥에 미끄러져 넘어짐</td><td>문 닫을 때 한 번 닦음</td><td class="in">중</td><td>매트를 깔고, 미끄럼 방지 신발을 사 줌</td></tr>
 <tr><td>뜨거운 기름을 갈다가 뎀</td><td>긴 장갑을 낌</td><td class="in">중</td><td>기름을 식혀서 다음 날 아침에 갊</td></tr>
@@ -75,7 +75,7 @@ export default {
 <figure><table><tbody>
 <tr><th>상</th><td>죽거나 크게 다칠 수 있음. 고칠 때까지 그 일을 멈춤</td></tr>
 <tr><th>중</th><td>병원에 갈 만큼 다칠 수 있음. 날을 정해 고침</td></tr>
-<tr><th>하</th><td>다칠 일이 거의 없음. 지금 하는 조치를 이어 감</td></tr>
+<tr><th>하</th><td>다칠 일이 거의 없음(허용할 수 있는 수준). 지금 조치를 이어 감</td></tr>
 </tbody></table></figure>
 <p>하로 정했어도 법에 정해진 안전 조치는 지켜야 합니다. 이동식 사다리에 올라가 일하는 사람이 안전모를 쓰는 것이 그렇습니다.</p>`,
     },
@@ -92,7 +92,7 @@ export default {
     {
       h2: '업종별로 흔한 위험과 막는 방법',
       id: 'trades',
-      html: `<p>우리 일터에 있는 것만 골라 쓰고, 빠진 것은 직원에게 물어 더 적으세요. 얼마나 위험한지는 일터마다 다르므로 적지 않았습니다.</p>
+      html: `<p>우리 일터에 있는 것만 골라 쓰고, 빠진 것은 직원에게 물어 더 적으세요. 얼마나 위험한지는 일터마다 다르므로 적지 않았습니다. <a href="/phone/risk-assessment">휴대폰 위험성평가표</a>에서는 이 예시를 눌러서 표에 넣습니다.</p>
 <div class="faq">${TRADES.map(trade).join('')}</div>`,
     },
     {
@@ -125,6 +125,6 @@ export default {
     ['직원이 5명이 안 되면 안전보건교육도 하나요?', '정기교육은 하지 않아도 됩니다. 다만 법에 정해진 위험한 작업을 시키려면 특별교육을 해야 합니다. 우리 일이 그런지는 안전보건공단의 <a href="https://360vr.kosha.or.kr/eduDutyInfo">안전보건교육 대상 확인</a>에서 볼 수 있습니다.'],
   ],
   next: { href: '/guide/tbm-log-for-small-sites', text: 'TBM 일지 쓰는 법 보기' },
-  phone: null,
+  phone: '/phone/risk-assessment',
   law: true,
 };

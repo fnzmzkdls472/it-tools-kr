@@ -50,7 +50,6 @@ const plain = text => text.replaceAll('\u00A0', ' ');
 const app = () => document.querySelector('#app');
 const text = () => plain(app().textContent);
 const title = () => plain(document.querySelector('.bar h1')?.textContent ?? '첫 화면');
-const said = () => plain(document.querySelector('.toast p')?.textContent ?? '');
 const wrong = () => [...document.querySelectorAll('.wrong .hint, .wrongs')].map(el => el.textContent).filter(Boolean).join(' / ');
 const seen = el => !el.closest('[hidden]') && !el.disabled;
 // 단추의 글이나 그 앞부분으로 찾아 누른다
@@ -83,7 +82,7 @@ async function goBack() {
 const pressed = () => [...document.querySelectorAll('.toggles [aria-pressed=true] b')].map(el => plain(el.textContent));
 const risks = () => [...document.querySelectorAll('.risk')].map(row => [...row.querySelectorAll('textarea')].map(({ value }) => value));
 const crowd = () => [...document.querySelectorAll('.crowd button')].map(el => plain(el.textContent)).join(' ');
-const board = (points = [[40, 40], [120, 60], [100, 150], [220, 160]]) => {
+function board(points = [[40, 40], [120, 60], [100, 150], [220, 160]]) {
   const pad = document.querySelector('.board svg');
   pad.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 200 });
   pad.setPointerCapture = () => {};
@@ -91,7 +90,7 @@ const board = (points = [[40, 40], [120, 60], [100, 150], [220, 160]]) => {
   put('pointerdown', points[0]);
   points.slice(1).forEach(point => put('pointermove', point));
   put('pointerup', points[points.length - 1]);
-};
+}
 async function sign(...names) {
   for (const name of names) {
     await tap(name);
