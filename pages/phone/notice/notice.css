@@ -29,6 +29,11 @@
 .what b{font-size:17px}
 .what small{font-size:15px;color:var(--sub);font-weight:400}
 
+/* 골라 쓰는 문구 */
+.words[open]{padding-bottom:8px}
+.words button{display:block;width:100%;min-height:48px;padding:11px 12px;background:var(--yellow);border:1px solid var(--gold);border-top-width:0;font-size:16px;line-height:1.5;text-align:left}
+.words summary+button{border-top-width:1px}
+
 /* 적는 칸 */
 .ask{padding:10px 12px;font-size:16px;line-height:1.5}
 .ask:not(:first-child){border-top:1px solid var(--line)}

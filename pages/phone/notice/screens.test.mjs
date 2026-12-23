@@ -394,15 +394,37 @@ describe('쪽에서 바로 시작하기', () => {
   });
 });
 
+describe('문구 고르기', () => {
+  it('누른 문구가 덧붙일 말에 들어가고, 고쳐서 쓸 수 있다', async () => {
+    await tap('설날');
+    const words = () => document.querySelector('.words');
+    expect(plain(words())).toContain('고향 가시는 길 조심히');
+    words().open = true;
+    await tap('고향 가시는 길');
+    expect(words().open).toBe(false);
+    expect(box('덧붙일 말').value).toBe('고향 가시는 길 조심히 다녀오시고, 건강한 모습으로 다시 뵙겠습니다.');
+    await tap('그림 만들기');
+    expect(notes()[0].text).toBe('고향 가시는 길 조심히 다녀오시고, 건강한 모습으로 다시 뵙겠습니다.');
+  });
+  it('줄을 바꾼 문구는 줄이 그대로 들어가고, 고를 것이 없으면 나오지 않는다', async () => {
+    await tap('재료 소진', '오늘 준비한 것을');
+    expect(box('알릴 말').value).toBe('오늘 준비한 것을 모두 팔았습니다. 찾아 주셔서 고맙습니다.\n내일 오전 11시에 다시 열겠습니다.');
+    await open();
+    await tap('화장실');
+    expect(document.querySelector('.words')).toBeNull();
+  });
+});
+
 // 화면을 처음부터 다시 여는 것이라 맨 끝에서 본다
 describe('안내 글에서 바로 오기', () => {
   it('주소 끝에 적힌 것을 만드는 화면에서 시작하고, 모르는 것이면 첫 화면이다', async () => {
-    for (const [hash, where] of [['#policy', 'CCTV 운영·관리 방침'], ['#toString', '첫 화면']]) {
+    for (const [hash, where] of [['#policy', 'CCTV 운영·관리 방침'], ['#toString', '첫 화면'], ['#stop-4', '임시 휴무 안내']]) {
       vi.resetModules();
       history.replaceState(null, '', `/phone/shop-notice${hash}`);
       await import('./app.js');
       await settle();
       expect([title(), location.hash]).toEqual([where, '']);
     }
+    expect(box('덧붙일 말').value).toBe('재료가 제때 들어오지 않아 쉽니다. 제대로 준비해서 다시 열겠습니다.');
   });
 });

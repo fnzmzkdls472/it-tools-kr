@@ -9,9 +9,10 @@ import { SITE } from '../pages/config.mjs';
 import { GUIDES } from '../pages/guides.mjs';
 import { PAPERS } from '../pages/papers.mjs';
 import { COINS, coinName, unitOf } from '../pages/phone/closing/model.js';
+import { moveDay, parts, weekday } from '../pages/phone/core/day.js';
 import { HOLIDAYS } from '../pages/phone/core/holidays.js';
 import { ICONS } from '../pages/phone/notice/icons.js';
-import { CARE, WHY } from '../pages/phone/notice/model.js';
+import { CARE, WHATS, WHY, dayWord, holidayOf } from '../pages/phone/notice/model.js';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
 const face = async (name, weight) => `@font-face{font-family:P;font-weight:${weight};src:url(data:font/woff2;base64,${(await readFile(join(process.argv[2], `Pretendard-${name}.woff2`))).toString('base64')})}`;
@@ -48,8 +49,27 @@ th{background:var(--w);color:var(--c);font-weight:700;text-align:center;font-siz
 .sign h1{font-family:T;font-weight:400;color:#1a1a1a;letter-spacing:0;text-indent:0;line-height:1.15}
 .sign p{font-weight:700;text-align:center}
 .sign table{border-width:.35mm}
-.sign .eye{display:block;border-radius:50%;background:#c8202c;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.eye{display:block;border-radius:50%;background:#c8202c;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .sign .small{position:absolute;right:4mm;bottom:2mm;font-size:6.4pt;color:#8a8a8a}
+.sign .say{font-weight:400;word-break:keep-all}
+.fill{display:flex;justify-content:center;align-items:flex-end;gap:2.4mm;white-space:nowrap;font-weight:700}
+.fill i{border-bottom:.4mm solid}
+.sign .hours th,.sign .hours td{height:17mm;font-size:17pt}
+.sign .hours td{text-align:center;white-space:nowrap}
+.fest{--c:#a8231c;--w:#fbeeed;height:277mm;border:1.6mm solid #a8231c;padding:2mm;position:relative;color:#5a1712;text-align:center}
+.fest>div{height:100%;border:.4mm solid #a8231c;padding:0 9mm 8mm;display:flex;flex-direction:column;justify-content:center}
+.fest .eye{margin:0 auto 8mm;background:#a8231c;stroke:#f6cf6b}
+.fest h1{font-family:B;font-weight:400;color:#a8231c;letter-spacing:.02em;text-indent:0;font-size:58pt;line-height:1.2}
+.fest p{font-family:B;word-break:keep-all}
+.fest .days{display:flex;gap:2mm;margin:15mm 0}
+.fest .days div{flex:1;border:.5mm solid #a8231c;border-radius:2mm;overflow:hidden}
+.fest .days small,.fest .days b,.fest .days i{display:block;font-family:B;font-style:normal;font-weight:400;line-height:1.1}
+.fest .days small{height:6mm;padding-top:1.6mm;font-size:9.5pt}
+.fest .days b{font-size:34pt;padding:1mm 0}
+.fest .days i{height:22mm;line-height:21.4mm;font-size:23pt;border-top:.5mm solid #a8231c}
+.fest .days .shut{background:#a8231c;color:#fff3dc}
+.fest .red small,.fest .red b{color:#c0392b}
+.fest .foot{left:0;right:4mm;bottom:3mm;font-family:P}
 .policy{word-break:keep-all}
 .policy td{padding:2.6mm 3.4mm;line-height:1.6;font-size:10.2pt}
 .policy th{text-align:left;padding:2.6mm 2.8mm;line-height:1.5;font-size:10pt}
@@ -497,7 +517,73 @@ ${Array.from({ length: 10 }, (_, i) => `<tr style="height:14.2mm"><th>${i + 1}</
 <p class="hint" style="margin-top:2mm">사본을 줄 때는 어떤 꼴로 주었는지(파일, 사진), 언제까지 쓰는지도 '왜' 칸에 적습니다.</p>`);
 }
 
+// 휴무 안내문. 설날 것은 연휴 내내 쉴 때와 하루만 쉴 때 그대로 붙이는 두 쪽, 날마다 적어 넣는 한 쪽이다
+const badge = (icon, mm) => `<svg class="eye" viewBox="-5 -5 34 34" style="width:${mm}mm;height:${mm}mm"><path d="${ICONS[icon]}"/></svg>`;
+const blank = mm => `<i style="width:${mm}mm"></i>`;
+function closedSeol() {
+  const { from, to } = holidayOf('설날', `${YEAR}-01-01`);
+  const main = Object.keys(HOLIDAYS).find(day => day >= from && HOLIDAYS[day] === '설날');
+  const range = (first, last) => (first > last ? [] : [first, ...range(moveDay(first, 1), last)]);
+  const cell = (day, word) => `<div${HOLIDAYS[day] || weekday(day) === '일' ? ' class="red"' : ''}><small>${HOLIDAYS[day] ?? ''}</small><b>${parts(day)[2]}</b><small style="height:8mm;padding:0;font-size:14pt">${weekday(day)}</small><i${word === '휴무' ? ' class="shut"' : ''}>${word}</i></div>`;
+  const sheet = (lead, days, open) => `<div class="page" style="padding:10mm"><section class="fest"><div>
+${badge('sun', 40)}
+<h1>설날 휴무 안내</h1>
+<p style="font-size:24pt;margin-top:8mm">${lead}</p>
+<div class="days">${days.join('')}</div>
+<p class="fill" style="font-size:25pt">${open}</p>
+<p style="font-size:18pt;line-height:1.7;margin-top:17mm">${WHATS.seol.text.replace(', ', ',<br>')}</p>
+</div><p class="foot">too-liz.com</p></section></div>`;
+  const next = day => `${dayWord(moveDay(day, 1))}부터 문을 엽니다`;
+  return [
+    sheet(`${dayWord(from)}부터 ${parts(to)[2]}일(${weekday(to)})까지 쉽니다`, range(from, moveDay(to, 1)).map(day => cell(day, day > to ? '영업' : '휴무')), next(to)),
+    sheet(`${dayWord(main)} 설날 하루 쉽니다`, range(from, moveDay(main, 1)).map(day => cell(day, day === main ? '휴무' : '영업')), next(main)),
+    sheet(`${parts(from)[1]}월에 이렇게 엽니다`, range(moveDay(from, -1), moveDay(to, 1)).map(day => cell(day, '')), `${blank(20)}일 (${blank(12)}) ${blank(18)}시부터 엽니다`),
+  ].join('');
+}
+
+function closedDays() {
+  const day = `${blank(24)}월 ${blank(24)}일 (${blank(15)})`;
+  return ['휴무 안내', '임시 휴무 안내'].map(title => `<div class="page" style="padding:10mm"><section class="sign" style="height:277mm;padding:16mm 12mm 0">
+${badge('off', 46).replace('style="', 'style="margin:0 auto 8mm;')}
+<h1 style="font-size:${title.length > 6 ? 62 : 80}pt">${title}</h1>
+<div style="margin-top:14mm;font-size:23pt;line-height:1">
+<div class="fill">${day} 부터</div>
+<div class="fill" style="margin-top:13mm">${day} 까지 쉽니다</div>
+<div class="fill" style="margin-top:22mm">${day} ${blank(18)}시부터</div>
+<div class="fill" style="margin-top:13mm">문을 엽니다</div>
+</div>
+<div style="height:42mm;margin-top:16mm;border:.35mm solid #9a9a9a;border-radius:2mm;padding:2mm 3mm" class="hint">알리는 말</div>
+<p class="foot small">too-liz.com</p></section></div>`).join('');
+}
+
+function openHours() {
+  const time = `${line(17)} : ${line(17)}`;
+  const rows = [...'월화수목금토일'].map(day => `<tr><th${day === '토' ? ' style="color:#2c62b8"' : day === '일' ? ' style="color:#c8202c"' : ''}>${day}</th><td>${time} &nbsp;~&nbsp; ${time}</td></tr>`).join('');
+  return `<div class="page" style="padding:10mm"><section class="sign" style="height:277mm;padding:11mm 14mm 0">
+${badge('clock', 34).replace('style="', 'style="margin:0 auto 5mm;')}
+<h1 style="font-size:62pt;margin-bottom:7mm">영업시간 안내</h1>
+<table class="hours">${cols([26, 130])}${rows}</table>
+<table class="hours" style="margin-top:4mm">${cols([46, 110])}<tr><th>브레이크타임</th><td>${time} &nbsp;~&nbsp; ${time}</td></tr><tr><th>마지막 주문</th><td>${time}</td></tr><tr><th>쉬는 날</th><td></td></tr></table>
+<p class="foot small">too-liz.com</p></section></div>`;
+}
+
+function awayCards() {
+  const card = (icon, title, rows) => `<section class="sign" style="height:132mm;padding:0 9mm;display:flex;flex-direction:column;justify-content:center">
+<div style="display:flex;align-items:center;justify-content:center;gap:7mm">${badge(icon, 34)}<h1 style="font-size:43pt;text-align:left">${title}</h1></div>
+<div style="margin-top:14mm;font-size:21pt;line-height:1">${rows.map((row, i) => `<div class="fill"${i ? ' style="margin-top:12mm"' : ''}>${row}</div>`).join('')}</div>
+<p class="foot small">too-liz.com</p></section>`;
+  const cut = '<div style="height:18mm;display:flex;align-items:center;gap:3mm;color:#8a8a8a;font-size:7.6pt"><i style="flex:1;border-top:.25mm dashed #9a9a9a"></i>자르는 곳<i style="flex:1;border-top:.25mm dashed #9a9a9a"></i></div>';
+  return [
+    card('walk', '잠시 자리를<br>비웠습니다', [`${blank(24)}시 ${blank(24)}분까지 돌아오겠습니다`, `급하시면 전화 주세요 ${blank(72)}`]),
+    card('soldout', '오늘 영업을<br>마칩니다', ['준비한 재료가 모두 떨어졌습니다', `${blank(24)}월 ${blank(24)}일 ${blank(18)}시에 다시 엽니다`]),
+  ].map(one => `<div class="page" style="padding:7.5mm 10mm">${one}${cut}${one}</div>`).join('');
+}
+
 const FORMS = [
+  ['closed-seol-blank.pdf', `${YEAR}년 설날 휴무 안내문`, closedSeol()],
+  ['closed-days-blank.pdf', '휴무 안내문과 임시 휴무 안내문 빈 양식', closedDays()],
+  ['open-hours-blank.pdf', '영업시간 안내문 빈 양식', openHours()],
+  ['away-card-blank.pdf', '잠시 외출과 재료 소진 안내문 빈 양식', awayCards()],
   ['cctv-sign-blank.pdf', 'CCTV 안내판 빈 양식', cctvSign()],
   ['cctv-policy-blank.pdf', 'CCTV 운영·관리 방침 빈 양식', cctvPolicy()],
   ['cctv-log-blank.pdf', 'CCTV 영상 관리대장 빈 양식', cctvLog()],
@@ -519,8 +605,8 @@ const FORMS = [
 // 파일만 전해 받은 사람이 맨 아래 주소를 누르면 그 양식이 있는 안내 글이 열린다
 const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(key => PAPERS[key]?.file === name)).slug}`;
 
-const thick = await readFile(join(out, '..', 'font', 'thick.woff2')); // 안내판의 큰 제목
-const css = `${CSS}${await face('Regular', 400)}${await face('Bold', 700)}@font-face{font-family:T;src:url(data:font/woff2;base64,${thick.toString('base64')})}`;
+const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
+const css = `${CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] === process.argv[3])) {
   const page = await browser.newPage();
@@ -529,8 +615,8 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식과 CCTV 서류는 위쪽 절반만 보여 준다. 영상 관리대장은 가로라서 한 쪽을 다 보인다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : name === 'cctv-log-blank.pdf' ? [1123, 785, 0] : /^(?:order|till|cctv)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식, CCTV 서류, 휴무 안내문은 위쪽 절반만 보여 준다. 영상 관리대장은 가로라서 한 쪽을 다 보인다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : name === 'cctv-log-blank.pdf' ? [1123, 785, 0] : /^(?:order|till|cctv|closed|open|away)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();

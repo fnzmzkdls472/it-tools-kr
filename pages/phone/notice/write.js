@@ -8,6 +8,7 @@ import { back, button, check, choice, dayField, field, finish, form, h, longInpu
 import { CARE, MANY, MAX, MONDAY, WEEK, WHATS, WHY, dayWord, daysOf, fresh, holidayOf, isOff, lookOf, newId, pick, titleOf, weekOf, weeksOf } from './model.js';
 import { gone, moveOut, screen, tell } from './parts.js';
 import { noteOf, putNote, store } from './state.js';
+import { wordsOf } from './words.js';
 
 const draftOf = drafter({ store, tell });
 
@@ -410,8 +411,8 @@ const PARTS = {
   etc: () => ({ rows: [] }),
 };
 
-// what: 무엇을 만드는지, id: 고칠 안내문, month: 달력을 이어서 만들 달, look: 본보기를 보고 왔으면 그 색과 글씨, steps: 다 만들면 접을 화면 수
-export function write({ what: kind, id, month, look, steps }) {
+// what: 무엇을 만드는지, say: 안내 글에서 고른 문구, id: 고칠 안내문, month: 달력을 이어서 만들 달, look: 본보기를 보고 왔으면 그 색과 글씨, steps: 다 만들면 접을 화면 수
+export function write({ what: kind, say, id, month, look, steps }) {
   const old = id && noteOf(id);
   if (id ? !old : !(kind in WHATS)) {
     return gone();
@@ -421,11 +422,18 @@ export function write({ what: kind, id, month, look, steps }) {
   const plain = { shop: data.shop, ...old ? pick(old) : fresh(what, today(), data), ...month && { month } };
   const draft = draftOf(id ?? `new-${what}${month ?? ''}`, JSON.parse(JSON.stringify(plain)));
   const { f } = draft;
+  f.text = say ?? f.text;
   const [etc, paper] = [WHATS[what].kind === 'etc', what === 'policy'];
 
   const shop = field('가게 이름', textInput(f.shop, { maxLength: MAX.shop, placeholder: '예: 보기카페' }));
   const title = field('제목', textInput(f.title, { maxLength: MAX.title, placeholder: etc ? '예: 주차 안내' : '' }), { hint: etc ? '' : '비워 두면 이대로 들어갑니다.' });
   const text = field(etc ? '알릴 말' : '덧붙일 말', lines(f.text, { maxLength: MAX.text, placeholder: etc ? '줄을 바꿔 적으면 그대로 나옵니다' : '없으면 비워 두세요' }));
+  const words = wordsOf(what).length > 1 && h('details.words', { ontoggle: () => words.open && words.scrollIntoView?.() }, h('summary', '다른 문구 고르기'), wordsOf(what).map(one => button('button', one.replaceAll('\n', ' '), () => {
+    text.input.value = one;
+    text.input.dispatchEvent(new Event('input', { bubbles: true })); // 칸이 늘어나고 적은 것이 남는다
+    words.open = false;
+    text.scrollIntoView?.({ block: 'center' });
+  })));
   const auto = () => titleOf({ what, ...f, title: '' });
   const part = PARTS[WHATS[what].kind]({ f, what, put });
 
@@ -481,7 +489,7 @@ export function write({ what: kind, id, month, look, steps }) {
   const view = screen(titleOf({ what, ...f, title: old?.title ?? '' }), '', moveOut(),
     draft.left && h('p.left', '적다 만 것입니다. ', button('button', old ? '처음 것으로' : '처음부터', () => {
       draft.clear();
-      replace('write', { what, id, month, look, steps });
+      replace('write', { what, say, id, month, look, steps });
     })),
     form(save,
       h('div.block', shop),
@@ -489,6 +497,7 @@ export function write({ what: kind, id, month, look, steps }) {
       after,
       !etc && h('h2', paper ? '더 적을 것이 있으면' : '그림에 들어갈 글'),
       h('div.block', title, text),
+      words,
       h('div.dock', h('button.btn', { type: 'submit' }, old ? '저장' : paper ? '방침 만들기' : '그림 만들기'))));
   view.addEventListener('input', put);
   put();

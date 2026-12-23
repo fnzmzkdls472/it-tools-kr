@@ -173,6 +173,32 @@
     });
   });
 
+  // 안내 글의 문구 복사. 막혀 있으면 글을 골라 두고, 그것도 안 되면 길게 눌러 복사하라고 알린다
+  each('[data-copy]', (button) => {
+    const words = $('p', button.closest('li'));
+    const name = button.textContent;
+    const say = function (text) {
+      button.textContent = text;
+      setTimeout(() => {
+        button.textContent = name;
+      }, 2500);
+    };
+    const pick = function () {
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      say(document.execCommand('copy') ? '복사했습니다' : '글을 길게 눌러 복사하세요');
+    };
+    button.addEventListener('click', () => {
+      if (!navigator.clipboard) {
+        pick();
+        return;
+      }
+      navigator.clipboard.writeText(words.innerText.replace(/\u00A0/g, ' ')).then(() => say('복사했습니다'), pick);
+    });
+  });
+
   // 카카오톡 안에서 열면 파일이 받아지지 않는 일이 있어, 다른 브라우저로 여는 단추를 보인다
   if (/KAKAOTALK/i.test(navigator.userAgent)) {
     each('.kakao', (notice) => {
