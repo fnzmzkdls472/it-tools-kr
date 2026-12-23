@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { today } from '../core/day.js';
+import { curve } from '../core/ink.js';
 import { h, start } from '../core/ui.js';
 import { read } from './check.js';
 import { inOrder } from './home.js';
 import { openKeep } from './keep.js';
 import { askFor, withJosa } from './parts.js';
-import { curve, sign } from './sign.js';
+import { sign } from './sign.js';
 import { addSign, allOf, asks, begin, change, dropSign, formOf, isSigned, lacks, nameOf, now, rowOf, setSent, setUs, snapshot, whole } from './state.js';
 import { tiny } from './tiny.mjs';
 

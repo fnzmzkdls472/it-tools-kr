@@ -1,4 +1,5 @@
 // 서류를 종이에 그린다. 자리는 layout.js 가 정하고, 여기서는 칸, 글, 그림, 서명을 그리기만 한다.
+import { drawSign } from '../core/ink.js';
 import { print } from '../core/pdf.js';
 import { drawNameSeal } from '../statement/seal.js';
 import { calc, filled, matches } from './calc.js';
@@ -7,7 +8,6 @@ import { SLOT, fill } from './look.js';
 import { loadImage } from './photo.js';
 
 const PT = 25.4 / 72;
-const PEN = 0.55; // 서명의 굵기(mm)
 const UNBROKEN = ['number', 'money', 'date', 'time', 'phone', 'bizno', 'serial', 'sign']; // 줄을 바꾸느라 가운데를 자르면 안 되는 값
 
 // ---- 글
@@ -164,30 +164,6 @@ function album({ at: [x, y, w, h], each, text = '', head = text ? 7 : 0, look },
     return [[img, x + left, y + top + head, img.width * scale, img.height * scale], { ...cell, ...own }];
   });
   return [0, 1].map(i => now.map(one => one[i]));
-}
-
-// 서명은 적힌 곳만 칸에 맞춰 넣고, 점 사이를 부드럽게 잇는다
-function drawSign({ ctx, k }, { w: pad, strokes }, [x, y, w, h]) {
-  const [xs, ys] = [0, 1].map(odd => strokes.flatMap(line => line.filter((_, i) => i % 2 === odd)));
-  const [left, top] = [Math.min(...xs), Math.min(...ys)];
-  const [wide, tall] = [Math.max(...xs) - left, Math.max(...ys) - top];
-  const scale = Math.min(w / (wide || 1), h / (tall || 1), 2 * w / pad); // 작게 쓴 서명을 너무 키우지 않는다
-  const at = (line, i) => [(x + w / 2 + (line[i * 2] - left - wide / 2) * scale) * k, (y + h / 2 + (line[i * 2 + 1] - top - tall / 2) * scale) * k];
-  ctx.save();
-  Object.assign(ctx, { strokeStyle: '#111', lineWidth: PEN * k, lineCap: 'round', lineJoin: 'round' });
-  for (const line of strokes) {
-    const last = line.length / 2 - 1;
-    ctx.beginPath();
-    ctx.moveTo(...at(line, 0));
-    for (let i = 1; i < last; i++) {
-      const [ax, ay] = at(line, i);
-      const [bx, by] = at(line, i + 1);
-      ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2);
-    }
-    ctx.lineTo(...at(line, last));
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 function drawImage(p, { image: name, at, nth, align }, form, all, images) {

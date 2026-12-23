@@ -1,5 +1,6 @@
 /* 양식 화면에만 있는 모양. 색과 칸과 단추는 월말 거래명세서와 같다 */
 @import "../phone.css";
+@import "../ink.css";
 
 .screen [hidden]{display:none}
 .screen>h1{font-size:27px;letter-spacing:-.03em;outline:0}
@@ -63,18 +64,7 @@ fieldset section:first-child>h2{margin-top:0}
 .choice.four label{flex-basis:calc(50% - 4px)}
 .lines .many+.hint{padding-top:0}
 .photos.wrong .btn,.signs.wrong .btn{box-shadow:inset 0 0 0 3px var(--red)}
-.ink{display:block;width:100%;height:120px}
-.ink path{fill:none;stroke:#111;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .signs .ink path{stroke-width:1.8;vector-effect:non-scaling-stroke}
-.signing{position:fixed;inset:var(--bar) 0 0;z-index:4;overflow:auto;display:flex;flex-direction:column;gap:10px;max-width:calc(560px + 2*var(--pad));margin:0 auto;padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));background:var(--paper);-webkit-user-select:none;user-select:none}
-.signing p{margin:0;font-size:16px;line-height:1.5}
-.what p{white-space:pre-line}
-.signing .acts{margin:0}
-.signing .acts .btn{grid-column:auto}
-.board{position:relative;flex:1;min-height:110px;max-height:340px;border:2px solid var(--blue);background:var(--yellow)}
-.board .ink{position:absolute;inset:0;height:100%;touch-action:none;cursor:crosshair}
-.board p{position:absolute;inset:0;display:grid;place-items:center;padding:0 12px;text-align:center;color:#6f6126}
-.board .minus{color:var(--red);font-weight:600}
 
 /* 서명을 받은 서류는 고칠 수 없다. 적는 곳이 아니므로 노랗지 않다 */
 fieldset{min-width:0;margin:0;padding:0;border:0}
@@ -97,15 +87,7 @@ fieldset:disabled .in button,fieldset:disabled .add,fieldset:disabled .acts,fiel
 .screen .btn.look{width:auto}
 .notice:not([hidden],.tip)~.autosave{display:none} /* 저장이 막혔다는 말 아래에 저장된다고 적지 않는다 */
 
-/* 옆으로 돌리거나 크게 확대하면 화면이 낮다. 서명하는 곳을 넓게 두려고 단추를 옆에 놓고, 보내기 단추는 띄우지 않는다 */
-@media (max-height:480px) and (min-width:480px){
-.signing{display:grid;grid-template:auto minmax(min-content,1fr)/minmax(0,1fr) 132px;gap:8px 12px;max-width:none;padding-block:8px}
-.what{grid-column:1/-1}
-.what p{display:inline-block;margin-right:14px}
-.signing .acts{grid-template-columns:1fr;align-content:center;gap:8px}
-.signing .acts .btn{min-height:44px}
-.board{min-height:0;max-height:none}
-}
+/* 옆으로 돌리거나 크게 확대하면 화면이 낮다. 보내기 단추를 띄우지 않는다 */
 @media (max-width:300px),(max-height:480px){.dock{position:static}}
 
 /* 눌러 보는 본보기 */

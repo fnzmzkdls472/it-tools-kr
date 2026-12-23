@@ -7,6 +7,7 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BUSINESS } from '../config.mjs';
 import { closingReport } from './closing-report.mjs';
+import { consentForm } from './consent-form.mjs';
 import { deliveryReceipt } from './delivery-receipt.mjs';
 import { expenseReport } from './expense-report.mjs';
 import { open } from './open.mjs';
@@ -69,6 +70,9 @@ export async function noticePage() {
 export async function drivePage() {
   return vehicleLog({ script: await bundle('drive/app.js'), css: await bundle('drive/drive.css') });
 }
+export async function consentPage() {
+  return consentForm({ script: await bundle('consent/app.js'), css: await bundle('consent/consent.css') });
+}
 // 손님의 잠근 양식을 여는 쪽. /f/번호 가 모두 이 쪽이다
 export async function openPage() {
   return open({ script: await bundle('form/run-open.js'), css: await bundle('../style.css') + await bundle('form/form.css') });
@@ -92,6 +96,7 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
   const closing = await closingPage();
   const notice = await noticePage();
   const drive = await drivePage();
+  const consent = await consentPage();
   return [
     ['phone/monthly-statement.html', html],
     ['phone/monthly-statement/sheet.html', html],
@@ -113,6 +118,8 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/shop-notice/sheet.html', notice],
     ['phone/vehicle-log.html', drive],
     ['phone/vehicle-log/sheet.html', drive],
+    ['phone/consent-form.html', consent],
+    ['phone/consent-form/sheet.html', consent],
     ['f.html', await openPage()],
     ...(selling ? [['custom/phone.html', await samplePage()]] : []),
   ];

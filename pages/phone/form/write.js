@@ -1,7 +1,7 @@
 // 서류 하나를 적는 화면. 위에서 아래로 묶음마다 제목이 있고, 적을 때마다 저장된다
+import { chain } from '../core/chain.js';
 import { back, button, go, h, refresh, toast } from '../core/ui.js';
 import { filled } from './calc.js';
-import { chain } from './field.js';
 import { beforeWriting, moveOut } from './move.js';
 import { askFor, gone, home, screen, titleOf } from './parts.js';
 import { place, update } from './place.js';

@@ -1,0 +1,22 @@
+/* 손가락으로 서명하는 화면. 서류 틀(form)과 동의서(consent)가 함께 쓴다 */
+.ink{display:block;width:100%;height:120px}
+.ink path{fill:none;stroke:#111;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.signing{position:fixed;inset:var(--bar) 0 0;z-index:4;overflow:auto;display:flex;flex-direction:column;gap:10px;max-width:calc(560px + 2*var(--pad));margin:0 auto;padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));background:var(--paper);-webkit-user-select:none;user-select:none}
+.signing p{margin:0;font-size:16px;line-height:1.5}
+.what p{white-space:pre-line}
+.signing .acts{margin:0}
+.signing .acts .btn{grid-column:auto}
+.board{position:relative;flex:1;min-height:110px;max-height:340px;border:2px solid var(--blue);background:var(--yellow)}
+.board .ink{position:absolute;inset:0;height:100%;touch-action:none;cursor:crosshair}
+.board p{position:absolute;inset:0;display:grid;place-items:center;padding:0 12px;text-align:center;color:#6f6126}
+.board .minus{color:var(--red);font-weight:600}
+
+/* 옆으로 돌리거나 크게 확대하면 화면이 낮다. 서명하는 곳을 넓게 두려고 단추를 옆에 놓는다 */
+@media (max-height:480px) and (min-width:480px){
+.signing{display:grid;grid-template:auto minmax(min-content,1fr)/minmax(0,1fr) 132px;gap:8px 12px;max-width:none;padding-block:8px}
+.what{grid-column:1/-1}
+.what p{display:inline-block;margin-right:14px}
+.signing .acts{grid-template-columns:1fr;align-content:center;gap:8px}
+.signing .acts .btn{min-height:44px}
+.board{min-height:0;max-height:none}
+}

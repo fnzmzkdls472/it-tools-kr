@@ -1,0 +1,86 @@
+/* 동의서 화면에만 있는 모양. 색과 칸과 단추는 월말 거래명세서와 같다 */
+@import "../phone.css";
+@import "../ink.css";
+
+/* 쪽에 있는 본보기 그림과 들어 있는 말 */
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.strip img{display:block;width:100%;height:auto;box-shadow:0 0 0 1px var(--line)}
+.strip figcaption{margin-top:6px;font-size:15px;line-height:1.35;color:var(--sub);text-align:center}
+.inside details p{padding-bottom:4px}
+.inside details p+p{padding-top:12px}
+.inside b{color:var(--ink)}
+.inside ul{padding-bottom:12px}
+.inside li{position:relative;padding:3px 0 3px 15px;line-height:1.55}
+.inside li::before{content:"";position:absolute;left:1px;top:.95em;width:6px;height:6px;margin-top:-3px;background:var(--blue)}
+.inside .btn{width:100%;margin:6px 0 22px}
+
+/* 우리 동의서와 받은 동의서 */
+.front>h2:first-child{margin-top:4px}
+.screen>.bar+h2{margin-top:0}
+.items .entry b{line-height:1.45}
+.entry .date{color:var(--sub);font-size:15px;white-space:nowrap;text-align:right}
+.none{padding:16px 12px;color:var(--sub);font-size:16px}
+.block>input[type=search]{display:block;width:100%;min-height:54px;padding:0 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--yellow);font-size:17px;-webkit-appearance:none;appearance:none}
+.block>input[type=search]::placeholder{color:#6f6126;opacity:1}
+.block>input[type=search]:focus{outline:3px solid var(--blue);outline-offset:-3px}
+.shift{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;margin-top:18px;padding-left:12px;border:1px solid var(--line);font-size:16px}
+.shift button{min-width:76px;min-height:50px;border-left:1px solid var(--line);color:var(--blue);font-weight:700;text-align:center}
+.shift button:disabled{color:var(--line)}
+.see{margin:2px 0 0;padding:0;list-style:none}
+.see li{padding-top:6px;line-height:1.5}
+.see li+li{margin-top:6px;border-top:1px solid var(--line)}
+.see b{display:block;color:var(--red)}
+.tip .see li+li{border-color:var(--gold)}
+
+/* 손님이 적는 화면. 글씨와 누르는 곳을 크게 하고, 태블릿에서는 더 넓게 편다 */
+.held .top,.held .first,.held .about,.held .foot{display:none}
+.guest{max-width:calc(720px + 2*var(--pad));padding:24px var(--pad) 60px}
+.from{font-size:17px;font-weight:700;color:var(--blue)}
+.guest h1{font-size:30px;line-height:1.3;letter-spacing:-.03em;outline:0}
+.guest h2{margin:38px 0 12px;font-size:23px}
+.guest .say{font-size:18px}
+.guest>.btn{min-height:62px;margin-top:20px;font-size:20px}
+.guest .field{grid-template:auto auto auto/minmax(0,1fr)}
+.guest .field>label,.guest .field>.label{grid-row:auto;flex-flow:row wrap;justify-content:space-between;align-items:baseline;gap:0 10px;padding:9px 14px 7px;border-right:0;font-size:17px}
+.guest .field label small,.guest .label small{font-size:16px;font-weight:400;color:var(--sub)}
+.guest .field input:not([type=radio]):not([type=checkbox]),.guest .field textarea{min-height:60px;padding-inline:14px;font-size:20px}
+.guest .field .hint{grid-column:1;padding:6px 14px 9px;font-size:16px}
+.guest .day{font-size:20px}
+.guest .choice .in{padding:10px 12px 12px}
+.guest .choice span:not(.label){min-height:56px;font-size:18px}
+.quizzes{display:grid;gap:14px}
+.quiz{border:2px solid var(--line);background:var(--paper)}
+.quiz>p{padding:14px 14px 12px;font-size:19px;line-height:1.5;font-weight:600}
+.quiz>p small{display:block;margin-top:2px;font-size:16px;font-weight:400;color:var(--sub)}
+.pair{display:flex;flex-wrap:wrap;gap:10px;padding:0 12px 14px}
+.pair label{position:relative;flex:1 1 40%;display:flex}
+.pair input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pair span{flex:1;display:flex;align-items:center;justify-content:center;min-height:60px;padding:6px 8px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-size:19px;font-weight:600;line-height:1.35;text-align:center}
+.pair input:checked+span{box-shadow:inset 0 0 0 3px var(--blue);font-weight:800}
+.pair input:checked+span::after{content:"";position:absolute;right:-4px;bottom:-4px;width:12px;height:12px;background:var(--blue);box-shadow:0 0 0 2px #fff}
+.pair input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.quiz>.hint{padding:0 14px 13px;font-size:16px;line-height:1.5;color:var(--sub)}
+.quiz>.hint:empty{display:none}
+.quiz.wrong{border-color:var(--red)}
+.quiz.wrong>.hint{color:var(--red);font-weight:600}
+.quiz .field{border-top:1px solid var(--line);border-bottom:0}
+.told{display:grid;gap:12px;margin:0;padding:16px 14px;border:1px solid var(--line);background:var(--desk);list-style:none}
+.told li{position:relative;padding-left:17px;font-size:18px;line-height:1.6}
+.told li::before{content:"";position:absolute;left:1px;top:.68em;width:7px;height:7px;background:var(--blue)}
+.card h3{padding:11px 14px;background:var(--wash);color:var(--blue);font-size:19px;line-height:1.4}
+.card dl{margin:0;padding:11px 14px 2px;font-size:17px;line-height:1.55}
+.card dl div{display:flex;flex-wrap:wrap;gap:0 10px;padding:3px 0}
+.card dt{flex:none;min-width:8.4em;color:var(--sub)}
+.card dd{flex:1 1 9em;margin:0}
+.card dd b{font-size:1.12em;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
+.card>p{padding:4px 14px 13px;font-size:16px;font-weight:400;line-height:1.55}
+
+/* 직원만 쓰는 단추. 누르고 있는 동안 채워진다. 시간은 parts.js 의 HOLD 와 같다 */
+.hold{position:relative;display:block;width:100%;min-height:54px;margin-top:34px;padding:6px 10px;border:1px solid var(--line);font-size:16px;color:var(--sub);text-align:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.screen .hold{text-align:center;border:1px solid var(--line)}
+.hold::before{content:"";position:absolute;inset:0;background:var(--wash);transform:scaleX(0);transform-origin:0 50%}
+.hold.on::before{transform:none;transition:transform 1.2s linear}
+.hold span{position:relative}
+.quiet{display:flex;flex-direction:column;justify-content:center;min-height:86vh;text-align:center}
+.quiet .hold{margin-top:70px}
+@media (min-width:700px){.guest h1{font-size:36px}.guest{padding-top:40px}.held .screen,.signing{max-width:calc(720px + 2*var(--pad))}.held .board{max-height:420px}}

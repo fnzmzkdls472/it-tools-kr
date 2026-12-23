@@ -1,7 +1,7 @@
 // 우리 정보: 한 번 적으면 모든 서류에 들어가는 것
+import { chain } from '../core/chain.js';
 import { h, form as sheet } from '../core/ui.js';
 import { filled } from './calc.js';
-import { chain } from './field.js';
 import { askFor, screen } from './parts.js';
 import { place, update } from './place.js';
 import { lacks, now, setUs, us } from './state.js';
