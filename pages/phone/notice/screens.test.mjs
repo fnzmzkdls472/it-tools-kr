@@ -511,6 +511,33 @@ describe('값', () => {
     expect(text()).not.toContain('바뀐 값으로');
   });
 
+  it('회원권 요금표는 보증보험에 들었는지 골라야 하고, 값이 바뀌면 이것을 새로 만든다', async () => {
+    const pickOne = words => press([...document.querySelectorAll('label')].find(el => plain(el) === words).querySelector('input'));
+    await tap('회원권 요금표');
+    expect([title(), row('보장 내용').hidden, box('덧붙일 말').value.includes('위약금')]).toEqual(['이용요금과 환불 기준', true, true]);
+    fill(0, '그룹 수업 30회', '660000');
+    await tap('그림 만들기');
+    expect(row('보증보험').textContent).toContain('하나를 고르세요.');
+    await pickOne('들었음');
+    expect(row('보장 내용').hidden).toBe(false);
+    await tap('그림 만들기');
+    expect(row('보장 내용').textContent).toContain('보장하는 곳과 기간, 금액을 적으세요.');
+    put(box('보장 내용'), '보기보험, 300만원');
+    await tap('그림 만들기');
+    expect(notes()[0]).toMatchObject({ what: 'club', safe: 'yes', cover: '보기보험, 300만원', items: [{ name: '그룹 수업 30회', was: '', will: 660000 }] });
+    await tap('고치기');
+    await pickOne('들지 않았음');
+    await tap('저장');
+    expect(notes()[0]).toMatchObject({ safe: 'no', cover: '' });
+    await goBack();
+    await tap('＋ 안내문 만들기', '가격 변경');
+    fill(0, null, null, '700000');
+    await tap('그림 만들기', '바뀐 값으로 회원권 요금표 만들기');
+    expect([title(), values()]).toEqual(['이용요금과 환불 기준', ['그룹 수업 30회|700,000']]);
+    await tap('그림 만들기'); // 보증보험은 전에 고른 대로 이어진다
+    expect(notes().map(({ what }) => what)).toEqual(['club', 'price', 'club']);
+  });
+
   it('아무것도 적지 않고 나가면 적다 만 것이 남지 않고, 적다 만 것은 이어서 적는다', async () => {
     await tap('가격 변경');
     await goBack();

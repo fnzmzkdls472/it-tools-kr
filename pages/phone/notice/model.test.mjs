@@ -56,6 +56,17 @@ describe('값', () => {
     expect(message(menu, '보기카페')).toContain('[커피]\n아메리카노: 3,500원\n얼음물: 무료');
   });
 
+  it('회원권 요금표: 보증보험에 들었는지도 그림과 글에 들어간다', () => {
+    const club = (safe, cover = '') => make('club', { items: items([['그룹 수업', '', ''], ['30회(3개월)', '', 660000], ['락커 1개월', '', 10000]]), safe, cover });
+    expect(show(club('no'))).toMatchObject({ title: '이용요금과 환불 기준', text: `${WHATS.club.text}\n보증보험에는 들지 않았습니다.`, main: { rows: [['그룹 수업', '', ''], ['30회(3개월)', '', '660,000원'], ['락커 1개월', '', '10,000원']] } });
+    expect(message(club('yes', '보기보험, 300만원'), '보기필라테스').split('\n')).toEqual(['[보기필라테스] 이용요금과 환불 기준', '[그룹 수업]', '30회(3개월): 660,000원', '락커 1개월: 10,000원', WHATS.club.text, '보증보험: 보기보험, 300만원']);
+    expect([club('skip'), club('')].map(note => show(note).text)).toEqual([WHATS.club.text, WHATS.club.text]);
+    const data = { ...empty(), notes: [club('yes', '보기보험, 300만원')] };
+    expect(fresh('club', '2027-05-20', data)).toMatchObject({ safe: 'yes', cover: '보기보험, 300만원', items: data.notes[0].items });
+    expect(clean({ ...data, notes: [{ ...data.notes[0], safe: 'x', cover: 3 }] }).notes[0]).toMatchObject({ safe: '', cover: '' });
+    expect('safe' in clean({ ...data, notes: [{ ...menu, safe: 'yes' }] }).notes[0]).toBe(false);
+  });
+
   it('다 적은 줄만 남긴다', () => {
     const rows = items([[' 아메리카노 ', '3,000', '3,500'], ['라떼', '4,000', ''], ['', '', '500'], ['케이크', 'ㅁ', '7,000'], ['', '', '']]);
     expect(costsIn(rows)).toEqual(items([['아메리카노', 3000, 3500], ['케이크', '', 7000]]));

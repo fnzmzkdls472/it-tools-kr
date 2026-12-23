@@ -103,6 +103,7 @@ export function sheet({ id }) {
   const [other, name, why] = PAIRS[note.what] ?? [];
   const twin = data.notes.filter(({ what }) => what === other).pop();
   const costs = WHATS[note.what].kind === 'price';
+  const list = data.notes.filter(({ what }) => WHATS[what].flat).pop()?.what ?? 'menu'; // 가격이 바뀌면 전에 만든 가격표를 새 값으로 다시 만든다. 학원의 교습비 게시표는 여기서 만들지 않는다
 
   const view = screen(titleOf(note), '',
     shown,
@@ -116,7 +117,7 @@ export function sheet({ id }) {
     copyButton('button.plain', '글로 복사하기', () => message(note, data.shop), `복사했습니다. ${paper ? '홈페이지나 블로그에' : '인스타그램이나 카카오톡에'} 붙여 넣으세요.`),
     h('div.more',
       link('고치기', paper ? '적은 것을 바꿉니다' : costs ? '값과 글을 바꿉니다' : '날짜와 글을 바꿉니다', () => go('write', { id })),
-      costs && !WHATS[note.what].flat && note.items.length > 0 && link('바뀐 값으로 가격표 만들기', '벽에 붙인 가격표도 함께 바꾸세요', () => go('write', { what: 'menu' })),
+      note.what === 'price' && note.items.length > 0 && link(`바뀐 값으로 ${WHATS[list].name} 만들기`, '벽에 붙인 것도 함께 바꾸세요', () => go('write', { what: list })),
       other && (twin ? link(`${name} 보기`, '', () => go('sheet', { id: twin.id })) : link(`${name}도 만들기`, why, () => go('write', { what: other }))),
       next && link(`${parts(next)[1]}월 것 만들기`, '쉬는 요일과 모양을 그대로 씁니다', () => go('write', { what: note.what, month: next }))),
     button('button.btn.line.del', '이 안내문 지우기', () => {

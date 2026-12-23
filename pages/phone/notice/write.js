@@ -385,11 +385,21 @@ const PARTS = {
 
   // 품목과 값. 가격표(flat)는 한 줄에 이름과 값을, 가격 변경은 지금 값과 바뀌는 값을 적는다
   price({ f, put, what, old }) {
-    const { flat, thing, like, lift } = WHATS[what];
+    const { flat, thing, like, lift, safe } = WHATS[what];
     const most = flat ? MANY.menu : MANY.items;
     const known = !flat && !old && f.items.some(({ was }) => typeof was === 'number'); // 전에 만든 가격표나 안내문에서 가져온 값
     const [body, note] = [h('div.costs'), h('p.hint.wrongs', { role: 'alert' })];
     const day = !flat && dayField('바뀌는 날', f.from, { hint: '비워 두면 날짜를 적지 않습니다.' });
+    // 회원권 요금표: 보증보험에 들었는지. 들었으면 어디에서 얼마까지 보장하는지도 적는다
+    const cover = safe && field('보장 내용', longInput(f.cover, { maxLength: MAX.cover, placeholder: '예: 보기보험, 2027년 12월까지, 300만원' }), { hint: '보장하는 곳과 기간, 금액을 적으세요.' });
+    const insured = safe && choice('보증보험', [['no', '들지 않았음'], ['yes', '들었음'], ['skip', '적지 않기', '헬스장과 요가, 필라테스는 꼭 적어야 합니다. 수영장과 어린이 체육 교실은 적지 않아도 됩니다.']], f.safe, (now) => {
+      f.safe = now;
+      cover.hidden = now !== 'yes';
+      put();
+    });
+    if (safe) {
+      cover.hidden = f.safe !== 'yes';
+    }
 
     const box = (one, key, label) => { // size 는 큰 글씨로 볼 때 줄이 알맞게 바뀌게 한다(notice.css)
       const n = costOf(one[key]);
@@ -440,12 +450,16 @@ const PARTS = {
       rows: [
         day,
         h('p.ask', flat
-          ? '이름과 값을 적으세요. 값을 비워 둔 줄은 \'커피\', \'음료\' 같은 작은 제목이 됩니다.'
+          ? safe ? '가입비, 락커, 운동복처럼 따로 받는 돈도 모두 적으세요. 값을 비워 둔 줄은 \'그룹 수업\' 같은 작은 제목이 됩니다.' : '이름과 값을 적으세요. 값을 비워 둔 줄은 \'커피\', \'음료\' 같은 작은 제목이 됩니다.'
           : known ? '전에 적은 값을 채워 두었습니다. 바뀌는 값만 적으세요. 비워 두면 그 품목은 빠집니다.' : '품목마다 지금 값과 바뀌는 값을 적으세요. 새로 나온 것은 지금 값을 비워 두면 됩니다.'),
         body, note, add, quick,
       ],
+      after: safe ? [h('h2', '손님의 돈을 지키는 보험'), h('div.block', insured, cover), h('p.small', '헬스장, 요가, 필라테스는 요금과 환불 기준, 보증보험에 들었는지를 가게 안에 붙이고 가입 신청서에도 적어야 합니다. 그만두실 때의 기준은 아래에 채워 두었습니다.')] : [],
       read() {
         f.from = flat ? '' : day.input.value;
+        if (safe) {
+          f.cover = cover.input.value;
+        }
       },
       wrong() {
         const say = (i, key, text) => {
@@ -464,12 +478,20 @@ const PARTS = {
           }
         }
         const named = f.items.findIndex(({ name }) => name.trim());
-        if (costsIn(f.items).length || (named < 0 && !flat)) { // 품목을 하나도 적지 않으면 글만 있는 안내문이 된다
-          return false;
+        if (!costsIn(f.items).length && (named >= 0 || flat)) { // 가격 변경에 품목을 하나도 적지 않으면 글만 있는 안내문이 된다
+          return named < 0 ? say(0, 'name', '하나는 적으세요.') : say(named, 'will', flat ? '값을 하나는 적으세요.' : '바뀌는 값을 적으세요.');
         }
-        return named < 0 ? say(0, 'name', '하나는 적으세요.') : say(named, 'will', flat ? '값을 하나는 적으세요.' : '바뀌는 값을 적으세요.');
+        if (safe && !f.safe) {
+          insured.say('하나를 고르세요.', true);
+          return true;
+        }
+        if (f.safe === 'yes' && !f.cover.trim()) {
+          cover.say('보장하는 곳과 기간, 금액을 적으세요.', true);
+          return true;
+        }
+        return false;
       },
-      tidy: () => ({ items: costsIn(f.items, flat) }),
+      tidy: () => ({ items: costsIn(f.items, flat), ...safe && { cover: f.safe === 'yes' ? f.cover.trim() : '' } }),
     };
   },
 

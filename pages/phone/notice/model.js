@@ -8,7 +8,7 @@ import { COLORS, FONTS, SIZES } from './looks.js';
 
 export { newId };
 
-export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, cams: 80, tel: 20, ssid: 32, pass: 63, item: 20, won: 1e9 };
+export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, cams: 80, tel: 20, ssid: 32, pass: 63, item: 20, won: 1e9, cover: 60 };
 export const MANY = { notes: 200, says: 10, lines: 4, items: 14, menu: 24 };
 export const WHY = ['범죄 예방', '화재 예방', '시설 안전']; // 개인정보 보호법 제25조 제1항에서 가게에 맞는 것
 // 영상을 지키는 방법. 앞은 고르는 화면의 말, 뒤는 방침에 적히는 말이다. 하고 있는 것만 적는다
@@ -22,7 +22,7 @@ export const CARE = {
 // icon 은 그림에 넣는 것, sign 은 고르는 화면에만 넣는 것이다. look 은 처음 만들 때의 모양. 없으면 마지막에 쓴 모양이다. holiday 는 쉬는 날을 달력에서 찾을 이름이다
 const off = (name, title, text, more) => ({ kind: 'off', name, title, text, icon: 'off', ...more });
 const etc = (name, icon, title, text) => ({ kind: 'etc', name, icon, title, text });
-const cost = (name, icon, title, text, more) => ({ kind: 'price', name, icon, title, text, ...more }); // thing 한 줄에 적는 것, like 그 보기, flat 이면 지금 값을 묻지 않는 가격표
+const cost = (name, icon, title, text, more) => ({ kind: 'price', name, icon, title, text, ...more }); // thing 한 줄에 적는 것, like 그 보기, flat 이면 지금 값을 묻지 않는 가격표, safe 면 보증보험에 들었는지도 적는다
 const [RED, SKY] = [{ color: 'red', font: 'batang' }, { color: 'sky', font: 'jua' }];
 export const WHATS = {
   month: { kind: 'month', name: '휴무 달력', sign: 'month', text: '이용에 참고해 주세요.' },
@@ -37,6 +37,8 @@ export const WHATS = {
   hours: { kind: 'open', name: '영업시간', icon: 'clock', title: '영업시간 안내', text: '공휴일에는 시간이 달라질 수 있습니다.' },
   price: cost('가격 변경', 'price', '가격 변경 안내', '재료값이 많이 올라 값을 올리게 되었습니다.\n맛과 양은 그대로 지키겠습니다.', { thing: '품목', like: '아메리카노', lift: [500, 1000] }),
   menu: cost('가격표', 'list', '가격표', '적힌 값이 실제로 내시는 금액입니다.', { thing: '품목', like: '아메리카노', flat: true }),
+  // 헬스장, 요가, 필라테스가 가게 안에 붙여야 하는 것: 요금과 추가 비용, 그만둘 때 돌려주는 기준, 보증보험(중요한 표시·광고사항 고시 제2025-9호 Ⅳ. 8. 나)
+  club: cost('회원권 요금표', 'gym', '이용요금과 환불 기준', '중간에 그만두시면, 이용하신 만큼과\n위약금(전체 요금의 10%)을 빼고 돌려 드립니다.', { thing: '회원권', like: '그룹 수업 30회', flat: true, safe: true }),
   fee: cost('학원비 변경', 'school', '교습비 변경 안내', '더 좋은 수업을 이어 가기 위해 교습비를 올립니다.\n늘 믿고 맡겨 주셔서 고맙습니다.', { thing: '과정', like: '초등 수학 주 3회', lift: [10000, 20000] }),
   cctv: { kind: 'cctv', name: 'CCTV', icon: 'cctv', title: 'CCTV 촬영 중', text: '', look: { color: 'white', font: 'black', size: 'a4' } },
   policy: { kind: 'policy', name: 'CCTV 방침', icon: 'paper', title: 'CCTV 운영·관리 방침', text: '', look: { color: 'white', size: 'a4' } },
@@ -190,14 +192,15 @@ const FIELDS = {
     }),
   },
   // from 언제부터(비워 두면 적지 않는다), items 품목마다 { name, was 지금 값, will 바뀌는 값 }. 모르는 값은 '' 이고, 가격표에서 값이 '' 이면 작은 제목이다
+  // 회원권 요금표에만: safe 보증보험에 들었는지('' 아직 고르지 않음), cover 보장하는 곳과 기간, 금액
   price: {
-    first(today, { notes }, { flat }) {
+    first(today, { notes }, { flat, safe }) {
       const known = costsOf(notes).filter(([, won]) => flat || won !== '').map(([name, won]) => ({ name, was: flat ? '' : won, will: flat ? won : '' }));
-      return { from: flat ? '' : `${moveMonth(today.slice(0, 7), 1)}-01`, items: known.slice(0, flat ? MANY.menu : MANY.items) };
+      return { from: flat ? '' : `${moveMonth(today.slice(0, 7), 1)}-01`, items: known.slice(0, flat ? MANY.menu : MANY.items), ...safe && { safe: '', cover: '' } };
     },
-    clean({ what, from, items }) {
-      const { flat } = WHATS[what];
-      return { from: !flat && isDay(from) ? from : '', items: costsIn(list(items), flat) };
+    clean({ what, from, items, safe, cover }) {
+      const { flat, safe: asks } = WHATS[what];
+      return { from: !flat && isDay(from) ? from : '', items: costsIn(list(items), flat), ...asks && { safe: ['yes', 'no', 'skip'].includes(safe) ? safe : '', cover: text(cover, MAX.cover) } };
     },
   },
   // ssid 와이파이 이름, pass 비밀번호, qr 카메라로 찍는 그림을 넣을지
@@ -224,7 +227,7 @@ export function fresh(what, today, data) {
     const other = data.notes.filter(note => ['cctv', 'policy'].includes(note.what)).pop();
     return other ? { ...f, ...Object.fromEntries(Object.keys(FIELDS.cctv.first()).map(key => [key, other[key]])) } : f;
   }
-  return last && what === 'menu' ? { ...f, title: last.title, text: last.text } : last && kind === 'month' ? { ...f, title: '', text: last.text } : f;
+  return last && more.flat ? { ...f, title: last.title, text: last.text, ...more.safe && { safe: last.safe, cover: last.cover } } : last && kind === 'month' ? { ...f, title: '', text: last.text } : f;
 }
 export function lookOf(what, data) {
   const last = data.notes.filter(note => note.what === what).pop();
@@ -267,6 +270,9 @@ const LINES = {
   cctv: ({ why }) => ({ lead: `${why.join(', ')}을 위해 촬영하고 있습니다` }),
   policy: ({ cams }) => ({ lead: cams }),
 };
+
+// 덧붙일 말. 회원권 요금표에는 보증보험에 들었는지도 적는다
+const wordsIn = ({ text, safe, cover }) => [text, { no: '보증보험에는 들지 않았습니다.', yes: `보증보험: ${cover}` }[safe]].filter(Boolean).join('\n');
 
 // 표에 넣을 줄
 const wonWord = n => (n === '' ? '' : n ? `${comma(n)}원` : '무료');
@@ -335,7 +341,7 @@ export function posterOf(note, { shop, foot }) {
       wifi: () => (note.qr ? { type: 'qr', text: wifiText(note), rows: rowsOf(note) } : { type: 'table', big: true, rows: rowsOf(note) }),
     }[kind]?.() || null,
     more,
-    text: note.text,
+    text: wordsIn(note),
     foot: foot ? '안내문 만들기 too-liz.com' : '',
   };
 }
@@ -355,7 +361,7 @@ export function message(note, shop) {
         words.says.length > 0 && `시간이 다른 날: ${words.says.map(({ day, say }) => `${short(day)} ${say}`).join(', ')}`,
       ]
     : [lead && `${lead}.`, ...rowsOf(note).map(([name, value]) => (kind === 'open' ? `${name} ${value}` : value ? `${name}: ${value}` : `[${name}]`)), more && `${more}.`];
-  return [`${shop && `[${shop}] `}${titleOf(note)}`, ...lines, note.text].filter(Boolean).join('\n');
+  return [`${shop && `[${shop}] `}${titleOf(note)}`, ...lines, wordsIn(note)].filter(Boolean).join('\n');
 }
 
 // CCTV 운영·관리 방침. 개인정보 보호법 시행령 제25조 제1항에서 적으라고 한 여덟 가지를 그 차례대로 적는다: [[제목, [줄]]]
