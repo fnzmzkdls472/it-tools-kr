@@ -76,7 +76,7 @@ export function consentForm(made) {
       inside,
       able(does, not),
       asked(questions),
-      beside([['/guide/pet-shop-consent-forms', '애견미용 동의서와 애견호텔 계약서 빈 양식'], ['/guide/consent-forms-for-shops', '시술, 운동, 체험 동의서 빈 양식'], ['/guide/photo-and-privacy-consent-forms', '초상권과 개인정보 동의서 빈 양식'], ['/phone/shop-notice', '휴무와 CCTV 안내문'], ['/phone/order-form', '예약 주문서'], ['/phone/work-report', '작업 사진과 서명을 한 장에 담는 작업확인서']], OWN_SIGN),
+      beside([['/guide/pet-shop-consent-forms', '애견미용 동의서와 애견호텔 계약서 빈 양식'], ['/guide/consent-forms-for-shops', '시술, 운동, 체험 동의서 빈 양식'], ['/guide/photo-and-privacy-consent-forms', '초상권과 개인정보 동의서 빈 양식'], ['/guide/membership-contract-forms', '회원가입서와 PT 계약서, 환불 신청서 빈 양식'], ['/guide/enrollment-forms-for-academies', '태권도 입관원서와 학원 수강신청서 빈 양식'], ['/phone/shop-notice', '휴무와 CCTV 안내문'], ['/phone/order-form', '예약 주문서'], ['/phone/work-report', '작업 사진과 서명을 한 장에 담는 작업확인서']], OWN_SIGN),
     ],
   }, made);
 }

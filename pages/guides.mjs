@@ -4,6 +4,8 @@ import closing from './guide/closing-notice-for-shops.mjs';
 import pets from './guide/pet-shop-consent-forms.mjs';
 import shops from './guide/consent-forms-for-shops.mjs';
 import photo from './guide/photo-and-privacy-consent-forms.mjs';
+import join from './guide/membership-contract-forms.mjs';
+import enroll from './guide/enrollment-forms-for-academies.mjs';
 import order from './guide/how-to-write-order-form.mjs';
 import till from './guide/how-to-balance-the-till.mjs';
 import delivery from './guide/how-to-write-delivery-statement.mjs';
@@ -24,6 +26,8 @@ export const GUIDES = [
   { ...january, date: '2026-12-23', files: ['ledger'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...schedule, date: '2026-12-23', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
+  { ...join, date: '2026-12-23', files: [], paper: ['join', 'pt', 'refund'], og: 'signup' }, // 새해에 등록이 몰리는 철이라 위에 둔다
+  { ...enroll, date: '2026-12-23', files: [], paper: ['dojang', 'academy'], og: 'signup' },
   { ...cctv, date: '2026-12-23', files: [], paper: ['sign', 'policy', 'log'], og: 'shop-notice' },
   { ...pets, date: '2026-12-23', files: [], paper: ['pet', 'hotel'], og: 'consent-form' },
   { ...shops, date: '2026-12-23', files: [], paper: ['beauty', 'gym', 'class'], og: 'consent-form' },

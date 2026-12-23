@@ -7,17 +7,19 @@ const CHILD = { 나이: '만 19세 미만' };
 const YES = ['동의합니다', '동의하지 않습니다'];
 const AGREED = { '몸 상태 동의': '동의합니다' };
 
-// 이용 약속. 손님 화면과 종이에 같은 글이 나온다
+// 이용 약속. 손님 화면과 종이에 같은 글이 나온다. 석 달 이상, 10만원 이상인 회원권의 계약서에 적을 것(방문판매 등에 관한 법률 제30조)이 들어 있다
 const RULES = [
   '예약한 수업은 시작하기 3시간 전까지 바꾸실 수 있습니다.',
   '다치거나 여행을 가실 때는 한 번, 30일까지 쉬실 수 있습니다. 쉰 날만큼 기간을 늘려 드립니다.',
-  '중간에 그만두시면 실제로 내신 돈에서 이용하신 만큼과 위약금 10%를 빼고 돌려 드립니다.',
-  '저희가 쉬거나 문을 닫게 되면 14일 전까지 알려 드리고, 남은 만큼 돌려 드립니다.',
+  '전화나 메일로 알려 주시면 언제든지 그만두실 수 있습니다.',
+  '그만두시면 실제로 내신 돈에서 이용하신 횟수만큼과 위약금 10%를 빼고, 3영업일 안에 돌려 드립니다.',
+  '저희가 한 달 이상 쉬거나 문을 닫게 되면 14일 전까지 알려 드리고, 남은 만큼에 10%를 더해 돌려 드립니다.',
+  '불편한 것은 전화나 메일로 말씀해 주세요. 풀리지 않으면 1372 소비자상담센터에 물어보실 수 있습니다.',
 ];
 // 개인정보: 받는 것, 쓰는 까닭, 가지고 있는 기간. 이름과 전화번호는 가입에 꼭 필요해서 동의를 묻지 않고 알리기만 한다
 const INFOS = {
   '회원 관리': ['이름, 전화번호, 미성년자는 보호자의 이름과 전화번호', '수업 예약과 안내, 급할 때 연락', '회원권이 끝나고 1년까지'],
-  '몸 상태': ['아프거나 조심할 곳', '몸에 맞게 가르치기', '회원권이 끝나고 3개월까지'],
+  '몸 상태': ['아프거나 조심할 곳', '몸에 맞게 가르치기', '회원권이 끝나고 1년까지'],
   '소식 문자': ['이름, 전화번호', '새 수업과 할인을 알리는 광고 문자 보내기', '그만 받겠다고 하실 때까지'],
 };
 function told(name, last) {
@@ -46,7 +48,10 @@ export default {
 
   me: [
     { name: '상호', type: 'text', max: 20, must: true, start: '보기 필라테스' },
+    { name: '대표자', type: 'text', max: 12, start: '박보기' },
     { name: '가게 전화', type: 'phone', start: '02-123-4567' },
+    { name: '가게 주소', type: 'text', max: 40, start: '서울시 보기구 보기로 12, 3층' },
+    { name: '가게 메일', type: 'text', max: 40, start: 'hello@example.com' },
   ],
 
   ask: [
@@ -122,7 +127,8 @@ export default {
     draw: [
       // 가게와 제목
       { text: '{상호}', at: [LEFT, 12, 90, 8.5], size: 16, bold: true, color: MAIN, pad: 0.4 },
-      { text: '{가게 전화}', at: [LEFT, 20.5, 90, 5], size: 9.5, color: SUB, pad: 0.4 },
+      { text: '대표 {대표자}   {가게 전화}   {가게 메일}', at: [LEFT, 19.4, 110, 4.2], size: 8.8, color: SUB, pad: 0.4 },
+      { text: '{가게 주소}', at: [LEFT, 23.4, 110, 4.2], size: 8.8, color: SUB, pad: 0.4 },
       { text: '회원가입서', at: [LEFT + 80, 12, WIDTH - 80, 13.5], size: 25, bold: true, color: MAIN, align: 'right', pad: 0.4 },
       { at: [LEFT, 28, WIDTH, 0], line: MAIN, thick: 0.8 },
 
@@ -160,12 +166,12 @@ export default {
       },
 
       title('이용 약속', 148),
-      { text: RULES.map((line, i) => `${i + 1}. ${line}`).join('\n'), at: [LEFT, 154, WIDTH, 23.5], look: 'small', size: 9.6, lead: 1.62, pad: 0.4, valign: 'top' },
+      { text: RULES.map((line, i) => `${i + 1}. ${line}`).join('\n'), at: [LEFT, 154, WIDTH, 32], look: 'small', size: 9.6, lead: 1.5, pad: 0.4, valign: 'top' },
       { text: '{약속 확인=네, 읽었습니다:■□} 읽었습니다', at: [LEFT + 100, 148, WIDTH - 100, 6], size: 9.8, align: 'right', pad: 0.4 },
 
-      title('개인정보', 181),
+      title('개인정보', 189),
       {
-        table: [LEFT, 187.5],
+        table: [LEFT, 195.5],
         cols: [[25, 'label'], [58, 'small'], [62, 'small'], [37, 'small']],
         rows: [
           [6.5, ['무엇에', 'top'], ['받는 것', 'top'], ['쓰는 까닭과 기간', 'top'], ['동의', 'top']],
@@ -174,26 +180,29 @@ export default {
           info('소식 문자', boxes('문자 동의')),
         ],
       },
-      { text: '몸 상태와 소식 문자는 동의하지 않으셔도 가입하실 수 있습니다.', at: [LEFT, 234.8, WIDTH, 5], size: 8.8, color: SUB, pad: 0.4 },
+      { text: '몸 상태와 소식 문자는 동의하지 않으셔도 가입하실 수 있습니다.', at: [LEFT, 242.8, WIDTH, 5], size: 8.8, color: SUB, pad: 0.4 },
 
-      { text: '위 내용을 읽고 가입합니다.   {가입한 날:YYYY년 M월 D일|            년        월        일}', at: [LEFT, 242.5, WIDTH, 8], size: 12, bold: true, align: 'center' },
+      { text: '위 내용을 읽고 가입합니다.   {가입한 날:YYYY년 M월 D일|            년        월        일}', at: [LEFT, 250.5, WIDTH, 8], size: 12, bold: true, align: 'center' },
       {
-        table: [LEFT, 252.5],
+        table: [LEFT, 260.5],
         cols: [[25, 'label'], 66, [25, 'label'], 66],
         rows: [[18, '회원 서명', '', '보호자 서명', '']],
       },
-      { text: '{이름}', at: [LEFT + 25, 252.5, 22, 18], size: 10.5 },
-      { text: '{보호자 이름}', at: [LEFT + 116, 252.5, 22, 18], size: 10.5 },
-      { image: '회원 서명', at: [LEFT + 47, 253.5, 42, 16] },
-      { image: '보호자 서명', at: [LEFT + 138, 253.5, 42, 16] },
+      { text: '{이름}', at: [LEFT + 25, 260.5, 22, 18], size: 10.5 },
+      { text: '{보호자 이름}', at: [LEFT + 116, 260.5, 22, 18], size: 10.5 },
+      { image: '회원 서명', at: [LEFT + 47, 261.5, 42, 16] },
+      { image: '보호자 서명', at: [LEFT + 138, 261.5, 42, 16] },
 
-      { text: '예시 종이입니다. 가게와 이름, 전화, 금액은 지어냈습니다.', at: [LEFT, 274, WIDTH, 5], size: 8.2, color: SUB, align: 'right', pad: 0.4 },
+      { text: '예시 종이입니다. 가게와 이름, 전화, 금액은 지어냈습니다.', at: [LEFT, 282, WIDTH, 5], size: 8.2, color: SUB, align: 'right', pad: 0.4 },
     ],
   }],
 
   example: {
     '상호': '보기 필라테스',
+    '대표자': '박보기',
     '가게 전화': '02-123-4567',
+    '가게 주소': '서울시 보기구 보기로 12, 3층',
+    '가게 메일': 'hello@example.com',
     '회원권': '소그룹 레슨',
     '1회 값': 22000,
     '횟수': 30,
