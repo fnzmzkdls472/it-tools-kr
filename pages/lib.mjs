@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { BUSINESS, MAIL, SITE } from './config.mjs';
+import { BUSINESS, MAIL, PRICE, SITE } from './config.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 
@@ -21,6 +21,9 @@ const styleFor = text => ([...text].some(c => more.has(c)) ? css : light);
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const won = n => Math.round(n).toLocaleString('ko-KR');
 
+// 맞춤 제작을 알리는 글. 첫 화면, 안내 글, 휴대폰 서류에서 함께 쓴다. 열리지 않았으면 비어 있다
+export const OWN = BUSINESS ? `쓰던 종이 양식을 사진으로 보내 주시면, 칸만 적어 쓰는 휴대폰 서류로 만들어 드립니다. 모양은 되도록 그대로 둡니다. 하나에 <b>${won(PRICE)}원</b>이고 한 번만 내십니다.` : '';
+
 // 좁은 화면에서도 한 줄에 들어가야 한다. 넷이 되면 계산기는 넓은 화면에만 둔다
 const NAV = [
   ...(PHONES.length ? [['/#phone', '휴대폰 서류', 'phone']] : []),
@@ -33,13 +36,16 @@ export function mailto(subject, body = '') {
   return `mailto:${MAIL}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
 }
 
+// 공정거래위원회 사업자정보 공개페이지. 여기 적은 사업자 정보가 맞는지 손님이 확인하는 곳이라, 첫 화면에서 이어 주어야 한다.
+const ftc = number => `https://www.ftc.go.kr/bizCommPop.do?wrkr_no=${String(number).replace(/\D/g, '')}`;
+
 function footer() {
   const b = BUSINESS;
   const info = b
-    ? `<p>상호 ${esc(b.name)}, 대표 ${esc(b.owner)}, 사업자등록번호 ${esc(b.number)}<br>주소 ${esc(b.address)}<br>전화 ${esc(b.phone)}, 메일 <a href="${mailto('too-liz 문의')}">${esc(MAIL)}</a>${b.report ? `<br>통신판매업 ${esc(b.report)}` : ''}</p>`
+    ? `<p>상호 ${esc(b.name)}, 대표 ${esc(b.owner)}<br>사업자등록번호 ${esc(b.number)}<br>통신판매업 ${esc(b.report)}<br>주소 ${esc(b.address)}<br>전화 <a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>, 메일 <a href="${mailto('too-liz 문의')}">${esc(MAIL)}</a><br>호스팅 Cloudflare, Inc.</p>`
     : `<p>too-liz는 오토플로우가 운영합니다.<br>문의 <a href="${mailto('too-liz 문의')}">${esc(MAIL)}</a></p>`;
   return `<footer class="foot"><div class="wrap">
-<nav aria-label="아래 메뉴">${PHONES.length ? '<a href="/#phone">휴대폰 서류</a>' : ''}<a href="/#files">무료 엑셀</a>${b ? '<a href="/custom">맞춤 제작</a>' : ''}<a href="/tools">도구 모두 보기</a>${GUIDES.length ? '<a href="/guide">안내 글</a>' : ''}<a href="/about">소개</a><a href="/privacy">개인정보처리방침</a></nav>
+<nav aria-label="아래 메뉴">${PHONES.length ? '<a href="/#phone">휴대폰 서류</a>' : ''}<a href="/#files">무료 엑셀</a>${b ? '<a href="/custom">맞춤 제작</a>' : ''}<a href="/tools">도구 모두 보기</a>${GUIDES.length ? '<a href="/guide">안내 글</a>' : ''}<a href="/about">소개</a>${b ? `<a href="/terms">이용약관</a><a href="${ftc(b.number)}">사업자정보 확인</a>` : ''}<a href="/privacy">개인정보처리방침</a></nav>
 ${info}
 <p>계산기와 개발자용 도구는 오픈소스 <span class="keep"><a href="https://github.com/CorentinTh/it-tools">it-tools</a>(GPL-3.0)를</span> 바탕으로 만들었습니다. <a class="keep" href="https://github.com/fnzmzkdls472/it-tools-kr">소스 보기</a></p>
 </div></footer>`;

@@ -3,8 +3,8 @@ import { CALCS } from './calcs.mjs';
 import { FILES } from './files.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
-import { SITE } from './config.mjs';
-import { esc, faq, faqLd, shell, won } from './lib.mjs';
+import { BUSINESS, SITE } from './config.mjs';
+import { OWN, asset, esc, faq, faqLd, shell, won } from './lib.mjs';
 
 const D = JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf-8'));
 const SHOW = 6;
@@ -32,13 +32,26 @@ function sheet() {
 const row = go => f => `<li><a class="row" href="${f.path}"><div><h3>${esc(f.name)}</h3><p>${esc(f.line)}</p><span class="take">${go}</span></div><dl class="io"><dt class="in">적는 것</dt><dd class="in">${esc(f.input)}</dd><dt class="to">나오는 것</dt><dd class="to">${esc(f.output)}</dd></dl></a></li>`;
 
 const FAQ = [
-  ['정말 무료인가요?', '네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.'],
+  ['정말 무료인가요?', `네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.${BUSINESS ? ' 돈을 받는 것은 쓰던 양식을 보내 주시면 만들어 드리는 <a href="/custom">맞춤 제작</a>뿐입니다.' : ''}`],
   ['적은 내용이 이 사이트로 넘어오나요?', PHONES.length
     ? '아니요. 휴대폰에서 적은 것은 그 휴대폰에만 남습니다. 엑셀에 적은 것은 그 파일 안에만 있습니다.'
     : '아니요. 적은 내용은 그 파일 안에만 있습니다. 이 사이트로 오지 않습니다.'],
   ['매크로를 켜야 하나요?', '아니요. 네 파일 모두 매크로가 없습니다. 처음 열 때 맨 위에 노란 띠가 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
   ['거래명세서가 세금계산서를 대신하나요?', '아니요. 거래명세서는 무엇을 얼마에 보냈는지 적은 서류입니다. 세금계산서를 발행할 거래라면 따로 발행하세요. 홈택스에서 무료로 할 수 있습니다.'],
 ];
+
+// 맞춤 제작을 열었을 때만 나온다. 전과 후 그림은 맞춤 제작 쪽의 것을 작게 줄인 것이다
+const PAPERS = [['order-before-small.png', '손으로 적던 떡집 주문서', '전'], ['order-after-small.png', '칸만 적어서 나온 떡집 주문서', '후']];
+function own() {
+  return `<section class="sec desk" id="own"><div class="wrap two">
+<div><h2>쓰던 양식이 따로 있나요?</h2>
+<p>${OWN}</p>
+<p style="margin-top:10px">만든 화면을 먼저 보고 정하시면 됩니다.</p>
+<div class="go"><a class="btn" href="/custom">값과 순서 보기</a><a class="btn line" href="/custom/phone">본보기 눌러 보기</a></div></div>
+<div class="duo">${PAPERS.map(([file, alt, name]) => `<figure><a class="shot" href="/custom"><img src="${asset(`img/${file}`)}" width="420" height="594" alt="${alt}" loading="lazy"></a><figcaption><b>${name}</b></figcaption></figure>`).join('')}</div>
+</div></section>
+`;
+}
 
 export function home() {
   return shell({
@@ -73,8 +86,8 @@ ${PHONES.length
 <ul class="rows">${PHONES.map(row('바로 쓰기')).join('')}</ul>
 </div></section>
 `
-  : ''}
-<section class="sec${PHONES.length ? ' after' : ''}" id="files"><div class="wrap">
+  : ''}${BUSINESS ? own() : ''}
+<section class="sec${PHONES.length && !BUSINESS ? ' after' : ''}" id="files"><div class="wrap">
 <h2>무료로 받는 엑셀 네 가지</h2>
 <p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
 <ul class="rows">${FILES.map(row('파일 받으러 가기')).join('')}</ul>

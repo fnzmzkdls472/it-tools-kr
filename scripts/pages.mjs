@@ -95,7 +95,8 @@ export async function pages() {
   list.push(['f.html', await phone.openPage()]); // 맞춤 제작한 양식을 여는 쪽. 번호가 달라도 이것 하나다. 새로 맡지 않을 때에도 손님 양식은 열려야 한다
   if (BUSINESS) {
     const { custom } = await import('../pages/custom.mjs');
-    list.push(['custom.html', custom()], ['custom/phone.html', await phone.samplePage()]);
+    const { terms } = await import('../pages/terms.mjs');
+    list.push(['custom.html', custom()], ['terms.html', terms()], ['custom/phone.html', await phone.samplePage()]);
   }
   return list;
 }
@@ -112,7 +113,7 @@ export async function buildPages(toolRoutes = []) {
   }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
-  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...CALCS.map(f => f.path), ...(BUSINESS ? ['/custom', '/custom/phone'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
+  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...CALCS.map(f => f.path), ...(BUSINESS ? ['/custom', '/custom/phone', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
   if (GUIDES.length) {

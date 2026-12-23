@@ -1,10 +1,11 @@
 // 맞춤 양식을 넣거나 뺀다. 가지를 커밋 하나로 새로 만들어 올린다.
 //   node scripts/forms-set.mjs add <번호.bin> <언제까지, 예: 2028-01-31>
 //   node scripts/forms-set.mjs remove <번호>
+//   node scripts/forms-set.mjs shop <파는 사람 정보.json>   (적을 것은 pages/config.mjs 의 BUSINESS 위에 있다)
 //   node scripts/forms-set.mjs list
 // 넣거나 뺀 뒤에는 main 에 빈 커밋을 하나 올려 사이트를 다시 만들어야 바뀐다.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import process from 'node:process';
@@ -27,6 +28,9 @@ if (what === 'add' && existsSync(target ?? '') && /^\d{4}-\d\d-\d\d$/.test(until
 else if (what === 'remove' && list[target]) {
   rmSync(join(folder, `${target}.bin`));
   delete list[target];
+}
+else if (what === 'shop' && existsSync(target ?? '')) {
+  writeFileSync(join(folder, 'shop.json'), `${JSON.stringify(JSON.parse(readFileSync(target, 'utf8')), null, 2)}\n`);
 }
 else {
   Object.entries(list).forEach(([id, { until }]) => say(`${id} ${until}까지`));

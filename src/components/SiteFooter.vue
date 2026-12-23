@@ -2,12 +2,14 @@
   <footer class="site-footer">
     <div class="links">
       <a href="/#files">무료 엑셀</a>
+      <a href="/custom">맞춤 제작</a>
       <RouterLink to="/tools">
         도구 모두 보기
       </RouterLink>
       <RouterLink to="/about">
         소개
       </RouterLink>
+      <a href="/terms">이용약관</a>
       <RouterLink to="/privacy" class="strong">
         개인정보처리방침
       </RouterLink>

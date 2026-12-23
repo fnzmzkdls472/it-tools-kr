@@ -2,14 +2,16 @@
 
 `/`, `/excel/*`, 없는 주소 안내(404)는 Vue 앱이 아니라 여기 있는 글로 만드는 정적 화면입니다. 도구 모음은 `/tools` 와 도구마다의 주소에 있습니다.
 
-- `config.mjs`: 메일 주소, 사업자 정보, 쪽마다 바꾼 날(`CHANGED`, 사이트맵에 들어감). `BUSINESS` 를 채우면 맞춤 제작 쪽(`/custom`)이 열립니다.
+- `config.mjs`: 메일 주소, 휴대폰 서류 하나의 값(`PRICE`), 쪽마다 바꾼 날(`CHANGED`, 사이트맵에 들어감). `OPEN` 이 `true` 이면 맞춤 제작(`/custom`, `/custom/phone`, `/terms`)이 열립니다.
+- `shop.json`: 파는 사람 정보. 이 저장소의 `forms` 가지에서 가져오고, main 에는 올라가지 않습니다(`.gitignore`). 고칠 때는 `node scripts/forms-set.mjs shop <파일.json>` 으로 넣고 `pages/shop.json` 을 지운 다음 다시 만듭니다. Cloudflare 는 만들 때마다 새로 가져오므로, main 에 커밋을 하나 올리면 바뀝니다.
 - `files.mjs`: 엑셀 네 가지의 소개 글. 숫자와 "되는 일"은 파일에서 확인한 것만 적습니다.
 - `guide/`: 안내 글(`/guide/*`). `guides.mjs` 에 이어야 나옵니다. 새 글을 넣으면 `/rss.xml` 과 사이트맵에도 함께 들어갑니다.
 - `papers.mjs`: 손으로 적는 빈 양식(PDF). `scripts/blank-forms.mjs` 로 만듭니다.
 - `phones.mjs`: 휴대폰에서 바로 쓰는 서류의 목록. 비어 있으면 어디에도 나오지 않습니다.
 - `phone/`: 그 서류의 화면과 계산. `build.mjs` 가 하나로 묶습니다. 시험은 `npx vitest run pages/phone` 로 돌립니다. 새 양식을 만드는 법은 `phone/form/definition.md` 에 있습니다.
 - `/f/번호`: 맞춤 제작한 양식을 여는 쪽(`phone/open.mjs`). 잠긴 파일은 이 저장소의 `forms` 가지에 커밋 하나로만 두고, `scripts/forms-set.mjs` 로 넣고 뺍니다. main 에는 넣지 않습니다.
-- `home.mjs`, `excel.mjs`, `guide.mjs`, `custom.mjs`, `other.mjs`: 화면 모양.
+- `home.mjs`, `excel.mjs`, `guide.mjs`, `other.mjs`: 화면 모양.
+- `custom.mjs`, `terms.mjs`, `phone/sample.mjs`: 맞춤 제작의 값과 순서, 이용약관, 눌러 보는 본보기. 값이나 약속을 고칠 때는 셋과 `src/pages/Privacy.vue` 가 서로 맞는지 함께 봅니다.
 - `demo.json`: 첫 화면에서 눌러 보는 거래명세서의 예시 숫자. 엑셀의 예시와 같습니다.
 - `assets/`: 엑셀 파일, 그림, 글꼴. 사이트에서는 `/s/` 아래에 놓입니다.
 
@@ -18,6 +20,12 @@
 파일, 그림, 글꼴의 주소 뒤에는 내용으로 만든 꼬리(`?v=`)가 붙습니다. 같은 이름으로 바꿔 넣어도 전에 온 손님이 새 것을 받습니다.
 
 새 쪽을 올린 뒤에 `node scripts/indexnow.mjs` 를 한 번 돌리면 네이버와 빙에 알립니다.
+
+## 맞춤 제작을 닫을 때
+
+1. `config.mjs` 의 `OPEN` 을 `false` 로 바꿉니다. 값, 주문 안내, 파는 사람 정보가 새 화면에서 모두 사라집니다.
+2. 도구 쪽 아래 메뉴(`src/components/SiteFooter.vue`)에서 맞춤 제작과 이용약관을 빼고, 소개 글(`locales/ko.yml`)과 처리방침(`src/pages/Privacy.vue`)을 고칩니다.
+3. 이미 만들어 드린 휴대폰 서류(`/f/번호`)는 약속한 기간 동안 그대로 두어야 합니다. `FORMS` 를 비우거나 `forms` 가지를 지우면 안 됩니다.
 
 ## 저작권
 

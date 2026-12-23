@@ -33,3 +33,6 @@ coverage
 /playwright/.cache/
 # Webkit with playwright creates a salt file
 salt
+
+# 파는 사람 정보. forms 가지에서 가져온다(scripts/forms.mjs)
+/pages/shop.json

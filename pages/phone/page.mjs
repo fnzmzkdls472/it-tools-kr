@@ -1,6 +1,6 @@
 // 서류 틀(form/)로 만든 도구의 쪽이 함께 쓰는 껍데기. 글은 쪽마다 따로 있고, 여기에는 자리와 모양만 있다
 import { BUSINESS } from '../config.mjs';
-import { crumbLd, faq, faqLd, shell } from '../lib.mjs';
+import { OWN, crumbLd, faq, faqLd, shell } from '../lib.mjs';
 
 const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s => `<li>${s}</li>`).join('')}</ul>`;
 
@@ -18,13 +18,16 @@ export function asked(questions) {
   return `<h2>자주 묻는 것</h2>
 ${faq(questions)}`;
 }
-// 돈을 받고 맡는 일이 열리기 전에는 다른 도구를, 열린 뒤에는 맞춤 제작을 알린다
-export function beside(links) {
+// 맞춤 제작을 알리는 자리. 돈을 받고 맡는 일이 열렸을 때만 나온다
+export function own() {
   return BUSINESS
-    ? `<h2>우리 회사 양식으로 쓰기</h2>
-<p>쓰던 종이 양식을 사진으로 보내 주시면, 같은 모양으로 나오는 휴대폰 서류를 만들어 드립니다.</p>
+    ? `<h2>쓰던 양식이 따로 있나요?</h2>
+<p>${OWN}</p>
 <div class="links" style="grid-template-columns:1fr"><a href="/custom/phone">본보기 눌러 보기</a><a href="/custom">값과 순서 보기</a></div>`
-    : `<h2>함께 쓰면 좋은 것</h2>
+    : '';
+}
+export function beside(links) {
+  return `${BUSINESS ? `${own()}\n<h3 style="margin-top:44px">함께 쓰면 좋은 것</h3>` : '<h2>함께 쓰면 좋은 것</h2>'}
 <div class="links" style="grid-template-columns:1fr">${links.map(([path, name]) => `<a href="${path}">${name}</a>`).join('')}</div>`;
 }
 // 적은 것이 그 휴대폰에만 있어서 못 하는 일과, 그 답
@@ -36,7 +39,7 @@ export const elsewhere = [
   ['휴대폰을 바꾸면 어떻게 하나요?', '쓰던 휴대폰에서 \'적은 서류 보관하기\'를 눌러 파일을 메일로 나에게 보내세요. 새 휴대폰에서 그 파일을 저장하고, too-liz.com의 이 화면을 열어 \'전에 쓰던 자료 불러오기\'에서 고르면 됩니다. 사진과 서명까지 옮겨집니다.'],
   ['컴퓨터에서도 되나요?', '네. 컴퓨터에서 같은 주소를 열면 됩니다. 다만 휴대폰에 적은 것이 컴퓨터에 저절로 나오지는 않습니다. 휴대폰을 바꿀 때처럼 파일로 옮기세요.'],
 ];
-export const ourForm = BUSINESS ? [['쓰던 우리 회사 양식으로도 되나요?', '네. 쓰던 종이 양식을 사진으로 보내 주시면 같은 모양으로 나오게 만들어 드립니다. 이것은 돈을 받고 하는 일입니다. <a href="/custom">맞춤 제작</a>에서 값을 보세요.']] : [];
+export const ourForm = BUSINESS ? [['쓰던 우리 회사 양식으로도 되나요?', '네. 쓰던 종이 양식을 사진으로 보내 주시면 모양은 되도록 그대로 두고 만들어 드립니다. 이것은 돈을 받고 하는 일입니다. <a href="/custom">맞춤 제작</a>에서 값을 보세요.']] : [];
 
 // key: 적은 것을 두는 자리의 이름(form/run-*.js 에 적은 것과 같다), app: 홈 화면에 담았을 때의 이름
 // sections: 도구 아래에 차례로 놓을 글. 하나 건너 하나씩 바탕을 칠한다. script: 묶은 자바스크립트, css: form.css
