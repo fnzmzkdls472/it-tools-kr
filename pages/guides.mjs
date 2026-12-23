@@ -18,6 +18,7 @@ import receipt from './guide/how-to-write-delivery-receipt.mjs';
 import expense from './guide/how-to-write-expense-report.mjs';
 import car from './guide/how-to-write-vehicle-log.mjs';
 import carry from './guide/carry-over-unpaid-balance.mjs';
+import leave from './guide/annual-leave-for-small-companies.mjs';
 import vat from './guide/vat-one-won-difference.mjs';
 import quote from './guide/how-to-write-quote.mjs';
 import work from './guide/work-completion-report.mjs';
@@ -42,6 +43,7 @@ export const GUIDES = [
   { ...january, date: '2026-12-23', files: ['ledger'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
   { ...tbm, date: '2026-12-24', files: [], paper: ['tbm', 'lesson'], og: 'safety' },
+  { ...leave, date: '2026-12-24', files: ['leave'], paper: ['dayoff', 'push', 'leave', 'leaves'], og: 'leave-forms' }, // 1월과 2027년 6월 10일 앞에 근로기준법 시행령의 '나눠 쓰는 연차'(반일, 한 해 5일)가 확정되었는지 보고 글과 휴가 신청서를 고친다
   { ...schedule, date: '2026-12-23', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
   { ...rise, date: '2026-12-24', files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다

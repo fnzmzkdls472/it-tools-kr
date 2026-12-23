@@ -1,5 +1,5 @@
 // 계산 쪽들이 같이 쓰는 칸과 단추. 가벼워야 해서 phone/core/ui.js 는 쓰지 않고, 금액 읽기와 날짜와 복사만 core 에서 가져온다
-import { full, isDay, weekday } from '../phone/core/day.js';
+import { date, full, isDay, parts, weekday } from '../phone/core/day.js';
 import { comma, read } from '../phone/core/money.js';
 import { copy } from '../phone/core/send.js';
 
@@ -35,11 +35,11 @@ export function keepChoices(inputs) {
 }
 
 // 날짜 칸을 누르고 적을 때의 움직임. 아래의 두 가지 날짜 칸이 같이 쓴다
-function watchDay(input, change) {
+function watchDay(input, change, old = false) {
   input.addEventListener('input', change);
-  input.addEventListener('blur', () => { // 해를 두 자리(27)로 적으면 0027년이 된다. 2027년으로 읽는다
+  input.addEventListener('blur', () => { // 해를 두 자리(27)로 적으면 0027년이 된다. 2027년으로 읽는다. 옛 날을 적는 칸이면 98은 1998년이다
     if (/^00\d\d-/.test(input.value)) {
-      input.value = `20${input.value.slice(2)}`;
+      input.value = `${old && input.value > '0050' ? 19 : 20}${input.value.slice(2)}`;
       change();
     }
   });
@@ -50,16 +50,19 @@ function watchDay(input, change) {
   });
 }
 
-function showDay(input, shown) {
-  const day = isDay(input.value) ? input.value : '';
+const isOld = text => /^19[5-9]\d-/.test(text) && date(...parts(text)) === text;
+
+function showDay(input, shown, old = false) {
+  const day = isDay(input.value) || (old && isOld(input.value)) ? input.value : '';
   shown.textContent = day ? `${full(day)} (${weekday(day)})` : '날짜 고르기';
   return day;
 }
 
 // 비어 있는 채로 시작하는 날짜 칸. 돌려주는 함수는 고른 날을 준다. 안 골랐거나 덜 적었으면 '' 이다
-export function emptyDay(input, shown, change) {
-  watchDay(input, change);
-  return () => showDay(input, shown);
+// old 를 주면 1950년부터 고를 수 있다. 입사일처럼 오래된 날을 적는 칸이다
+export function emptyDay(input, shown, change, old = false) {
+  watchDay(input, change, old);
+  return () => showDay(input, shown, old);
 }
 
 // 날짜 칸. 브라우저마다 날짜를 다르게 보여 주어서, 우리말로 적고(shown) 그 위에 투명한 날짜 칸(input)을 둔다
@@ -162,10 +165,18 @@ export function moneyField(input, say, limit, change, tell = (n, letters) => let
   };
 }
 
+const whole = text => readAmount(text.replace(/\s*(?:회|번|일|달|개월)\s*$/, ''));
+
+// 반차(0.5)나 하루 7.5시간처럼 소수점이 있는 수. 셋째 자리까지 읽는다. countField 의 kind 로 준다
+export function decimal(text) {
+  const s = text.normalize('NFKC').trim().replace(/\s*(?:일|시간)$/, '');
+  return s === '' ? 0 : /^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(s) ? Number(s) : Number.NaN;
+}
+
 // 횟수나 날수를 적는 칸. 빈칸으로 시작한다. '30회'처럼 단위를 붙여 적어도 읽는다
 // 돌려주는 함수는 { n: 적은 수(빈칸이면 0), own: 적었는지, bad: 못 쓰는 수인지 } 를 준다
-export function countField(input, say, most, change) {
-  const read = () => readAmount(input.value.replace(/\s*(?:회|번|일|달|개월)\s*$/, ''));
+export function countField(input, say, most, change, kind = whole) {
+  const read = () => kind(input.value);
   input.addEventListener('input', (event) => {
     if (!event.isComposing) {
       change();
@@ -183,7 +194,7 @@ export function countField(input, say, most, change) {
   return () => {
     const n = read();
     const bad = !(n < most);
-    say.textContent = Number.isNaN(n) ? '숫자만 적어 주세요. 예: 30' : bad ? `${comma(most)}보다 작은 수를 적어 주세요.` : '';
+    say.textContent = Number.isNaN(n) ? `숫자만 적어 주세요. 예: ${kind === whole ? 30 : 3.5}` : bad ? `${comma(most)}보다 작은 수를 적어 주세요.` : '';
     say.classList.toggle('bad', bad);
     return { n: bad ? 0 : n, own: !bad && input.value.trim() !== '', bad };
   };

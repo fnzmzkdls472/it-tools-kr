@@ -1,0 +1,14 @@
+/* 연차 계산 쪽에만 쓰는 모양. 나머지는 calc.css, vat.css, refund.css 에 있다 */
+.vat .basis{padding-top:18px}
+.vat .basis .help{margin-top:8px}
+.scroll{margin-top:14px;overflow-x:auto}
+.grants{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.45}
+.grants th,.grants td{padding:9px 8px;border:1px solid var(--line);text-align:left;overflow-wrap:normal}
+.grants th{background:var(--wash);color:var(--blue);font-weight:600;font-size:14.5px}
+.grants .now td{background:var(--yellow);font-weight:700}
+.grants .gone td{color:var(--sub)}
+#push{margin-top:36px}
+#push p{margin-top:10px}
+#push .calc{margin-top:14px}
+#push .few{border-top:0}
+#push .few dd{font-size:16.5px}

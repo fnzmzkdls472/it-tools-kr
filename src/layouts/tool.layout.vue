@@ -73,6 +73,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
   ],
   '/korean-salary-calculator': [
     { href: '/calc/withholding', text: '프리랜서 3.3%, 2.2% 계산기' },
+    { href: '/calc/annual-leave', text: '직원 연차가 며칠인지, 연차수당은 얼마인지 계산하기' },
     { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
   ],
   '/percentage-calculator': [

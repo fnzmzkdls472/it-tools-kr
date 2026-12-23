@@ -15,7 +15,8 @@ export const GROUPS = [
   ['claims', '물건을 맡을 때', ['laundry', 'mending', 'repair']],
   ['orders', '주문과 예약', ['rice', 'cake', 'flower', 'day']],
   ['notices', '붙이거나 나눠 주는 안내문', ['seol', 'closed', 'hours', 'away', 'rise', 'prices', 'tuition', 'rates', 'kids', 'unclaimed']],
-  ['money', '마감과 근무', ['shift', 'till', 'month', 'schedule', 'expense']],
+  ['money', '마감과 지출', ['shift', 'till', 'month', 'expense']],
+  ['staff', '직원 근무와 휴가', ['schedule', 'dayoff', 'leave', 'leaves', 'push']],
   ['checks', '점검표', ['toilet', 'opening', 'unmanned', 'fridge', 'kitchen', 'vending', 'fire', 'facility', 'forklift', 'machines', 'empty']],
   ['safety', '현장 안전', ['tbm', 'risk', 'rule', 'lesson']],
   ['records', 'CCTV와 차량', ['sign', 'policy', 'log', 'car', 'diary']],
@@ -53,7 +54,7 @@ const FAQ = [
   ['적은 가게 이름과 전화번호는 어디로 가나요?', '어디로도 보내지 않습니다. 지금 쓰는 휴대폰이나 컴퓨터 안에서 PDF에 찍고, 다음에 또 쓰시도록 그 브라우저에만 남깁니다. 칸을 비우면 지워집니다.'],
   ['칸이나 글을 바꿀 수 있나요?', `아니요. PDF라서 가게 이름과 전화번호처럼 정해진 자리에만 찍힙니다.${BUSINESS ? ' 칸이 다른 양식이 있으면 사진으로 보내 주세요. 휴대폰에서 칸만 적어 쓰는 서류로 만들어 드립니다. 이것은 돈을 받고 하는 일입니다. <a href="/custom">맞춤 제작</a>에서 값을 보세요.' : ''}`],
   ['로고나 도장도 찍을 수 있나요?', '여기서는 글자만 찍습니다. 도장은 인쇄한 다음 찍으세요. 도장 찍을 자리는 비워 두었습니다.'],
-  ['한글이나 워드 파일도 있나요?', '없습니다. PDF로만 드립니다. 거래명세서, 견적서, 근무표, 마감 장부, 차량 운행기록부는 <a href="/#files">엑셀</a>로도 있습니다.'],
+  ['한글이나 워드 파일도 있나요?', '없습니다. PDF로만 드립니다. 거래명세서, 견적서, 근무표, 연차 관리대장, 마감 장부, 차량 운행기록부는 <a href="/#files">엑셀</a>로도 있습니다.'],
   ['적으면 아래 장에도 찍히는 양식지로 쓸 수 있나요?', '네. 가게에서 쓰실 것이면 PDF를 인쇄소에 맡기셔도 됩니다. 크기와 장수를 정하는 법, 인쇄 값은 <a href="/guide/ncr-forms-or-phone">양식지 맞추기 전에 정할 것</a>에 있습니다.'],
   ['프린터가 없으면 어떻게 하나요?', 'PDF를 카카오톡으로 나에게 보내 두었다가 인쇄할 수 있는 곳에서 뽑으세요. 인쇄하지 않고 <a href="/#phone">휴대폰에서 바로 적어 보내는 서류</a>도 있습니다.'],
 ];
@@ -65,7 +66,7 @@ export function blanks({ script, css }) {
   const titles = GROUPS.map(([id, title]) => `<a href="#${id}">${title}</a>`).join('');
   return shell({
     title: `빈 양식 ${COUNT}가지, 가게 이름 넣어서 PDF로 받기 (무료) | too-liz`,
-    desc: '거래명세서, 견적서, 인수증, 회원가입서, 동의서, 주문서, 접수증, 휴무 안내문, 가격표, 근무표, 점검표, 위험성평가표, TBM 일지 빈 양식입니다. 가게 이름과 전화번호를 적으면 양식에 찍혀 PDF로 나옵니다. 가입 없이 무료입니다.',
+    desc: '거래명세서, 견적서, 인수증, 회원가입서, 동의서, 주문서, 접수증, 휴무 안내문, 가격표, 근무표, 휴가 신청서, 점검표, 위험성평가표, TBM 일지 빈 양식입니다. 가게 이름과 전화번호를 적으면 양식에 찍혀 PDF로 나옵니다. 가입 없이 무료입니다.',
     path,
     og: 'forms',
     jsonld: [

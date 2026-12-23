@@ -20,6 +20,7 @@ import { CHECK_CSS, empty, fire, forklift, fridge, kitchen, machines, opening, t
 import { CLAIM_CSS, laundry, mending, repair, unclaimed } from './blank-claim.mjs';
 import { own, places, room } from './blank-own.mjs';
 import { FIRE_CSS, facility } from './blank-fire.mjs';
+import { LEAVE_CSS, leaveAll, leaveNotice, leaveOne, leaveRequest } from './blank-leave.mjs';
 import { SAFETY_CSS, lesson, risk, rule, tbm } from './blank-safety.mjs';
 import { SIGNUP_CSS, academy, dojang, gym, pilates, refund } from './blank-signup.mjs';
 
@@ -767,6 +768,10 @@ const FORMS = [
   ['check-fire-blank.pdf', '소화기와 비상구 점검표 빈 양식, 소화기에 거는 꼬리표', fire(wide)],
   ['check-empty-blank.pdf', '빈 점검표(체크리스트): 한 달, 한 주, 한 번', empty(wide)],
   ['fire-facility-blank.pdf', '안전시설등 세부점검표 빈 양식(다중이용업소)과 하나씩 보는 법', facility()],
+  ['leave-request-blank.pdf', '휴가 신청서(연차 신청서) 빈 양식, 한 장짜리와 반 장짜리', leaveRequest()],
+  ['leave-notice-blank.pdf', '연차 유급휴가 사용 촉진 통지서 빈 양식: 1차, 사용 계획서, 2차, 노무 수령 거부, 주는 법', leaveNotice()],
+  ['leave-one-blank.pdf', '연차 사용 대장 빈 양식, 한 사람에 한 장', leaveOne()],
+  ['leave-all-blank.pdf', '직원 연차 현황 빈 양식, 모든 직원의 한 해', leaveAll()],
   ['safety-risk-blank.pdf', '위험성평가표 빈 양식', risk(wide)],
   ['safety-rule-blank.pdf', '위험성평가 실시규정 빈 양식', rule()],
   ['safety-tbm-blank.pdf', '작업 전 안전회의(TBM) 일지 빈 양식, 하루치와 한 달 기록', tbm()],
@@ -778,10 +783,10 @@ const FORMS = [
 const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(key => PAPERS[key]?.file === name)).slug}`;
 
 const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
-const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
+const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
 // 벽에 붙이는 것은 틀의 높이가 정해져 있어, 넘친 글이 테두리나 맨 아래 주소를 덮는다. 덮은 것이 있으면 그 글을 돌려준다
 function covered() {
-  return [...document.querySelectorAll('.sign, .letter, .facility')].flatMap((frame) => {
+  return [...document.querySelectorAll('.sign, .letter, .facility, .leave, .leave>section')].flatMap((frame) => {
     const foot = frame.querySelector(':scope > .foot');
     const end = foot ? foot.getBoundingClientRect().top : frame.getBoundingClientRect().bottom;
     return [...frame.children].filter(one => one !== foot && one.getBoundingClientRect().bottom > end).map(one => one.textContent.trim().slice(0, 30));
@@ -815,7 +820,7 @@ for (const [name, title, body] of FORMS.filter(f => !only || only === '--own' ||
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
   // 근무표는 둘째 쪽인 1월을, 주문서와 접수증, 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지, 달력처럼 적는 점검표는 가로라서 한 쪽을 다 보인다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary|safety-risk|check-(?!vending|fridge|toilet))/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup|safety|check)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary|leave-all|safety-risk|check-(?!vending|fridge|toilet))/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup|leave|safety|check)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();

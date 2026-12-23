@@ -4,6 +4,7 @@
 export const CALCS = [
   { path: '/calc/vat', name: '이번에 낼 부가세 어림하기', page: () => import('./calc/vat.mjs').then(m => m.page()) },
   { path: '/calc/withholding', name: '프리랜서 3.3%, 2.2% 계산기', page: () => import('./calc/withholding.mjs').then(m => m.page()) },
+  { path: '/calc/annual-leave', name: '연차 계산기', page: () => import('./calc/leave.mjs').then(m => m.page()) },
   { path: '/calc/refund', name: '회원권 환불금 계산기', page: () => import('./calc/refund.mjs').then(m => m.page()) },
   { path: '/calc/academy-refund', name: '학원비 환불금 계산기', page: () => import('./calc/academy.mjs').then(m => m.page()) },
 ];
