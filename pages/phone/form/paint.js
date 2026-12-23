@@ -115,23 +115,52 @@ function drawCells(p, cells, fields, all, onTight) {
 }
 
 // ---- 그림과 서명
-// 그림 여러 장을 가장 크게 보이도록 나눠 놓는다. 한 장이면 align 쪽에 붙인다
-function arrange(images, [x, y, w, h], align, gap = 3) {
+const GAP = 3; // 그림 사이
+// 그림들이 가장 크게 보이도록 count 칸으로 나눈다. head 는 칸마다 그림 위에 비울 높이
+function grid(images, count, w, h, head = 0) {
+  const ways = Array.from({ length: count }, (_, i) => {
+    const [cols, rows] = [i + 1, Math.ceil(count / (i + 1))];
+    const [cw, ch] = [(w - GAP * (cols - 1)) / cols, (h - GAP * (rows - 1)) / rows];
+    const area = images.reduce((sum, img) => sum + Math.max(0, Math.min(cw / img.width, (ch - head) / img.height)) ** 2 * img.width * img.height, 0);
+    return { cols, cw, ch, area };
+  });
+  const { cols, cw, ch } = ways.reduce((a, b) => (b.area > a.area ? b : a));
+  return i => [(i % cols) * (cw + GAP), Math.floor(i / cols) * (ch + GAP), cw, ch];
+}
+
+// 그림 여러 장을 나눠 놓는다. 한 장이면 align 쪽에 붙인다
+function arrange(images, [x, y, w, h], align) {
   if (images.length < 2) {
     return images.map((img) => {
       const wide = align ? Math.min(w, h * img.width / img.height) : w;
       return [img, align === 'right' ? x + w - wide : x, y, wide, h];
     });
   }
-  const ways = images.map((_, i) => {
-    const cols = i + 1;
-    const rows = Math.ceil(images.length / cols);
-    const [cw, ch] = [(w - gap * (cols - 1)) / cols, (h - gap * (rows - 1)) / rows];
-    const area = images.reduce((sum, img) => sum + Math.min(cw / img.width, ch / img.height) ** 2 * img.width * img.height, 0);
-    return { cols, cw, ch, area };
+  const spot = grid(images, images.length, w, h);
+  return images.map((img, i) => {
+    const [left, top, ...size] = spot(i);
+    return [img, x + left, y + top, ...size];
   });
-  const { cols, cw, ch } = ways.reduce((a, b) => (b.area > a.area ? b : a));
-  return images.map((img, i) => [img, x + (i % cols) * (cw + gap), y + Math.floor(i / cols) * (ch + gap), cw, ch]);
+}
+
+// 사진 칸의 사진들을 [{ src, line, n }] 으로. 줄 표에 든 사진('지출.영수증')이면 line 은 그 사진이 든 줄, n 은 몇째 줄인지다
+function shots(name, all) {
+  const [rows, col] = name.split('.');
+  return col ? all[rows].flatMap((line, i) => line[col].map(src => ({ src, line, n: i + 1 }))) : all[name].map((src, i) => ({ src, line: {}, n: i + 1 }));
+}
+
+// 한 장에 each 장씩 놓는 사진. 돌려주는 값은 [그릴 그림들, 사진마다 위에 적을 글의 칸들]
+// 칸은 모든 사진을 보고 한 번만 나눈다. 장마다 나누면 마지막 장에 남은 한 장만 커진다. 글과 줄이 맞게 사진은 칸의 왼쪽 위에 붙인다
+function album({ at: [x, y, w, h], each, text = '', head = text ? 7 : 0, look }, list, start, images, styles) {
+  const spot = grid(list.map(({ src }) => images.get(src)), Math.min(each, list.length), w, h, head);
+  const now = list.slice(start, start + each).map(({ src, ...own }, i) => {
+    const [left, top, wide, high] = spot(i);
+    const img = images.get(src);
+    const scale = Math.min(wide / img.width, (high - head) / img.height);
+    const [cell] = cellsOf({ at: [x + left, y + top, wide, head], text, look }, styles);
+    return [[img, x + left, y + top + head, img.width * scale, img.height * scale], { ...cell, ...own }];
+  });
+  return [0, 1].map(i => now.map(one => one[i]));
 }
 
 // 서명은 적힌 곳만 칸에 맞춰 넣고, 점 사이를 부드럽게 잇는다
@@ -172,7 +201,7 @@ function drawImage(p, { image: name, at, nth, align }, form, all, images) {
     const size = Math.min(w, h);
     drawNameSeal(p, value, x + (w - size) / 2, y + (h - size) / 2, size);
   }
-  else {
+  else { // 사진이나 로고, 양식에 든 그림
     const list = [value].flat().map(one => images.get(one));
     arrange(nth ? list.slice(nth - 1, nth) : list, at, align).forEach(one => p.image(...one));
   }
@@ -189,14 +218,24 @@ export function plan(p, form, values, images, onTight) {
     const { length, [i]: { page, start, more } } = sets[copy];
     const scope = { ...all, 쪽: length > 1 ? `${i + 1} / ${length}` : '', 보관용: names[copy], 이어짐: more };
     const tint = s => (copy ? { ...s, color: swap[s.color] ?? s.color, fill: swap[s.fill] ?? s.fill, line: swap[s.line] ?? s.line } : s);
+    // rows: 줄 표의 이름. 글에 그 줄의 칸을 바로 쓸 수 있다
+    const drawWords = (cells, rows) => {
+      const cols = (form.map[rows]?.cols ?? []).map(col => [col.name, col]);
+      drawCells(p, cells.map(cell => ({ ...cell, s: tint(cell.s) })), { ...form.map, ...Object.fromEntries(cols) }, scope, onTight);
+    };
     for (const el of page.draw.filter(one => matches(one.when, scope))) {
-      if (el.image) {
-        drawImage(p, el, form, scope, images);
-        continue;
+      if (el.each) {
+        const list = shots(el.image, scope);
+        const [now, words] = list.length ? album(el, list, start[el.image], images, form.styles) : [[], []];
+        now.forEach(one => p.image(...one));
+        drawWords(words, el.image.split('.')[0]);
       }
-      const cols = el.lines ? form.map[el.lines].cols.map(col => [col.name, col]) : [];
-      const cells = cellsOf(el, form.styles, scope, start[el.lines]).map(cell => ({ ...cell, s: tint(cell.s) }));
-      drawCells(p, cells, { ...form.map, ...Object.fromEntries(cols) }, scope, onTight);
+      else if (el.image) {
+        drawImage(p, el, form, scope, images);
+      }
+      else {
+        drawWords(cellsOf(el, form.styles, scope, start[el.lines]), el.lines);
+      }
     }
   };
 
@@ -214,10 +253,12 @@ export function plan(p, form, values, images, onTight) {
   }));
 }
 
+// 값에 든 그림을 모두 찾는다. 줄 표의 줄에 든 것까지
+const pictures = one => (typeof one === 'string' ? (one.startsWith('data:image/') ? [one] : []) : one && typeof one === 'object' ? Object.values(one).flatMap(pictures) : []);
+
 // 서류를 그려 { pngs: 장마다 PNG, pdf } 로 돌려준다. values 는 { ...우리 정보, ...서류 }
 // onPage(png, 쪽, 모두 몇 쪽): 한 장이 끝날 때마다. onTight(글): 가장 작은 글자로도 칸에 다 들어가지 않은 글
 export async function paint(form, values, { onPage, onTight } = {}) {
-  const sources = [form.images, values].flatMap(Object.values).flat().filter(one => /^data:image\//.test(one));
-  const images = new Map(await Promise.all([...new Set(sources)].map(async src => [src, await loadImage(src)])));
+  const images = new Map(await Promise.all([...new Set(pictures([form.images, values]))].map(async src => [src, await loadImage(src)])));
   return print(p => plan(p, form, values, images, onTight), onPage, form.paper);
 }

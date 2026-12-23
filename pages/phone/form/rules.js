@@ -77,7 +77,7 @@ export const TYPES = {
   seal: typed(),
 };
 export const NEEDS = { pick: ['options'], many: ['options'], rows: ['cols'] };
-export const NOT_IN = { me: ['rows', 'serial', 'photo', 'sign'], cols: ['rows', 'serial', 'photo', 'sign', 'image', 'seal'], ask: [] }; // 거기에는 넣지 못하는 칸
+export const NOT_IN = { me: ['rows', 'serial', 'photo', 'sign'], cols: ['rows', 'serial', 'sign', 'image', 'seal'], ask: [] }; // 거기에는 넣지 못하는 칸
 
 const sums = [v => listOf(one => isText(one) || Number.isFinite(one))(v), '[칸 이름이나 수, …]'];
 const won = oneOf('버림', '반올림');
@@ -114,7 +114,7 @@ export const STYLE = {
 export const CELL = { ...STYLE, span: count, down: count };
 const write = [isWords, '1000자까지의 글'];
 export const DRAW = {
-  image: { image: word, at: box, nth: count, align: oneOf('left', 'right'), when },
+  image: { image: word, at: box, nth: count, each: upTo(20), text: write, head: mm, look: looks, align: oneOf('left', 'right'), when },
   table: { table: spot, cols: [listOf(v => isSize([v].flat()[0])), '[너비 또는 [너비, …모양], …]'], rows: [listOf(row => Array.isArray(row) && isSize(row[0]) && row.slice(1).every(cell => isWords([cell].flat()[0]))), '[[높이, …칸], …]. 칸은 \'글\' 이나 [\'글\', …모양]'], look: looks, when },
   lines: { lines: word, at: spot, cols: [listOf(col => Array.isArray(col) && isSize(col[0]) && col.length > 2 && col.slice(1, 3).every(isWords)), '[[너비, 머리글, 글, …모양], …]'], head: mm, row: mm, count, from: count, end: word, look: looks, when },
   at: { at: box, text: write, look: looks, ...STYLE, when },

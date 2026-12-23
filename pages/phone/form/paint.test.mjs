@@ -179,6 +179,23 @@ describe('그림', () => {
     expect(photos(1, { nth: 2 })).toEqual([]);
   });
 
+  it('each: 줄마다 든 사진을 장에 나눠 놓고, 위에 그 줄의 글을 적는다. 마지막 장에 한 장만 남아도 크기가 같다', () => {
+    const def = tiny([{ name: '지출', type: 'rows', max: 9, cols: [{ name: '영수증', type: 'photo', max: 2 }, { name: '쓴 곳', type: 'text' }, { name: '금액', type: 'money' }] }], [], {
+      pages: [
+        { draw: [{ lines: '지출', at: [10, 10], cols: [[40, '쓴 곳', '{쓴 곳}'], [30, '영수증', '{영수증}']], row: 8, count: 9 }] },
+        { again: '지출.영수증', draw: [{ image: '지출.영수증', at: [10, 10, 190, 270], each: 4, text: '{#}. {쓴 곳} {금액:#원}' }] },
+      ],
+    });
+    const line = (곳, 금액, n) => ({ '쓴 곳': 곳, 금액, '영수증': Array.from({ length: n }, () => 'data:image/png;base64,AAAA') });
+    const { words, done } = draw(def, { 지출: [line('가', 1000, 1), line('나', 2000, 0), line('다', 3000, 2), line('라', 4000, 2)] });
+    expect(words).toEqual([['가', '1장', '나', '다', '2장', '라', '2장'], ['1. 가 1,000원', '3. 다 3,000원', '3. 다 3,000원', '4. 라 4,000원'], ['4. 라 4,000원']]);
+    const spots = done.filter(([name]) => name === 'drawImage').map(([,, ...box]) => box.map(v => Math.round(v / K)));
+    expect(spots).toHaveLength(5);
+    expect(new Set(spots.map(([,, w, h]) => `${w} ${h}`)).size).toBe(1);
+    expect(spots[4]).toEqual(spots[0]);
+    expect(spots[0].slice(0, 2)).toEqual([10, 17]); // 글의 높이 7mm 아래
+  });
+
   it('서명은 비율을 지켜 칸 안에 넣는다. 점 하나만 찍어도 멈추지 않는다', () => {
     const lines = strokes => one({ image: '서명', at: [10, 10, 60, 20] }, [{ name: '서명', type: 'sign' }], { 서명: { w: 300, strokes, at: '2026-12-22T10:00' } }).done.filter(([name]) => ['moveTo', 'lineTo'].includes(name)).map(([, ...spot]) => spot.map(v => Number((v / K).toFixed(3))));
     for (const [x, y] of lines([[0, 0, 100, 200, 300, 50], [20, 20, 280, 190]])) {

@@ -83,6 +83,14 @@ describe('본떠 쓰기', () => {
     expect(doc['물건'][0]['일련번호']).toBe('A-1');
   });
 
+  it('줄마다 든 사진도 새로 한다', () => {
+    const spent = build(tiny([{ name: '지출', type: 'rows', max: 9, cols: [{ name: '영수증', type: 'photo' }, { name: '쓴 곳', type: 'text' }] }]));
+    const doc = { 지출: [{ '영수증': ['data:image/png;base64,AA=='], '쓴 곳': '보기주차장' }] };
+    expect(copy(spent, doc)).toEqual({ 지출: [{ '영수증': [], '쓴 곳': '보기주차장' }] });
+    expect(doc['지출'][0]['영수증']).toHaveLength(1);
+    expect(clean(spent, { 지출: [{ 영수증: ['https://example.com/a.png', doc['지출'][0]['영수증'][0]] }] })['지출'][0]['영수증']).toHaveLength(1); // 바깥 그림은 버린다
+  });
+
   it('본뜬 서류의 줄을 고쳐도 앞 서류는 그대로다', () => {
     copy(form, old, {}, NOW)['품목'][0]['값'] = 1;
     expect(old['품목'][0]['값']).toBe(1000);

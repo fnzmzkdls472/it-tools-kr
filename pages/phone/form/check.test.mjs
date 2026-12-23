@@ -25,6 +25,7 @@ describe('맞는 정의', () => {
 
 const ROWS = { name: '떡', type: 'rows', max: 3, cols: [{ name: '이름', type: 'text' }, { name: '값', type: 'money' }] };
 const LINES = { lines: '떡', at: [10, 10], cols: [[50, '이름', '{이름}'], [30, '값', '{값}']], row: 8, count: 3 };
+const ALBUM = { image: '사진', at: [10, 10, 100, 100], each: 4 };
 const KIND = { name: '꼴', type: 'pick', options: ['가', '나'] };
 const EXAMPLE = { example: { 꼴: '가' } };
 const text = (str, more) => ({ text: str, at: [10, 100, 50, 10], ...more });
@@ -65,7 +66,8 @@ describe('틀린 정의', () => {
     ['모르는 부가세', [{ name: '값', type: 'money' }, { name: '세액', tax: '값', vat: '10%' }], [], {}, 'vat 에는 별도, 포함, 없음'],
     ['조건의 말이 없음', [{ name: '방법', type: 'pick', options: ['현금'] }, { name: '값', type: 'money', when: { 방법: '카드' } }], [], {}, '\'방법\' 의 options 에 \'카드\' 가 없습니다'],
     ['글 칸을 말로 가름', [{ name: '이름', type: 'text' }, { name: '값', type: 'money', when: { 이름: '떡' } }], [], {}, 'true(적었을 때)나 false'],
-    ['줄 표 안의 사진', [{ ...ROWS, cols: [{ name: '사진', type: 'photo' }] }], [], {}, 'cols 에는 rows, serial, photo'],
+    ['줄 표 안의 서명', [{ ...ROWS, cols: [{ name: '서명', type: 'sign' }] }], [], {}, 'cols 에는 rows, serial, sign'],
+    ['사진으로 채우는 값 목록', [{ ...ROWS, cols: [{ name: '사진', type: 'photo' }, { name: '이름', type: 'text' }], known: [['사진'], ['가']] }], [LINES], {}, 'known 의 첫 줄에 적은 \'사진\' 는 cols 에서 글이나 숫자를 적는 칸이 아닙니다'],
     ['값 목록의 없는 칸', [{ ...ROWS, known: [['품목'], ['떡국떡']] }], [LINES], {}, 'known 의 첫 줄에 적은 \'품목\''],
     ['그리지 않은 줄 표', [ROWS], [], {}, '그리는 lines 가 없습니다'],
     ['고르면 표가 사라지는 말', [KIND, ROWS], [{ ...LINES, when: { 꼴: '가' } }], EXAMPLE, '이럴 때(꼴: 나) \'떡\' 에 적은 줄이 종이보다 3줄 많습니다'],
@@ -78,7 +80,15 @@ describe('틀린 정의', () => {
     ['종이보다 많은 줄', [{ ...ROWS, max: 9 }], [LINES], {}, 'max 는 9인데 종이에는 3줄까지'],
     ['없는 칸을 그림', [], [text('{이름}')], {}, '\'이름\' 라는 칸이 없습니다'],
     ['닫지 않은 괄호', [{ name: '이름', type: 'text' }], [text('{이름')], {}, '{ } 를 읽을 수 없습니다'],
-    ['사진을 글로 적음', [{ name: '사진', type: 'photo' }], [text('{사진}')], {}, '글로 적을 수 없는 칸입니다. image 로'],
+    ['로고를 글로 적음', [], [text('{로고}')], { me: [{ name: '로고', type: 'image' }] }, '글로 적을 수 없는 칸입니다. image 로'],
+    ['사진 장 수의 틀린 꼴', [{ name: '사진', type: 'photo' }], [text('{사진:장}')], {}, '쓸 수 있는 것: #(몇 장인지)'],
+    ['사진이 아닌 것을 나눠 놓음', [{ name: '서명', type: 'sign' }], [{ ...ALBUM, image: '서명' }], {}, 'nth 와 each 는 photo 칸에만'],
+    ['나눠 놓지 않는 사진의 글', [{ name: '사진', type: 'photo' }], [{ ...ALBUM, each: undefined, text: '사진' }], {}, '그림의 text 는 each 와 함께'],
+    ['사진에 적은 글의 없는 칸', [{ name: '사진', type: 'photo' }], [{ ...ALBUM, text: '{쓴 곳}' }], {}, '\'쓴 곳\' 라는 칸이 없습니다'],
+    ['쪽 번호로 사진을 가름', [{ name: '사진', type: 'photo' }], [{ ...ALBUM, when: { 쪽: true } }], {}, 'when 에는 \'쪽\' 을 쓸 수 없습니다'],
+    ['나눠 놓을 자리보다 많은 사진', [{ name: '사진', type: 'photo', max: 9 }], [ALBUM], {}, '사진은 9장까지인데 종이에는 4장까지 들어갑니다. 되풀이하는 장에 again: \'사진\''],
+    ['되풀이할 사진이 없는 장', [{ name: '사진', type: 'photo', max: 9 }], [ALBUM], { pages: [{ draw: [ALBUM] }, { again: '사진', draw: [text('시험')] }] }, 'again 에 적은 \'사진\' 표를'],
+    ['줄마다 붙여 너무 많은 사진', [{ name: '줄', type: 'rows', max: 30, cols: [{ name: '사진', type: 'photo', max: 2 }] }], [text('시험')], {}, '한 서류에 60장까지 넣을 수 있습니다. 40장을 넘지 않게'],
     ['날짜에 시각의 꼴', [{ name: '날', type: 'date' }], [text('{날:h시}')], {}, '쓸 수 있는 것: YYYY'],
     ['그림 글자', [], [text('☑ 배달')], {}, '□ ■ ○ ● 를 쓰세요'],
     ['없는 모양', [], [text('가', { look: 'label' })], {}, 'styles 에 \'label\' 라는 모양이 없습니다'],

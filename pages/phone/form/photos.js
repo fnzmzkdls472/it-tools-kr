@@ -21,8 +21,51 @@ export const shrinking = () => busy;
 const rows = new Map(); // 사진 칸마다 다시 그리는 함수. 사진을 줄이는 동안 다른 화면에 다녀오면 칸이 새로 만들어져서, 지금 화면에 있는 것을 찾아 그린다
 const drawAll = () => rows.forEach(draw => draw());
 
-// 사진 칸. id 는 서류, get() 은 지금 들어 있는 사진들(지워진 서류면 없다), put(사진들) 은 저장하는 함수
-// 사진을 줄이는 동안 다른 화면에 다녀올 수 있어서, 넣을 때마다 지금 것을 다시 읽는다
+// 고른 사진을 하나씩 줄여 put(사진) 에 넘긴다. id 는 서류, room() 은 더 넣을 수 있는 장 수(지워진 서류면 없다), row 는 다 넣지 못했을 때 왜인지 알릴 칸
+// 사진을 줄이는 동안 다른 화면에 다녀올 수 있어서, 넣을 때마다 지금 것을 다시 읽는다. 다 넣을 때까지는 또 고르지 못한다. 화면마다 따로 줄이면 메모리도 모자란다
+async function take(files, { id, room, put, row, full }) {
+  const most = room();
+  if (most === undefined) { // 고르는 사이에 다른 창에서 지운 서류다. 화면은 이미 지워졌다고 말하고 있다
+    return;
+  }
+  row.classList.remove('wrong');
+  const shrinkAll = async () => {
+    let words = files.length > most ? `${full} 앞에서부터 ${most}장만 넣었습니다.` : '';
+    for (const file of files.slice(0, most)) {
+      try {
+        const photo = await shrink(file);
+        await now.keep.open(id);
+        room() > 0 && put(photo);
+      }
+      catch (error) {
+        words = error.message;
+      }
+    }
+    return words;
+  };
+  busy = shrinkAll();
+  drawAll();
+  const words = await busy;
+  busy = null;
+  drawAll();
+  if (words) {
+    row.isConnected ? row.say(words) : toast(words, null, true);
+  }
+}
+
+// 사진 여러 장을 골라 한 장마다 put(사진) 을 부르는 단추. 줄 표에서 사진마다 한 줄씩 만들 때 쓴다. key 는 이 단추의 이름, 나머지는 take 를 보라
+export function photoLines(key, text, options) {
+  const one = picker('label.btn.line.many', text, { multiple: true }, files => take(files, options));
+  const wait = h('p.hint', { role: 'status' }, '사진을 줄이고 있습니다.');
+  rows.set(key, () => {
+    one.hidden = Boolean(busy) || !(options.room() > 0);
+    wait.hidden = !busy;
+  });
+  rows.get(key)();
+  return [one, wait];
+}
+
+// 사진 칸. get() 은 지금 들어 있는 사진들(지워진 서류면 없다), put(사진들) 은 저장하는 함수
 export function photoField({ name, label, max, hint = '' }, id, get, put) {
   const row = h('div.photos');
   const shots = h('div.shots');
@@ -41,53 +84,23 @@ export function photoField({ name, label, max, hint = '' }, id, get, put) {
     save(get().filter((_, n) => n !== i));
     toast('사진을 뺐습니다.', async () => {
       await now.keep.open(id);
-      save([...get().slice(0, i), old, ...get().slice(i)]);
+      get() && save([...get().slice(0, i), old, ...get().slice(i)]);
     });
   }
-
-  // 돌려주는 값은 다 넣지 못했을 때 할 말
-  async function take(files) {
-    const room = max - get().length;
-    let words = files.length > room ? `${max}장까지 넣을 수 있습니다. 앞에서부터 ${room}장만 넣었습니다.` : '';
-    for (const file of files.slice(0, room)) {
-      try {
-        const photo = await shrink(file);
-        await now.keep.open(id);
-        get() && save([...get(), photo]);
-      }
-      catch (error) {
-        words = error.message;
-      }
-    }
-    return words;
-  }
-  // 다 넣을 때까지는 또 고르지 못한다. 화면마다 따로 줄이면 메모리도 모자란다
-  async function add(files) {
-    if (!get()) { // 고르는 사이에 다른 창에서 지운 서류다. 화면은 이미 지워졌다고 말하고 있다
-      return;
-    }
-    row.classList.remove('wrong');
-    busy = take(files);
-    drawAll();
-    const words = await busy;
-    busy = null;
-    drawAll();
-    if (words) {
-      row.isConnected ? row.say(words) : toast(words, null, true);
-    }
-  }
+  const add = files => take(files, { id, row, room: () => get() && max - get().length, put: photo => save([...get(), photo]), full: `${max}장까지 넣을 수 있습니다.` });
 
   const adds = h('div.acts',
     picker('label.btn.line', '사진 찍기', { capture: 'environment' }, add),
-    picker('label.btn.line', '앨범에서 고르기', { multiple: true }, add));
+    picker('label.btn.line', '앨범에서 고르기', { multiple: max > 1 }, add));
   function draw() {
     const list = get() ?? [];
+    shots.classList.toggle('one', max === 1); // 한 장만 넣는 칸이면 크게 보인다. 영수증은 보면서 나머지를 적는다
     shots.replaceChildren(...list.map((src, i) => h('figure',
-      h('img', { src, alt: `${label} ${i + 1}` }),
+      h('img', { src, alt: max > 1 ? `${label} ${i + 1}` : label }),
       h('div',
-        button('button', '‹', () => swap(i, i - 1), { 'aria-label': '앞으로', 'disabled': i === 0 }),
+        max > 1 && button('button', '‹', () => swap(i, i - 1), { 'aria-label': '앞으로', 'disabled': i === 0 }),
         button('button', '빼기', () => remove(i)),
-        button('button', '›', () => swap(i, i + 1), { 'aria-label': '뒤로', 'disabled': i === list.length - 1 })))));
+        max > 1 && button('button', '›', () => swap(i, i + 1), { 'aria-label': '뒤로', 'disabled': i === list.length - 1 })))));
     adds.hidden = Boolean(busy) || list.length >= max;
     say.textContent = busy ? '사진을 줄이고 있습니다.' : hint;
   }

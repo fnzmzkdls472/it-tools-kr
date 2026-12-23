@@ -65,6 +65,9 @@ function show({ type, options }, value, word, look) {
   if (type === 'number' || type === 'money') {
     return number(look ?? '#', value);
   }
+  if (type === 'photo') { // 사진은 몇 장인지
+    return value.length ? number(look ?? '#장', value.length) : '';
+  }
   if (type === 'date') {
     return moment(look ?? 'YYYY년 M월 D일', value);
   }

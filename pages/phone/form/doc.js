@@ -40,13 +40,13 @@ function first(field, last, now) {
 // 새 서류. 처음 값이 들어 있다. last: 바로 앞에 쓴 서류('last' 와 문서 번호에 쓴다)
 export const blank = (form, last = {}, now = new Date()) => each(form.ask.flatMap(group => group.fields), field => first(field, last, now));
 
-// 앞 서류를 본떠 쓰는 새 서류. 날짜, 번호, 사진, 서명과 서류마다 다시 적어야 하는 칸(once)은 새 서류처럼 둔다. 줄 표 안의 once 칸도 줄마다 그렇게 한다
+// 앞 서류를 본떠 쓰는 새 서류. 날짜, 번호, 사진, 서명과 서류마다 다시 적어야 하는 칸(once)은 새 서류처럼 둔다. 줄 표 안의 once 칸과 사진도 줄마다 그렇게 한다
 const FRESH = ['date', 'time', 'serial', 'photo', 'sign'];
 export function copy(form, doc, last, now) {
   const kept = form.ask.flatMap(group => group.fields).filter(field => !field.once && !FRESH.includes(field.type));
   const old = clean(form, doc);
   const start = now ?? new Date();
-  const fresh = ({ type, cols }, value) => (type === 'rows' ? value.map(line => ({ ...line, ...each(cols.filter(col => col.once), col => first(col, {}, start)) })) : value);
+  const fresh = ({ type, cols }, value) => (type === 'rows' ? value.map(line => ({ ...line, ...each(cols.filter(col => col.once || col.type === 'photo'), col => first(col, {}, start)) })) : value);
   return { ...blank(form, last, now), ...each(kept, field => fresh(field, old[field.name])) };
 }
 

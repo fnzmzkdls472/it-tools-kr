@@ -39,6 +39,27 @@ describe('장 나누기', () => {
     expect(() => pagesOf(form([{ draw: [lines(3)] }]), 5)).toThrow('\'떡\' 에 적은 줄이 종이보다 2줄 많습니다');
   });
 
+  // 넷째 줄까지 적은 서류. 사진은 줄마다 n 장
+  const album = { image: '떡.사진', at: [10, 10, 100, 100], each: 4 };
+  const withPhotos = build(tiny([{ name: '떡', type: 'rows', cols: [{ name: '이름', type: 'text' }, { name: '사진', type: 'photo' }] }], [], { pages: [{ draw: [lines(3)] }, { again: '떡', draw: [lines(5)] }, { again: '떡.사진', draw: [album] }] }));
+  const photoPages = (...counts) => sheets(withPhotos, calc(withPhotos, clean(withPhotos, { 떡: counts.map(n => ({ 이름: '떡', 사진: Array.from({ length: n }, () => 'data:image/png;base64,AA==') })) }))).map(({ start, more }) => [start['떡'], start['떡.사진'], more]);
+
+  it('사진이 있을 때만 사진을 놓는 장이 생기고, 남는 동안 되풀이한다', () => {
+    expect(photoPages(0, 0)).toEqual([[0, 0, false]]);
+    expect(photoPages(1, 0, 3)).toEqual([[0, 0, false], [3, 0, false]]);
+    expect(photoPages(2, 3, 4)).toEqual([[0, 0, false], [3, 0, false], [3, 4, false], [3, 8, false]]);
+    expect(photoPages(1, 1, 1, 2)).toEqual([[0, 0, true], [3, 0, false], [8, 0, false], [8, 4, false]]); // 이어짐은 줄이 남았을 때만 참이다
+    expect(roomFor(withPhotos.pages, '떡.사진')).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('되풀이하지 않는 장에 사진이 넘치면 말없이 버리지 않고 알린다', () => {
+    const single = build(tiny([{ name: '사진', type: 'photo', max: 9 }], [{ image: '사진', at: [10, 10, 100, 100], each: 4 }]));
+    const of = n => sheets(single, calc(single, clean(single, { 사진: Array.from({ length: n }, () => 'data:image/png;base64,AA==') })));
+    expect(of(4)).toHaveLength(1);
+    expect(roomFor(single.pages, '사진')).toBe(4);
+    expect(() => of(6)).toThrow('\'사진\' 의 사진이 종이보다 2장 많습니다');
+  });
+
   it('조건이 맞는 장만 나온다', () => {
     const extra = form([{ draw: [lines(3)] }, { when: { 메모: true }, draw: [] }], [{ name: '메모', type: 'text' }]);
     expect(pagesOf(extra, 1)).toHaveLength(1);

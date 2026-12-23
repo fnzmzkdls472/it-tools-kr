@@ -51,6 +51,37 @@ describe('저장', () => {
     expect((await opened()).docs.size).toBe(0);
   });
 
+  it('줄마다 든 사진도 따로 두고, 제 줄에 합쳐진다', async () => {
+    const line = (곳, ...영수증) => ({ 곳, 영수증 });
+    const keep = await opened();
+    await keep.put(doc('a', 1, { 지출: [line('가'), line('나', PHOTO), line('다')], 사진: [PHOTO] }));
+    const again = await opened();
+    expect(JSON.stringify([...again.docs.values()])).not.toContain('data:');
+    expect(again.docs.get('a').values['지출'].map(({ 곳 }) => 곳)).toEqual(['가', '나', '다']);
+    await again.open('a');
+    expect(again.whole('a')).toEqual({ 지출: [line('가'), line('나', PHOTO), line('다')], 사진: [PHOTO] });
+    await again.put(doc('a', 2, { 지출: [line('나', PHOTO), line('다')], 사진: [] })); // 앞줄과 사진을 지웠다
+    const third = await opened();
+    await third.open('a');
+    expect(third.whole('a')).toEqual({ 지출: [line('나', PHOTO), line('다')], 사진: [] });
+  });
+
+  it('사진이 그대로면 글자를 고칠 때마다 사진을 다시 저장하지 않는다', async () => {
+    const keep = await opened();
+    const values = (곳, 영수증) => ({ 지출: [{ 곳, 영수증 }], 사진: [PHOTO] });
+    await keep.put(doc('a', 1, values('가', [PHOTO])));
+    const box = boxes.get(phone);
+    const { write } = box;
+    const stores = [];
+    box.write = (list) => {
+      stores.push(list.map(([store]) => store));
+      return write(list);
+    };
+    await keep.put(doc('a', 2, values('가나', [PHOTO])));
+    await keep.put(doc('a', 3, values('가나', [PHOTO, PHOTO])));
+    expect(stores).toEqual([['docs'], ['docs', 'pictures']]);
+  });
+
   it('자리가 없으면 알리고 들고 있다가, 자리가 생기면 함께 저장한다', async () => {
     const tell = vi.fn();
     const keep = await opened(undefined, { tell });

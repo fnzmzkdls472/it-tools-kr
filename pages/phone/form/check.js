@@ -111,13 +111,31 @@ function checkFields(note, fields, map, place, kind) {
 function checkSheets(bad, where, { cols, known, fixed }) {
   for (const [key, table] of Object.entries({ known, fixed }).filter(([, one]) => one)) {
     const [head, ...rows] = table;
-    const strange = head.find(name => !cols.some(col => col.name === name && col.type));
+    const strange = head.find(name => !cols.some(col => col.name === name && col.type && col.type !== 'photo'));
     if (strange !== undefined) {
-      bad(where, `${key} 의 첫 줄에 적은 '${strange}' 는 cols 에서 적는 칸이 아닙니다`);
+      bad(where, `${key} 의 첫 줄에 적은 '${strange}' 는 cols 에서 글이나 숫자를 적는 칸이 아닙니다`);
     }
     const long = rows.findIndex(row => row.length > head.length);
     if (long >= 0) {
       bad(where, `${key} 의 ${long + 2}째 줄에 값이 ${head.length}개보다 많습니다`);
+    }
+  }
+}
+
+const MOST = 40; // 서류 하나에 넣을 수 있는 사진. 이보다 많으면 오래된 휴대폰이 그리다가 멈춘다
+// 사진이 너무 많거나, 나눠 놓는(each) 자리보다 많지 않은지
+function checkPhotos({ bad }, form) {
+  const photos = form.fields.flatMap(field => (field.cols ?? [field]).filter(({ type }) => type === 'photo').map(({ name, max }) => (field.cols
+    ? { name: `${field.name}.${name}`, most: max * field.max }
+    : { name, most: max })));
+  const all = photos.reduce((sum, { most }) => sum + most, 0);
+  if (all > MOST) {
+    bad('사진', `한 서류에 ${all}장까지 넣을 수 있습니다. ${MOST}장을 넘지 않게 max 를 줄이세요. 줄 표에 든 사진은 줄 수를 곱해 셉니다`);
+  }
+  for (const { name, most } of photos.filter(({ name }) => form.pages.some(({ draw }) => draw.some(el => el.each && el.image === name)))) {
+    const room = roomFor(form.pages, name);
+    if (most > room) {
+      bad(name, `사진은 ${most}장까지인데 종이에는 ${room}장까지 들어갑니다. 되풀이하는 장에 again: '${name}' 을 적으세요`);
     }
   }
 }
@@ -221,6 +239,7 @@ export function check(def) {
       bad(name, room ? `max 는 ${max}인데 종이에는 ${room}줄까지 들어갑니다` : '종이에 이 표를 그리는 lines 가 없습니다');
     }
   }
+  checkPhotos(note, form);
   wrong.length || checkExample(note, form);
   wrong.length || checkChoices(note, form);
   return wrong;

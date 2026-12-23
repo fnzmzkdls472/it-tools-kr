@@ -63,14 +63,20 @@ export function cellsOf(el, styles = {}, all = {}, start = 0) {
   return el.lines ? lineCells(el, styles, all, start) : [{ at: el.at, text: el.text ?? '', s: mix(styles, BASE, 'text', el.look ?? [], el) }];
 }
 
-// 줄 표들이 첫 줄부터 빠짐없이 몇째 줄까지 그리는지. 나란히 놓은 표는 from 으로 둘째 표가 시작할 줄을 적는다
-const spans = tables => tables.map(({ from = 1, count }) => [from - 1, from - 1 + count]).sort(([a], [b]) => a - b);
-const reach = tables => spans(tables).reduce((end, [from, to]) => (from > end ? end : Math.max(end, to)), 0);
+// 여러 장에 나눠 그리는 것의 이름. 줄 표이거나, 한 장에 몇 장씩(each) 놓는 사진이다
+const partOf = el => el.lines ?? (el.each && el.image);
+const drawsPart = name => el => partOf(el) === name;
 
-// 한 벌이 몇 장인지. 돌려주는 값은 장마다 { page, start: { 표: 첫 줄 }, more: 뒤에 줄이 더 있는지 }
-// again 에 적은 표의 줄이 남는 동안 그 장을 되풀이한다. 첫 장은 줄이 없어도 나오고, 다른 장은 줄이 남았을 때만 나온다
+// 줄 표들이 첫 줄부터 빠짐없이 몇째 줄까지 그리는지. 나란히 놓은 표는 from 으로 둘째 표가 시작할 줄을 적는다
+const spans = parts => parts.map(({ from = 1, count, each }) => [from - 1, from - 1 + (count ?? each)]).sort(([a], [b]) => a - b);
+const reach = parts => spans(parts).reduce((end, [from, to]) => (from > end ? end : Math.max(end, to)), 0);
+
+// 한 벌이 몇 장인지. 돌려주는 값은 장마다 { page, start: { 표나 사진: 첫째 }, more: 뒤에 줄이 더 있는지 }
+// again 에 적은 표의 줄이나 사진이 남는 동안 그 장을 되풀이한다. 첫 장은 남은 것이 없어도 나오고, 다른 장은 남았을 때만 나온다
 export function sheets(form, all) {
-  const names = [...new Set(form.pages.flatMap(page => page.draw.map(el => el.lines)).filter(Boolean))];
+  const drawn = form.pages.flatMap(page => page.draw);
+  const names = [...new Set(drawn.map(partOf).filter(Boolean))];
+  const tables = names.filter(name => drawn.some(el => el.lines === name));
   const used = Object.fromEntries(names.map(name => [name, 0]));
   const left = name => (name ? all[name].length - used[name] : 0);
   const out = [];
@@ -83,23 +89,23 @@ export function sheets(form, all) {
       const start = { ...used };
       before = left(page.again);
       names.forEach((name) => {
-        used[name] += reach(page.draw.filter(el => el.lines === name && matches(el.when, all)));
+        used[name] += reach(page.draw.filter(el => drawsPart(name)(el) && matches(el.when, all)));
       });
-      out.push({ page, start, more: names.some(name => left(name) > 0) });
+      out.push({ page, start, more: tables.some(name => left(name) > 0) });
     } while (left(page.again) > 0 && left(page.again) < before);
   });
   const lost = names.find(name => left(name) > 0);
   if (lost) {
-    throw new Error(`'${lost}' 에 적은 줄이 종이보다 ${left(lost)}줄 많습니다.`);
+    throw new Error(tables.includes(lost) ? `'${lost}' 에 적은 줄이 종이보다 ${left(lost)}줄 많습니다.` : `'${lost}' 의 사진이 종이보다 ${left(lost)}장 많습니다.`);
   }
   return out;
 }
 
-// 종이에 몇 줄까지 들어가는지. 되풀이하는 장이 있으면 끝이 없다. when 이 다른 표들은 번갈아 나오는 것이라 작은 쪽을 센다
+// 종이에 몇 줄까지(사진이면 몇 장까지) 들어가는지. 되풀이하는 장이 있으면 끝이 없다. when 이 다른 표들은 번갈아 나오는 것이라 작은 쪽을 센다
 // when 이 있는 장과 다른 표가 넘칠 때만 나오는 장은 안 나올 수도 있어서 세지 않는다
 export function roomFor(pages, name) {
   const counts = pages.filter((page, i) => !page.when && (!i || !page.again)).map((page) => {
-    const tables = page.draw.filter(el => el.lines === name);
+    const tables = page.draw.filter(drawsPart(name));
     const kinds = [...new Set(tables.map(el => JSON.stringify(el.when)))];
     return kinds.length ? Math.min(...kinds.map(kind => reach(tables.filter(el => JSON.stringify(el.when) === kind)))) : 0;
   });

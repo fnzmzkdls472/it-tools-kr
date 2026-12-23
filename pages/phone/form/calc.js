@@ -54,7 +54,7 @@ function work(field, all) {
   return op === 'tax' && way === 'none' ? null : tax(list[0], { vat: way, up, free: Boolean(free) && matches(free, all) })[op];
 }
 
-// 적은 값에 셈한 값을 더해 돌려준다. '떡.금액' 은 떡 표의 금액 칸을 모두 더한 값이다
+// 적은 값에 셈한 값을 더해 돌려준다. '떡.금액' 은 떡 표의 금액 칸을 모두 더한 값이고, '지출.영수증' 은 줄마다 든 사진을 모두 이은 목록이다
 // when 이 맞지 않아 숨은 칸은 적혀 있어도 빈칸으로 본다. 위에서 아래로 셈하므로 셈에는 위에 있는 칸만 쓴다
 export function calc(form, values) {
   const run = (fields, all) => {
@@ -68,6 +68,9 @@ export function calc(form, values) {
         for (const col of cols.filter(isNumber)) {
           const total = sum(all[name].map(line => line[col.name]));
           all[`${name}.${col.name}`] = total === null ? null : three(total);
+        }
+        for (const col of cols.filter(({ type }) => type === 'photo')) {
+          all[`${name}.${col.name}`] = all[name].flatMap(line => line[col.name]);
         }
       }
     }

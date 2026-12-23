@@ -7,7 +7,7 @@ import { imageField, photoField, sealField } from './photos.js';
 import { us } from './state.js';
 
 const KINDS = {
-  rows: (field, get, put, id) => (field.fixed ? fixedList(field, get, put) : lineList(field, id)),
+  rows: (field, get, put, id) => (field.fixed ? fixedList : lineList)(field, get, put, id),
   photo: (field, get, put, id) => photoField(field, id, get, put),
   image: (field, get, put) => imageField(field, get(), put),
   seal: (field, get, put) => sealField(field, get(), put, () => us()['대표자'] || us()['상호'] || ''), // 이런 이름의 칸이 있으면 도장에 새길 이름으로 먼저 넣어 준다

@@ -58,7 +58,7 @@ async function open({ id, sent }) {
 function line(doc) {
   const { id, sent } = doc;
   const [day, who, sum] = rowOf(id);
-  const short = !sent && lacks(id, false).some(({ name }) => !['photo', 'image'].includes(now.form.map[name].type)); // 사진은 아직 꺼내지 않았다
+  const short = !sent && lacks(id, false).some(({ name, col }) => !['photo', 'image'].includes(now.form.map[col ? `${name}.${col}` : name].type)); // 사진은 아직 꺼내지 않았다
   const state = [isSigned(doc) && '서명 받음', sent && `${korean(sent.day)} ${sent.saved ? '저장' : '보냄'}`].filter(Boolean).join(', ');
   return button('button.entry', [
     who ? h('b', mine(who)) : h('b.minus', '이름 없음'),

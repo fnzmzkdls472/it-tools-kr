@@ -20,6 +20,13 @@ describe('셈', () => {
     expect([all['품목.금액'], all['품목.수량'], all['합계'], all['남은 돈']]).toEqual([109000, 3.5, 112000, 102000]);
   });
 
+  it('줄마다 든 사진은 차례로 이어진다', () => {
+    const fields = [{ name: '지출', type: 'rows', max: 9, cols: [{ name: '쓴 곳', type: 'text' }, { name: '영수증', type: 'photo' }] }];
+    const line = (...영수증) => ({ '쓴 곳': '보기상회', 영수증 });
+    expect(run(fields, { 지출: [line('가', '나'), line(), line('다')] })['지출.영수증']).toEqual(['가', '나', '다']);
+    expect(run(fields, { 지출: [] })['지출.영수증']).toEqual([]);
+  });
+
   it('적지 않은 것은 0 이 아니라 빈칸이다', () => {
     const fields = [rows(PRICE), { name: '계약금', type: 'money' }, { name: '합계', add: ['품목.금액'] }, { name: '남은 돈', less: ['합계', '계약금'] }];
     const blank = run(fields, { 품목: [{ 수량: null, 단가: 1000 }], 계약금: null });

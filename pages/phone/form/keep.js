@@ -8,9 +8,32 @@ const PIECE = 1 << 20; // 자료 파일을 한 번에 읽을 만큼
 const APP = 'too-liz.form';
 const FILE = 1; // 자료 파일의 판
 
-const isPicture = value => [value].flat().some(one => /^data:image\//.test(one));
-const some = (values, want) => Object.fromEntries(Object.entries(values).filter(([, value]) => isPicture(value) === want));
-const same = (a, b) => [a].flat().length === [b].flat().length && [a].flat().every((one, i) => one === [b].flat()[i]);
+const isPicture = value => [value].flat().some(one => typeof one === 'string' && one.startsWith('data:image/'));
+const hasPicture = line => Boolean(line) && typeof line === 'object' && Object.values(line).some(isPicture);
+// 적은 값을 [글과 숫자, 사진] 으로 나눈다. 줄 표의 줄에 든 사진은 줄의 차례대로 [{ 칸: 사진 }, {}, …] 이다
+function split(values) {
+  const [light, heavy] = [{}, {}];
+  for (const [name, value] of Object.entries(values)) {
+    if (isPicture(value)) {
+      heavy[name] = value;
+    }
+    else if (Array.isArray(value) && value.some(hasPicture)) {
+      const lines = value.map(split);
+      [light[name], heavy[name]] = [0, 1].map(i => lines.map(line => line[i]));
+    }
+    else {
+      light[name] = value;
+    }
+  }
+  return [light, heavy];
+}
+// 나눈 것을 다시 합친다. 사진을 아직 꺼내지 않았으면 글과 숫자만 나온다
+function join(light, heavy = {}) {
+  const lines = Object.entries(heavy).filter(([, value]) => !isPicture(value)).map(([name, list]) => [name, (light[name] ?? []).map((line, i) => ({ ...line, ...list[i] }))]);
+  return { ...light, ...heavy, ...Object.fromEntries(lines) };
+}
+const isThing = one => Boolean(one) && typeof one === 'object';
+const same = (a, b) => a === b || (isThing(a) && isThing(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(key => same(a[key], b[key])));
 
 const wrong = text => new Error(`${text} 지금 있는 서류는 그대로입니다.`);
 const BROKEN = '파일이 망가져서 읽을 수 없습니다. 다른 날 보관한 파일을 골라 주세요.';
@@ -166,13 +189,12 @@ export async function openKeep(name, { hold = false, tell } = {}) {
   }
 
   function put(doc) {
-    const heavy = some(doc.values, true);
-    const old = pictures.get(doc.id) ?? {};
-    const still = pictures.has(doc.id) && Object.keys({ ...old, ...heavy }).every(key => same(old[key], heavy[key]));
+    const [light, heavy] = split(doc.values);
+    const still = pictures.has(doc.id) && same(pictures.get(doc.id), heavy);
     if (!docs.size && !hold) { // 처음 저장할 때, 자료를 함부로 지우지 말아 달라고 브라우저에 부탁한다
       navigator.storage?.persist?.().catch(() => {});
     }
-    docs.set(doc.id, { ...doc, values: some(doc.values, false) });
+    docs.set(doc.id, { ...doc, values: light });
     pictures.set(doc.id, heavy);
     return write(['docs', doc.id], ...(still ? [] : [['pictures', doc.id]]));
   }
@@ -192,7 +214,7 @@ export async function openKeep(name, { hold = false, tell } = {}) {
   async function pack({ guide, title, ...more }) {
     const parts = [`\uFEFF${guide}\n${JSON.stringify({ app: APP, file: FILE, form: name, title, count: docs.size, ...more })}\n`];
     for (const doc of docs.values()) { // 한 장씩 덩어리로 바꿔야 글자로 들고 있는 동안의 메모리가 쌓이지 않는다
-      const values = { ...doc.values, ...(pictures.get(doc.id) ?? await box.get('pictures', doc.id)) };
+      const values = join(doc.values, pictures.get(doc.id) ?? await box.get('pictures', doc.id));
       parts.push(new Blob([`${JSON.stringify({ ...doc, values })}\n`]));
     }
     return parts;
@@ -237,10 +259,10 @@ export async function openKeep(name, { hold = false, tell } = {}) {
           continue;
         }
         const old = docs.get(one.id);
-        const before = old && { ...old, values: { ...old.values, ...await box.get('pictures', one.id) } };
-        const light = { ...one, values: some(one.values, false) };
-        await box.write([['docs', one.id, light], ['pictures', one.id, some(one.values, true)], ['before', one.id, { at: one.at, before }]]);
-        docs.set(one.id, light);
+        const before = old && { ...old, values: join(old.values, await box.get('pictures', one.id)) };
+        const [values, heavy] = split(one.values);
+        await box.write([['docs', one.id, { ...one, values }], ['pictures', one.id, heavy], ['before', one.id, { at: one.at, before }]]);
+        docs.set(one.id, { ...one, values });
         pictures.delete(one.id);
       }
     }
@@ -281,7 +303,7 @@ export async function openKeep(name, { hold = false, tell } = {}) {
     },
     open,
     isOpen: id => pictures.has(id),
-    whole: id => ({ ...docs.get(id).values, ...pictures.get(id) }),
+    whole: id => join(docs.get(id).values, pictures.get(id)),
     put,
     remove,
     set,
