@@ -17,7 +17,7 @@ function card(sheet, item, i, now) {
     ? `${korean(item.done)}에 끝냄${item.after ? `, 고친 뒤 ${gradeText(item.after)}` : ''}`
     : item.due && `${korean(item.due)}까지`;
   const set = grade => () => {
-    putItem(id, { ...item, grade });
+    putItem(id, { ...item, grade }, 0);
     refresh();
   };
   return h('div.danger',

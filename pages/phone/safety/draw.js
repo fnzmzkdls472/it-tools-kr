@@ -128,7 +128,7 @@ export function monthPaper(p, data, month) {
   const rows = meets.map((meet) => {
     const day = dayText(meet.day).split(' ');
     const risks = meet.risks.map(({ what }) => what).join(', ');
-    const [work, more] = [writing(p, meet.work, 59.6, { ...small, bold: true, lines: 2 }), risks ? writing(p, risks, 59.6, { ...small, size: 8.5, color: SUB, lines: 3 }) : none];
+    const [work, more] = [writing(p, meet.work, 59.6, { size: 9, bold: true, lines: 2 }), risks ? writing(p, risks, 59.6, { size: 8.5, color: SUB, lines: 3 }) : none];
     return row(p, LEFT, cells([
       [`${day[1]} (${day[2][0]})`, { ...small, ...center }],
       [meet.place, small],

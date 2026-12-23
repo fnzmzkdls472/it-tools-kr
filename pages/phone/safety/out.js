@@ -6,7 +6,7 @@ import { fileName, save, send } from '../core/send.js';
 import { back, button, choice, go, h, replace } from '../core/ui.js';
 import { loadImage } from '../form/photo.js';
 import { hoursPaper, meetPaper, monthPaper, riskPaper } from './draw.js';
-import { absent, dayText, halfOf, halfText, hoursOf, lacks, meetText, meetsOf, minutes, moveHalf, present, sumOf, tellText, timeText, unsigned } from './model.js';
+import { absent, dayText, halfText, hoursOf, lacks, meetText, meetsOf, minutes, moveHalf, present, sumOf, tellText, timeText, unsigned } from './model.js';
 import { copyButton, gone, link, mine, screen, tell } from './parts.js';
 import { srcOf } from './photos.js';
 import { dropMeets, meetOf, sheetOf, store } from './state.js';
@@ -119,7 +119,6 @@ export function hours({ half }) {
     picture,
     sending(picture, named('TBM 모인 시간', half), three));
 }
-export const thisHalf = () => halfOf(today());
 
 // ---- 위험성평가표
 export function table({ id }) {

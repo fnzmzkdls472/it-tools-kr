@@ -16,18 +16,22 @@ const find = (kind, id) => store.data[kind].find(one => one.id === id);
 export const meetOf = id => find('meets', id);
 export const sheetOf = id => find('sheets', id);
 
-function put(kind, one) {
+// count: 보관하라고 알릴 때 셀 것인지. 서명과 상·중·하는 한 번에 여럿을 누르므로 세지 않는다
+function put(kind, one, count = 1) {
   const old = find(kind, one.id);
   store.change((data) => {
     const at = data[kind].findIndex(({ id }) => id === one.id);
     data[kind].splice(at < 0 ? data[kind].length : at, 1, one);
-  });
+  }, count);
   return () => (old ? put(kind, old) : drop(kind, [one.id]));
 }
 function drop(kind, ids) {
   const old = store.data[kind];
   store.change(data => (data[kind] = data[kind].filter(({ id }) => !ids.includes(id))));
-  return () => store.change(data => (data[kind] = [...old.filter(({ id }) => ids.includes(id)), ...data[kind]]));
+  return () => store.change((data) => { // 지운 것을 있던 자리에 되돌린다. 그사이 고치거나 더 적은 것은 그대로 둔다
+    const now = data[kind];
+    data[kind] = [...old.map(one => now.find(({ id }) => id === one.id) ?? one).filter(({ id }) => ids.includes(id) || now.some(one => one.id === id)), ...now.filter(({ id }) => !old.some(one => one.id === id))];
+  });
 }
 export const putMeet = meet => put('meets', meet);
 export const dropMeets = ids => drop('meets', ids);
@@ -37,18 +41,18 @@ export const dropSheet = id => drop('sheets', [id]);
 // 한 사람의 서명이나, 왔는지를 고친다. 다른 창에서 지웠으면 아무 일도 하지 않는다
 export function setPerson(id, name, values) {
   const meet = meetOf(id);
-  return meet ? put('meets', { ...meet, people: meet.people.map(one => (one.name === name ? { ...one, ...values } : one)) }) : () => {};
+  return meet ? put('meets', { ...meet, people: meet.people.map(one => (one.name === name ? { ...one, ...values } : one)) }, 0) : () => {};
 }
 // 표의 정보를 고친다. 적는 대로 저장한다
 export const setSheet = (id, values) => store.change(({ sheets }) => Object.assign(sheets.find(sheet => sheet.id === id) ?? {}, values), 0);
 // 위험 하나를 넣거나 고친다
-export function putItem(id, item) {
+export function putItem(id, item, count) {
   const sheet = sheetOf(id);
   if (!sheet) {
     return () => {};
   }
   const found = sheet.items.some(one => one.id === item.id);
-  return put('sheets', { ...sheet, items: found ? sheet.items.map(one => (one.id === item.id ? item : one)) : [...sheet.items, item] });
+  return put('sheets', { ...sheet, items: found ? sheet.items.map(one => (one.id === item.id ? item : one)) : [...sheet.items, item] }, count);
 }
 export function dropItem(id, item) {
   const sheet = sheetOf(id);
