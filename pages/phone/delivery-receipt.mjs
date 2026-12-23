@@ -53,7 +53,7 @@ export function deliveryReceipt(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-write-delivery-receipt', '납품확인서와 인수증 쓰는 법'], ['/phone/quote', '휴대폰 견적서와 거래명세서'], ['/phone/monthly-statement', '휴대폰 월말 거래명세서']]),
+      beside([['/guide/how-to-write-delivery-receipt', '납품확인서와 인수증 쓰는 법'], ['/phone/quote', '휴대폰 견적서와 거래명세서'], ['/phone/monthly-statement', '휴대폰 월말 거래명세서'], ['/phone/vehicle-log', '휴대폰 차량 운행일지']]),
     ],
   }, made);
 }

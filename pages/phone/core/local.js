@@ -1,4 +1,5 @@
 // 적은 것을 localStorage(store.js)에 두는 도구의 화면들이 함께 쓰는 부품. 무엇을 적는 도구인지는 모른다.
+import { eul } from './josa.js';
 import { appName, copy, inApp, isIPhone, outside } from './send.js';
 import { back, bar, button, field, h, refresh, textInput, toast } from './ui.js';
 
@@ -47,7 +48,7 @@ export function frame({ store, used, spare }) {
   // ---- 저장이 안 될 때. 화면마다 맨 위에 알리고, 적는 도중에 막히면 그 자리에서 바로 알린다
   const TROUBLE = {
     blocked: '이 브라우저는 저장이 막혀 있습니다. 창을 닫으면 적은 것이 사라집니다. 시크릿 창이면 보통 창에서, 아니면 다른 브라우저에서 열어 주세요.',
-    full: `이 도구에 적을 수 있는 양이 찼습니다. 방금 적은 것은 창을 닫으면 사라집니다. 적은 것을 파일로 보관한 다음, ${spare}를 지워 주세요.`,
+    full: `이 도구에 적을 수 있는 양이 찼습니다. 방금 적은 것은 창을 닫으면 사라집니다. 적은 것을 파일로 보관한 다음, ${eul(spare)} 지워 주세요.`,
     newer: '이 화면이 옛 판입니다. 새로 고친 다음 적어 주세요. 지금 적으면 저장되지 않습니다.',
   };
   const alarm = () => h('p.notice.alarm', { role: 'alert', hidden: !store.trouble }, TROUBLE[store.trouble]);

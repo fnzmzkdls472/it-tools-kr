@@ -1,5 +1,6 @@
 // 적은 것 보관하기: 꺼내 두기, 다시 불러오기, 바꾸거나 지우기 전으로 되돌리기. localStorage(store.js)에 적는 도구들이 함께 쓴다
 import { clock, full, isDay, korean, today } from './day.js';
+import { eul } from './josa.js';
 import { copyButton, link, whereSaved } from './local.js';
 import { canShare, fileName, inApp, isIPhone, save, send } from './send.js';
 import { back, button, field, forget, h, refresh, toast } from './ui.js';
@@ -68,7 +69,7 @@ export function keeper({ store, screen, tell, name, some: has, size, newest, sec
         }
         else {
           tell([
-            `${size(store.data)}을 불러왔습니다.`,
+            `${eul(size(store.data))} 불러왔습니다.`,
             isDay(day) && `${dayWord(day)}${saved.slice(10)}에 보관한 것입니다.`,
             last && `마지막으로 적은 날은 ${dayWord(last)}입니다.`,
           ].filter(Boolean).join(' '), old && (() => restore(old)), true);

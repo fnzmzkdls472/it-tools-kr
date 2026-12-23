@@ -52,7 +52,7 @@ export function expenseReport(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-write-expense-report', '지출결의서 쓰는 법'], ['/excel/ledger', '매입매출장 엑셀 양식'], ['/phone/work-report', '휴대폰 작업확인서'], ['/phone/staff-schedule', '휴대폰 근무표'], ['/phone/closing-report', '가게 마감 정산표']]),
+      beside([['/guide/how-to-write-expense-report', '지출결의서 쓰는 법'], ['/phone/vehicle-log', '계기판만 적는 차량 운행일지'], ['/excel/ledger', '매입매출장 엑셀 양식'], ['/phone/work-report', '휴대폰 작업확인서'], ['/phone/staff-schedule', '휴대폰 근무표'], ['/phone/closing-report', '가게 마감 정산표']]),
     ],
   }, made);
 }

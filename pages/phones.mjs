@@ -79,4 +79,12 @@ export const PHONES = [
     output: '올릴 그림, 문에 붙일 A4',
     page: () => import('./phone/build.mjs').then(m => m.noticePage()),
   },
+  {
+    path: '/phone/vehicle-log',
+    name: '차량 운행일지',
+    line: '차에서 내릴 때 계기판만 적으면 달린 거리와 업무사용비율이 나옵니다. 업무용승용차 운행기록부로 뽑습니다.',
+    input: '도착한 계기판, 간 곳',
+    output: 'A4 PDF, 엑셀',
+    page: () => import('./phone/build.mjs').then(m => m.drivePage()),
+  },
 ];
