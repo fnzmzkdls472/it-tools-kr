@@ -129,7 +129,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/membership-contract-forms">회원가입서와 PT 계약서 양식</a><a href="/calc/academy-refund">학원비 환불금 계산기</a><a href="/phone/consent-form">동의서 만들고 서명받기</a><a href="/guide/closing-notice-for-shops">휴무 안내문 양식과 문구</a>${CALCS.filter(c => ![PATH, '/calc/academy-refund'].includes(c.path)).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/guide/membership-contract-forms">회원가입서와 PT 계약서 양식</a><a href="/guide/price-notice-for-gyms">가게 안에 붙일 가격표시제 양식</a><a href="/calc/academy-refund">학원비 환불금 계산기</a><a href="/phone/consent-form">동의서 만들고 서명받기</a><a href="/guide/closing-notice-for-shops">휴무 안내문 양식과 문구</a>${CALCS.filter(c => ![PATH, '/calc/academy-refund'].includes(c.path)).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}${more}${own}</style>\n</head>`);
 }

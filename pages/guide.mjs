@@ -9,6 +9,8 @@ const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 // 좁은 화면에서 표만 옆으로 밀리게 한다
 const tables = html => html.replace(/<table/g, '<div class="table"><table').replace(/<\/table>/g, '</table></div>');
+// 글 안의 그림. 안내 글은 lib.mjs 보다 먼저 읽힐 때가 있어서 주소를 여기서 붙인다
+const pictures = html => html.replace(/ src="(img\/[^"]+)"/g, (all, file) => ` src="${asset(file)}"`);
 // '3월'과 '2일까지', '100만'과 '원' 사이에서 줄이 갈라지지 않게 한다
 const keep = html => html.replace(/(\d월) (\d+일)/g, '$1&nbsp;$2').replace(/(\d[만억]) (원)/g, '$1&nbsp;$2').replace(/운영·관리/g, '<span class="keep">$&</span>');
 
@@ -53,7 +55,7 @@ export function guide(g) {
 ${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper.map(key => PAPERS[key]), g.paperNote, phone, sheet) : paper(PAPERS[g.paper], phone, sheet)}` : ''}
 </div>
 <div class="text">
-${g.blocks.map(b => `<h2${b.id ? ` id="${b.id}"` : ''}>${keep(esc(b.h2))}</h2>\n${keep(tables(b.html))}`).join('\n')}
+${g.blocks.map(b => `<h2${b.id ? ` id="${b.id}"` : ''}>${keep(esc(b.h2))}</h2>\n${keep(tables(pictures(b.html)))}`).join('\n')}
 ${g.faq?.length ? `<h2>자주 묻는 것</h2>\n${faq(g.faq.map(([q, a]) => [q, keep(a)]))}` : ''}
 ${phone ? `<div class="next on-phone"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>\n` : ''}<div class="next${phone ? ' on-pc' : ''}"><a class="btn" href="${g.next.href}">${esc(g.next.text)}</a></div>
 ${BUSINESS && g.paper ? `<h2>쓰던 양식이 따로 있나요?</h2>\n<p>${g.sign ? OWN_SIGN : OWN}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="${g.sign ? '/custom/sign' : '/custom'}">${g.sign ? '회원가입서 본보기 눌러 보기' : '값과 순서 보기'}</a></div>\n` : ''}<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>

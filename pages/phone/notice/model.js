@@ -38,8 +38,8 @@ export const WHATS = {
   price: cost('가격 변경', 'price', '가격 변경 안내', '재료값이 많이 올라 값을 올리게 되었습니다.\n맛과 양은 그대로 지키겠습니다.', { thing: '품목', like: '아메리카노', lift: [500, 1000] }),
   menu: cost('가격표', 'list', '가격표', '적힌 값이 실제로 내시는 금액입니다.', { thing: '품목', like: '아메리카노', flat: true }),
   // 헬스장, 요가, 필라테스가 가게 안에 붙여야 하는 것: 요금과 추가 비용, 그만둘 때 돌려주는 기준, 보증보험(중요한 표시·광고사항 고시 제2025-9호 Ⅳ. 8. 나)
-  club: cost('회원권 요금표', 'gym', '이용요금과 환불 기준', '중간에 그만두시면, 이용하신 만큼과\n위약금(전체 요금의 10%)을 빼고 돌려 드립니다.', { thing: '회원권', like: '그룹 수업 30회', flat: true, safe: true }),
-  fee: cost('학원비 변경', 'school', '교습비 변경 안내', '더 좋은 수업을 이어 가기 위해 교습비를 올립니다.\n늘 믿고 맡겨 주셔서 고맙습니다.', { thing: '과정', like: '초등 수학 주 3회', lift: [10000, 20000] }),
+  club: cost('회원권 요금표', 'gym', '이용요금과 환불 기준', '중간에 그만두시면, 이용하신 만큼과\n위약금(전체 요금의 10%)을 빼고 돌려 드립니다.', { thing: '회원권', like: '30회(3개월)', flat: true, safe: true }),
+  fee: cost('학원비 변경', 'school', '교습비 변경 안내', '더 좋은 수업을 이어 가기 위해 교습비를 올립니다.\n늘 믿고 맡겨 주셔서 고맙습니다.', { thing: '과정', like: '초등 수학', lift: [10000, 20000] }),
   cctv: { kind: 'cctv', name: 'CCTV', icon: 'cctv', title: 'CCTV 촬영 중', text: '', look: { color: 'white', font: 'black', size: 'a4' } },
   policy: { kind: 'policy', name: 'CCTV 방침', icon: 'paper', title: 'CCTV 운영·관리 방침', text: '', look: { color: 'white', size: 'a4' } },
   wifi: { kind: 'wifi', name: '와이파이', icon: 'wifi', title: '와이파이 안내', text: '휴대폰 카메라로 비추면 바로 연결됩니다.', look: SKY },

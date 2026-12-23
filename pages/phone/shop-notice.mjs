@@ -12,6 +12,8 @@ const PICS = {
   seol: ['설날 휴무 안내문', '설날 휴무 안내문. 2월 6일부터 9일까지 쉬고 10일 오전 10시부터 문을 연다고 적혀 있다', 'red', 'batang'],
   stop: ['임시 휴무 안내문', '임시 휴무 안내문. 1월 14일과 15일에 쉬고 16일부터 문을 연다고 적혀 있다', 'pink', 'jua'],
   hours: ['영업시간 안내문', '영업시간 안내문. 화요일부터 일요일까지 11시부터 21시, 월요일은 쉽니다, 브레이크타임과 마지막 주문 시각이 표로 적혀 있다', 'white', 'black'],
+  price: ['가격 변경 안내문', '가격 변경 안내문. 1월 1일부터 바뀐다는 말 아래에 아메리카노 3,500원에서 4,000원처럼 네 가지 음료의 지금 값과 바뀌는 값이 나란히 적혀 있다', 'green', 'jua'],
+  menu: ['가격표', '미용실 가격표. 컷, 펌과 염색이라는 작은 제목 아래에 품목과 값이 한 줄씩 적혀 있다', 'gray', 'batang'],
   cctv: ['CCTV 안내판', 'CCTV 촬영 중 안내판. 설치 목적과 장소, 촬영 범위와 시간, 관리책임자 연락처가 표로 적혀 있다', 'white', 'black'],
   wifi: ['와이파이 안내문', '와이파이 안내문. 카메라로 비추는 QR 그림과 와이파이 이름, 비밀번호가 적혀 있다', 'sky', 'jua'],
   soldout: ['재료 소진 안내문', '오늘 영업을 마칩니다 안내문. 준비한 재료가 모두 떨어졌다고 적혀 있다', 'green', 'black'],
@@ -27,8 +29,8 @@ const gallery = `<h2>이런 그림이 나옵니다</h2>
 
 const many = n => ['', '', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][n];
 const steps = [
-  '무엇을 붙일지 고릅니다. 휴무 달력, 명절과 임시 휴무, 영업시간, CCTV 안내판처럼 <b>가게에서 쓰는 것을 모아</b> 두었습니다.',
-  '쉬는 요일과 날짜를 누르거나 시각을 고릅니다. <b>제목과 글은 채워져 있어서</b> 고칠 것만 고치면 됩니다.',
+  '무엇을 붙일지 고릅니다. 휴무 달력, 명절과 임시 휴무, 영업시간, 가격 변경, CCTV 안내판처럼 <b>가게에서 쓰는 것을 모아</b> 두었습니다.',
+  '쉬는 요일과 날짜를 누르거나 품목과 값을 적습니다. <b>제목과 글은 채워져 있어서</b> 고칠 것만 고치면 됩니다.',
   `그림이 나오면 색 ${many(Object.keys(COLORS).length)} 가지와 글씨 네 가지 가운데 고릅니다.`,
   '인스타그램과 네이버, 카카오톡에는 <b>그림으로</b> 보내고, 문에 붙일 것은 <b>A4 PDF</b>로 뽑습니다.',
   '다음 달에는 만들어 둔 달력에서 <b>\'2월 것 만들기\'</b>처럼 적힌 줄을 누릅니다. 쉬는 요일과 모양이 그대로 이어집니다.',
@@ -38,6 +40,8 @@ const does = [
   '매주 쉬는 요일을 고르면 달력이 저절로 칠해집니다. 다르게 하는 날은 날짜를 눌러 하루씩 바꿉니다.',
   '설날과 추석, 새해 첫날은 2027년 날짜가 채워져 있습니다. 며칠을 쉬는지 고치면 다시 여는 날도 저절로 바뀝니다.',
   '영업시간은 요일마다 다르게 적고, 쉬는 시간과 마지막 주문까지 한 장에 넣습니다.',
+  '가격 변경 안내문에는 품목마다 지금 값과 바뀌는 값이 나란히 들어갑니다. 바뀐 값으로 새 가격표도 이어서 만들고, 다음에 올릴 때는 지금 값이 채워져 있습니다.',
+  '헬스장과 요가, 필라테스가 가게 안에 꼭 붙여야 하는 <a href="/guide/price-notice-for-gyms">요금표</a>도 만듭니다. 회원권의 값과 환불 기준, 보증보험에 들었는지가 한 장에 들어갑니다.',
   'CCTV 안내판에는 법에서 적으라고 한 다섯 가지가 모두 들어갑니다. 안내판과 함께 있어야 하는 운영·관리 방침도 빈칸만 채우면 A4 한 장으로 나옵니다.',
   '와이파이 안내문에는 손님이 휴대폰 카메라로 비추면 연결되는 QR 그림을 넣습니다.',
   '인스타그램에 맞는 네모난 그림, 스토리에 맞는 긴 그림, 문에 붙일 A4로 바꿔 가며 뽑습니다.',
@@ -62,7 +66,7 @@ const PHRASES = [
 const phrases = `<h2>휴무 안내 문구</h2>
 <p>날짜만 바꿔서 그대로 쓰셔도 됩니다. 아래 글을 누르면 그 안내문을 만드는 화면이 열립니다.</p>
 <div class="phrases">${PHRASES.map(([what, name, text]) => `<button type="button" data-make="${what}"><b>${name}</b><span>${text}</span></button>`).join('')}</div>
-<p style="margin-top:14px"><a href="/guide/closing-notice-for-shops">다른 문구와 빈 양식 보기</a></p>`;
+<p style="margin-top:14px"><a href="/guide/closing-notice-for-shops">다른 휴무 문구와 빈 양식 보기</a><br><a href="/guide/price-change-notice-for-shops">가격 인상 안내 문구와 빈 양식 보기</a></p>`;
 
 const law = (name, article, text) => `<a href="https://www.law.go.kr/법령/${name}/${article}">${text}</a>`;
 const questions = [
@@ -88,8 +92,8 @@ export function shopNotice(made) {
     path: '/phone/shop-notice',
     used: ['too-liz.notice', '"notes":\\[\\{'],
     app: '가게 안내문',
-    title: '휴무 안내문 만들기, 휴무 달력과 CCTV 안내판까지 | too-liz',
-    desc: '쉬는 날만 누르면 휴무 달력과 새해, 설날, 임시 휴무 안내문이 그림으로 나옵니다. 영업시간, CCTV 안내판, 와이파이 QR도 만들어 인스타그램에 올리거나 A4로 뽑는 무료 도구입니다.',
+    title: '휴무 안내문 만들기, 휴무 달력과 가격 변경, CCTV 안내판까지 | too-liz',
+    desc: '쉬는 날만 누르면 휴무 달력과 새해, 설날, 임시 휴무 안내문이 그림으로 나옵니다. 가격 변경과 가격표, 영업시간, CCTV 안내판도 만들어 인스타그램에 올리거나 A4로 뽑는 무료 도구입니다.',
     og: 'shop-notice',
     lead: '쉬는 날만 누르세요. 인스타그램에 올릴 그림과 문에 붙일 A4가 바로 나옵니다.',
     pics: strip,
@@ -100,7 +104,7 @@ export function shopNotice(made) {
       able(does, not),
       phrases,
       asked(questions),
-      beside([['/phone/staff-schedule', '알바 근무표'], ['/phone/order-form', '예약 주문서'], ['/phone/closing-report', '금고의 돈을 맞추는 마감 정산표'], ['/phone/consent-form', '손님에게 서명받는 동의서'], ['/guide/closing-notice-for-shops', '휴무 안내문 빈 양식과 문구'], ['/guide/cctv-notice-for-shops', 'CCTV 안내판과 운영·관리 방침 빈 양식'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/vat', '이번에 낼 부가세 어림하기']]),
+      beside([['/phone/staff-schedule', '알바 근무표'], ['/phone/order-form', '예약 주문서'], ['/phone/closing-report', '금고의 돈을 맞추는 마감 정산표'], ['/phone/consent-form', '손님에게 서명받는 동의서'], ['/guide/closing-notice-for-shops', '휴무 안내문 빈 양식과 문구'], ['/guide/price-change-notice-for-shops', '가격 인상 안내문 빈 양식과 문구'], ['/guide/price-notice-for-gyms', '헬스장과 필라테스의 가격표시제 양식'], ['/guide/cctv-notice-for-shops', 'CCTV 안내판과 운영·관리 방침 빈 양식'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/vat', '이번에 낼 부가세 어림하기']]),
     ],
   }, made);
 }

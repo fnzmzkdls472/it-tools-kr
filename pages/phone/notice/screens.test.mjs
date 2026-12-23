@@ -551,7 +551,7 @@ describe('값', () => {
 
   it('교습비 변경은 만 원씩 올리고, 과정이라고 적는다', async () => {
     await tap('학원비 변경');
-    expect([title(), text().includes('＋ 과정 더 넣기'), lines()[0].querySelector('input').placeholder]).toEqual(['교습비 변경 안내', true, '예: 초등 수학 주 3회']);
+    expect([title(), text().includes('＋ 과정 더 넣기'), lines()[0].querySelector('input').placeholder]).toEqual(['교습비 변경 안내', true, '예: 초등 수학']);
     fill(0, '초등 수학 주 3회', '220000');
     await tap('20,000원씩');
     expect(values()[0]).toBe('초등 수학 주 3회|220,000|240,000');

@@ -76,6 +76,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
   ],
   '/percentage-calculator': [
+    { href: '/phone/shop-notice#price', text: '값을 5%, 10% 올리면 얼마인지 보고, 가격 변경 안내문까지 만들기' },
     { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
   ],

@@ -58,6 +58,17 @@ th{background:var(--w);color:var(--c);font-weight:700;text-align:center;font-siz
 .fill i{border-bottom:.4mm solid}
 .sign .hours th,.sign .hours td{height:17mm;font-size:17pt}
 .sign .hours td{text-align:center;white-space:nowrap}
+.sign .costs th{height:11mm;font-size:13.5pt}
+.sign .costs td{height:13.6mm;font-size:13.5pt;padding:0 3mm}
+.sign .costs .won{text-align:right;color:#6b6b6b;font-size:11.5pt}
+.sign .left{text-align:left;font-weight:400;line-height:1.6;word-break:keep-all}
+.letter{word-break:keep-all;font-size:12pt;line-height:1.8}
+.letter h1{letter-spacing:.12em;text-indent:.12em;font-size:27pt;padding-bottom:5mm;border-bottom:.8mm solid var(--c)}
+.letter p{margin-top:5mm}
+.letter .fill{justify-content:flex-start;font-weight:400}
+.letter th{font-size:11.5pt;height:10.5mm}
+.letter td{height:13mm;padding:0 3mm}
+.letter .won{text-align:right;color:#6b6b6b;font-size:10.5pt}
 .fest{--c:#a8231c;--w:#fbeeed;height:277mm;border:1.6mm solid #a8231c;padding:2mm;position:relative;color:#5a1712;text-align:center}
 .fest>div{height:100%;border:.4mm solid #a8231c;padding:0 9mm 8mm;display:flex;flex-direction:column;justify-content:center}
 .fest .eye{margin:0 auto 8mm;background:#a8231c;stroke:#f6cf6b}
@@ -520,7 +531,9 @@ ${Array.from({ length: 10 }, (_, i) => `<tr style="height:14.2mm"><th>${i + 1}</
 }
 
 // 휴무 안내문. 설날 것은 연휴 내내 쉴 때와 하루만 쉴 때 그대로 붙이는 두 쪽, 날마다 적어 넣는 한 쪽이다
-const badge = (icon, mm) => `<svg class="eye" viewBox="-5 -5 34 34" style="width:${mm}mm;height:${mm}mm"><path d="${ICONS[icon]}"/></svg>`;
+// 안내문 도구에는 없고 여기서만 쓰는 공 그림(Tabler Icons 3.20.0 ball-football, MIT)
+const BALL = 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7l4.76 3.45l-1.76 5.55h-6l-1.76 -5.55z M12 7v-4m3 13l2.5 3m-.74 -8.55l3.74 -1.45m-11.44 7.05l-2.56 2.95m.74 -8.55l-3.74 -1.45';
+const badge = (icon, mm) => `<svg class="eye" viewBox="-5 -5 34 34" style="width:${mm}mm;height:${mm}mm"><path d="${ICONS[icon] ?? icon}"/></svg>`;
 const blank = mm => `<i style="width:${mm}mm"></i>`;
 function closedSeol() {
   const { from, to } = holidayOf('설날', `${YEAR}-01-01`);
@@ -569,6 +582,58 @@ ${badge('clock', 34).replace('style="', 'style="margin:0 auto 5mm;')}
 <p class="foot small">too-liz.com</p></section></div>`;
 }
 
+// 가격 변경 안내와 가격표. 값을 적는 칸은 넓게, 알리는 말은 손으로 적게 비워 둔다
+const WON = '<td class="won">원</td>';
+const costRows = (n, cells) => `<tr>${cells}</tr>`.repeat(n);
+function priceChange() {
+  return `<div class="page" style="padding:10mm"><section class="sign" style="height:277mm;padding:10mm 13mm 0">
+${badge('price', 32).replace('style="', 'style="margin:0 auto 4mm;')}
+<h1 style="font-size:64pt">가격 변경 안내</h1>
+<div class="fill" style="font-size:20pt;line-height:1;margin:9mm 0 8mm">${blank(20)}월 ${blank(20)}일 (${blank(13)}) 부터 바뀝니다</div>
+<table class="costs">${cols([72, 43.8, 43.8])}<tr><th>품목</th><th>지금 값</th><th>바뀌는 값</th></tr>${costRows(8, `<td></td>${WON}${WON}`)}</table>
+<div style="height:29mm;margin-top:5mm;border:.35mm solid #9a9a9a;border-radius:2mm;padding:1.6mm 3mm" class="hint">알리는 말</div>
+<div class="fill" style="margin-top:8mm;font-size:13pt;line-height:1;font-weight:400">가게 이름 ${blank(76)}</div>
+<p class="foot small">too-liz.com</p></section></div>`;
+}
+function priceList() {
+  return `<div class="page" style="padding:10mm"><section class="sign" style="height:277mm;padding:11mm 11mm 0">
+<h1 style="font-size:72pt">가격표</h1>
+<table class="costs" style="margin-top:7mm">${cols([52, 29.8, 52, 29.8])}<tr>${'<th>품목</th><th>값</th>'.repeat(2)}</tr>${costRows(13, `<td></td>${WON}`.repeat(2))}</table>
+<p style="font-size:14pt;margin-top:6mm">적힌 값이 실제로 내시는 금액입니다</p>
+<div class="fill" style="margin-top:7mm;font-size:13pt;line-height:1;font-weight:400">가게 이름 ${blank(76)}</div>
+<p class="foot small">too-liz.com</p></section></div>`;
+}
+
+// 헬스장, 요가, 필라테스가 가게 안에 붙여야 하는 것: 요금과 추가 비용, 그만둘 때 돌려주는 기준, 보증보험(중요한 표시·광고사항 고시 제2025-9호 Ⅳ. 8. 나)
+// kids: 어린이 체육 교실(체육교습업)은 보증보험을 적지 않아도 된다
+function priceGym(kids = false) {
+  const of = (...words) => words.map(word => `<span style="white-space:nowrap;margin-right:7mm"><i class="box" style="width:4.4mm;height:4.4mm;vertical-align:-.7mm"></i>${word}</span>`).join('');
+  return `<div class="page" style="padding:10mm"><section class="sign" style="height:277mm;padding:9mm 12mm 0">
+${badge(kids ? BALL : 'gym', 25).replace('style="', 'style="margin:0 auto 3mm;')}
+<h1 style="font-size:47pt">${kids ? '수업료와' : '이용요금과'} 환불 기준</h1>
+<table class="costs" style="margin-top:6mm">${cols([70, 48, 43.6])}${kids ? '<tr><th>수업</th><th>기간과 횟수</th><th>수업료</th></tr>' : '<tr><th>회원권</th><th>기간이나 횟수</th><th>요금</th></tr>'}${costRows(kids ? 7 : 6, `<td></td><td></td>${WON}`)}
+<tr><th colspan="3">따로 내시는 것 (${kids ? '유니폼, 준비물, 차량비' : '가입비, 락커, 운동복'}처럼)</th></tr>${costRows(3, `<td></td><td></td>${WON}`)}</table>
+<div class="left" style="margin-top:4.5mm;font-size:11.6pt"><b style="font-size:13.5pt">중간에 그만두실 때</b><br>내신 돈에서 이용하신 만큼과 위약금(${kids ? '모두 내신 돈' : '전체 요금'}의 10%)을 빼고, 3영업일 안에 돌려 드립니다. 시작하시기 전에는 위약금만 뺍니다. 저희 사정으로 그만두시게 되면 이용하신 만큼만 빼고, ${kids ? '모두 내신 돈' : '전체 요금'}의 10%를 더해 드립니다.</div>
+${kids ? `<div class="fill" style="margin-top:8mm;font-size:13.5pt;font-weight:400">교실 이름 ${blank(82)}</div>` : `<div class="left" style="margin-top:3.5mm;font-size:11.6pt"><b style="font-size:13.5pt;margin-right:7mm">보증보험</b>${of('들지 않았음', '들었음')}<div class="fill" style="justify-content:flex-start;font-weight:400;margin-top:3mm">보장하는 곳 ${blank(38)} 기간 ${blank(34)} 금액 ${blank(30)}</div></div>`}
+<p class="foot small">too-liz.com</p></section></div>`;
+}
+
+// 학원: 학부모님께 나눠 드리는 글
+function priceTuition() {
+  const same = ['수업 시간', '한 반 인원', '교재비', '차량비', '형제자매 할인'].map(word => `<span style="white-space:nowrap;margin-right:5.4mm"><i class="box" style="width:4mm;height:4mm;vertical-align:-.5mm"></i>${word}</span>`).join('');
+  return `<div class="page letter" style="padding:17mm 18mm">
+<h1>교습비 변경 안내</h1>
+<p style="margin-top:9mm">학부모님께</p>
+<p>늘 믿고 아이를 맡겨 주셔서 고맙습니다. 저희 학원의 교습비가 아래와 같이 바뀌어 미리 알려 드립니다. 자세한 것은 언제든 전화로 여쭤보시면 설명해 드리겠습니다.</p>
+<div class="fill" style="margin-top:8mm;line-height:1"><b>언제부터</b>&ensp;20${blank(9)}년 ${blank(11)}월 ${blank(11)}일부터 내시는 교습비</div>
+<table style="margin-top:7mm">${cols([72, 51, 51])}<tr><th>과정</th><th>지금 교습비</th><th>바뀌는 교습비</th></tr>${costRows(7, `<td></td>${WON}${WON}`)}</table>
+<div style="margin-top:8mm;display:flex;gap:5mm"><b style="flex:none">까닭</b><div style="flex:1">${'<i style="display:block;height:9.4mm;border-bottom:.25mm solid #777"></i>'.repeat(3).replace('9.4mm', '5.4mm')}</div></div>
+<p style="margin-top:8mm"><b style="margin-right:5mm">그대로인 것</b>${same}</p>
+<div class="fill" style="justify-content:flex-end;margin-top:12mm;line-height:1">20${blank(9)}년 ${blank(11)}월 ${blank(11)}일</div>
+<div class="fill" style="justify-content:flex-end;margin-top:8mm;line-height:1">학원 이름 ${blank(62)}</div>
+<div class="fill" style="justify-content:flex-end;margin-top:8mm;line-height:1">전화 ${blank(62)}</div>
+<p class="foot">too-liz.com</p></div>`;
+}
 function awayCards() {
   const card = (icon, title, rows) => `<section class="sign" style="height:132mm;padding:0 9mm;display:flex;flex-direction:column;justify-content:center">
 <div style="display:flex;align-items:center;justify-content:center;gap:7mm">${badge(icon, 34)}<h1 style="font-size:43pt;text-align:left">${title}</h1></div>
@@ -658,6 +723,11 @@ const FORMS = [
   ['closed-seol-blank.pdf', `${YEAR}년 설날 휴무 안내문`, closedSeol()],
   ['closed-days-blank.pdf', '휴무 안내문과 임시 휴무 안내문 빈 양식', closedDays()],
   ['open-hours-blank.pdf', '영업시간 안내문 빈 양식', openHours()],
+  ['price-change-blank.pdf', '가격 변경 안내문 빈 양식', priceChange()],
+  ['price-list-blank.pdf', '가격표 빈 양식', priceList()],
+  ['price-tuition-blank.pdf', '교습비 변경 안내문 빈 양식', priceTuition()],
+  ['price-gym-blank.pdf', '이용요금과 환불 기준 게시물 빈 양식', priceGym()],
+  ['price-kids-blank.pdf', '수업료와 환불 기준 게시물 빈 양식', priceGym(true)],
   ['away-card-blank.pdf', '잠시 외출과 재료 소진 안내문 빈 양식', awayCards()],
   ['cctv-sign-blank.pdf', 'CCTV 안내판 빈 양식', cctvSign()],
   ['cctv-policy-blank.pdf', 'CCTV 운영·관리 방침 빈 양식', cctvPolicy()],
@@ -682,6 +752,14 @@ const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(
 
 const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
 const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
+// 벽에 붙이는 것은 틀의 높이가 정해져 있어, 넘친 글이 테두리나 맨 아래 주소를 덮는다. 덮은 것이 있으면 그 글을 돌려준다
+function covered() {
+  return [...document.querySelectorAll('.sign, .letter')].flatMap((frame) => {
+    const foot = frame.querySelector(':scope > .foot');
+    const end = foot ? foot.getBoundingClientRect().top : frame.getBoundingClientRect().bottom;
+    return [...frame.children].filter(one => one !== foot && one.getBoundingClientRect().bottom > end).map(one => one.textContent.trim().slice(0, 30));
+  });
+}
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] === process.argv[3])) {
   const page = await browser.newPage();
@@ -690,11 +768,15 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   if (/^(?:consent|signup)/.test(name) && !await page.evaluate(fitConsent)) {
     throw new Error(`${name}: 한 쪽에 담기지 않습니다`);
   }
+  const over = await page.evaluate(covered);
+  if (over.length) {
+    throw new Error(`${name}: 아래로 넘칩니다. ${over.join(' / ')}`);
+  }
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식, CCTV 서류, 휴무 안내문, 운행기록부, 동의서, 가입서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지는 가로라서 한 쪽을 다 보인다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary)/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|closed|open|away|vehicle|consent|signup)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지는 가로라서 한 쪽을 다 보인다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary)/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|closed|open|away|price|vehicle|consent|signup)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();
