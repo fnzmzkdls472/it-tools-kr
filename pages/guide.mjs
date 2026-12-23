@@ -15,10 +15,10 @@ const keep = html => html.replace(/(\d월) (\d+일)/g, '$1&nbsp;$2').replace(/(\
 export const guidePath = g => `/guide/${g.slug}`;
 
 // 손으로 적는 빈 양식. 양식을 찾아온 사람이 바로 보게 글 앞에 둔다
-function paper(p, phone) {
+function paper(p, phone, excel) {
   const file = asset(`files/${p.file}`);
   const [width, height] = p.wide ? [1123, 794] : [794, 1123];
-  return `<div class="paper${p.wide ? ' wide' : ''}"><a href="${file}" tabindex="-1" aria-hidden="true"><img src="${asset(`img/${p.img}`)}" width="${width}" height="${height}" alt="${esc(p.alt)}"></a><div><b>${esc(p.name)}</b><p>${esc(p.note)}</p><div class="acts"><a class="btn line" href="${file}">PDF로 받기</a>${phone ? `<a class="btn on-phone" href="${phone.path}">휴대폰에서 바로 만들기</a>` : ''}</div></div></div>`;
+  return `<div class="paper${p.wide ? ' wide' : ''}"><a href="${file}" tabindex="-1" aria-hidden="true"><img src="${asset(`img/${p.img}`)}" width="${width}" height="${height}" alt="${esc(p.alt)}"></a><div><b>${esc(p.name)}</b><p>${esc(p.note)}</p><div class="acts"><a class="btn line" href="${file}">PDF로 받기</a>${phone ? `<a class="btn on-phone" href="${phone.path}">휴대폰에서 바로 만들기</a>` : ''}${excel ? `<a class="btn on-pc" href="${excel}">엑셀로 받기</a>` : ''}</div></div></div>`;
 }
 
 export function guide(g) {
@@ -42,7 +42,7 @@ export function guide(g) {
 <div class="head">
 <h1>${esc(g.h1)}</h1>
 <p class="lead">${keep(esc(g.lead))}</p>
-${g.paper ? `${kakao(path)}\n${paper(PAPERS[g.paper], phone)}` : ''}
+${g.paper ? `${kakao(path)}\n${paper(PAPERS[g.paper], phone, g.next.href.startsWith('/excel/') && g.next.href)}` : ''}
 </div>
 <div class="text">
 ${g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${keep(tables(b.html))}`).join('\n')}

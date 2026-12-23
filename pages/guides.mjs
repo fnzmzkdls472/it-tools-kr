@@ -14,7 +14,7 @@ import january from './guide/january-2027-changes.mjs';
 // date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key)
 export const GUIDES = [
   { ...january, date: '2026-12-23', files: ['ledger'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
-  { ...schedule, date: '2026-12-23', files: [], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
+  { ...schedule, date: '2026-12-23', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
   { ...expense, date: '2026-12-23', files: ['ledger'], paper: 'expense', og: 'expense-report' },

@@ -51,7 +51,7 @@ export function staffSchedule(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-make-staff-schedule', '근무표 만드는 법과 2027년 빈 양식'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/withholding', '프리랜서 원천징수 계산기']]),
+      beside([['/guide/how-to-make-staff-schedule', '근무표 만드는 법과 2027년 빈 양식'], ['/excel/schedule', '컴퓨터에서 쓰는 월간 근무표 엑셀'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/withholding', '프리랜서 원천징수 계산기']]),
     ],
   }, made);
 }

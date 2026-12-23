@@ -51,6 +51,7 @@ export const PHONES = [
     line: '이름과 시간만 정하고 칸을 눌러 채웁니다. 이번 주 알바 근무표를 단체방에 보냅니다.',
     input: '이름, 근무 시간',
     output: '주간 근무표, 사람마다 시간',
+    excel: 'schedule',
     page: () => import('./phone/build.mjs').then(m => m.schedulePage()),
   },
 ];

@@ -45,6 +45,7 @@ export const CHANGED = {
   '/excel/quote': '2026-12-23',
   '/excel/ledger': '2026-12-23',
   '/excel/stock': '2026-12-23',
+  '/excel/schedule': '2026-12-23',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-23',
   '/phone/quote': '2026-12-23',

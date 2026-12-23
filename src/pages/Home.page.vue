@@ -67,7 +67,7 @@ onMounted(async () => {
       설치하지 않고 바로 씁니다. 위의 검색 칸에서 이름으로 찾을 수 있습니다.
     </p>
     <nav class="shop-links" aria-label="가게에서 쓰는 다른 것">
-      <a href="/#files">무료 엑셀 네 가지 받기</a>
+      <a href="/#files">무료 엑셀 받기</a>
       <a href="/#phone">휴대폰에서 바로 쓰는 월말 거래명세서, 작업확인서</a>
       <a href="/calc/withholding">프리랜서 3.3%, 2.2% 계산기</a>
     </nav>

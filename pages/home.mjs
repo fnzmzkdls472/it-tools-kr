@@ -36,7 +36,7 @@ const FAQ = [
   ['적은 내용이 이 사이트로 넘어오나요?', PHONES.length
     ? '아니요. 휴대폰에서 적은 것은 그 휴대폰에만 남습니다. 엑셀에 적은 것은 그 파일 안에만 있습니다.'
     : '아니요. 적은 내용은 그 파일 안에만 있습니다. 이 사이트로 오지 않습니다.'],
-  ['매크로를 켜야 하나요?', '아니요. 네 파일 모두 매크로가 없습니다. 처음 열 때 맨 위에 노란 띠가 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
+  ['매크로를 켜야 하나요?', '아니요. 어느 파일에도 매크로가 없습니다. 처음 열 때 맨 위에 노란 띠가 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
   ['거래명세서가 세금계산서를 대신하나요?', '아니요. 거래명세서는 무엇을 얼마에 보냈는지 적은 서류입니다. 세금계산서를 발행할 거래라면 따로 발행하세요. 홈택스에서 무료로 할 수 있습니다.'],
 ];
 
@@ -55,8 +55,8 @@ function own() {
 
 export function home() {
   return shell({
-    title: '거래명세서, 견적서, 장부, 재고관리 엑셀 양식 무료 다운로드',
-    desc: '납품 내역만 적으면 월말 거래명세서가 나오는 무료 엑셀입니다. 견적서, 매출과 지출 장부, 재고장도 있습니다. 매크로와 회원 가입이 없습니다.',
+    title: '거래명세서, 견적서, 장부, 재고, 근무표 엑셀 양식 무료 다운로드',
+    desc: '납품 내역만 적으면 월말 거래명세서가 나오는 무료 엑셀입니다. 견적서, 매출과 지출 장부, 재고장, 근무표도 있습니다. 매크로와 회원 가입이 없습니다.',
     path: '/',
     og: 'home',
     jsonld: [
@@ -74,7 +74,7 @@ export function home() {
 ${PHONES.length
   ? `<div class="go on-phone"><a class="btn" href="${PHONES[1] ? '#phone' : PHONES[0].path}">휴대폰으로 바로 만들기</a><a class="btn line" href="${FILES[0].path}">엑셀 파일로 받기</a></div>
 <div class="go on-pc"><a class="btn" href="${FILES[0].path}">월말 거래명세서 엑셀 받기</a><a class="btn line" href="#phone">휴대폰에서 쓰기</a></div>`
-  : `<div class="go"><a class="btn" href="${FILES[0].path}">월말 거래명세서 무료로 받기</a><a class="btn line" href="#files">엑셀 네 가지 보기</a></div>`}
+  : `<div class="go"><a class="btn" href="${FILES[0].path}">월말 거래명세서 무료로 받기</a><a class="btn line" href="#files">엑셀 모두 보기</a></div>`}
 </div>
 ${sheet()}
 </div></section>
@@ -88,7 +88,7 @@ ${PHONES.length
 `
   : ''}${BUSINESS ? own() : ''}
 <section class="sec${PHONES.length && !BUSINESS ? ' after' : ''}" id="files"><div class="wrap">
-<h2>무료로 받는 엑셀 네 가지</h2>
+<h2>무료로 받는 엑셀</h2>
 <p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
 <ul class="rows">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
 </div></section>
