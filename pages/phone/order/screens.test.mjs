@@ -242,6 +242,44 @@ describe('주문 적기', () => {
     expect(items()[1].querySelector('.qty input').value).toBe('1');
   });
 
+  it('이름을 끝까지 적었어도 누르면 단위와 값이 채워진다', async () => {
+    await bakery();
+    await tap('＋ 주문 적기', '＋ 품목 더하기');
+    const row = nth => [...items()[nth].querySelectorAll('input, select')].map(({ value }) => value);
+    writeItem(0, '꿀떡', '3', '개');
+    expect(chips(0)).toBe('전에 판 품목입니다. 누르면 채워집니다.꿀떡 되 16,000');
+    await tap('꿀떡');
+    expect(row(0)).toEqual(['꿀떡', '3', '되', '16,000']);
+    // 이름만 적고 값으로 넘어갔으면, 하나 더하지 않고 그 줄을 채운다. 그다음부터 하나씩 더한다
+    await tap('＋ 품목 더하기');
+    writeItem(1, '백설기', '2', '말', '');
+    await tap('백설기');
+    expect(row(1)).toEqual(['백설기', '2', '말', '80,000']);
+    await tap('백설기');
+    expect([items().length, row(1)]).toEqual([2, ['백설기', '3', '말', '80,000']]);
+    // 적던 줄을 뺐으면, 누른 것은 새 줄에 들어간다
+    await tap('＋ 품목 더하기');
+    put(items()[2].querySelector('input'), '떡국');
+    items()[2].querySelector('.drop').click();
+    await tap('떡국떡');
+    expect([items().length, row(2)]).toEqual([3, ['떡국떡', '1', 'kg', '7,000']]);
+  });
+
+  it('적다 만 사이에 날이 지났으면 날을 다시 고르게 하고, 먼 날은 달력을 그날에서 연다', async () => {
+    await tap('바로 시작하기');
+    await pick('1월 26일');
+    type('손님 이름', '김민지');
+    await goBack();
+    vi.setSystemTime(new Date('2027-01-27T10:00:00'));
+    await tap('바로 시작하기');
+    expect([box('손님 이름').value, text().includes('날짜 고르기')]).toEqual(['김민지', true]);
+    vi.setSystemTime(new Date('2027-01-25T10:00:00'));
+    await tap('비우기');
+    await bakery(data => (data.orders[0].day = '2027-04-01'));
+    await tap('오전8:30김민지', '고치기', '4월 1일');
+    expect([day('4월 1일').getAttribute('aria-pressed'), text().includes('2월~4월')]).toEqual(['true', true]);
+  });
+
   it('없는 단위는 직접 적고, 다음부터 고를 수 있다', async () => {
     await tap('바로 시작하기');
     await pick('1월 25일');
@@ -385,6 +423,16 @@ describe('목록', () => {
 });
 
 describe('주문 하나', () => {
+  it('값을 적지 않은 품목이 있으면 다 받았다고 하지 않는다', async () => {
+    await bakery((data) => {
+      data.orders = [{ ...data.orders[1], name: '', got: 80000, items: [...data.orders[1].items, { name: '초', qty: 3, unit: '개', price: null }] }];
+    });
+    expect(lines()).toEqual(['010-0000-0002, 2월 5일 금요일 오전 10시, 백설기 1말, 초 3개, 값 빠짐']);
+    await tap('오전10시010');
+    expect(text()).toContain('값을 적지 않은 품목은 합계에 없습니다.');
+    expect(document.querySelector('a[href^="tel:"]').getAttribute('href')).toBe('tel:01000000002'); // 이름이 없어도 눌러서 전화한다
+  });
+
   it('남은 돈을 받고 드린 것으로 하고, 되돌린다', async () => {
     await bakery();
     await tap('오전10시박서준', '남은 돈 50,000원 받고 드렸습니다');

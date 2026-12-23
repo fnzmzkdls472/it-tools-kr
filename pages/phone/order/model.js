@@ -31,6 +31,15 @@ export function bill({ items, fee, got }) {
   return { total, left: priced ? total - got : 0, priced, missing: prices.includes(null) };
 }
 
+// 돈이 어떻게 되었는지 짧게. [작은 말, 큰 말]. 값을 적지 않은 품목이 있으면 남은 돈이라고 말하지 않는다
+export function moneyWord(order) {
+  const { left, priced, missing } = bill(order);
+  if (!priced) {
+    return order.got > 0 ? ['받은 돈', comma(order.got)] : [];
+  }
+  return missing ? ['값 빠짐'] : left > 0 ? ['남은 돈', comma(left)] : left < 0 ? ['더 받음', comma(-left)] : ['다 받음'];
+}
+
 // ---- 글
 const digits = text => text.replace(/\D/g, '');
 // 전화번호의 숫자만 적어도 010-1234-5678 꼴로 바꾼다. 모르는 꼴이면 적은 대로 둔다

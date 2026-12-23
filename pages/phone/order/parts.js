@@ -5,7 +5,7 @@ import { frame, mine } from '../core/local.js';
 import { comma } from '../core/money.js';
 import { clockParts } from '../core/time.js';
 import { button, go, h } from '../core/ui.js';
-import { bill, itemsText, nameOf, qtyText, whenText } from './model.js';
+import { itemsText, moneyWord, nameOf, qtyText, whenText } from './model.js';
 import { store } from './state.js';
 
 export { autoSaved, copyButton, doing, link, mine, whereSaved } from '../core/local.js';
@@ -18,15 +18,6 @@ export const { alarm, worried, tell, screen, gone, moveOut, comeBack } = frame({
 export const won = n => `${comma(n)}원`;
 // 품목들. 한 품목은 되도록 한 줄에 두고, 글자를 크게 해서 넘치면 이름과 수량 사이에서 나눈다
 export const itemWords = items => items.flatMap((item, i) => [i ? ' ' : '', h('i.one-item', mine(`${item.name} ${qtyText(item)}${i < items.length - 1 ? ',' : ''}`))]);
-
-// 돈이 어떻게 되었는지 짧게. [작은 말, 큰 말]
-export function moneyWord(order) {
-  const { left, priced } = bill(order);
-  if (!priced) {
-    return order.got > 0 ? ['받은 돈', comma(order.got)] : [];
-  }
-  return left > 0 ? ['남은 돈', comma(left)] : left < 0 ? ['더 받음', comma(-left)] : ['다 받음'];
-}
 
 // 좁은 칸에 적을 시각: 10시, 8:30
 function short(time) {

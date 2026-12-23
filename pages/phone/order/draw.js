@@ -4,7 +4,7 @@ import { korean, weekday } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { A4 } from '../core/paper.js';
 import { clockText } from '../core/time.js';
-import { amount, bill, nameOf, owed, qtyText, toMake } from './model.js';
+import { amount, bill, moneyWord, nameOf, owed, qtyText, toMake } from './model.js';
 
 const PT = 25.4 / 72;
 const LEAD = 1.32;
@@ -179,7 +179,6 @@ function blocksOf(p, orders) {
 
   title(`주문 ${orders.length}건`);
   for (const order of orders) {
-    const { left, priced } = bill(order);
     const width = ROOM - AT - MONEY - 4;
     const texts = [
       writing(p, [nameOf(order), order.name && order.phone, order.given && '(드림)'].filter(Boolean).map(kept).join('  '), width, { size: 11.5, color: SUB }),
@@ -188,7 +187,7 @@ function blocksOf(p, orders) {
       order.memo && writing(p, order.memo, width, { size: 11.5, color: RED }),
     ].filter(Boolean);
     const [half, clock] = order.time ? clockText(order.time).split(/ (.*)/) : ['', '시각 없음'];
-    const [small, big] = !priced ? ['', ''] : left > 0 ? ['남은 돈', comma(left)] : ['', '다 받음'];
+    const [small = '', big] = moneyWord(order);
     cut(texts.flatMap(({ rows }) => rows)).forEach((rows, part) => {
       const height = Math.max(15, tall(rows) + 4.4);
       list.push({
@@ -207,8 +206,8 @@ function blocksOf(p, orders) {
           if (part) { // 앞의 것에 이어 적은 것
             return brush.text('이어서', x, y + 1.6, MONEY - 2, 5, { size: 9.5, color: SUB, align: 'right', pad: 0.5 });
           }
-          brush.text(small, x, y + 1.6, MONEY - 8, 5, { size: 9.5, color: SUB, align: 'right', pad: 0.5 });
-          brush.text(big, x, y + (small ? 6 : 1.6), MONEY - 8, 6, { size: small ? 12.5 : 10.5, min: 7, bold: Boolean(small), color: small ? INK : SUB, align: 'right', pad: 0.5 });
+          brush.text(small, x, y + 1.6, MONEY - 8, big ? 5 : 6, { size: big ? 9.5 : 10.5, color: SUB, align: 'right', pad: 0.5 });
+          big && brush.text(big, x, y + 6, MONEY - 8, 6, { size: 12.5, min: 7, bold: true, color: INK, align: 'right', pad: 0.5 });
           brush.box(EDGE + ROOM - 6.4, y + 2.4, 5, 5, { line: SUB, thick: 0.3 }); // 드리고 나서 손으로 표시할 칸
         },
       });

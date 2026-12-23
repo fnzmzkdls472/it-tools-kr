@@ -61,7 +61,7 @@ export function order({ id }) {
       h('p.big', h('b', whenText(one)), h('small', dayWord(one.day, today()))),
       h('dl.facts', [
         one.send && ['배달', one.place ? mine(one.place) : '배달할 곳을 적지 않았습니다'],
-        one.name && one.phone && ['전화', h('a', { href: `tel:${one.phone.replace(/[^\d+]/g, '')}` }, one.phone)],
+        one.phone && ['전화', h('a', { href: `tel:${one.phone.replace(/[^\d+]/g, '')}` }, one.phone)],
         one.memo && ['부탁한 말', mine(one.memo)],
       ].filter(Boolean).flatMap(([label, value]) => [h('dt', label), h('dd', value)])),
       h('dl.four',

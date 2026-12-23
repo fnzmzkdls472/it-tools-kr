@@ -12,9 +12,10 @@ const CHIPS = 8; // 전에 판 품목을 한 번에 몇 개까지 보일지
 const WEEKS = 5; // 날을 고르는 달력에 보일 주
 const blank = unit => ({ name: '', qty: '1', unit, price: '' });
 const number = n => (n ? comma(n) : '');
+const priceText = price => (price === null ? '' : comma(price));
 
 // 저장된 주문을 적는 칸의 글로 바꾼다
-const itemTexts = items => items.map(({ name, qty, unit, price }) => ({ name, qty: comma(qty), unit, price: price === null ? '' : comma(price) }));
+const itemTexts = items => items.map(({ name, qty, unit, price }) => ({ name, qty: comma(qty), unit, price: priceText(price) }));
 const texts = ({ day, time, send, place, name, phone, items, fee, got, memo }) => ({ day, time, send, place, name, phone, items: itemTexts(items), fee: number(fee), got: number(got), memo });
 
 // 적다 만 것. 적을 때마다 name 이라는 이름으로 남겨 두고, 다시 열면 채워 준다
@@ -53,11 +54,14 @@ export function write({ id, like, day = '' }) {
   if (day && !f.day) {
     f.day = day;
   }
+  const now = today();
+  if (!old && f.day < now) {
+    f.day = ''; // 적다 만 사이에 날이 지났다. 다시 고른다
+  }
 
   // ---- 찾는 날. 다섯 주를 펼쳐 놓고 고른다. 고르면 접힌다
   let open = !f.day;
-  let shift = 0;
-  const now = today();
+  let shift = Math.max(0, Math.floor((Date.parse(f.day || now) - Date.parse(weeksFrom(now, 1)[0])) / 6048e5 / WEEKS)); // 고른 날이 보이는 데서 시작한다
   const shownDay = h('b');
   const opener = button('button.opener', shownDay, () => {
     open = !open;
@@ -152,6 +156,10 @@ export function write({ id, like, day = '' }) {
     const name = listen('name', textInput(item.name, { 'maxLength': MAX.item, 'placeholder': '예: 백설기', 'aria-label': '품목' }));
     const qty = listen('qty', numberInput(item.qty, { 'aria-label': '수량', 'data-side': '' }));
     const price = listen('price', numberInput(item.price, { 'placeholder': '하나 값', 'aria-label': '하나 값' }));
+    price.addEventListener('focus', () => { // 이름은 다 적었다. 다시 모두 보이고, 누르면 새로 더한다
+      typing = null;
+      suggest();
+    });
     const bump = n => () => {
       const next = (read(qty.value) || 0) + n;
       if (next > 0) {
@@ -164,6 +172,7 @@ export function write({ id, like, day = '' }) {
       h('div.in', name),
       button('button.drop', '빼기', () => {
         f.items.splice(f.items.indexOf(item), 1);
+        typing = null;
         paintItems();
         update();
       }, { 'aria-label': `${item.name || '이 품목'} 빼기` }),
@@ -183,21 +192,23 @@ export function write({ id, like, day = '' }) {
   }
   function suggest() {
     const typed = typing?.name.trim().toLowerCase() ?? '';
-    const found = known.filter(({ name }) => name.toLowerCase().includes(typed) && !(typed && name.toLowerCase() === typed)).slice(0, CHIPS);
+    const done = ({ name, unit, price }) => typed && name === typing.name.trim() && unit === typing.unit && priceText(price) === typing.price; // 눌러도 채울 것이 없다
+    const found = known.filter(one => one.name.toLowerCase().includes(typed) && !done(one)).slice(0, CHIPS);
     chips.replaceChildren(...found.length ? [h('p', typed ? '전에 판 품목입니다. 누르면 채워집니다.' : '전에 판 품목입니다. 누를 때마다 하나씩 더해집니다.')] : [], ...found.map(one =>
       button('button', [mine(one.name), ' ', h('small', [one.unit, one.price !== null && comma(one.price)].filter(Boolean).join(' '))], () => take(one))));
   }
-  function take(one) {
-    const { name, unit, price } = one;
-    const same = f.items.find(item => item !== typing && item.name.trim() === name && item.unit === unit);
-    const empty = typing ?? f.items.find(item => !item.name.trim() && !item.price);
+  function take({ name, unit, price }) {
+    const others = f.items.filter(item => item !== typing && item.name.trim() === name);
+    const bare = !typing && price !== null && others.find(item => !item.price.trim()); // 이름만 적어 둔 줄이면 단위와 값을 채운다
+    const same = !bare && others.find(item => item.unit === unit);
     if (same) {
       same.qty = comma(Number(((read(same.qty) || 0) + 1).toFixed(3)));
       typing && f.items.splice(f.items.indexOf(typing), 1);
     }
     else {
-      const next = { name, qty: empty?.qty || '1', unit, price: price === null ? '' : comma(price) };
-      empty ? Object.assign(empty, next) : f.items.push(next);
+      const into = bare || typing || f.items.find(item => !item.name.trim() && !item.price);
+      const next = { name, qty: into?.qty || '1', unit, price: priceText(price) };
+      into ? Object.assign(into, next) : f.items.push(next);
     }
     typing = null;
     itemNote.textContent = '';

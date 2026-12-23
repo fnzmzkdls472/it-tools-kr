@@ -2,7 +2,7 @@
 import { korean, today, weekday } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { button, go, h, jump, refresh } from '../core/ui.js';
-import { coming, dayWord, onDay, owed, owing, toMake } from './model.js';
+import { bill, coming, dayWord, onDay, owed, owing, toMake } from './model.js';
 import { alarm, comeBack, itemWords, line, link, mine, moveOut, screen, tell, won } from './parts.js';
 import { handOver, store } from './state.js';
 
@@ -76,7 +76,7 @@ export function day({ day }) {
     ],
     h('h2', some ? `주문 ${orders.length}건` : '주문'),
     h('div.block.orders', some ? orders.map(order => line(order)) : h('p.none', '이날 주문이 없습니다.')),
-    due > 0 && h('p.small', `남은 돈은 모두 ${won(due)}입니다.`),
+    due > 0 && h('p.small', `남은 돈은 모두 ${won(due)}입니다.${orders.some(order => bill(order).missing) ? ' 값을 적지 않은 품목은 빠져 있습니다.' : ''}`),
     day <= today() && finish(wait),
     h('div.acts',
       some && button(past ? 'button.btn.line' : 'button.btn', '이날 주문표 뽑기', () => go('wall', { day })),
