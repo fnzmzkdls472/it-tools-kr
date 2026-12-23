@@ -3,7 +3,8 @@
 import { button, h } from '../phone/core/ui.js';
 import { copy, save } from '../phone/core/send.js';
 import { hide } from './mask.js';
-import { WANTS, isPhoto } from './rules.js';
+import { recordOf } from './record.js';
+import { DAYS, WANTS, isPhoto } from './rules.js';
 import { Refused, dropFile, readAsk, readFile, release, sendFile, sendSay } from './send.js';
 
 const root = document.getElementById('desk');
@@ -62,6 +63,15 @@ function doing(press, said, work) {
   };
 }
 
+// 받은 적이 있으면 다시 받지 않는다
+function take(tag) {
+  if (!got.has(tag)) {
+    got.set(tag, readFile(me, tag));
+    got.get(tag).catch(() => got.delete(tag));
+  }
+  return got.get(tag);
+}
+
 // 보낸 파일 하나. 사진은 바로 보이고, 가리거나 지울 수 있다
 function fileView(file) {
   const { tag, name, type } = file;
@@ -106,14 +116,10 @@ function fileView(file) {
     h('p.quote', AGAIN),
     h('div.acts', button('button.btn.line', '그만두기', show), sure)));
   acts.append(photo ? cover : look, drop);
-  if (!got.has(tag)) {
-    got.set(tag, readFile(me, tag));
-  }
-  got.get(tag).then((file) => {
+  take(tag).then((file) => {
     blob = file;
     show();
   }).catch(() => {
-    got.delete(tag);
     place.replaceChildren(h('p.fine', '불러오지 못했습니다. 이 화면을 새로 고쳐 주세요.'));
   });
   return box;
@@ -143,6 +149,24 @@ function telling() {
     }), said, area);
 }
 
+// 주문이 된 신청을 남긴다. 파일은 미리 만들어 둔다. 그래야 단추를 누른 그 자리에서 공유창이 열린다
+function keeping() {
+  let file;
+  const go = button('button.btn.line', '준비하고 있습니다', () => save([file]));
+  go.disabled = true;
+  recordOf(ask, take).then((made) => {
+    file = made;
+    go.disabled = false;
+    go.textContent = '주문 기록 저장하기';
+  }).catch(() => {
+    go.textContent = '만들지 못했습니다. 새로 고쳐 주세요.';
+  });
+  return h('div.keeping',
+    h('h2', '주문이 되면 남겨 두세요'),
+    h('p', `오간 글과 저희가 보낸 파일, 답 받을 곳을 파일 하나에 담습니다. 법으로 5년 남겨야 하는데, 이 신청은 마지막 글에서 ${DAYS}일 뒤에 지워집니다. 누른 다음 메일을 골라 나에게 보내 두세요.`),
+    go);
+}
+
 // 아직 넘기지 않았거나, 넘긴 뒤에 새 파일이 왔다
 function passing(fresh) {
   const said = h('p.said', { role: 'status' });
@@ -168,7 +192,8 @@ function draw() {
     answered && telling(),
     !answered && passed && !waiting && h('div.todo', h('h2', '넘겼습니다'), h('p', 'Claude와의 대화에 "신청 왔어"라고 적어 주세요. 답을 써서 보여 드립니다.')),
     h('ol.says', says.map(sayView)),
-    (!passed || waiting) && passing(Boolean(passed)));
+    (!passed || waiting) && passing(Boolean(passed)),
+    says.some(s => s.by === 'us') && keeping());
   // 볼 것이 위에 있고 단추가 아래에 있다. 처음 온 분께 무엇을 할지 위에서 한 줄로 알린다
   if (!passed || waiting) {
     root.querySelector('h1').after(h('p.tip', '아래의 글과 사진을 보고, 맨 아래의 "다 봤습니다"를 눌러 주세요.'));
