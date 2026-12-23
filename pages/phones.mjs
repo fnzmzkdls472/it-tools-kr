@@ -84,7 +84,7 @@ export const PHONES = [
     path: '/phone/shop-notice',
     name: '가게 안내문',
     part: '손님에게 보이고 받는 것',
-    line: '쉬는 날만 누르면 휴무 안내문이 나옵니다. 가격표와 CCTV 안내판도 만듭니다.',
+    line: '쉬는 날만 누르면 휴무 안내문이 나옵니다. 새해 인사와 가격표, CCTV 안내판도 만듭니다.',
     input: '쉬는 날, 바뀌는 값',
     output: '올릴 그림, 문에 붙일 A4',
     page: () => import('./phone/build.mjs').then(m => m.noticePage()),

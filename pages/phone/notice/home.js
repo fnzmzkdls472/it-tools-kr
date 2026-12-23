@@ -4,6 +4,7 @@ import { button, forget, go, h, jump } from '../core/ui.js';
 import { COLORS } from './looks.js';
 import { posterOf, titleOf } from './model.js';
 import { alarm, comeBack, link, mine, moveOut, screen, signOf, tiles } from './parts.js';
+import { SCENES } from './scenes.js';
 import { store } from './state.js';
 
 export const begin = () => go('pick');
@@ -30,11 +31,11 @@ function landing() {
 
 // 목록의 한 줄: 그 안내문의 색으로 칠한 작은 네모, 제목, 언제 쉬는지
 function line(note) {
-  const { bg, accent } = COLORS[note.look.color];
-  const { lead } = posterOf(note, store.data);
+  const { bg, accent } = note.scene ? SCENES[note.scene] : COLORS[note.look.color];
+  const { lead, to } = posterOf(note, store.data);
   return button('button.made', [
     h('span.mini', { style: `--bg:${bg};--accent:${accent}` }, signOf(note.what)),
-    h('span.what', h('b', mine(titleOf(note))), h('small', mine(lead || note.text.split('\n')[0])), h('small.when', `${korean(today(new Date(note.wrote)))}에 만듦`)),
+    h('span.what', h('b', mine(titleOf(note))), h('small', mine(to || lead || note.text.split('\n')[0])), h('small.when', `${korean(today(new Date(note.wrote)))}에 만듦`)),
   ], () => go('sheet', { id: note.id }));
 }
 

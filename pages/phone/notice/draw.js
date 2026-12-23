@@ -1,6 +1,7 @@
 // 안내문 한 장을 그린다. 무엇을 적을지는 model.js 가 정하고, 여기서는 자리와 모양만 정한다
 import { WIDE } from './brush.js';
 import { qr } from './qr.js';
+import { SCENES } from './scenes.js';
 
 const MID = WIDE / 2;
 const LEAD = 1.34; // 줄 사이
@@ -374,5 +375,48 @@ export function poster(b, c, page, it) {
   put(made.below);
   if (it.foot) {
     b.text(it.foot, MID, high - page.bottom, { size: 24, color: c.sub });
+  }
+}
+
+// 인사 그림 한 장. 글은 위에 모으고, 그 아래를 맨 밑까지 그림으로 채운다. it: { scene, lead, title, to, text, from, foot }
+export function greeting(b, page, it) {
+  const { high } = page;
+  const c = SCENES[it.scene];
+  const kept = size => Math.max(36, Math.min(size, size * (WIDE - 170) / Math.max(...it.text.split('\n').map(row => b.measure(row, size))))); // 적은 줄이 한 줄에 들어가게 줄인다
+  const build = s => [
+    it.lead && words(b, it.lead, { size: 44 * s, face: 'bold', color: c.accent, most: 1 }),
+    it.lead && space(8 * s),
+    words(b, it.title, { size: 122 * s, face: 'head', color: c.ink, lead: 1.2, most: 2 }),
+    it.to && space(20 * s),
+    it.to && words(b, it.to, { size: 46 * s, face: 'bold', color: c.ink, most: 2 }),
+    it.text && space((it.to ? 6 : 20) * s),
+    it.text && words(b, it.text, { size: kept(42 * s), color: c.ink, lead: 1.5 }),
+    it.from && space(16 * s),
+    it.from && words(b, it.from, { size: 48 * s, face: 'bold', color: c.accent, most: 2 }),
+  ].filter(Boolean);
+  // 그림이 적어도 이만큼은 보이게 두고, 글은 남은 곳에 들어가는 가장 큰 크기로 쓴다
+  const [least, most] = [high * 0.36, high * 0.56];
+  const room = high - page.top - least;
+  let s = 1.5;
+  let made = build(s);
+  while (s > 0.4 && tall(made) + 34 > room) {
+    s -= 0.02;
+    made = build(s);
+  }
+  const over = Math.max(0, high - most - page.top - tall(made)); // 글이 짧으면 글을 가운데로 내린다
+  let y = page.top + over / 2;
+  b.box(0, 0, WIDE, high, { fill: c.bg });
+  c.paint(b, Math.max(high - most, page.top + tall(made) + 34), high);
+  made.forEach((one) => {
+    one.draw(y);
+    y += one.h;
+  });
+  if (it.foot) {
+    const at = high - Math.min(44, page.bottom);
+    if (c.plate) { // 무늬 위에서도 읽히게 깔아 준다
+      const wide = b.measure(it.foot, 24) + 44;
+      b.box(MID - wide / 2, at - 22, wide, 44, { fill: c.plate, round: 22 });
+    }
+    b.text(it.foot, MID, at, { size: 24, color: c.foot });
   }
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { weekday } from '../core/day.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
 import { ICONS } from './icons.js';
-import { CARE, GROUPS, LOOK, MANY, MAX, WHATS, WHY, clausesOf, clean, costOf, costsIn, empty, fresh, holidayOf, isOff, lastDay, lookOf, message, posterOf, rowsOf, titleOf, weekWord, weeksOf, wifiText } from './model.js';
+import { CARE, GROUPS, LOOK, MANY, MAX, WHATS, WHY, clausesOf, clean, costOf, costsIn, empty, fresh, ganji, holidayOf, isOff, lastDay, leadOf, leadsOf, lookOf, message, posterOf, rowsOf, scenesOf, senderOf, titleOf, weekWord, weeksOf, wifiText } from './model.js';
+import { SCENES } from './scenes.js';
 
 const TODAY = '2026-12-23';
 const make = (what, more = {}, data = empty()) => ({ id: 'a', what, wrote: 1, look: lookOf(what, data), ...fresh(what, TODAY, data), ...more });
@@ -30,7 +31,7 @@ describe('고를 것들', () => {
       const note = make(what);
       expect(clean({ ...empty(), notes: [note] }).notes).toEqual([note]);
       expect(show(note).title).not.toBe('');
-      expect(message(note, '보기카페')).toContain(what === 'policy' ? '보기카페에서는' : '[보기카페]');
+      expect(message(note, '보기카페')).toContain(WHATS[what].kind === 'greet' ? '보기카페 드림' : what === 'policy' ? '보기카페에서는' : '[보기카페]');
     }
   });
 });
@@ -254,6 +255,52 @@ describe('CCTV 운영·관리 방침', () => {
     expect(fresh('cctv', TODAY, { ...empty(), notes: [whole] })).not.toHaveProperty('days');
     // 같은 것을 또 만들면 전에 적은 것을 이어 쓰되, 시행하는 날은 새로 만드는 날이다
     expect(fresh('policy', '2027-01-04', { ...empty(), notes: [whole, sign] })).toMatchObject({ range: '창고', days: 14, cams: '매장 안 2대', from: '2027-01-04' });
+  });
+});
+
+describe('인사', () => {
+  it('해의 이름과 띠가 맞다', () => {
+    expect([1984, 2023, 2024, 2026, 2027, 2028].map(ganji)).toEqual(['갑자', '계묘', '갑진', '병오', '정미', '무신']);
+    expect([2026, 2027, 2028, 2039].map(year => scenesOf({ year }).includes('sheep'))).toEqual([false, true, false, true]);
+    expect(scenesOf({ year: 2026 })).toEqual(Object.keys(SCENES).filter(key => !SCENES[key].only));
+  });
+
+  it('칠월부터는 오는 해의 인사이고, 연말 인사는 가는 해를 적는다', () => {
+    const years = day => ['hello', 'lunar', 'thanks'].map(what => fresh(what, day, empty()).year);
+    expect(['2026-12-24', '2027-01-04', '2027-06-30', '2027-07-01'].map(years)).toEqual([[2027, 2027, 2026], [2027, 2027, 2026], [2027, 2027, 2026], [2028, 2028, 2027]]);
+  });
+
+  it('맨 윗줄은 해의 이름까지 적거나, 해만 적거나, 뺀다', () => {
+    expect(leadsOf(make('hello'))).toEqual([['all', '2027년 정미년 새해'], ['year', '2027년 새해'], ['none', '빼기']]);
+    expect(leadsOf(make('lunar'))[0][1]).toBe('2027년 정미년 설날');
+    expect(leadsOf(make('thanks'))).toEqual([['all', '2026년을 보내며'], ['none', '빼기']]);
+    expect(leadOf(make('hello', { lead: 'none' }))).toBe('');
+  });
+
+  it('보내는 사람을 비워 두면 가게 이름이 들어가고, 둘 다 없으면 없다', () => {
+    expect([senderOf({ by: '' }, '보기카페'), senderOf({ by: '대표 홍길동 드림' }, '보기카페'), senderOf({ by: '' }, '')]).toEqual(['보기카페 드림', '대표 홍길동 드림', '']);
+  });
+
+  it('그림에 들어갈 것과 복사할 글', () => {
+    const note = make('hello', { to: '보기상사 사장님께' });
+    expect(show(note)).toEqual({ scene: 'sunrise', lead: '2027년 정미년 새해', title: '새해 복 많이 받으세요', to: '보기상사 사장님께', text: WHATS.hello.text, from: '보기카페 드림', foot: 'too-liz.com' });
+    expect(message(note, '보기카페')).toBe(`보기상사 사장님께\n새해 복 많이 받으세요.\n${WHATS.hello.text}\n보기카페 드림`);
+    expect(message(make('hello', { title: '고맙습니다!', text: '' }), '')).toBe('고맙습니다!');
+    expect(show(make('hello'), { foot: false }).foot).toBe('');
+  });
+
+  it('다음에 만들 때는 전에 쓴 글과 그림을 이어 쓰되 받는 분은 비어 있고, 해가 바뀌면 띠 그림은 처음 것으로 돌아간다', () => {
+    const last = make('hello', { to: '보기상사', by: '대표 드림', title: '고맙습니다', text: '글', lead: 'year', scene: 'sheep' });
+    const data = { ...empty(), notes: [last] };
+    expect(fresh('hello', '2027-01-04', data)).toEqual({ title: '고맙습니다', text: '글', year: 2027, lead: 'year', to: '', by: '대표 드림', scene: 'sheep' });
+    expect(fresh('hello', '2027-12-20', data)).toMatchObject({ year: 2028, scene: 'sunrise', text: '글' });
+    expect(fresh('lunar', TODAY, data)).toMatchObject({ scene: 'pouch', text: WHATS.lunar.text, by: '' });
+  });
+
+  it('망가진 것은 맞는 꼴로 고친다', () => {
+    const [a, b] = clean({ notes: [{ what: 'hello', year: 'x', lead: 'x', to: '가'.repeat(99), by: null, scene: 'toString' }, { what: 'thanks', year: 2026, scene: 'sheep' }] }).notes;
+    expect(a).toMatchObject({ year: 2027, lead: 'all', to: '가'.repeat(MAX.name), by: '', scene: 'sunrise' });
+    expect(b).toMatchObject({ year: 2026, scene: 'snow' }); // 양 그림은 양의 해에만 있다
   });
 });
 

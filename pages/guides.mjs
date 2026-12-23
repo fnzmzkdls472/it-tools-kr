@@ -25,11 +25,13 @@ import stock from './guide/minimum-stock-level.mjs';
 import january from './guide/january-2027-changes.mjs';
 import risk from './guide/risk-assessment-for-small-business.mjs';
 import tbm from './guide/tbm-log-for-small-sites.mjs';
+import greetings from './guide/new-year-greetings-for-shops.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
 // date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다
 export const GUIDES = [
+  { ...greetings, date: '2026-12-24', files: [], og: 'greeting' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 해마다 11월에 notice/words.js 의 YEAR 를 고치고 양 그림(2027년)을 그 해의 띠로 바꾼다
   { ...january, date: '2026-12-23', files: ['ledger'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
   { ...tbm, date: '2026-12-24', files: [], paper: ['tbm', 'lesson'], og: 'safety' },

@@ -2,9 +2,9 @@
 import { moveDay, parts, weekday } from '../phone/core/day.js';
 import { HOLIDAYS } from '../phone/core/holidays.js';
 import { dayWord, holidayOf } from '../phone/notice/model.js';
-import { wordsOf } from '../phone/notice/words.js';
+import { YEAR, wordsOf } from '../phone/notice/words.js';
 
-const YEAR = 2027; // 해마다 11월에 scripts/blank-forms.mjs 의 YEAR 와 함께 고친다. 아래 '설날은 며칠부터' 의 풀이도 다시 읽는다
+// 해(YEAR)를 고치면 아래 '설날은 며칠부터' 의 풀이도 다시 읽는다
 const [seol, chuseok] = ['설날', '추석'].map(name => holidayOf(name, `${YEAR}-01-01`));
 const main = Object.keys(HOLIDAYS).find(day => day >= seol.from && HOLIDAYS[day] === '설날');
 const range = (from, to) => (from > to ? [] : [from, ...range(moveDay(from, 1), to)]);

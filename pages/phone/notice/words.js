@@ -1,8 +1,43 @@
-// 안내문마다 골라 쓸 문구. 적는 화면과 안내 글(pages/guide/closing-notice-for-shops.mjs)이 함께 쓴다
+// 안내문마다 골라 쓸 문구. 적는 화면과 안내 글(pages/guide/closing-notice-for-shops.mjs, new-year-greetings-for-shops.mjs 들)이 함께 쓴다
 // 쉬는 날과 다시 여는 날은 따로 적으므로 여기에는 넣지 않는다. 맨 앞은 WHATS 에 정해 둔 말이다
-import { WHATS } from './model.js';
+import { parts } from '../core/day.js';
+import { WHATS, holidayOf } from './model.js';
+import { SCENES } from './scenes.js';
+
+export const YEAR = 2027; // 글에 날짜가 적힌 해. 해마다 11월에 scripts/blank-forms.mjs 의 YEAR 와 함께 고친다
+const seol = holidayOf('설날', `${YEAR}-01-01`);
+const [from, to] = [seol.from, seol.to].map(parts);
+const till = from[1] === to[1] ? `${to[2]}일` : `${to[1]}월 ${to[2]}일`;
 
 const MORE = {
+  // 인사는 손님, 업종, 거래처, 직원, 쉬는 날의 차례다. 안내 글(guide/new-year-greetings-for-shops.mjs)이 번호로 나누어 쓰니 새것은 맨 뒤에 넣는다
+  hello: [
+    '늘 찾아 주신 덕분에 한 해를 잘 보냈습니다.\n새해에도 반갑게 맞이하겠습니다.',
+    '올해도 변함없는 맛으로 맞이하겠습니다.\n가족 모두 건강하시고 웃을 일 많은 한 해 보내세요.',
+    '지난 한 해 머리를 맡겨 주셔서 고맙습니다.\n새해에도 마음에 쏙 들게 해 드리겠습니다.',
+    '아끼는 옷을 믿고 맡겨 주셔서 고맙습니다.\n새해에도 깨끗하게 돌려 드리겠습니다.',
+    '함께 땀 흘린 한 해, 고맙습니다.\n새해에도 다치지 않고 즐겁게 운동하시게 돕겠습니다.',
+    '한 해 동안 아이를 믿고 맡겨 주셔서 고맙습니다.\n새해에도 한 명 한 명 살피며 가르치겠습니다.',
+    '지난 한 해 도와주신 덕분에 일을 잘 마쳤습니다.\n새해에도 하시는 일이 모두 잘되시길 바랍니다.',
+    '지난 한 해 믿고 일을 맡겨 주셔서 고맙습니다.\n새해에도 약속한 날짜를 꼭 지키겠습니다.',
+    '늘 제때 챙겨 주신 덕분에 든든했습니다.\n새해에도 잘 부탁드립니다.',
+    '한 해 동안 애써 주셔서 고맙습니다.\n새해에도 서로 도우며 즐겁게 일합시다.',
+    '1월 1일은 쉬고, 2일부터 문을 엽니다.\n새해 첫날은 가족과 편안히 보내세요.',
+  ],
+  lunar: [
+    '늘 찾아 주셔서 고맙습니다.\n고향 가시는 길 조심히 다녀오시고 건강하세요.',
+    '떡국 맛있게 드시고 복도 많이 받으세요.\n설이 지나고 반갑게 뵙겠습니다.',
+    '늘 믿고 일을 맡겨 주셔서 고맙습니다.\n넉넉한 설 명절 보내시고, 올해도 잘 부탁드립니다.',
+    '도와주신 덕분에 한 해를 잘 시작했습니다.\n연휴 편안히 쉬시고 건강한 모습으로 뵙겠습니다.',
+    '명절 앞두고 바쁘게 애써 주셔서 고맙습니다.\n연휴에는 푹 쉬시고 웃는 얼굴로 만나요.',
+    `${from[1]}월 ${from[2]}일부터 ${till}까지 쉬고, 그다음 날 문을 엽니다.\n편안히 다녀오시고 건강한 모습으로 뵙겠습니다.`,
+  ],
+  thanks: [
+    '보내 주신 마음 덕분에 따뜻한 한 해였습니다.\n남은 며칠도 편안히 보내시고, 새해에 뵙겠습니다.',
+    '올 한 해 함께 일할 수 있어 든든했습니다.\n마무리 잘하시고, 새해에도 잘 부탁드립니다.',
+    '올 한 해 정말 애 많이 쓰셨습니다.\n덕분에 여기까지 왔습니다. 편안한 연말 보내세요.',
+    '12월 31일까지 열고, 새해 첫날은 쉽니다.\n한 해 마무리 잘하시고 건강하세요.',
+  ],
   month: [
     '헛걸음하지 않으시게 미리 알려 드립니다.',
     '쉬는 날에도 예약은 문자로 받습니다.',
@@ -93,8 +128,12 @@ const MORE = {
 
 export const wordsOf = what => [WHATS[what].text, ...MORE[what] ?? []].filter(Boolean);
 
-// 주소 끝에 적힌 것: '#cctv' 는 그 안내문, '#seol-2' 는 설날 안내문에 셋째 문구. 모르는 것이면 null
+// 주소 끝에 적힌 것: '#cctv' 는 그 안내문, '#seol-2' 는 설날 안내문에 셋째 문구, '#hello-sheep' 은 새해 인사에 양 그림. 모르는 것이면 null
 export function askedFor(hash) {
-  const [, what, n] = hash.match(/^#?([a-z]+)(?:-(\d+))?$/) ?? [];
-  return Object.keys(WHATS).includes(what) ? { what, ...(n && wordsOf(what)[n] && { say: wordsOf(what)[n] }) } : null;
+  const [, what, n, scene] = hash.match(/^#?([a-z]+)(?:-(\d+))?(?:-([a-z]+))?$/) ?? [];
+  if (!Object.keys(WHATS).includes(what)) {
+    return null;
+  }
+  const say = n && wordsOf(what)[n];
+  return { what, ...say && { say }, ...(WHATS[what].kind === 'greet' && Object.keys(SCENES).includes(scene) && { look: { scene } }) };
 }

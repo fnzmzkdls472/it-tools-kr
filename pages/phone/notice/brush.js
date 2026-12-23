@@ -123,5 +123,31 @@ export function brush(ctx, k, faces) {
     ctx.restore();
   }
 
-  return { ctx, k, measure, text, lines, box, disc, line, icon };
+  // 'M0 0L…' 처럼 적은 길을 칠하거나 긋는다
+  function shape(d, { fill, line, thick = 3 }) {
+    const path = new Path2D(d);
+    ctx.save();
+    ctx.scale(k, k);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+    }
+    if (line) {
+      ctx.strokeStyle = line;
+      ctx.lineWidth = thick;
+      ctx.stroke(path);
+    }
+    ctx.restore();
+  }
+  // 여러 모양을 한 덩어리로 (x, y) 에 놓는다. 안에서는 그 자리를 0 으로 보고 그린다. 너비가 0 보다 작으면 좌우가 뒤집힌다
+  function group(x, y, wide, tall, draw) {
+    ctx.save();
+    ctx.translate(x * k, y * k);
+    ctx.scale(wide, tall);
+    draw();
+    ctx.restore();
+  }
+
+  return { ctx, k, measure, text, lines, box, disc, line, icon, shape, group };
 }

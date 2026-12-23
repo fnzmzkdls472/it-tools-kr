@@ -1,7 +1,7 @@
 // 가게 주인이 누르는 대로 눌러 본다. 그림의 모양과 보내기는 브라우저에서 따로 본다
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeCanvas } from '../core/fake-canvas.mjs';
-import { replace } from '../core/ui.js';
+import { go, replace } from '../core/ui.js';
 import { WHATS, empty } from './model.js';
 import { store } from './state.js';
 
@@ -99,7 +99,7 @@ beforeAll(async () => {
     const fake = fakeCanvas();
     return new Proxy(fake, { get: (it, key) => (key in it ? it[key] : () => {}) });
   };
-  document.body.innerHTML = '<button data-start>바로 시작하기</button><div id="app"></div><div class="about"><button id="sample" data-make="stop" data-color="pink" data-font="plain">임시 휴무</button><button id="phrase" data-make="seol">설날</button></div>';
+  document.body.innerHTML = '<button data-start>바로 시작하기</button><div id="app"></div><div class="about"><button id="sample" data-make="stop" data-color="pink" data-font="plain">임시 휴무</button><button id="phrase" data-make="seol">설날</button><button id="scene" data-make="lunar" data-scene="pouch" data-font="batang">설날 인사</button><a id="rule" href="/guide/new-year-greetings-for-shops#rule">인사 문자</a></div>';
   history.replaceState(null, '', '/phone/shop-notice');
   vi.setSystemTime(new Date('2026-12-23T10:00:00'));
   await import('./app.js');
@@ -394,6 +394,75 @@ describe('쪽에서 바로 시작하기', () => {
   });
 });
 
+describe('인사 그림', () => {
+  const choices = label => [...row(label).querySelectorAll('label')].map(plain);
+
+  it('가게 이름만 적어도 그림이 되고, 그림을 바꾸면 남는다', async () => {
+    await tap('새해 인사');
+    expect([title(), box('보내는 사람').placeholder, box('인사말').value]).toEqual(['새해 복 많이 받으세요', '예: 초록세탁소 드림', WHATS.hello.text]);
+    type('가게 이름', '초록세탁소');
+    expect(box('보내는 사람').placeholder).toBe('초록세탁소 드림');
+    await tap('그림 만들기');
+    expect(notes()[0]).toMatchObject({ what: 'hello', scene: 'sunrise', year: 2027, lead: 'all', to: '', by: '', look: { font: 'batang', size: 'square' } });
+    expect([choices('그림'), text().includes('색')]).toEqual([['해돋이', '양 가족', '복주머니', '매화', '눈 오는 밤'], false]);
+    await tap('양 가족');
+    expect(notes()[0].scene).toBe('sheep');
+    await tap('글로 복사하기');
+    expect(sent.copied).toBe(`새해 복 많이 받으세요.\n${WHATS.hello.text}\n초록세탁소 드림`);
+    await tap('그림으로 보내기');
+    expect(sent.files.map(({ name }) => name)).toEqual(['초록세탁소 새해 복 많이 받으세요 네모.png']);
+  });
+
+  it('받는 분만 바꿔 여러 장을 만들고, 한 번 뒤로 가면 목록이다', async () => {
+    await tap('새해 인사');
+    type('가게 이름', '초록세탁소');
+    type('인사말', '새해에도 잘 부탁드립니다.');
+    await tap('2027년 새해', '그림 만들기', '매화');
+    for (const name of ['보기상사 사장님께', '오름설비 사장님께']) {
+      await tap('받는 분만 바꿔서');
+      expect([box('받는 분').value, box('인사말').value, picked('맨 윗줄')]).toEqual(['', '새해에도 잘 부탁드립니다.', '2027년 새해']);
+      type('받는 분', name);
+      await tap('그림 만들기');
+    }
+    expect(notes().map(({ to, scene }) => [to, scene])).toEqual([['', 'plum'], ['보기상사 사장님께', 'plum'], ['오름설비 사장님께', 'plum']]);
+    await tap('그림으로 보내기');
+    expect(sent.files[0].name).toBe('초록세탁소 새해 복 많이 받으세요 오름설비 사장님께 네모.png');
+    await goBack();
+    expect([list().length, list()[0].includes('오름설비 사장님께')]).toEqual([3, true]);
+  });
+
+  it('진한 그림을 A4 로 고르면 잉크 이야기를 하고, 지운 그림은 되돌릴 수 있다', async () => {
+    await tap('설날 인사', '그림 만들기', 'A4');
+    expect(text()).toContain('바탕이 진한 그림은 잉크가 많이 듭니다.');
+    await tap('매화');
+    expect(text()).not.toContain('잉크');
+    await tap('이 그림 지우기');
+    expect([notes().length, said()]).toEqual([0, '인사 그림을 지웠습니다.']);
+    await tap('되돌리기');
+    expect(notes().length).toBe(1);
+  });
+
+  it('받는 분을 바꾸려던 그림이 지워졌으면 알린다', async () => {
+    go('write', { what: 'hello', like: 'x' });
+    await settle();
+    expect(document.querySelector('.field')).toBeNull();
+  });
+
+  it('쪽 안의 그림을 누르면 그 그림으로, 문자 이야기를 누르면 안내 글로 간다', async () => {
+    document.querySelector('#scene').click();
+    await settle();
+    await tap('그림 만들기');
+    expect(notes()[0]).toMatchObject({ what: 'lunar', scene: 'pouch', look: { font: 'batang' } });
+    let went = 0;
+    document.querySelector('#rule').addEventListener('click', (e) => {
+      e.preventDefault();
+      went++;
+    }, { once: true });
+    await tap('손님들께 문자로 보내려면');
+    expect(went).toBe(1);
+  });
+});
+
 describe('문구 고르기', () => {
   it('누른 문구가 덧붙일 말에 들어가고, 고쳐서 쓸 수 있다', async () => {
     await tap('설날');
@@ -561,7 +630,7 @@ describe('값', () => {
 // 화면을 처음부터 다시 여는 것이라 맨 끝에서 본다
 describe('안내 글에서 바로 오기', () => {
   it('주소 끝에 적힌 것을 만드는 화면에서 시작하고, 모르는 것이면 첫 화면이다', async () => {
-    for (const [hash, where] of [['#policy', 'CCTV 운영·관리 방침'], ['#toString', '첫 화면'], ['#stop-4', '임시 휴무 안내']]) {
+    for (const [hash, where] of [['#policy', 'CCTV 운영·관리 방침'], ['#toString', '첫 화면'], ['#lunar-1-plum', '즐거운 설 보내세요'], ['#stop-4', '임시 휴무 안내']]) {
       vi.resetModules();
       history.replaceState(null, '', `/phone/shop-notice${hash}`);
       await import('./app.js');

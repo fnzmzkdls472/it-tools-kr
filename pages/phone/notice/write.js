@@ -5,7 +5,7 @@ import { HOLIDAYS } from '../core/holidays.js';
 import { comma, read } from '../core/money.js';
 import { timeField } from '../core/time.js';
 import { back, button, check, choice, dayField, field, finish, form, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
-import { CARE, MANY, MAX, MONDAY, WEEK, WHATS, WHY, costOf, costsIn, dayWord, daysOf, fresh, holidayOf, isOff, lookOf, newId, pick, titleOf, weekOf, weeksOf } from './model.js';
+import { CARE, MANY, MAX, MONDAY, WEEK, WHATS, WHY, costOf, costsIn, dayWord, daysOf, fresh, holidayOf, isOff, leadsOf, lookOf, newId, pick, scenesOf, senderOf, titleOf, weekOf, weeksOf } from './model.js';
 import { gone, moveOut, screen, tell } from './parts.js';
 import { noteOf, putNote, store } from './state.js';
 import { wordsOf } from './words.js';
@@ -521,30 +521,50 @@ const PARTS = {
       },
     };
   },
+  // 인사: 받는 분과 보내는 사람. 받는 분만 바꿔 가며 여러 장을 만든다
+  greet({ f, put, what }) {
+    const to = field('받는 분', textInput(f.to, { maxLength: MAX.name, placeholder: '예: 보기상사 사장님께' }), { hint: '비워 두면 누구에게나 보낼 수 있습니다.' });
+    const by = field('보내는 사람', textInput(f.by, { maxLength: MAX.name }), { hint: '비워 두면 이대로 들어갑니다.' });
+    return {
+      rows: [to, by, choice('맨 윗줄', leadsOf({ what, ...f }), f.lead, (lead) => {
+        f.lead = lead;
+        put();
+      })],
+      read() {
+        [f.to, f.by] = [to.input.value, by.input.value];
+        by.input.placeholder = senderOf({ by: '' }, f.shop.trim()) || '예: 초록세탁소 드림';
+      },
+      tidy: () => Object.fromEntries(['to', 'by'].map(key => [key, f[key].trim().replace(/\s+/g, ' ')])),
+    };
+  },
   etc: () => ({ rows: [] }),
 };
 
-// what: 무엇을 만드는지, say: 안내 글에서 고른 문구, id: 고칠 안내문, month: 달력을 이어서 만들 달, look: 본보기를 보고 왔으면 그 색과 글씨, steps: 다 만들면 접을 화면 수
-export function write({ what: kind, say, id, month, look, steps }) {
+// what: 무엇을 만드는지, say: 안내 글에서 고른 문구, id: 고칠 안내문, month: 달력을 이어서 만들 달, like: 받는 분만 바꿔 하나 더 만들 인사, look: 본보기를 보고 왔으면 그 색과 글씨(scene 은 그림), steps: 다 만들면 접을 화면 수
+export function write({ what: kind, say, id, month, like, look, steps }) {
   const old = id && noteOf(id);
-  if (id ? !old : !(kind in WHATS)) {
+  if (id ? !old : !(kind in WHATS) || (like && !noteOf(like))) {
     return gone();
   }
   const what = old ? old.what : kind;
   const { data } = store;
-  const plain = { shop: data.shop, ...old ? pick(old) : fresh(what, today(), data), ...month && { month } };
+  const { scene, ...style } = look ?? {};
+  const plain = { shop: data.shop, ...old ? pick(old) : like ? { ...pick(noteOf(like)), to: '' } : fresh(what, today(), data), ...month && { month } };
+  if (scene && scenesOf(plain).includes(scene)) {
+    plain.scene = scene;
+  }
   if (plain.items && !plain.items.length) {
     plain.items = [blank(), blank(), blank()];
   }
-  const draft = draftOf(id ?? `new-${what}${month ?? ''}`, JSON.parse(JSON.stringify(plain)));
+  const draft = draftOf(id ?? (like ? `like-${like}` : `new-${what}${month ?? ''}`), JSON.parse(JSON.stringify(plain)));
   const { f } = draft;
   f.text = say ?? f.text;
-  const [etc, paper] = [WHATS[what].kind === 'etc', what === 'policy'];
+  const [etc, greet, paper] = [WHATS[what].kind === 'etc', WHATS[what].kind === 'greet', what === 'policy'];
 
   const shop = field('가게 이름', textInput(f.shop, { maxLength: MAX.shop, placeholder: '예: 보기카페' }));
   const title = field('제목', textInput(f.title, { maxLength: MAX.title, placeholder: etc ? '예: 주차 안내' : '' }), { hint: etc ? '' : '비워 두면 이대로 들어갑니다.' });
-  const text = field(etc ? '알릴 말' : '덧붙일 말', lines(f.text, { maxLength: MAX.text, placeholder: etc ? '줄을 바꿔 적으면 그대로 나옵니다' : '없으면 비워 두세요' }));
-  const words = wordsOf(what).length > 1 && h('details.words', { ontoggle: () => words.open && words.scrollIntoView?.() }, h('summary', '다른 문구 고르기'), wordsOf(what).map(one => button('button', one.replaceAll('\n', ' '), () => {
+  const text = field(etc ? '알릴 말' : greet ? '인사말' : '덧붙일 말', lines(f.text, { maxLength: MAX.text, placeholder: etc ? '줄을 바꿔 적으면 그대로 나옵니다' : '없으면 비워 두세요' }));
+  const words = wordsOf(what).length > 1 && h('details.words', { ontoggle: () => words.open && words.scrollIntoView?.() }, h('summary', greet ? '다른 인사말 고르기' : '다른 문구 고르기'), wordsOf(what).map(one => button('button', one.replaceAll('\n', ' '), () => {
     text.input.value = one;
     text.input.dispatchEvent(new Event('input', { bubbles: true })); // 칸이 늘어나고 적은 것이 남는다
     words.open = false;
@@ -578,7 +598,7 @@ export function write({ what: kind, say, id, month, look, steps }) {
       id: old?.id ?? newId(),
       what,
       wrote: old?.wrote ?? Date.now(),
-      look: old?.look ?? { ...lookOf(what, store.data), ...look },
+      look: old?.look ?? { ...lookOf(what, store.data), ...style },
       ...rest,
       ...part.tidy?.(),
       title: clean(f.title),
@@ -605,7 +625,7 @@ export function write({ what: kind, say, id, month, look, steps }) {
   const view = screen(titleOf({ what, ...f, title: old?.title ?? '' }), '', moveOut(),
     draft.left && h('p.left', '적다 만 것입니다. ', button('button', old ? '처음 것으로' : '처음부터', () => {
       draft.clear();
-      replace('write', { what, say, id, month, look, steps });
+      replace('write', { what, say, id, month, like, look, steps });
     })),
     form(save,
       h('div.block', shop),

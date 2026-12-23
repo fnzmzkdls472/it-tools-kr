@@ -48,7 +48,7 @@ export function guide(g) {
     desc: g.desc,
     path,
     og: g.og ?? g.files[0] ?? 'home',
-    script: g.paper ? app : '', // 빈 양식을 받는 글에만 카카오톡 안내가 있다
+    script: g.paper || g.blocks.some(({ html }) => html.includes('data-copy')) ? app : '', // 카카오톡 안내는 빈 양식을 받는 글에, 글 복사 단추는 문구를 모은 글에 있다
     jsonld: [
       crumbLd(g.h1, path),
       { '@context': 'https://schema.org', '@type': 'Article', 'headline': g.h1, 'description': g.desc, 'inLanguage': 'ko', 'datePublished': g.date, 'dateModified': g.changed ?? g.date, 'mainEntityOfPage': SITE + path, 'author': { '@type': 'Organization', 'name': '오토플로우', 'url': `${SITE}/about` }, 'publisher': { '@type': 'Organization', 'name': 'too-liz', 'url': `${SITE}/` } },
@@ -59,7 +59,7 @@ export function guide(g) {
 <div class="head">
 <h1>${keep(esc(g.h1))}</h1>
 <p class="lead">${keep(esc(g.lead))}</p>
-${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper, g.paperNote, phone, sheet) : paper(g.paper, phone, sheet)}` : ''}
+${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper, g.paperNote, phone, sheet) : paper(g.paper, phone, sheet)}` : g.top ? pictures(g.top) : ''}
 </div>
 <div class="text">
 ${g.blocks.map(b => `<h2${b.id ? ` id="${b.id}"` : ''}>${keep(esc(b.h2))}</h2>\n${keep(tables(pictures(b.html)))}`).join('\n')}
@@ -75,7 +75,7 @@ ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내
 export function guideList() {
   return shell({
     title: '거래명세서, 견적서, 동의서, 회원가입서, 주문서 안내 글 | too-liz',
-    desc: '거래명세서, 견적서, 동의서, 회원가입서, 입관원서, 수강신청서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, CCTV 안내판, 차량 운행일지, 위험성평가표, TBM 일지 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
+    desc: '거래명세서, 견적서, 동의서, 회원가입서, 입관원서, 수강신청서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, 새해 인사말, CCTV 안내판, 차량 운행일지, 위험성평가표, TBM 일지 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">

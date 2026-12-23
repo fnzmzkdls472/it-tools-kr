@@ -5,10 +5,11 @@ import { newId } from '../core/id.js';
 import { comma, read } from '../core/money.js';
 import { clockText, isTime } from '../core/time.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
+import { SCENES } from './scenes.js';
 
 export { newId };
 
-export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, cams: 80, tel: 20, ssid: 32, pass: 63, item: 20, won: 1e9, cover: 60 };
+export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, cams: 80, tel: 20, ssid: 32, pass: 63, item: 20, won: 1e9, cover: 60, name: 30 };
 export const MANY = { notes: 200, says: 10, lines: 4, items: 14, menu: 24 };
 export const WHY = ['범죄 예방', '화재 예방', '시설 안전']; // 개인정보 보호법 제25조 제1항에서 가게에 맞는 것
 // 영상을 지키는 방법. 앞은 고르는 화면의 말, 뒤는 방침에 적히는 말이다. 하고 있는 것만 적는다
@@ -23,6 +24,8 @@ export const CARE = {
 const off = (name, title, text, more) => ({ kind: 'off', name, title, text, icon: 'off', ...more });
 const etc = (name, icon, title, text) => ({ kind: 'etc', name, icon, title, text });
 const cost = (name, icon, title, text, more) => ({ kind: 'price', name, icon, title, text, ...more }); // thing 한 줄에 적는 것, like 그 보기, flat 이면 지금 값을 묻지 않는 가격표, safe 면 보증보험에 들었는지도 적는다
+// 인사 그림. scene 은 처음에 고른 그림(scenes.js), lead 는 맨 윗줄(name 은 '정미년 '처럼 그 해의 이름), ago 는 새해가 아니라 가는 해를 적는지
+const hi = (name, sign, title, text, more) => ({ kind: 'greet', name, sign, title, text, ...more });
 const [RED, SKY] = [{ color: 'red', font: 'batang' }, { color: 'sky', font: 'jua' }];
 export const WHATS = {
   month: { kind: 'month', name: '휴무 달력', sign: 'month', text: '이용에 참고해 주세요.' },
@@ -34,6 +37,9 @@ export const WHATS = {
   xmas: off('성탄절', '성탄절 휴무 안내', '따뜻하고 즐거운 성탄절 보내세요.', { icon: 'tree', holiday: '성탄절', look: { color: 'green', font: 'jua' } }),
   works: off('내부 공사', '내부 공사 안내', '더 편한 가게로 다시 찾아뵙겠습니다.', { icon: 'tools', look: { color: 'black', font: 'black' } }),
   mourn: off('가족상', '상중 휴무 안내', '가족상으로 문을 닫습니다. 너그럽게 이해해 주시면 고맙겠습니다.', { icon: '', sign: 'mourn', look: { color: 'gray', font: 'batang' } }),
+  hello: hi('새해 인사', 'sun', '새해 복 많이 받으세요', '지난 한 해 찾아 주셔서 고맙습니다.\n새해에도 정성을 다하겠습니다.', { scene: 'sunrise', look: { font: 'batang' }, lead: (year, name) => `${year}년 ${name}새해` }),
+  lunar: hi('설날 인사', 'gift', '즐거운 설 보내세요', '가족과 함께 따뜻한 명절 보내시고\n새해에도 건강하시길 바랍니다.', { scene: 'pouch', look: { font: 'batang' }, lead: (year, name) => `${year}년 ${name}설날` }),
+  thanks: hi('연말 인사', 'snow', '한 해 동안 고맙습니다', '올해도 찾아 주신 덕분에 잘 지냈습니다.\n따뜻하고 편안한 연말 보내세요.', { scene: 'snow', look: { font: 'black' }, ago: true, lead: year => `${year}년을 보내며` }),
   hours: { kind: 'open', name: '영업시간', icon: 'clock', title: '영업시간 안내', text: '공휴일에는 시간이 달라질 수 있습니다.' },
   price: cost('가격 변경', 'price', '가격 변경 안내', '재료값이 많이 올라 값을 올리게 되었습니다.\n맛과 양은 그대로 지키겠습니다.', { thing: '품목', like: '아메리카노', lift: [500, 1000] }),
   menu: cost('가격표', 'list', '가격표', '적힌 값이 실제로 내시는 금액입니다.', { thing: '품목', like: '아메리카노', flat: true }),
@@ -58,13 +64,32 @@ export const WHATS = {
 };
 export const GROUPS = [
   ['쉬는 날', Object.keys(WHATS).filter(key => ['month', 'off'].includes(WHATS[key].kind))],
-  ['가게 안내', Object.keys(WHATS).filter(key => !['month', 'off'].includes(WHATS[key].kind))],
+  ['인사', Object.keys(WHATS).filter(key => WHATS[key].kind === 'greet')],
+  ['가게 안내', Object.keys(WHATS).filter(key => !['month', 'off', 'greet'].includes(WHATS[key].kind))],
 ];
 
 // shop 가게 이름, foot 그림 맨 아래의 작은 글씨, look 마지막에 쓴 모양, weekly 매주 쉬는 요일(0 이 일요일)
 // notes: { id, what, wrote 만든 때, look, title(비어 있으면 정해 둔 제목), text, 그리고 kind 마다 다른 것(FIELDS) }
 export const LOOK = { color: 'cream', font: 'jua', size: 'square' };
 export const empty = () => ({ shop: '', foot: true, look: { ...LOOK }, weekly: [], notes: [] });
+
+// ---- 인사
+const turn = year => (year - 4) % 12; // 그 해의 띠가 열둘 가운데 몇째인지. 쥐가 0, 양이 7
+// 해의 이름. 2027 은 '정미'
+export function ganji(year) {
+  return `${'갑을병정무기경신임계'[(year - 4) % 10]}${'자축인묘진사오미신유술해'[turn(year)]}`;
+}
+// 고를 수 있는 그림. 띠 그림은 그 해에만 나온다
+export const scenesOf = ({ year }) => Object.keys(SCENES).filter(key => [undefined, turn(year)].includes(SCENES[key].only));
+// 맨 윗줄: all 해와 그 이름, year 해만, none 빼기. 정미년은 음력으로 세는 해라 설날에 시작한다. 그래서 1월 1일에는 이름을 빼려는 사람도 있다
+export function leadOf({ what, year, lead }) {
+  return lead === 'none' ? '' : WHATS[what].lead(year, lead === 'all' ? `${ganji(year)}년 ` : '');
+}
+export function leadsOf(note) { // 고를 수 있는 것들. 이름이 없는 줄이면 둘뿐이다
+  const [all, year] = ['all', 'year'].map(lead => [lead, leadOf({ ...note, lead })]);
+  return [all, ...(year[1] === all[1] ? [] : [year]), ['none', '빼기']];
+}
+export const senderOf = ({ by }, shop) => by || (shop && `${shop} 드림`);
 
 // ---- 날짜
 export const dayWord = day => `${korean(day)}(${weekday(day)})`; // '2월 6일(토)'
@@ -209,6 +234,17 @@ const FIELDS = {
     first: () => ({ ssid: '', pass: '', qr: true }),
     clean: x => ({ ssid: text(x.ssid, MAX.ssid), pass: text(x.pass, MAX.pass), qr: x.qr !== false }),
   },
+  // year 맨 윗줄에 적는 해, lead 그 줄을 적는 법(all, year, none), to 받는 분, by 보내는 사람(비어 있으면 '가게 이름 드림'), scene 그림
+  greet: {
+    first(today, data, { scene, ago }) { // 칠월부터는 오는 해의 인사로 본다
+      const [y, m] = parts(today);
+      return { year: y + (m > 6) - Boolean(ago), lead: 'all', to: '', by: '', scene };
+    },
+    clean({ what, year, lead, to, by, scene }) {
+      const y = Number.isInteger(year) && year > 2000 && year < 2100 ? year : 2027;
+      return { year: y, lead: ['year', 'none'].includes(lead) ? lead : 'all', to: text(to, MAX.name), by: text(by, MAX.name), scene: scenesOf({ year: y }).includes(scene) ? scene : WHATS[what].scene };
+    },
+  },
   etc: { first: () => ({}), clean: () => ({}) },
 };
 export const kindOf = ({ what }) => WHATS[what].kind;
@@ -223,6 +259,10 @@ export function fresh(what, today, data) {
   if (last && ['open', 'cctv', 'policy', 'wifi'].includes(kind)) {
     const { title, text, ...rest } = pick(last);
     return { ...f, title, text, ...rest, ...(kind === 'policy' && { from: today }) }; // 시행하는 날은 새로 정한다
+  }
+  if (last && kind === 'greet') { // 받는 분만 바꿔 여러 장을 만든다. 해가 바뀌면 없어진 그림은 처음 것으로 돌아간다
+    const { title, text, lead, by, scene } = last;
+    return { ...f, title, text, lead, by, scene: scenesOf(f).includes(scene) ? scene : f.scene };
   }
   if (['cctv', 'policy'].includes(kind)) { // 안내판을 만들었으면 방침에, 방침을 만들었으면 안내판에 같은 것을 다시 적지 않는다
     const other = data.notes.filter(note => ['cctv', 'policy'].includes(note.what)).pop();
@@ -327,6 +367,10 @@ function stripOf({ from, to }) {
 // 그림(draw.js)에 넣을 것
 export function posterOf(note, { shop, foot }) {
   const kind = kindOf(note);
+  if (kind === 'greet') {
+    const { scene, to, text } = note;
+    return { scene, lead: leadOf(note), title: titleOf(note), to, text, from: senderOf(note, shop), foot: foot ? 'too-liz.com' : '' };
+  }
   const { lead = '', more = '' } = LINES[kind]?.(note) ?? {};
   return {
     icon: WHATS[note.what].icon,
@@ -352,6 +396,10 @@ export function message(note, shop) {
   const kind = kindOf(note);
   if (kind === 'policy') { // 홈페이지에 올릴 글
     return [titleOf(note), opening(shop), ...clausesOf(note).map(([name, lines], i) => [`${i + 1}. ${name}`, ...lines].join('\n'))].join('\n\n');
+  }
+  if (kind === 'greet') {
+    const title = titleOf(note);
+    return [note.to, /[가-힣]$/.test(title) ? `${title}.` : title, note.text, senderOf(note, shop)].filter(Boolean).join('\n');
   }
   const { lead, more } = LINES[kind]?.(note) ?? {};
   const words = kind === 'month' && offWords(note);

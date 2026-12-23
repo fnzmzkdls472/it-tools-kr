@@ -4,12 +4,13 @@ import { papers, sending, zoomer } from '../core/out.js';
 import { fileName, save, send } from '../core/send.js';
 import { back, button, choice, go, h } from '../core/ui.js';
 import { WIDE, brush } from './brush.js';
-import { poster } from './draw.js';
+import { greeting, poster } from './draw.js';
 import { letters } from './letters.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
-import { WHATS, message, pick, posterOf, titleOf } from './model.js';
+import { WHATS, message, pick, posterOf, scenesOf, titleOf } from './model.js';
 import { copyButton, gone, link, screen, tell } from './parts.js';
 import { policyPage } from './policy.js';
+import { SCENES } from './scenes.js';
 import { dropNote, noteOf, store } from './state.js';
 
 export const zoom = zoomer(screen);
@@ -26,13 +27,18 @@ export function notePaper(note, { shop, foot }, ok = true) {
   const { color, font, size } = note.look;
   const [wide, page] = [wideOf(size), SIZES[size]];
   const it = posterOf(note, { shop, foot });
-  const draw = p => poster(brush(p.ctx, p.k * wide / WIDE, FONTS[ok ? font : 'plain'].faces), COLORS[color], page, it);
+  const draw = (p) => {
+    const b = brush(p.ctx, p.k * wide / WIDE, FONTS[ok ? font : 'plain'].faces);
+    return it.scene ? greeting(b, page, it) : poster(b, COLORS[color], page, it);
+  };
   return papers(JSON.stringify(['note', it, note.look, ok]), wide, () => ({ height: wide * page.high / WIDE, draw, pages: size === 'a4' && [draw] }), it.title);
 }
 
 const dark = ['green', 'black', 'red'];
-// CCTV 를 달았으면 둘 다 있어야 한다: [짝이 되는 것, 그 이름, 까닭]
+// 함께 있으면 좋은 것: [짝이 되는 것, 그 이름, 까닭]. CCTV 를 달았으면 안내판과 방침이 둘 다 있어야 한다
 const PAIRS = {
+  hello: ['newyear', '새해 휴무 안내문', '쉬는 날과 다시 여는 날을 알립니다'],
+  lunar: ['seol', '설날 휴무 안내문', '쉬는 날과 다시 여는 날을 알립니다'],
   cctv: ['policy', '운영·관리 방침', '법에서 안내판과 함께 마련하라고 한 서류입니다'],
   policy: ['cctv', 'CCTV 안내판', '문에 붙이는 안내판입니다. 적은 것이 그대로 들어갑니다'],
 };
@@ -48,7 +54,7 @@ export function sheet({ id }) {
   }
   const { data } = store;
   const { look } = note;
-  const paper = note.what === 'policy';
+  const [paper, greet] = [note.what === 'policy', WHATS[note.what].kind === 'greet'];
   const ratio = () => `aspect-ratio:${WIDE}/${Math.round(SIZES[look.size].high)}`;
   const tip = h('p.small', { role: 'status' });
   let dock = h('div.dock', h('div.acts', WAYS[look.size === 'a4' ? 'a4' : 'other'].map(([kind, text]) => button(kind, text, () => {}, { disabled: true }))));
@@ -63,8 +69,13 @@ export function sheet({ id }) {
     if (!ok) {
       return '글씨를 받지 못해서 휴대폰 글씨로 그렸습니다. 인터넷이 되는 곳에서 다시 열어 보세요.';
     }
+    if (greet) {
+      return look.size === 'a4' && SCENES[note.scene].dark ? '바탕이 진한 그림은 잉크가 많이 듭니다. 종이로 뽑을 때는 매화가 좋습니다.' : '';
+    }
     return look.size === 'a4' && dark.includes(look.color) ? '바탕이 진한 색은 잉크가 많이 듭니다. 종이로 뽑을 때는 하양이나 흑백이 좋습니다.' : '';
   }
+
+  const rule = greet && document.querySelector('.about a[href$="new-year-greetings-for-shops#rule"]'); // 인사 문자도 광고 문자로 본다
 
   // 새 그림이 다 그려진 다음에 그림과 보내는 단추를 함께 바꾼다. 그래야 보이는 그림이 그대로 나간다
   async function paint() {
@@ -78,7 +89,7 @@ export function sheet({ id }) {
     if (mine !== turn) {
       return;
     }
-    const acts = sending(next, fileName([data.shop, titleOf(note), look.size === 'a4' ? '' : SIZES[look.size].name].filter(Boolean).join(' ')), WAYS[look.size === 'a4' ? 'a4' : 'other']);
+    const acts = sending(next, fileName([data.shop, titleOf(note), note.to, look.size === 'a4' ? '' : SIZES[look.size].name].filter(Boolean).join(' ')), WAYS[look.size === 'a4' ? 'a4' : 'other']);
     next.classList.toggle('long', look.size !== 'square');
     shown.replaceWith(next);
     dock.replaceWith(acts);
@@ -95,8 +106,14 @@ export function sheet({ id }) {
     }, 0);
     paint();
   };
-  const color = choice('색', Object.entries(COLORS).map(([key, { name, bg, accent }]) => [key, h('i.dab', { style: `--bg:${bg};--accent:${accent}` }, h('span.sr', name))]), look.color, change('color'));
-  color.classList.add('colors');
+  const scene = greet && choice('그림', scenesOf(note).map(key => [key, SCENES[key].name]), note.scene, (value) => {
+    note.scene = value;
+    store.change(() => (noteOf(id).scene = value), 0);
+    paint();
+  });
+  scene && scene.classList.add('letters');
+  const color = !greet && choice('색', Object.entries(COLORS).map(([key, { name, bg, accent }]) => [key, h('i.dab', { style: `--bg:${bg};--accent:${accent}` }, h('span.sr', name))]), look.color, change('color'));
+  color && color.classList.add('colors');
   const font = choice('글씨', Object.entries(FONTS).map(([key, { name }]) => [key, name]), look.font, change('font'));
   font.classList.add('letters');
   const next = WHATS[note.what].kind === 'month' && moveMonth(note.month, 1);
@@ -109,21 +126,23 @@ export function sheet({ id }) {
     shown,
     tip,
     h('div.block.looks',
-      !paper && [color, font, choice('크기', Object.entries(SIZES).map(([key, { name, line }]) => [key, name, line]), look.size, change('size'))],
+      !paper && [scene || color, font, choice('크기', Object.entries(SIZES).map(([key, { name, line }]) => [key, name, line]), look.size, change('size'))],
       choice('작은 글씨', [[true, '넣기'], [false, '빼기']], data.foot, (foot) => {
         store.change(data => (data.foot = foot), 0);
         paint();
       })),
     copyButton('button.plain', '글로 복사하기', () => message(note, data.shop), `복사했습니다. ${paper ? '홈페이지나 블로그에' : '인스타그램이나 카카오톡에'} 붙여 넣으세요.`),
     h('div.more',
-      link('고치기', paper ? '적은 것을 바꿉니다' : costs ? '값과 글을 바꿉니다' : '날짜와 글을 바꿉니다', () => go('write', { id })),
+      greet && link('받는 분만 바꿔서 하나 더', '글과 그림은 그대로 씁니다', () => go('write', { what: note.what, like: id, steps: 2 })), // 여러 장을 이어 만들어도 뒤로 가면 바로 목록이다
+      rule && link('손님들께 문자로 보내려면', '인사 문자도 지킬 것이 있습니다', () => rule.click()),
+      link('고치기', paper ? '적은 것을 바꿉니다' : costs ? '값과 글을 바꿉니다' : greet ? '받는 분과 글을 바꿉니다' : '날짜와 글을 바꿉니다', () => go('write', { id })),
       note.what === 'price' && note.items.length > 0 && link(`바뀐 값으로 ${WHATS[list].name} 만들기`, '벽에 붙인 것도 함께 바꾸세요', () => go('write', { what: list })),
       other && (twin ? link(`${name} 보기`, '', () => go('sheet', { id: twin.id })) : link(`${name}도 만들기`, why, () => go('write', { what: other }))),
       next && link(`${parts(next)[1]}월 것 만들기`, '쉬는 요일과 모양을 그대로 씁니다', () => go('write', { what: note.what, month: next }))),
-    button('button.btn.line.del', '이 안내문 지우기', () => {
+    button('button.btn.line.del', greet ? '이 그림 지우기' : '이 안내문 지우기', () => {
       const undo = dropNote(id);
       back();
-      tell(`${titleOf(note)} 안내문을 지웠습니다.`, undo);
+      tell(greet ? '인사 그림을 지웠습니다.' : `${titleOf(note)} 안내문을 지웠습니다.`, undo);
     }),
     dock);
   paint();

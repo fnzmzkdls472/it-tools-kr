@@ -3,12 +3,13 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeCanvas } from '../core/fake-canvas.mjs';
 import { A4, paper } from '../core/paper.js';
 import { WIDE, brush } from './brush.js';
-import { poster } from './draw.js';
+import { greeting, poster } from './draw.js';
 import { ICONS } from './icons.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
-import { CARE, MANY, MAX, MONDAY, WHATS, WHY, clean, empty, fresh, lookOf, posterOf } from './model.js';
+import { CARE, MANY, MAX, MONDAY, WHATS, WHY, clean, empty, fresh, lookOf, posterOf, scenesOf } from './model.js';
 import { policyPage } from './policy.js';
 import { qr } from './qr.js';
+import { SCENES } from './scenes.js';
 
 beforeAll(() => vi.stubGlobal('Path2D', class {
   constructor(d) {
@@ -21,8 +22,10 @@ function look(note, { shop = '보기카페', foot = true, size = 'square', color
   const fake = fakeCanvas();
   const icons = [];
   const ctx = new Proxy(fake, { get: (it, key) => (key === 'stroke' ? path => path && icons.push(path) : key in it ? it[key] : () => {}) });
-  poster(brush(ctx, 1, FONTS[font].faces), COLORS[color], SIZES[size], posterOf(note, { shop, foot }));
-  const texts = fake.drawn.map(({ str, x, y, max, width, size, align }) => {
+  const it = posterOf(note, { shop, foot });
+  const b = brush(ctx, 1, FONTS[font].faces);
+  it.scene ? greeting(b, SIZES[size], it) : poster(b, COLORS[color], SIZES[size], it);
+  const texts = fake.drawn.filter(({ str }) => str !== '복').map(({ str, x, y, max, width, size, align }) => { // '복' 은 복주머니에 적힌 글자다
     const wide = Math.min(width, max ?? width);
     const left = { left: x, center: x - wide / 2, right: x - wide }[align];
     return { str, left, right: left + wide, top: y - size * 0.8, bottom: y + size * 0.1, size, pressed: width > (max ?? width) + 0.5 };
@@ -41,11 +44,12 @@ const long = {
   price: { from: '2027-12-29', items: Array.from({ length: MANY.items }, (_, i) => ({ name: `${word(MAX.item - 2)}${i}`, was: MAX.won - i, will: MAX.won - i })) },
   cctv: { why: WHY, where: word(MAX.where), range: word(MAX.where), hours: word(MAX.where), tel: '02-123-4567, 02-7654-32', firm: word(MAX.where) },
   wifi: { ssid: 'W'.repeat(MAX.ssid), pass: 'M'.repeat(MAX.pass) },
+  greet: { to: word(MAX.name), by: word(MAX.name, '하파타카차 자아사바마') },
   etc: {},
 };
 const full = what => make(what, { ...long[WHATS[what].kind], title: word(MAX.title), text: word(MAX.text) });
 const kinds = Object.keys(WHATS).filter(what => what !== 'policy'); // 방침은 그림이 아니라 서류라서 따로 본다
-const each = ['month', 'stop', 'hours', 'price', 'cctv', 'wifi', 'free']; // 꼴마다 하나씩
+const each = ['month', 'stop', 'hello', 'hours', 'price', 'cctv', 'wifi', 'free']; // 꼴마다 하나씩
 const sizes = Object.keys(SIZES);
 
 describe('안내문 그림', () => {
@@ -104,7 +108,8 @@ describe('안내문 그림', () => {
   it('적은 말이 하나도 빠지지 않는다', () => {
     for (const what of each) {
       const { solid } = look(full(what), { shop: word(MAX.shop) });
-      for (const str of [word(MAX.shop), word(MAX.title), word(MAX.text)]) {
+      const names = what === 'hello' ? Object.values(long.greet) : [word(MAX.shop)]; // 인사는 보내는 사람을 적으면 가게 이름이 따로 나오지 않는다
+      for (const str of [...names, word(MAX.title), word(MAX.text)]) {
         expect([what, solid.includes(str.replace(/\s/g, ''))]).toEqual([what, true]);
       }
     }
@@ -113,6 +118,53 @@ describe('안내문 그림', () => {
   it('색과 글씨마다 그려진다', () => {
     Object.keys(COLORS).forEach(color => expect(look(make('seol'), { color }).all).toContain('설날 휴무 안내'));
     Object.keys(FONTS).forEach(font => expect(look(make('hours'), { font }).all).toContain('영업시간 안내'));
+  });
+});
+
+describe('인사 그림', () => {
+  // 그림이 시작하는 높이를 함께 본다
+  function drawn(more, { size = 'square', font = 'batang' } = {}) {
+    let top;
+    const spy = vi.spyOn(SCENES[more.scene ?? 'sunrise'], 'paint').mockImplementation((b, at) => (top = at));
+    const it = look(make('hello', more), { size, font });
+    spy.mockRestore();
+    return { ...it, top };
+  }
+  const writing = ({ texts }) => texts.filter(({ str }) => str !== 'too-liz.com');
+
+  it('어느 그림, 어느 크기, 어느 글씨에서나 글이 그림보다 위에 있다', () => {
+    for (const scene of scenesOf({ year: 2027 })) {
+      for (const size of sizes) {
+        for (const font of Object.keys(FONTS)) {
+          const { top, ...it } = drawn({ scene, to: '보기상사 사장님께' }, { size, font });
+          expect([scene, size, font, outside(it, size), crossed(it), Math.max(...writing(it).map(({ bottom }) => bottom)) < top]).toEqual([scene, size, font, [], [], true]);
+          expect(top / SIZES[size].high).toBeLessThan(0.66); // 그림이 셋 가운데 하나는 넘게 보인다
+        }
+      }
+    }
+  });
+
+  it('모든 칸을 끝까지 적어도 그림이 남는다', () => {
+    for (const size of sizes) {
+      const { top } = drawn({ ...long.greet, title: word(MAX.title), text: word(MAX.text) }, { size });
+      expect(top / SIZES[size].high).toBeLessThan(0.7);
+    }
+  });
+
+  it('적은 줄은 그 줄대로 나오고, 너무 길 때만 나뉜다', () => {
+    const rows = ['지난 한 해 믿고 일을 맡겨 주셔서 고맙습니다.', '새해에도 약속한 날짜를 꼭 지키겠습니다.'];
+    for (const size of sizes) {
+      const strs = drawn({ text: rows.join('\n') }, { size }).texts.map(({ str }) => str.replaceAll('\u00A0', ' '));
+      expect(rows.every(row => strs.includes(row))).toBe(true);
+    }
+  });
+
+  it('그림은 바탕을 끝까지 칠하고, 다섯 가지가 모두 오류 없이 그려진다', () => {
+    for (const scene of Object.keys(SCENES)) {
+      const { bg, ink, accent, foot } = SCENES[scene];
+      expect([bg, ink, accent, foot].every(color => /^#[0-9a-f]{6}$/i.test(color))).toBe(true);
+      expect(() => look(make('hello', { scene }), { size: 'tall' })).not.toThrow();
+    }
   });
 });
 
