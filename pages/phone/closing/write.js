@@ -12,9 +12,12 @@ import { dayOf, putDay, store } from './state.js';
 const draftOf = drafter({ store, tell });
 const number = n => (n === null || n === undefined ? '' : comma(n));
 const digits = text => text.replace(/,/g, '');
+// 매출을 적을 칸들. 지금 쓰는 결제 방법에, 빼기 전에 적어 둔 것을 더한다
+const waysOf = sales => [...new Set([...store.data.ways, ...Object.keys(sales)])];
 
 // 저장된 마감을 적는 칸의 글로 바꾼다
 function texts({ day, who, counts, check, start, cash, moves, sales, left, notes, memo }) {
+  const paid = Object.fromEntries(sales.map(({ way, money }) => [way, comma(money)]));
   return {
     day,
     who,
@@ -23,7 +26,7 @@ function texts({ day, who, counts, check, start, cash, moves, sales, left, notes
     start: number(start),
     cash: number(cash),
     moves: moves.map(move => ({ ...move, money: comma(move.money) })),
-    sales: Object.fromEntries(sales.map(({ way, money }) => [way, comma(money)])),
+    sales: Object.fromEntries(waysOf(paid).filter(way => paid[way]).map(way => [way, paid[way]])),
     left: number(left),
     notes,
     memo,
@@ -115,6 +118,7 @@ export function write({ id }) {
       h('div.in', what),
       button('button.drop', '빼기', () => {
         f.moves.splice(f.moves.indexOf(move), 1);
+        moveNote.textContent = '';
         paintMoves();
         update();
       }, { 'aria-label': `${name} ${move.what} 빼기` }),
@@ -138,16 +142,15 @@ export function write({ id }) {
   // ---- 오늘 매출. 결제 방법은 한 번 넣어 두면 다음에도 나온다
   const [ways, chips, sold] = [h('div'), h('div.known'), h('dd')];
   const cashOnly = h('div.field.same', h('span.label', '현금'), h('div.in', h('b')));
-  const waysNow = () => [...new Set([...store.data.ways, ...Object.keys(f.sales).filter(way => f.sales[way])])];
   function paintWays() {
-    ways.replaceChildren(...waysNow().map(way => Object.assign(field(mine(way), numberInput(f.sales[way] ?? '')), { way })));
-    const more = OTHERS.filter(way => !waysNow().includes(way));
+    ways.replaceChildren(...waysOf(f.sales).map(way => Object.assign(field(mine(way), numberInput(f.sales[way] ?? '')), { way })));
+    const more = OTHERS.filter(way => !waysOf(f.sales).includes(way));
     chips.replaceChildren(h('p', '다른 방법으로도 받으면 누르세요. 다음부터 저절로 나옵니다.'),
       ...more.map(way => button('button', `＋ ${way}`, () => addWay(way))),
       button('button', '＋ 직접 적기', () => chips.replaceChildren(naming())));
   }
   function addWay(way) {
-    if (!waysNow().includes(way)) {
+    if (!waysOf(f.sales).includes(way)) {
       if (store.data.ways.length >= MANY.ways) {
         return tell(`결제 방법은 ${MANY.ways}가지까지 넣습니다. '가게 이름과 결제 방법'에서 쓰지 않는 것을 빼세요.`);
       }
@@ -198,7 +201,7 @@ export function write({ id }) {
     start: right(f.start, isMoney),
     cash: right(f.cash, isMoney),
     moves: f.moves.map(({ what, money, put }) => ({ what: what.trim(), money: right(money, isMoney) ?? 0, put })).filter(({ money }) => money),
-    sales: waysNow().map(way => ({ way, money: right(f.sales[way], isMoney) })).filter(({ money }) => money !== null),
+    sales: waysOf(f.sales).map(way => ({ way, money: right(f.sales[way], isMoney) })).filter(({ money }) => money !== null),
     left: right(f.left, isMoney),
     notes: f.notes,
   });
@@ -215,12 +218,15 @@ export function write({ id }) {
       f[key] = row.input.value;
     }
     coins.forEach(({ won, input }) => (f.counts[won] = input.value));
-    [...ways.children].forEach(({ way, input }) => (f.sales[way] = input.value));
+    f.sales = Object.fromEntries([...ways.children].filter(({ input }) => input.value).map(({ way, input }) => [way, input.value]));
     draft.keep();
     explain();
 
     const one = made();
     const sum = settle(one);
+    if (!f.counts[COINS[0]] && [...coins, check, cash, ...ways.children].some(({ input }) => input.value)) {
+      coins[0].say(''); // '하나는 적으세요' 라고 했으면 거둔다
+    }
     coins.forEach(({ won, amount }) => (amount.textContent = one.counts[won] ? comma(won * one.counts[won]) : ''));
     all.textContent = sum.all === null ? '' : comma(sum.all);
     const more = store.data.days.filter(one => one.day === f.day && one.id !== id).length;

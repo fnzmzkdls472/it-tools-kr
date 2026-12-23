@@ -200,7 +200,7 @@ export function monthly(p, data, month, { when = '' } = {}) {
       const name = [row.who, again && row.at].filter(Boolean).join(' ');
       const dayWide = name ? 9.5 : FIRST;
       brush.text(`${parts(row.day)[2]} ${weekday(row.day)}`, EDGE, line, dayWide, H, { size, bold: true, align: 'center', pad: 0.3, color: isRed(row.day) ? RED : weekday(row.day) === '토' ? BLUE : INK });
-      name && brush.text(name, EDGE + dayWide, line, FIRST - dayWide, H, { size: size * 0.85, min: 5, lines: H > 6 ? 2 : 1, lead: 1.1, pad: 0.3, color: SUB });
+      name && brush.text(name, EDGE + dayWide, line, FIRST - dayWide, H, { size: size * 0.85, min: H > 6 ? 5 : 4.5, lines: 2, lead: 1.1, pad: 0.3, color: SUB });
       cells(cols.map(([title, value, , strong]) => [value(row), strong, title === '차이' && row.gap < 0 && RED]));
       line += H;
       brush.line(EDGE, line, EDGE + ROOM, line, LINE);
@@ -223,8 +223,8 @@ export function monthly(p, data, month, { when = '' } = {}) {
   const s = A4.w / WIDE;
   const end = A4.h / s - 11;
   const room = end - top - HEAD - 2;
-  const H = Math.min(7.4, Math.max(5, room / (rows.length + 1.2)));
-  const fit = Math.floor(room / H - 1.2);
+  const H = Math.min(7.4, Math.max(4.75, room / (rows.length + 1.2))); // 4.75 면 31줄까지 들어간다
+  const fit = Math.floor(room / H - 1.2 + 1e-6); // 31줄에 꼭 맞춘 높이로 다시 나누면 30.999… 가 된다
   const count = Math.max(1, Math.ceil(rows.length / fit));
   const TALL = 7.4;
   return {

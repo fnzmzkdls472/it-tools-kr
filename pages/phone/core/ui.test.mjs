@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { today } from './day.js';
-import { back, bar, button, choice, dayField, field, forget, form, go, h, hush, jump, numberInput, replace, setShared, shared, start, toast } from './ui.js';
+import { back, bar, button, choice, dayField, field, finish, forget, form, go, h, hush, jump, numberInput, replace, setShared, shared, start, toast } from './ui.js';
 
 const root = document.createElement('div');
 const now = () => root.textContent;
@@ -73,6 +73,18 @@ describe('화면 옮기기', () => {
     back();
     await wentBack();
     expect(now()).toBe('목록');
+  });
+
+  it('다 적은 화면을 접고 결과를 열면, 주소가 바뀌고 뒤로 가기는 적기 전의 화면으로 간다', async () => {
+    const after = vi.fn();
+    go('one', { who: 7 });
+    finish('sheet', {}, after);
+    expect(after).not.toHaveBeenCalled();
+    await wentBack();
+    expect([now(), location.pathname, history.state.depth, after.mock.calls.length]).toEqual(['명세서', '/tool/sheet', 1, 1]);
+    back();
+    await wentBack();
+    expect([now(), location.pathname]).toEqual(['목록', '/tool']);
   });
 
   it('쪽 안의 다른 곳으로 내려갔다가 뒤로 가면 화면이 그대로다', async () => {

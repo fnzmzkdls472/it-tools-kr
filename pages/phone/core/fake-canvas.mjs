@@ -6,7 +6,7 @@ export function fakeCanvas() {
     font: '',
     measureText(str) {
       const size = Number.parseFloat(this.font.split(' ')[1]);
-      return { width: [...str].reduce((sum, c) => sum + (c > '\u1100' ? 0.92 : c === ' ' ? 0.25 : 0.56) * size, 0) };
+      return { width: [...str].reduce((sum, c) => sum + (c > '\u1100' ? 0.92 : ' ,.'.includes(c) ? 0.28 : 0.56) * size, 0) };
     },
     fillRect() {},
     fillText(str, x, y, max) {

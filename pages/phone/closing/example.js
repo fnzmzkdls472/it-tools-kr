@@ -1,13 +1,14 @@
 // 처음 온 사람에게 보여 줄 예시. 이름과 금액은 모두 지어낸 것이다
 const people = ['김하늘', '박서준', '이민지'];
 function one(day, cash, card, bank, app, gap, more = {}) {
+  const till = 200000 + cash + gap;
   return {
     id: day,
     day,
     at: '22:10',
     wrote: Number(day.slice(-2)),
     who: people[Number(day.slice(-2)) % 3],
-    counts: { 1000: (200000 + cash + gap) / 1000 }, // 모음표에는 센 수가 나오지 않는다
+    counts: { 1000: Math.floor(till / 1000), 100: (till % 1000) / 100 }, // 모음표에는 센 수가 나오지 않는다
     check: 0,
     start: 200000,
     cash,
