@@ -2,7 +2,7 @@
 // 값이나 약속을 바꾸면 terms.mjs 와 메일 틀도 같이 바꾼다. check.mjs 가 서로 다른 곳을 찾아 준다.
 import { existsSync, readFileSync } from 'node:fs';
 import { BUSINESS, MAIL, PRICE } from './config.mjs';
-import { crumbLd, esc, faq, faqLd, mailto, shell, won } from './lib.mjs';
+import { crumbLd, esc, faq, faqLd, mailto, shell, who, won } from './lib.mjs';
 
 // 눌러 보는 본보기 쪽. 그 쪽을 만드는 파일이 있을 때만 단추가 나온다.
 const SAMPLE = existsSync(new URL('./phone/sample.mjs', import.meta.url)) ? '/custom/phone' : '';
@@ -192,7 +192,7 @@ ${faq(FAQ)}
 
 <section class="sec" id="seller"><div class="wrap">
 <h2>파는 사람</h2>
-<dl class="io" style="max-width:640px;margin-top:22px;overflow-wrap:anywhere">${[['상호', esc(b.name)], ['대표자', esc(b.owner)], ['사업자등록번호', esc(b.number)], ['통신판매업', esc(b.report)], ['주소', esc(b.address)], ['전화', `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>`], ['이메일', `<a href="${mailto('맞춤 제작 문의')}">${esc(MAIL)}</a>`]].map(([k, v]) => `<dt class="to">${k}</dt><dd>${v}</dd>`).join('')}</dl>
+<dl class="io" style="max-width:640px;margin-top:22px;overflow-wrap:anywhere">${[['상호', esc(b.name)], ['대표자', who('owner')], ['사업자등록번호', esc(b.number)], ['통신판매업', esc(b.report)], ['주소', esc(b.address)], ['전화', who('phone')], ['이메일', `<a href="${mailto('맞춤 제작 문의')}">${esc(MAIL)}</a>`]].map(([k, v]) => `<dt class="to">${k}</dt><dd>${v}</dd>`).join('')}</dl>
 <p style="margin-top:16px">맡기시기 전에 <a href="/terms">이용약관</a>과 <a href="/privacy">개인정보처리방침</a>을 볼 수 있습니다.</p>
 </div></section>`,
   });

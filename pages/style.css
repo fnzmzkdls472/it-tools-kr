@@ -220,6 +220,13 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .foot nav{display:flex;flex-wrap:wrap;gap:2px 18px;margin-bottom:12px}
 .foot nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600;text-decoration:none}
 .foot a{color:inherit}
+.foot summary{display:inline-flex;align-items:center;gap:11px;min-height:44px;color:var(--ink);font-weight:600;cursor:pointer;list-style:none}
+.foot summary::-webkit-details-marker{display:none}
+.foot summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--blue);border-bottom:2px solid var(--blue);transform:rotate(45deg);margin-top:-5px}
+.foot [open] summary::after{transform:rotate(225deg);margin-top:4px}
+.foot details p{padding-bottom:12px}
+@media (max-width:639px){.foot .flat{display:none}}
+@media (min-width:640px){.foot details{display:none}}
 
 @media (min-width:640px){
   .sheet .wide{display:table-cell}

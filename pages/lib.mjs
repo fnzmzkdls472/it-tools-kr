@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { BUSINESS, MAIL, PRICE, SITE } from './config.mjs';
@@ -37,16 +38,32 @@ export function mailto(subject, body = '') {
   return `mailto:${MAIL}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
 }
 
+// 대표자 이름과 전화번호는 첫 화면 맨 아래와 맞춤 제작 안내의 '파는 사람', 두 곳에만 보인다.
+// 이름으로 검색했을 때 걸리지 않도록 쪽에는 적지 않는다. 검색 로봇이 읽지 않게 막아 둔 파일(/s/who.js, public/robots.txt)이 화면에서 채운다.
+export const who = key => `<span data-who="${key}">화면이 다 열리면 보입니다</span>`;
+
+export function whoScript() {
+  const data = Buffer.from(JSON.stringify({ owner: BUSINESS.owner, phone: BUSINESS.phone })).toString('base64');
+  return `{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('${data}'),c=>c.charCodeAt(0))));
+for(const e of document.querySelectorAll('[data-who]')){const v=d[e.dataset.who];e.textContent=v;if(e.dataset.who==='phone'){const a=document.createElement('a');a.href='tel:'+v;a.textContent=v;e.textContent='';e.append(a)}}}
+`;
+}
+
 // 공정거래위원회 사업자정보 공개페이지. 여기 적은 사업자 정보가 맞는지 손님이 확인하는 곳이라, 첫 화면에서 이어 주어야 한다.
 const ftc = number => `https://www.ftc.go.kr/bizCommPop.do?wrkr_no=${String(number).replace(/\D/g, '')}`;
 
-function footer() {
+// 첫 화면에는 파는 사람 정보가 모두 있어야 한다(전자상거래법 제10조). 휴대폰에서는 대표자와 등록번호를 눌러서 보게 할 수 있다(시행규칙 제7조 제3항).
+// 다른 쪽에서는 맞춤 제작 안내의 '파는 사람'으로 이어 준다.
+function footer(path) {
   const b = BUSINESS;
-  const info = b
-    ? `<p>상호 ${esc(b.name)}, 대표 ${esc(b.owner)}<br>사업자등록번호 ${esc(b.number)}<br>통신판매업 ${esc(b.report)}<br>주소 ${esc(b.address)}<br>전화 <a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>, 메일 <a href="${mailto('too-liz 문의')}">${esc(MAIL)}</a><br>호스팅 Cloudflare, Inc.</p>`
+  const first = b && path === '/';
+  const both = first ? `대표 ${who('owner')}<br>사업자등록번호 ${esc(b.number)}` : '';
+  const info = first
+    ? `<p>상호 ${esc(b.name)}<span class="flat"><br>${both}</span><br>통신판매업 ${esc(b.report)}<br>주소 ${esc(b.address)}<br>전화 ${who('phone')}<br>메일 <a href="${mailto('too-liz 문의')}">${esc(MAIL)}</a><br>호스팅 Cloudflare, Inc.</p>
+<details><summary>사업자 정보 보기</summary><p>${both}</p></details>`
     : `<p>too-liz는 오토플로우가 운영합니다.<br>문의 <a href="${mailto('too-liz 문의')}">${esc(MAIL)}</a></p>`;
   return `<footer class="foot"><div class="wrap">
-<nav aria-label="아래 메뉴">${PHONES.length ? '<a href="/#phone">휴대폰 서류</a>' : ''}<a href="/#files">무료 엑셀</a>${b ? '<a href="/custom">맞춤 제작</a>' : ''}<a href="/tools">도구 모두 보기</a>${GUIDES.length ? '<a href="/guide">안내 글</a>' : ''}<a href="/about">소개</a>${b ? `<a href="/terms">이용약관</a><a href="${ftc(b.number)}">사업자정보 확인</a>` : ''}<a href="/privacy">개인정보처리방침</a></nav>
+<nav aria-label="아래 메뉴">${PHONES.length ? '<a href="/#phone">휴대폰 서류</a>' : ''}<a href="/#files">무료 엑셀</a>${b ? '<a href="/custom">맞춤 제작</a>' : ''}<a href="/tools">도구 모두 보기</a>${GUIDES.length ? '<a href="/guide">안내 글</a>' : ''}<a href="/about">소개</a>${b ? `<a href="/terms">이용약관</a>${first ? `<a href="${ftc(b.number)}">사업자정보 확인</a>` : '<a href="/custom#seller">사업자 정보</a>'}` : ''}<a href="/privacy">개인정보처리방침</a></nav>
 ${info}
 <p>계산기와 개발자용 도구는 오픈소스 <span class="keep"><a href="https://github.com/CorentinTh/it-tools">it-tools</a>(GPL-3.0)를</span> 바탕으로 만들었습니다. <a class="keep" href="https://github.com/fnzmzkdls472/it-tools-kr">소스 보기</a></p>
 </div></footer>`;
@@ -54,6 +71,8 @@ ${info}
 
 export function shell({ title, desc, path, og = 'home', current = '', jsonld = [], body, script = '', noindex = false }) {
   const url = SITE + (path === '/' ? '/' : path);
+  const foot = footer(path);
+  const seller = `${body}${foot}`.includes('data-who') ? `<script src="/s/who.js?v=${createHash('md5').update(whoScript()).digest('hex').slice(0, 8)}"></script>\n` : '';
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -86,9 +105,9 @@ ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replac
 <main id="main">
 ${body}
 </main>
-${footer()}
+${foot}
 ${script ? `<script>${script}</script>` : ''}
-</body>
+${seller}</body>
 </html>
 `;
 }

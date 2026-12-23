@@ -14,7 +14,7 @@ import { home } from '../pages/home.mjs';
 import { excel } from '../pages/excel.mjs';
 import { guide, guideList, guidePath } from '../pages/guide.mjs';
 import { notFound } from '../pages/other.mjs';
-import { esc } from '../pages/lib.mjs';
+import { esc, whoScript } from '../pages/lib.mjs';
 import { placeForms } from './forms.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -111,6 +111,9 @@ export async function buildPages(toolRoutes = []) {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, html);
   }
+  if (BUSINESS) {
+    await writeFile(join(dist, 's', 'who.js'), whoScript());
+  }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
   const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...CALCS.map(f => f.path), ...(BUSINESS ? ['/custom', '/custom/phone', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
@@ -149,7 +152,7 @@ export async function buildPages(toolRoutes = []) {
   const known = new Set((await Promise.all(['font-chars.txt', 'font-chars-more.txt'].map(name => readFile(join(root, 'pages', name), 'utf-8').catch(() => '')))).join(''));
   const shown = list.map(([, html]) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>/g, '')).join('');
   const drawn = list.map(([, html]) => html).join('').match(/[가-힣]/g); // 스크립트가 나중에 보여 주는 글
-  const missing = [...new Set([...shown, ...drawn])].filter(c => c > '~' && c.trim() && !known.has(c));
+  const missing = [...new Set([...shown, ...drawn, ...Object.values(BUSINESS ?? {}).join('')])].filter(c => c > '~' && c.trim() && !known.has(c));
   if (missing.length) {
     console.warn(`글꼴에 없는 글자 ${missing.length}개: ${missing.join('')}\n  scripts/pages-font.sh 를 돌려 글꼴을 다시 만드세요.`);
   }

@@ -65,7 +65,7 @@ export function terms() {
     jsonld: [crumbLd('이용약관', '/terms')],
     body: `<div class="wrap"><div class="head" style="padding-top:34px">
 <h1>이용약관</h1>
-<p class="lead">${esc(b.name)}(too-liz)에 맞춤 제작을 맡기실 때의 약속입니다. 파는 사람 정보는 맨 아래에 있습니다.</p>
+<p class="lead">${esc(b.name)}(too-liz)에 맞춤 제작을 맡기실 때의 약속입니다. <a href="/custom#seller">파는 사람 정보</a>도 봐 주세요.</p>
 <ol class="steps" style="max-width:720px">${SECTIONS.map(([title, list]) => `<li><div style="min-width:0"><h2 style="font-size:21px">${title}</h2><div>${list.map(p => `<p style="margin-top:8px">${p}</p>`).join('')}</div></div></li>`).join('')}</ol>
 <p style="margin-top:22px">이 약관은 ${esc(b.from)}부터 적용됩니다.</p>
 </div></div>`,

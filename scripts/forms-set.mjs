@@ -9,7 +9,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileS
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import process from 'node:process';
-import { REPO, getForms } from './forms.mjs';
+import { REPO, getForms, pack } from './forms.mjs';
 
 const BRANCH = 'forms';
 const NOTE = process.env.FORMS_NOTE ?? ''; // 커밋 글 끝에 붙일 말
@@ -30,7 +30,8 @@ else if (what === 'remove' && list[target]) {
   delete list[target];
 }
 else if (what === 'shop' && existsSync(target ?? '')) {
-  writeFileSync(join(folder, 'shop.json'), `${JSON.stringify(JSON.parse(readFileSync(target, 'utf8')), null, 2)}\n`);
+  rmSync(join(folder, 'shop.json'), { force: true }); // 예전에는 그대로 읽히는 파일로 두었다
+  writeFileSync(join(folder, 'shop.txt'), pack(JSON.parse(readFileSync(target, 'utf8'))));
 }
 else {
   Object.entries(list).forEach(([id, { until }]) => say(`${id} ${until}까지`));

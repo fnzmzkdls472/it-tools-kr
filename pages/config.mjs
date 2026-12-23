@@ -14,10 +14,11 @@ const OPEN = true;
 export const PRICE = 55000;
 
 // 따로 둔 가지. 커밋이 언제나 하나뿐이라서, 고치거나 지운 것이 이력에 남지 않는다.
-// 파는 사람 정보(shop.json)와 맞춤 제작해 준 잠긴 양식(번호.bin)이 들어 있다. 넣고 빼는 것은 scripts/forms-set.mjs 로 한다.
+// 파는 사람 정보(shop.txt)와 맞춤 제작해 준 잠긴 양식(번호.bin)이 들어 있다. 넣고 빼는 것은 scripts/forms-set.mjs 로 한다.
 export const FORMS = 'forms';
 
 // 파는 사람 정보. 하나라도 비어 있으면 custom.mjs 가 무엇이 비었는지 말하고 멈춘다.
+// 이름(owner)과 전화(phone)는 쪽에 바로 적지 않는다. lib.mjs 의 who 로 적으면 화면에서 채워진다.
 // {
 //   name: 상호, owner: 대표자, number: 사업자등록번호, address: 주소, phone: 전화,
 //   report: 신고했으면 신고번호와 신고받은 구청이나 시청 이름, 안 했으면 까닭까지. '신고 면제(지난해 판매 50회 미만)' 처럼 적는다,
@@ -32,11 +33,11 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 // 쪽마다 내용을 바꾼 날. 사이트맵에 들어간다. 글을 고치면 그 쪽의 날만 바꾼다.
 // 여기에 없는 도구는 날짜 없이 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
 export const CHANGED = {
-  '/': '2026-12-24',
-  '/custom': '2026-12-24',
-  '/custom/phone': '2026-12-24',
-  '/terms': '2026-12-24',
-  '/privacy': '2026-12-24',
+  '/': '2026-12-23',
+  '/custom': '2026-12-23',
+  '/custom/phone': '2026-12-23',
+  '/terms': '2026-12-23',
+  '/privacy': '2026-12-23',
   '/phone/monthly-statement': '2026-12-23',
   '/phone/work-report': '2026-12-23',
   '/excel/monthly-statement': '2026-12-23',

@@ -10,6 +10,7 @@
         소개
       </RouterLink>
       <a href="/terms">이용약관</a>
+      <a href="/custom#seller">사업자 정보</a>
       <RouterLink to="/privacy" class="strong">
         개인정보처리방침
       </RouterLink>

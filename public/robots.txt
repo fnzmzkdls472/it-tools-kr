@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /cdn-cgi/
+Disallow: /s/who.js
 
 Sitemap: https://too-liz.com/sitemap.xml
