@@ -57,7 +57,7 @@ ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내
 export function guideList() {
   return shell({
     title: '거래명세서, 견적서, 부가세 안내 글 | too-liz',
-    desc: '거래명세서, 견적서, 납품확인서, 작업확인서 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
+    desc: '거래명세서, 견적서, 납품확인서, 작업확인서, 지출결의서 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">

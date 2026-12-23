@@ -157,10 +157,47 @@ ${half('red', '보내는 곳 보관용')}
 <p class="foot" style="bottom:5mm">too-liz.com</p></div>`;
 }
 
+// 지출결의서: 첫 쪽은 결의서, 둘째 쪽은 영수증을 붙이는 종이
+function expense() {
+  const day = '&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일';
+  const slip = '<div style="border:.28mm dashed var(--c);height:122mm;position:relative"><span style="position:absolute;left:2mm;top:1.6mm;color:var(--c);font-weight:700">번호</span><i style="position:absolute;left:12mm;top:6.4mm;width:18mm;border-top:.25mm solid #444"></i></div>';
+  return `<div class="page">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:5mm"><div><div class="hint" style="margin-bottom:9mm">회사 이름</div><h1 style="font-size:25pt;letter-spacing:.24em;text-indent:0">지출결의서</h1></div>
+<table style="width:94mm">${cols([8, 21.5, 21.5, 21.5, 21.5])}<tr style="height:6.6mm"><th rowspan="2" class="side">결재</th><td></td><td></td><td></td><td></td></tr><tr style="height:17mm"><td></td><td></td><td></td><td></td></tr></table></div>
+<table>${cols([20, 86, 20, 58])}
+<tr style="height:9mm"><th>날짜</th><td class="hint">${day}</td><th>부서</th><td></td></tr>
+<tr style="height:9mm"><th>제목</th><td></td><th>이름</th><td class="r hint">(인)</td></tr>
+</table>
+<div class="gap" style="height:3mm"></div>
+<table>${cols([20, 106, 58])}
+<tr style="height:10.6mm"><th style="font-size:10.5pt">금액</th><td>일금<span style="float:right">원정</span></td><td>₩<span style="float:right" class="hint">아래의 합계와 같게</span></td></tr>
+</table>
+<div class="gap" style="height:3mm"></div>
+<table>${cols([10, 18, 42, 54, 22, 28, 10])}
+<tr style="height:7mm"><th>번호</th><th>쓴 날</th><th>쓴 곳</th><th>내용</th><th>결제</th><th>금액(원)</th><th style="font-size:7.6pt">영수증</th></tr>
+${Array.from({ length: 16 }, (_, i) => `<tr style="height:8mm"><td class="c">${i + 1}</td>${'<td></td>'.repeat(6)}</tr>`).join('')}
+</table>
+<p class="hint" style="margin:1.4mm 0 3mm">결제에는 개인카드, 개인현금, 회사카드처럼 누구 돈으로 냈는지 적습니다. 금액은 부가세까지 낸 돈입니다.</p>
+<table>${cols([20, 82, 36, 46])}
+<tr style="height:8mm"><th rowspan="2">받을 계좌</th><td rowspan="2"></td><th>합계</th><td></td></tr>
+<tr style="height:8mm"><th>회사 돈으로 낸 것</th><td></td></tr>
+<tr style="height:8mm"><th rowspan="2">메모</th><td rowspan="2"></td><th>미리 받은 돈</th><td></td></tr>
+<tr style="height:9mm"><th style="font-size:10pt">돌려받을 돈</th><td></td></tr>
+</table>
+<div style="margin-top:7mm;text-align:center;font-size:11.5pt;font-weight:700">위와 같이 지출했으니 확인해 주시기 바랍니다.</div>
+<p class="foot">too-liz.com</p></div>
+<div class="page">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2.6mm"><h1 style="font-size:16pt;letter-spacing:.08em;text-indent:0">영수증 붙이는 곳</h1><span style="color:#444">이름&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;날짜${day}</span></div>
+<p class="hint" style="margin-bottom:3mm">번호에는 지출결의서의 몇 번째 줄인지 적습니다. 영수증이 길면 위쪽만 붙이고 접으세요. 글자 위에는 풀이나 테이프가 닿지 않게 하세요.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:4mm">${slip.repeat(4)}</div>
+<p class="foot">too-liz.com</p></div>`;
+}
+
 const FORMS = [
   ['delivery-statement-blank.pdf', '거래명세서 빈 양식, 한 장에 두 부', delivery()],
   ['quote-form-blank.pdf', '견적서 빈 양식', quote()],
   ['work-report-blank.pdf', '작업확인서 빈 양식', work()],
+  ['expense-report-blank.pdf', '지출결의서 빈 양식과 영수증 붙이는 종이', expense()],
   ['delivery-receipt-blank.pdf', '납품확인서, 인수증, 물품수령증 빈 양식', ['납품확인서', '인수증', '물품수령증'].map(receipt).join('')],
 ];
 

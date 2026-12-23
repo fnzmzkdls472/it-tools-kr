@@ -109,6 +109,9 @@ function checkFields(note, fields, map, place, kind) {
 
 // known 과 fixed: 첫 줄은 칸의 이름, 그 아래는 값
 function checkSheets(bad, where, { cols, known, fixed }) {
+  if (fixed && cols.some(({ start }) => start === 'last')) {
+    bad(where, '줄이 정해진 표(fixed)의 칸에는 start: \'last\' 를 쓸 수 없습니다');
+  }
   for (const [key, table] of Object.entries({ known, fixed }).filter(([, one]) => one)) {
     const [head, ...rows] = table;
     const strange = head.find(name => !cols.some(col => col.name === name && col.type && col.type !== 'photo'));

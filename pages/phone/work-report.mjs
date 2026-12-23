@@ -50,7 +50,7 @@ export function workReport(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/work-completion-report', '작업확인서 쓰는 법'], ['/phone/quote', '휴대폰 견적서'], ['/phone/delivery-receipt', '휴대폰 납품확인서와 인수증']]),
+      beside([['/guide/work-completion-report', '작업확인서 쓰는 법'], ['/phone/quote', '휴대폰 견적서'], ['/phone/delivery-receipt', '휴대폰 납품확인서와 인수증'], ['/phone/expense-report', '휴대폰 지출결의서']]),
     ],
   }, made);
 }
