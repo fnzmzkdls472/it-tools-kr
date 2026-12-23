@@ -23,7 +23,7 @@ const NEED = {
 
 // 이름, 값(부가세 포함), 값 뒤에 붙는 말, 설명
 const PHONE = [
-  ['서류 하나', PRICE, '', '견적서, 주문서, 작업 확인서, 서명받는 동의서처럼 종이 한 장에 들어가는 양식 하나입니다.'],
+  ['서류 하나', PRICE, '', '견적서, 주문서, 접수증, 작업 확인서, 서명받는 동의서처럼 종이 한 장에 들어가는 양식 하나입니다.'],
   ['같은 양식의 엑셀도 함께', PRICE + 30000, '', '서류 하나에 30,000원을 더한 값입니다.'],
 ];
 export const EXCEL = [
@@ -106,7 +106,7 @@ export async function custom() {
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">쓰던 종이 양식</span> <span class="out">휴대폰이나 엑셀로<br>쓰게 해 드립니다</span></h1>
-<p class="lead" style="margin-top:20px">견적서, 주문서, 작업 확인서, 동의서나 회원가입서를 찍어서 보내 주세요. 모양은 되도록 그대로 두고, 칸만 적으면 되게 만들어 드립니다.</p>
+<p class="lead" style="margin-top:20px">견적서, 주문서, 접수증, 작업 확인서, 동의서나 회원가입서를 찍어서 보내 주세요. 모양은 되도록 그대로 두고, 칸만 적으면 되게 만들어 드립니다.</p>
 </div>
 <div class="get" style="margin-top:0">
 <div class="links" style="margin-top:0;grid-template-columns:1fr">

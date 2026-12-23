@@ -130,6 +130,16 @@ describe('안내문마다 다른 것', () => {
     expect(look(make('summer', { from: '2027-11-27', to: '2027-12-12' })).all).toContain('토 27 휴무 16일 동안 일 12/12 휴무 월 13 영업');
   });
 
+  it('\'3월 28일까지\'가 줄 끝에서 갈라지지 않는다', () => {
+    for (const text of ['맡기신 옷을 3월 28일까지 찾아가 주세요.', '저희 가게는 12월 30일(수)부터 1월 3일(일)까지 쉽니다. 1월 4일 월요일에 뵙겠습니다.']) {
+      for (const size of sizes) {
+        const { texts, all } = look(make('pickup', { text }), { size });
+        expect(texts.map(({ str }) => str).filter(str => /\d월$|^\d+일/.test(str))).toEqual([]);
+        expect(all).toContain(text.match(/\d+월 \d+일\S*/)[0]);
+      }
+    }
+  });
+
   it('와이파이 비밀번호는 63자여도 한 글자도 빠지지 않고 옆으로 눌리지도 않는다', () => {
     const pass = 'aB3$'.repeat(16).slice(0, MAX.pass);
     const { texts, solid } = look(make('wifi', { ssid: 'bogi_cafe_5G', pass }));

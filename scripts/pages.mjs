@@ -162,7 +162,12 @@ export async function buildPages(toolRoutes = []) {
 
   // 글꼴 파일에 없는 글자가 있으면 알려 준다(그 글자만 휴대폰 기본 글꼴로 보인다)
   const known = new Set((await Promise.all(['font-chars.txt', 'font-chars-more.txt'].map(name => readFile(join(root, 'pages', name), 'utf-8').catch(() => '')))).join(''));
-  const shown = list.map(([, html]) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>/g, '')).join('');
+  const plain = list.map(([path, html]) => [path, html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>/g, '')]);
+  const broken = plain.filter(([, html]) => /undefined|\bNaN\b|\[object /.test(html)).map(([path]) => path);
+  if (broken.length) { // 빠뜨린 값이 글자로 찍힌 채 올라가지 않게 여기서 멈춘다
+    throw new Error(`빠진 값이 글자로 나온 쪽: ${broken.join(', ')}`);
+  }
+  const shown = plain.map(([, html]) => html).join('');
   const drawn = list.map(([, html]) => html).join('').match(/[가-힣]/g); // 스크립트가 나중에 보여 주는 글
   const missing = [...new Set([...shown, ...drawn, ...Object.values(BUSINESS ?? {}).join('')])].filter(c => c > '~' && c.trim() && !known.has(c));
   if (missing.length) {

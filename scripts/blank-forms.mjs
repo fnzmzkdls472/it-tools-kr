@@ -14,6 +14,7 @@ import { HOLIDAYS } from '../pages/phone/core/holidays.js';
 import { ICONS } from '../pages/phone/notice/icons.js';
 import { CARE, WHATS, WHY, dayWord, holidayOf } from '../pages/phone/notice/model.js';
 import { CONSENT_CSS, HOTEL, consentPaper, fitConsent } from './blank-consent.mjs';
+import { CLAIM_CSS, laundry, mending, repair, unclaimed } from './blank-claim.mjs';
 import { SIGNUP_CSS, academy, dojang, gym, pilates, refund } from './blank-signup.mjs';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
@@ -706,6 +707,10 @@ ${Array.from({ length: 13 }, () => `<tr style="height:9.6mm"><td class="r hint" 
 }
 
 const FORMS = [
+  ['claim-laundry-blank.pdf', '세탁물 인수증 빈 양식, 손님용과 가게용', laundry()],
+  ['claim-mending-blank.pdf', '수선 접수증 빈 양식, 손님용과 가게용', mending()],
+  ['claim-repair-blank.pdf', '수리 접수증 빈 양식, 손님용과 가게용', repair()],
+  ['claim-notice-blank.pdf', '찾아가지 않은 세탁물 안내문 빈 양식', unclaimed(badge)],
   ['consent-pet-blank.pdf', '애견 미용 동의서 빈 양식', consentPaper('pet')],
   ['consent-hotel-blank.pdf', '애견 호텔 계약서와 동의서 빈 양식', consentPaper('hotel', HOTEL)],
   ['consent-beauty-blank.pdf', '시술 동의서 빈 양식', consentPaper('beauty')],
@@ -751,7 +756,7 @@ const FORMS = [
 const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(key => PAPERS[key]?.file === name)).slug}`;
 
 const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
-const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
+const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
 // 벽에 붙이는 것은 틀의 높이가 정해져 있어, 넘친 글이 테두리나 맨 아래 주소를 덮는다. 덮은 것이 있으면 그 글을 돌려준다
 function covered() {
   return [...document.querySelectorAll('.sign, .letter')].flatMap((frame) => {
@@ -775,8 +780,8 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지는 가로라서 한 쪽을 다 보인다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary)/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|closed|open|away|price|vehicle|consent|signup)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 접수증, 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지는 가로라서 한 쪽을 다 보인다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary)/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();

@@ -46,7 +46,9 @@ export function brush(ctx, k, faces) {
   // 글을 너비 w 에 맞춰 줄로 나눈다. 줄이 여럿이면 길이를 비슷하게 맞춘다(마지막 줄에 한 낱말만 남지 않게)
   function lines(str, w, size, face = 'body') {
     const width = part => measure(part, size, face);
-    return str.split('\n').flatMap((part) => {
+    // '3월 28일까지'는 한 덩어리로 둔다. 줄보다 길면 그대로 두어 띄어 쓴 곳에서 나뉘게 한다
+    const held = part => part.replace(/\d+월 \d+일\S*/g, day => (width(day) > w ? day : day.replace(' ', '\u00A0')));
+    return str.split('\n').map(held).flatMap((part) => {
       const first = wrap(part, w, width);
       if (first.length < 2) {
         return first;
@@ -56,7 +58,7 @@ export function brush(ctx, k, faces) {
         const mid = (low + high) / 2;
         const tried = wrap(part, mid, width);
         // 낱말 하나가 줄보다 길어 글자에서 끊기는 것은 좁혀서 생긴 것이니 받지 않는다
-        if (tried.length > first.length || part.split(/\s+/).some(word => width(word) > mid)) {
+        if (tried.length > first.length || part.split(/[ \t]+/).some(word => width(word) > mid)) {
           low = mid;
         }
         else {

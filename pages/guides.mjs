@@ -9,6 +9,8 @@ import photo from './guide/photo-and-privacy-consent-forms.mjs';
 import join from './guide/membership-contract-forms.mjs';
 import enroll from './guide/enrollment-forms-for-academies.mjs';
 import order from './guide/how-to-write-order-form.mjs';
+import claim from './guide/laundry-and-repair-receipt-forms.mjs';
+import unclaimed from './guide/unclaimed-laundry-notice.mjs';
 import till from './guide/how-to-balance-the-till.mjs';
 import delivery from './guide/how-to-write-delivery-statement.mjs';
 import receipt from './guide/how-to-write-delivery-receipt.mjs';
@@ -37,6 +39,8 @@ export const GUIDES = [
   { ...shops, date: '2026-12-23', files: [], paper: ['beauty', 'gym', 'class'], og: 'consent-form' },
   { ...photo, date: '2026-12-23', files: [], paper: ['photo', 'info'], og: 'consent-form' },
   { ...order, date: '2026-12-23', files: [], paper: ['rice', 'cake', 'flower', 'day'], og: 'order-form' },
+  { ...claim, date: '2026-12-24', files: [], paper: ['laundry', 'mending', 'repair'], og: 'claim-ticket' },
+  { ...unclaimed, date: '2026-12-24', files: [], paper: 'unclaimed', og: 'claim-ticket' },
   { ...till, date: '2026-12-23', files: ['daily'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
