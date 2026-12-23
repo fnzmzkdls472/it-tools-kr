@@ -6,6 +6,7 @@ import till from './guide/how-to-balance-the-till.mjs';
 import delivery from './guide/how-to-write-delivery-statement.mjs';
 import receipt from './guide/how-to-write-delivery-receipt.mjs';
 import expense from './guide/how-to-write-expense-report.mjs';
+import car from './guide/how-to-write-vehicle-log.mjs';
 import carry from './guide/carry-over-unpaid-balance.mjs';
 import vat from './guide/vat-one-won-difference.mjs';
 import quote from './guide/how-to-write-quote.mjs';
@@ -25,6 +26,7 @@ export const GUIDES = [
   { ...till, date: '2026-12-23', files: ['daily'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
+  { ...car, date: '2026-12-23', files: ['ledger'], paper: ['car', 'diary'], og: 'vehicle-log' }, // 2027년 2월에 시행령이 바뀌었는지 보고 한도 글을 다시 읽는다
   { ...expense, date: '2026-12-23', files: ['ledger'], paper: 'expense', og: 'expense-report' },
   { ...carry, date: '2026-12-23', files: ['statement'] },
   { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },

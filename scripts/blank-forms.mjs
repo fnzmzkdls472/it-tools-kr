@@ -579,7 +579,68 @@ function awayCards() {
   ].map(one => `<div class="page" style="padding:7.5mm 10mm">${one}${cut}${one}</div>`).join('');
 }
 
+// 업무용승용차 운행기록부: 첫 쪽은 하루 한 줄로 한 달치, 둘째 쪽은 열두 달과 차에 든 돈을 모으는 종이.
+// 국세청 고시가 꼭 적으라고 한 다섯 가지(차종, 자동차등록번호, 사용일자, 사용자, 운행 내역)가 첫 쪽에 모두 있다
+const facts = (list, widths, mm) => `<table>${cols(widths)}${list.map(row => `<tr style="height:${mm}mm">${row.map(([name, text = '']) => `<th>${name}</th><td class="hint">${text}</td>`).join('')}</tr>`).join('')}</table>`;
+const ratio = '<p class="hint" style="margin-top:1.6mm">업무사용비율(%) = (출퇴근용 + 일반 업무용) ÷ 주행거리 × 100</p>';
+function carLog() {
+  const both = (a, b) => `<tr style="height:5.6mm">${a}<th colspan="3">운행 내역 (km)</th><th colspan="2">업무용 사용거리 (km)</th>${b}</tr>`;
+  const month = `<div class="page" style="padding-top:10.5mm">
+<h1 style="font-size:20pt;letter-spacing:.04em;text-indent:0;margin-bottom:3.6mm">업무용승용차 운행기록부</h1>
+${facts([[['상호(법인명)'], ['사업자등록번호']], [['차종'], ['자동차등록번호']], [['기간', `${line(13)} 년 ${line(8)} 월`], ['업무사용비율', '<span style="float:right">%</span>']]], [27, 65, 29, 63], 7.4)}
+<div class="gap" style="height:2.6mm"></div>
+<table>${cols([27, 25, 19, 19, 17, 17, 18, 42])}
+${both('<th rowspan="2">사용일자(요일)</th><th rowspan="2">사용자<br><span class="hint" style="font-weight:400">부서, 이름</span></th>', '<th rowspan="2">비고<br><span class="hint" style="font-weight:400">간 곳과 한 일</span></th>')}
+<tr style="height:5.6mm"><th>주행 전</th><th>주행 후</th><th>주행거리</th><th>출퇴근용</th><th style="font-size:8.4pt">일반 업무용</th></tr>
+${Array.from({ length: 31 }, () => `<tr style="height:6.55mm"><td class="r hint" style="white-space:nowrap">월&emsp;&emsp;일 (&emsp;&ensp;)</td>${'<td></td>'.repeat(7)}</tr>`).join('')}
+<tr style="height:7.6mm"><th colspan="4" style="font-size:10pt">합계</th>${'<td></td>'.repeat(3)}<td></td></tr>
+</table>${ratio}
+<p class="foot">too-liz.com</p></div>`;
+  const spent = ['감가상각비', '렌트·리스료', '기름값, 충전 요금', '보험료', '수리비', '자동차세', '통행료와 그 밖'];
+  const year = `<div class="page">
+<h1 style="font-size:20pt;letter-spacing:.04em;text-indent:0;margin-bottom:5mm">업무용승용차 운행기록부, 한 해 모음</h1>
+${facts([[['상호(법인명)'], ['사업자등록번호']], [['차종'], ['자동차등록번호']]], [27, 65, 29, 63], 8)}
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin:7mm 0 2mm"><b style="font-size:12pt;color:var(--c)">달린 거리</b><span style="color:#444">${line(16)} 년</span></div>
+<table>${cols([18, 27, 27, 25, 25, 26, 36])}
+${both('<th rowspan="2">달</th>', '<th rowspan="2">비고</th>')}
+<tr style="height:5.6mm"><th>첫날 계기판</th><th>끝날 계기판</th><th>주행거리</th><th>출퇴근용</th><th>일반 업무용</th></tr>
+${Array.from({ length: 12 }, (_, i) => `<tr style="height:7.6mm"><th>${i + 1}월</th>${'<td></td>'.repeat(6)}</tr>`).join('')}
+<tr style="height:9mm"><th colspan="3" style="font-size:10pt">한 해 합계</th>${'<td></td>'.repeat(3)}<td></td></tr>
+<tr style="height:9mm"><th colspan="3" style="font-size:10pt">업무사용비율</th><td colspan="4" class="r hint">%</td></tr>
+</table>${ratio}
+<b style="display:block;font-size:12pt;color:var(--c);margin:7mm 0 2mm">이 차에 든 돈</b>
+<table>${cols([42, 50, 42, 50])}
+${[0, 2, 4, 6].map(i => `<tr style="height:8.6mm">${[spent[i], spent[i + 1]].map(name => (name ? `<th>${name}</th><td class="r hint">원</td>` : '<th style="font-size:10pt">합계</th><td class="r hint">원</td>')).join('')}</tr>`).join('')}
+</table>
+<p class="hint" style="margin-top:1.6mm">차마다 따로 적습니다. 산 차는 감가상각비를, 빌린 차는 렌트·리스료를 적습니다. 감가상각비는 세무사에게 물어보세요.</p>
+<table style="margin-top:6mm">${cols([27, 157])}<tr style="height:16mm"><th>메모</th><td></td></tr></table>
+<p class="foot">too-liz.com</p></div>`;
+  return month + year;
+}
+
+// 차량 운행일지: 화물차나 승합차처럼 회사에서 관리하는 차에 쓴다. 둘째 쪽은 그 차의 정비 기록이다
+function carDiary() {
+  const top = (title, left) => `<div style="display:flex;justify-content:space-between;align-items:stretch;height:23mm;margin-bottom:3mm"><div style="display:flex;flex-direction:column;justify-content:space-between"><h1>${title}</h1><p style="color:#444;font-size:10.4pt;white-space:nowrap">${left}</p></div>
+<table style="width:70mm">${cols([7, 21, 21, 21])}<tr style="height:6mm"><th rowspan="2" class="side">결재</th><td></td><td></td><td></td></tr><tr style="height:17mm"><td></td><td></td><td></td></tr></table></div>`;
+  const page = body => `<div class="page wide">${body}<p class="foot" style="left:12mm;right:12mm;bottom:5mm">too-liz.com</p></div>`;
+  const small = text => `<br><span class="hint" style="font-weight:400">${text}</span>`;
+  return page(`${top('차량 운행일지', `자동차 번호 ${line(34)}&emsp;차종 ${line(34)}&emsp;${line(14)} 년 ${line(9)} 월`)}
+<table>${cols([20, 27, 19, 19, 72, 26, 26, 20, 26, 18])}
+<tr style="height:11mm"><th>날짜</th><th>운전한 사람</th><th>떠난<br>시각</th><th>돌아온<br>시각</th><th>간 곳과 한 일</th><th>계기판${small('떠날 때')}</th><th>계기판${small('돌아와서')}</th><th>달린 거리${small('km')}</th><th>기름, 통행료${small('원')}</th><th>확인</th></tr>
+${Array.from({ length: 15 }, () => `<tr style="height:9.1mm"><td class="r hint" style="white-space:nowrap">월&emsp;&emsp;일</td>${'<td></td>'.repeat(9)}</tr>`).join('')}
+<tr style="height:9.1mm"><th colspan="7" style="font-size:10pt">합계</th>${'<td></td>'.repeat(3)}</tr>
+</table>`) + page(`${top('차량 정비 기록', `자동차 번호 ${line(34)}&emsp;차종 ${line(34)}&emsp;산 날 ${line(30)}`)}
+${facts([[['정기검사 받을 날'], ['보험 끝나는 날'], ['보험 회사 전화']]], [30, 61, 30, 61, 30, 61], 9)}
+<div class="gap" style="height:3mm"></div>
+<table>${cols([28, 26, 88, 46, 27, 40, 18])}
+<tr style="height:11mm"><th>날짜</th><th>계기판${small('km')}</th><th>한 일${small('엔진오일, 타이어, 배터리, 브레이크, 사고 수리')}</th><th>맡긴 곳</th><th>금액${small('원')}</th><th>다음에 볼 때${small('날짜나 계기판')}</th><th>확인</th></tr>
+${Array.from({ length: 13 }, () => `<tr style="height:9.6mm"><td class="r hint" style="white-space:nowrap">년&emsp;&emsp;월&emsp;&emsp;일</td>${'<td></td>'.repeat(6)}</tr>`).join('')}
+</table>`);
+}
+
 const FORMS = [
+  ['vehicle-log-blank.pdf', '업무용승용차 운행기록부 빈 양식, 한 달치와 한 해 모음', carLog()],
+  ['vehicle-diary-blank.pdf', '차량 운행일지와 정비 기록 빈 양식', carDiary()],
   ['closed-seol-blank.pdf', `${YEAR}년 설날 휴무 안내문`, closedSeol()],
   ['closed-days-blank.pdf', '휴무 안내문과 임시 휴무 안내문 빈 양식', closedDays()],
   ['open-hours-blank.pdf', '영업시간 안내문 빈 양식', openHours()],
@@ -615,8 +676,8 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식, CCTV 서류, 휴무 안내문은 위쪽 절반만 보여 준다. 영상 관리대장은 가로라서 한 쪽을 다 보인다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : name === 'cctv-log-blank.pdf' ? [1123, 785, 0] : /^(?:order|till|cctv|closed|open|away)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식, CCTV 서류, 휴무 안내문, 운행기록부는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지는 가로라서 한 쪽을 다 보인다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary)/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|closed|open|away|vehicle)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();

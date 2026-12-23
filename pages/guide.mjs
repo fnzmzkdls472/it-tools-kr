@@ -23,7 +23,7 @@ function paper(p, phone, excel) {
 
 // 빈 양식이 여럿일 때는 작은 그림을 나란히 놓는다. 그림을 누르면 PDF 가 열린다
 function papers(list, note, phone, excel) {
-  return `<div class="slips${list.length === 3 ? ' three' : ''}">${list.map(p => `<a href="${asset(`files/${p.file}`)}"><img src="${asset(`img/${p.img}`)}" width="794" height="555" alt="${esc(p.alt)}"><b>${esc(p.name)}</b><span>PDF로 받기</span></a>`).join('')}</div>
+  return `<div class="slips${{ 2: ' two', 3: ' three' }[list.length] ?? ''}">${list.map(p => `<a href="${asset(`files/${p.file}`)}"><img src="${asset(`img/${p.img}`)}" width="794" height="555" alt="${esc(p.alt)}"><b>${esc(p.name)}</b><span>PDF로 받기</span></a>`).join('')}</div>
 <p class="slip-note">${esc(note)}</p>${phone ? `\n<div class="next on-phone" style="margin-top:18px"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>` : ''}${excel ? `\n<div class="next on-pc" style="margin-top:18px"><a class="btn" href="${excel}">엑셀로 받기</a></div>` : ''}`;
 }
 
@@ -66,7 +66,7 @@ ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내
 export function guideList() {
   return shell({
     title: '거래명세서, 견적서, 주문서, 휴무 안내문, CCTV 안내판 안내 글 | too-liz',
-    desc: '거래명세서, 견적서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, CCTV 안내판 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
+    desc: '거래명세서, 견적서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, CCTV 안내판, 차량 운행일지 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">

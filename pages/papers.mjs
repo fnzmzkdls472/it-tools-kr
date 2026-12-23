@@ -14,6 +14,8 @@ export const PAPERS = {
   away: { name: '잠시 외출, 재료 소진', file: 'away-card-blank.pdf', img: 'away-card-form.png', alt: '잠시 자리를 비웠습니다 안내문 빈 양식. 돌아올 시각과 전화번호를 적는 칸이 있음' },
   sign: { name: 'CCTV 안내판', file: 'cctv-sign-blank.pdf', img: 'cctv-sign-form.png', alt: 'CCTV 촬영 중 안내판 빈 양식. 카메라 그림과 큰 제목 아래에 설치 목적과 장소, 촬영 범위와 시간, 관리책임자 연락처를 적는 칸이 있다' },
   policy: { name: '운영·관리 방침', file: 'cctv-policy-blank.pdf', img: 'cctv-policy-form.png', alt: 'CCTV 운영·관리 방침 빈 양식. 설치 근거와 목적, 대수와 위치, 관리책임자, 보관 기간처럼 여덟 가지를 적는 표가 있다' },
+  car: { name: '업무용승용차 운행기록부', file: 'vehicle-log-blank.pdf', img: 'vehicle-log-form.png', alt: '업무용승용차 운행기록부 빈 양식. 위에 상호와 차종, 자동차등록번호를 적고, 아래에 날짜마다 사용자와 주행 전후 계기판, 주행거리, 출퇴근용과 일반 업무용 거리를 적는 줄이 있다' },
+  diary: { name: '차량 운행일지', file: 'vehicle-diary-blank.pdf', img: 'vehicle-diary-form.png', alt: '차량 운행일지 빈 양식. 결재 칸이 있고, 날짜마다 운전한 사람과 떠나고 돌아온 시각, 간 곳과 한 일, 계기판, 기름값과 통행료를 적는 줄이 열다섯 개 있다' },
   log: { name: '영상 관리대장', file: 'cctv-log-blank.pdf', img: 'cctv-log-form.png', alt: 'CCTV 영상 관리대장 빈 양식. 영상을 보여 주거나 사본을 준 날짜와 시각, 어느 영상인지, 누구에게 왜 그랬는지를 적는 줄이 열 개 있다' },
   delivery: { name: '거래명세서 빈 양식', note: 'A4 한 장에 두 부가 나옵니다. 위와 아래에 똑같이 적고, 잘라서 한 부씩 가지세요.', file: 'delivery-statement-blank.pdf', img: 'delivery-statement-form.png', alt: '거래명세서 빈 양식. 위쪽 절반은 받는 곳 보관용, 아래쪽 절반은 보내는 곳 보관용이다' },
   quote: { name: '견적서 빈 양식', note: 'A4 한 장입니다. 유효 기간, 돈을 받는 날, 따로 받는 비용을 적는 칸이 있습니다.', file: 'quote-form-blank.pdf', img: 'quote-form.png', alt: '견적서 빈 양식. 품목 열다섯 줄과 합계, 돈을 받는 날, 따로 받는 비용, 입금 계좌를 적는 칸이 있다' },
