@@ -40,6 +40,7 @@ export function sample({ script, css }) {
 <p>쓰던 종이 양식을 사진으로 보내 주세요. 서류 하나에 <b>${won(PRICE)}원</b>입니다. 부가세가 들어 있고, 한 번만 냅니다. 만든 화면을 먼저 보고 정하시면 됩니다.</p>
 <ul class="ticks">${GETS.map(s => `<li>${s}</li>`).join('')}</ul>
 <div class="go"><a class="btn" href="/custom#phone">값과 맡기는 순서 보기</a></div>
+<p style="margin-top:22px">쓰던 종이와 모양이 달라도 괜찮으시면 무료 <a href="/phone/order-form">예약 주문서</a>를 먼저 써 보세요. 주문이 찾는 날 순서로 모입니다.</p>
 </div></section></div>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }

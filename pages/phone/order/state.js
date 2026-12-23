@@ -1,6 +1,6 @@
 // 이 휴대폰에 저장된 주문과 가게 정보
 import { openStore } from '../core/store.js';
-import { clean, empty } from './model.js';
+import { bill, clean, empty } from './model.js';
 
 export const store = openStore({
   key: 'too-liz.order',
@@ -38,6 +38,16 @@ export function dropOrder(id) {
   const old = store.data.orders[at];
   store.change(data => (data.orders = data.orders.filter(order => order.id !== id)));
   return () => old && store.change(({ orders }) => orders.splice(at, 0, old));
+}
+
+// 여러 주문을 한꺼번에 드린 것으로 한다. 드린 날은 찾는 날로 적는다. paid 면 남은 돈도 받은 것으로 한다
+export function handOver(some, paid) {
+  const before = new Map(some.map(({ id, given, got }) => [id, { given, got }]));
+  store.change(({ orders }) => orders.filter(({ id }) => before.has(id)).forEach((order) => {
+    const { total, left } = bill(order);
+    Object.assign(order, { given: order.given || order.day, got: paid && left > 0 ? total : order.got });
+  }));
+  return () => store.change(({ orders }) => orders.forEach(order => Object.assign(order, before.get(order.id))));
 }
 
 // 지난 날의 주문을 모두 지운다. before 보다 앞선 날이다

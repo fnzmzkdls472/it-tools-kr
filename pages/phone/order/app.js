@@ -1,7 +1,7 @@
 // 휴대폰 예약 주문서. 화면들을 모아 시작한다
 import { today } from '../core/day.js';
 import { refresh, start } from '../core/ui.js';
-import { day } from './board.js';
+import { day, unpaid } from './board.js';
 import { begin, home } from './home.js';
 import { keep } from './keep.js';
 import { look, shop } from './look.js';
@@ -14,7 +14,7 @@ import { write } from './write.js';
 start({
   root: document.getElementById('app'),
   first: 'home',
-  screens: { home, write, order, day, look, shop, sheet, wall, zoom, keep },
+  screens: { home, write, order, day, unpaid, look, shop, sheet, wall, zoom, keep },
   paths: { sheet: '/sheet' }, // 확인을 만든 횟수를 세려고 이 화면만 주소를 바꾼다. 무엇을 만들었는지는 담지 않는다
 });
 store.watch(refresh, worried);

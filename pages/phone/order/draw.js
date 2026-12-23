@@ -4,7 +4,7 @@ import { korean, weekday } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { A4 } from '../core/paper.js';
 import { clockText } from '../core/time.js';
-import { amount, bill, nameOf, qtyText, toMake } from './model.js';
+import { amount, bill, nameOf, owed, qtyText, toMake } from './model.js';
 
 const PT = 25.4 / 72;
 const LEAD = 1.32;
@@ -182,13 +182,13 @@ function blocksOf(p, orders) {
     const { left, priced } = bill(order);
     const width = ROOM - AT - MONEY - 4;
     const texts = [
-      writing(p, [nameOf(order), order.name && order.phone].filter(Boolean).map(kept).join('  '), width, { size: 11.5, color: SUB }),
+      writing(p, [nameOf(order), order.name && order.phone, order.given && '(드림)'].filter(Boolean).map(kept).join('  '), width, { size: 11.5, color: SUB }),
       writing(p, order.items.map(one => `${kept(one.name)}\u00A0${qtyText(one)}`).join(', '), width, { size: 13.5, bold: true }),
       order.send && writing(p, order.place ? `배달: ${order.place}` : '배달', width, { size: 11.5, bold: true }),
       order.memo && writing(p, order.memo, width, { size: 11.5, color: RED }),
     ].filter(Boolean);
     const [half, clock] = order.time ? clockText(order.time).split(/ (.*)/) : ['', '시각 없음'];
-    const [small, big] = order.given ? ['', '드림'] : !priced ? ['', ''] : left > 0 ? ['남은 돈', comma(left)] : ['', '다 받음'];
+    const [small, big] = !priced ? ['', ''] : left > 0 ? ['남은 돈', comma(left)] : ['', '다 받음'];
     cut(texts.flatMap(({ rows }) => rows)).forEach((rows, part) => {
       const height = Math.max(15, tall(rows) + 4.4);
       list.push({
@@ -221,7 +221,7 @@ function blocksOf(p, orders) {
 export function wall(p, day, orders, shop, { when = '' } = {}) {
   const blocks = blocksOf(p, orders);
   const HEAD = 16.5;
-  const owed = orders.filter(({ given }) => !given).reduce((sum, order) => sum + Math.max(0, bill(order).left), 0);
+  const due = owed(orders);
   const title = `${korean(day)} ${weekday(day)}요일 주문표`;
   const wide = p.measure(title, 19, true) + 3;
   const head = (brush, number) => {
@@ -229,7 +229,7 @@ export function wall(p, day, orders, shop, { when = '' } = {}) {
     brush.text([shop.name, number].filter(Boolean).join('  '), EDGE + wide, EDGE - 1, ROOM - wide, 9.5, { size: 10.5, min: 7, align: 'right', pad: 0, color: SUB });
   };
   const foot = (brush, y) => {
-    brush.text([when && `${when}에 만듦`, owed > 0 && `남은 돈 모두 ${comma(owed)}원`].filter(Boolean).join(', '), EDGE, y, ROOM, 5, { size: 8.5, color: SUB, pad: 0 });
+    brush.text([when && `${when}에 만듦`, due > 0 && `남은 돈 모두 ${comma(due)}원`].filter(Boolean).join(', '), EDGE, y, ROOM, 5, { size: 8.5, color: SUB, pad: 0 });
     shop.foot && brush.text('too-liz.com에서 만든 주문표입니다', EDGE, y, ROOM, 5, { size: 8.5, color: SUB, align: 'right', pad: 0, link: PAGE });
   };
   const sheet = (some, number) => (brush, footAt) => {

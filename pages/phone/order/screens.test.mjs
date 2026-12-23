@@ -6,7 +6,7 @@ import { example } from './example.js';
 import { empty } from './model.js';
 import { store } from './state.js';
 
-vi.mock('../core/pdf.js', () => ({ print: () => Promise.resolve({ pngs: [new Blob(['png'])], pdf: new Blob(['pdf']) }) }));
+vi.mock('../core/pdf.js', () => ({ print: plan => Promise.resolve({ pngs: plan({}).map(() => new Blob(['png'])), pdf: new Blob(['pdf']) }) }));
 const sent = vi.hoisted(() => ({ result: 'sent', files: [], copied: '' }));
 vi.mock('../core/send.js', async real => ({
   ...await real(),
@@ -301,9 +301,9 @@ describe('목록', () => {
     expect(text()).toContain('내일 2월 6일 토요일1건');
     expect(lines()).toEqual([
       '늦은 분, 2월 3일 수요일 오전 10시, 백설기 1말, 남은 돈 50,000원',
-      '김민지, 2월 5일 금요일 오전 8시 30분, 꿀떡 2되, 인절미 1되, 드림',
+      '김민지, 드림, 2월 5일 금요일 오전 8시 30분, 꿀떡 2되, 인절미 1되, 남은 돈 27,000원',
       '박서준, 2월 5일 금요일 오전 10시, 백설기 1말, 남은 돈 50,000원',
-      '가나유치원, 2월 5일 금요일 오전 11시, 꿀떡 3되, 떡국떡 10kg, 다 받음',
+      '가나유치원, 배달, 2월 5일 금요일 오전 11시, 꿀떡 3되, 떡국떡 10kg, 다 받음',
       '이하늘, 2월 5일 금요일 오후 3시 30분, 떡국떡 4kg, 인절미 2되, 남은 돈 58,000원',
       '내일 분, 2월 6일 토요일 오전 10시, 백설기 1말, 남은 돈 50,000원',
     ]);
@@ -323,6 +323,36 @@ describe('목록', () => {
     await goBack();
     await tap('이날 주문 더하기');
     expect(text()).toContain('찾는 날2월 5일 (금) 11일 뒤이날 주문이 4건 더 있습니다.');
+  });
+
+  it('날이 지난 주문을 한 번에 드린 것으로 하고, 돈이 남은 것은 따로 모은다', async () => {
+    vi.setSystemTime(new Date('2027-02-06T06:00:00'));
+    await bakery();
+    await tap('모두 드리기만 함');
+    expect([said(), orders().map(({ given }) => given)]).toEqual(['4건을 드린 것으로 했습니다.', Array(4).fill('2027-02-05')]);
+    expect(lines()).toEqual([]);
+    await tap('드렸지만 돈이 남은 주문3건, 모두 135,000원');
+    expect(lines().map(line => line.split(',')[0])).toEqual(['김민지', '박서준', '이하늘']);
+    expect(text()).toContain('주문 3건135,000원');
+    await goBack();
+    await tap('되돌리기');
+    expect(orders()).toEqual(example.orders);
+    await tap('모두 드리고 돈도 받음');
+    expect(orders().map(({ given, got }) => [given, got])).toEqual([['2027-02-05', 47000], ['2027-02-05', 80000], ['2027-02-05', 123000], ['2027-02-05', 58000]]);
+    expect(text()).not.toContain('돈이 남은 주문');
+    vi.setSystemTime(new Date('2027-01-25T10:00:00'));
+  });
+
+  it('주문이 아주 많으면 먼 날은 몇 건인지만 보이고, 주문표는 A4 그림 여러 장이 된다', async () => {
+    const day = d => Array.from({ length: 90 }, (_, i) => ({ ...example.orders[i % 4], id: `${d}-${i}`, day: `2027-02-0${d}` }));
+    await bakery(data => (data.orders = [...day(5), ...day(3), ...day(4)]));
+    expect(lines()).toHaveLength(90);
+    expect(text()).toMatch(/9일 뒤 2월 3일 수요일90건.*10일 뒤 2월 4일 목요일90건만들 것: [^건]*11일 뒤 2월 5일 금요일90건만들 것/);
+    await tap('11일 뒤');
+    expect(lines()).toHaveLength(90);
+    await tap('이날 주문표 뽑기', '그림으로 보내기');
+    expect(sent.files.length).toBeGreaterThan(4);
+    expect(sent.files[1].name).toBe('보기떡집 주문표 2월 5일 2쪽.png');
   });
 
   it('달력에서 달을 넘기고, 이름으로 찾는다', async () => {

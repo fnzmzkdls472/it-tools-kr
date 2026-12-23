@@ -86,10 +86,11 @@ describe('하루치 주문표', () => {
     expect(pages).toHaveLength(1);
   });
 
-  it('드린 것은 만들 것과 남은 돈에서 빠진다', () => {
+  it('드린 것은 만들 것에서 빠지고 드림이라고 적힌다', () => {
     const { all } = wallOf(example.orders.map(order => ({ ...order, given: DAY })));
-    expect(all).not.toMatch(/만들 것|남은 돈/);
-    expect(all.match(/드림/g)).toHaveLength(4);
+    expect(all).not.toContain('만들 것');
+    expect(all).toContain('박서준 010-0000-0002 (드림) 백설기 1말');
+    expect(all).toContain('남은 돈 모두 135,000원');
   });
 
   it('시각과 배달할 곳을 적지 않은 주문', () => {

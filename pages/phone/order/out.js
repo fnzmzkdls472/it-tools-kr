@@ -13,31 +13,42 @@ import { edit, orderOf, store } from './state.js';
 const ruler = width => paper(document.createElement('canvas').getContext('2d'), Math.round(1654 * width / A4.w), { w: width, h: width }); // 글자 너비를 재는 데만 쓴다
 
 // ---- 그리기
+const LONG = 1400; // 이보다 긴 그림(mm)은 그리지 못하는 휴대폰이 있다. 그때는 A4 로 나눈 그림을 보낸다
 let made = {}; // 마지막으로 만든 그림. 크게 보고 돌아왔을 때 다시 만들지 않는다
 
-// width 짜리 그림 한 장을 그린다. ready 는 { png, pdf } 를 준다. pdf 는 쪽을 나눠 A4 로 뽑을 것이 있을 때만 있다
+// width 짜리 그림을 그린다. ready 는 { pngs, pdf } 를 준다. pdf 는 A4 로 나눈 것이 있을 때만 있다
 function papers(key, width, plan, alt) {
   if (made.key !== key) {
-    made.url && URL.revokeObjectURL(made.url);
-    const now = made = { key };
+    made.urls?.forEach(url => URL.revokeObjectURL(url));
+    const now = made = { key, urls: [] };
+    const show = (png) => {
+      if (made === now) {
+        now.urls.push(URL.createObjectURL(png));
+        now.onPage?.(now.urls[now.urls.length - 1]);
+      }
+    };
     now.ready = (async () => {
       const one = plan(ruler(width));
-      const { pngs: [png] } = await print(brush => [() => one.draw(brush)], (png) => {
-        if (made === now) {
-          now.url = URL.createObjectURL(png);
-          now.onDraw?.(now.url);
-        }
-      }, { w: width, h: one.height });
-      return { png, pdf: one.pages && (await print(brush => one.pages.map(draw => () => draw(brush)))).pdf };
+      const sheets = brush => one.pages.map(draw => () => draw(brush));
+      if (one.pages && one.height > LONG) {
+        return print(sheets, show);
+      }
+      const { pngs } = await print(brush => [() => one.draw(brush)], show, { w: width, h: one.height });
+      return { pngs, pdf: one.pages && (await print(sheets)).pdf };
     })();
     now.ready.catch(() => {
       now.key = ''; // 못 그렸으면 다음에 처음부터 다시 그린다
     });
   }
   const now = made;
-  const view = Object.assign(h('div.papers.sheet', h('p', '그림을 그리고 있습니다')), { ready: now.ready });
-  const show = src => view.replaceChildren(button('button', h('img', { src, alt }), () => go('zoom')));
-  now.url ? show(now.url) : (now.onDraw = show);
+  const wait = h('p', '그림을 그리고 있습니다');
+  const view = Object.assign(h('div.papers.sheet', wait), { ready: now.ready });
+  const add = (src) => {
+    wait.remove();
+    view.append(button('button', h('img', { src, alt }), () => go('zoom')));
+  };
+  now.urls.forEach(add);
+  now.onPage = add;
   now.ready.catch(() => view.replaceChildren(h('p', '그림을 그리지 못했습니다. 다른 창을 닫고 다시 해 보세요.', button('button.btn', '다시 그리기', refresh))));
   return view;
 }
@@ -45,11 +56,11 @@ export const slipPapers = (order, shop, when) => papers(JSON.stringify(['slip', 
 export const wallPapers = (day, orders, shop, when) => papers(JSON.stringify(['wall', day, orders, shop, when]), WIDE, p => wallOf(p, day, orders, shop, { when }), `${korean(day)} 주문표`);
 
 export function zoom() {
-  if (!made.url) { // 크게 보던 중에 새로 고쳤다
+  if (!made.urls?.length) { // 크게 보던 중에 새로 고쳤다
     back();
     return h('div');
   }
-  return screen('크게 보기', '', h('div.pan', { tabIndex: 0 }, h('img', { src: made.url, alt: '' })));
+  return screen('크게 보기', '', h('div.pan', { tabIndex: 0 }, made.urls.map(src => h('img', { src, alt: '' }))));
 }
 
 // ---- 보내기
@@ -71,7 +82,7 @@ function sending(picture, title, ways, { extra = '', done = () => {} } = {}) {
     }
     if (result === 'hold') { // 앱 안 브라우저는 그림이 쪽 안에 들어 있어야 길게 눌러 저장된다
       say.replaceChildren(h('p', '이 앱 안에서는 보내거나 저장할 수 없습니다. 위의 그림을 길게 눌러 저장하세요.'));
-      dataUrl(files.png[0]).then(src => picture.replaceChildren(h('img', { src, alt: title })));
+      Promise.all(files.png.map(dataUrl)).then(list => picture.replaceChildren(...list.map(src => h('img', { src, alt: title }))));
       scrollTo(0, 0);
       return;
     }
@@ -80,8 +91,9 @@ function sending(picture, title, ways, { extra = '', done = () => {} } = {}) {
   }
   const buttons = ways.map(([look, text, how, kind]) => button(look, text, () => how(files[kind]).then(result => after(result, kind)), { disabled: true }));
   // 공유창은 누른 바로 그때만 열려서, 파일을 미리 만들어 두고 단추를 켠다
-  picture.ready.then(({ png, pdf }) => {
-    files = { png: [new File([png], `${title}.png`, { type: 'image/png' })], pdf: pdf && [new File([pdf], `${title}.pdf`, { type: 'application/pdf' })] };
+  picture.ready.then(({ pngs, pdf }) => {
+    const page = i => (pngs.length > 1 ? ` ${i + 1}쪽` : '');
+    files = { png: pngs.map((png, i) => new File([png], `${title}${page(i)}.png`, { type: 'image/png' })), pdf: pdf && [new File([pdf], `${title}.pdf`, { type: 'application/pdf' })] };
     buttons.forEach(el => (el.disabled = false));
   }, () => {});
   return h('div.dock', say, h('div.acts', buttons[0], extra, buttons.slice(1)));

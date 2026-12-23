@@ -7,11 +7,12 @@
 .date em{font-style:normal;font-weight:700}
 .date small{grid-column:1/-1;font-size:15px;color:var(--ink)}
 button.date em::after{content:" ›"}
-.order{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:0 10px;width:100%;min-height:62px;padding:8px 12px 8px 8px;border-top:1px solid var(--line);line-height:1.35}
+.order{display:grid;grid-template-columns:minmax(58px,auto) minmax(0,1fr) auto;align-items:center;gap:0 10px;width:100%;min-height:62px;padding:8px 12px 8px 8px;border-top:1px solid var(--line);line-height:1.35}
 .order small{display:block;font-size:15px;color:var(--sub);font-weight:400}
 .at{text-align:center}
 .at small{font-size:14px}
-.at b{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.at b{font-size:16px;font-weight:800;white-space:nowrap}
+.one-item{display:inline-block;font-style:normal}
 .what b{font-size:17px}
 .what em{margin-left:6px;padding:1px 6px;background:var(--wash);color:var(--blue);font-style:normal;font-size:14px;font-weight:700}
 .won{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -20,7 +21,7 @@ button.date em::after{content:" ›"}
 .late{border-color:var(--red)}
 .late .date{background:#fdeeec;color:var(--red);border-top:0}
 .none{padding:16px 12px;color:var(--sub);font-size:16px}
-.gap{margin-top:16px}
+.gap,.screen>.acts+.block,.screen>.small+.block{margin-top:16px}
 .screen h2.near{margin-top:0}
 
 /* 달력 */
@@ -78,5 +79,5 @@ button.date em::after{content:" ›"}
 /* 그림의 높이는 품목 수마다 다르다 */
 .sheet img{aspect-ratio:auto}
 .sheet p{aspect-ratio:1}
-@media (max-width:339px){.item{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 46px}.item .qty button{flex-basis:32px}.item select{flex-basis:58px}.order{grid-template-columns:50px minmax(0,1fr) auto}}
-@media (max-width:300px){.item{grid-template-columns:minmax(0,1fr) 52px}.item>.in:first-child{grid-column:1}.item .qty,.item .each{grid-column:1/-1;border-left:0;border-top:1px solid var(--gold)}.order{grid-template-columns:48px minmax(0,1fr)}.order .won{grid-column:2;text-align:left}.facts{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:339px){.item{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 46px}.item .qty button{flex-basis:32px}.item select{flex-basis:58px}.order{grid-template-columns:minmax(50px,auto) minmax(0,1fr) auto}}
+@media (max-width:300px){.item{grid-template-columns:minmax(0,1fr) 52px}.item>.in:first-child{grid-column:1}.item .qty,.item .each{grid-column:1/-1;border-left:0;border-top:1px solid var(--gold)}.order{grid-template-columns:minmax(48px,auto) minmax(0,1fr)}.order .won{grid-column:2;text-align:left}.facts{grid-template-columns:minmax(0,1fr)}}

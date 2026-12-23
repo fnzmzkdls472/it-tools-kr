@@ -5,7 +5,7 @@ import { frame, mine } from '../core/local.js';
 import { comma } from '../core/money.js';
 import { clockParts } from '../core/time.js';
 import { button, go, h } from '../core/ui.js';
-import { bill, itemsText, nameOf, whenText } from './model.js';
+import { bill, itemsText, nameOf, qtyText, whenText } from './model.js';
 import { store } from './state.js';
 
 export { autoSaved, copyButton, doing, link, mine, whereSaved } from '../core/local.js';
@@ -16,6 +16,8 @@ export const { alarm, worried, tell, screen, gone, moveOut, comeBack } = frame({
   spare: '지난 주문',
 });
 export const won = n => `${comma(n)}원`;
+// 품목들. 한 품목은 되도록 한 줄에 두고, 글자를 크게 해서 넘치면 이름과 수량 사이에서 나눈다
+export const itemWords = items => items.flatMap((item, i) => [i ? ' ' : '', h('i.one-item', mine(`${item.name} ${qtyText(item)}${i < items.length - 1 ? ',' : ''}`))]);
 
 // 돈이 어떻게 되었는지 짧게. [작은 말, 큰 말]
 export function moneyWord(order) {
@@ -40,12 +42,13 @@ export function line(order, dated) {
     : order.time ? [clockParts(order.time)[0], short(order.time)] : ['시각 없음'];
   const [small, big] = moneyWord(order);
   const items = itemsText(order.items);
+  const tag = order.given ? (order.send ? '배달함' : '드림') : order.send && '배달';
   return button(`button.order${order.given ? '.given' : ''}`, [
     h('span.at', h('small', half), clock && h('b', clock)),
-    h('span.what', h('b', mine(nameOf(order))), order.send && h('em', '배달'), h('small', mine(items))),
-    h('span.won', order.given ? h('small', order.send ? '배달함' : '드림') : small && [h('small', small), big && h('b', big)]),
+    h('span.what', h('b', mine(nameOf(order))), tag && h('em', tag), h('small', itemWords(order.items))),
+    h('span.won', small && [h('small', small), big && h('b', big)]),
   ], () => go('order', { id: order.id }), {
-    'aria-label': [nameOf(order), whenText(order), items, order.given ? '드림' : [small, big && `${big}원`].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+    'aria-label': [nameOf(order), tag, whenText(order), items, [small, big && `${big}원`].filter(Boolean).join(' ')].filter(Boolean).join(', '),
   });
 }
 

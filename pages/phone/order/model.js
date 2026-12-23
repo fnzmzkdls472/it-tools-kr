@@ -66,6 +66,10 @@ export function coming({ orders }, today) {
   return { late: orders.filter(({ day, given }) => day < today && !given).sort(inOrder), days: [...days] };
 }
 
+// 드렸지만 돈이 남은 주문. 오래된 것이 앞이다
+export const owing = ({ orders }) => orders.filter(order => order.given && bill(order).left > 0).sort(inOrder);
+export const owed = orders => orders.reduce((sum, order) => sum + Math.max(0, bill(order).left), 0);
+
 // 만들 것: 아직 드리지 않은 주문의 같은 품목을 더한다. [{ name, unit, qty, count 몇 건인지 }]
 export function toMake(orders) {
   const sums = new Map();
