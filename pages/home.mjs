@@ -31,6 +31,20 @@ function sheet() {
 // 휴대폰 서류와 엑셀 목록의 한 줄
 const row = go => f => `<li><a class="row" href="${f.path}"><div><h3>${esc(f.name)}</h3><p>${esc(f.line)}</p><span class="take">${go}</span></div><dl class="io"><dt class="in">적는 것</dt><dd class="in">${esc(f.input)}</dd><dt class="to">나오는 것</dt><dd class="to">${esc(f.output)}</dd></dl></a></li>`;
 
+// 휴대폰 서류를 하는 일끼리 묶는다. 번호는 묶음이 바뀌어도 이어서 센다
+function phones() {
+  return [...new Set(PHONES.map(f => f.part))].map((part) => {
+    const list = PHONES.filter(f => f.part === part);
+    return `<h3 class="part">${esc(part)}</h3>
+<ul class="rows brief" style="counter-reset:n ${PHONES.indexOf(list[0])}">${list.map(row('바로 쓰기')).join('')}</ul>`;
+  }).join('\n');
+}
+
+// 안내 글은 앞의 여덟 개만 펴 두고 나머지는 접는다
+const OPEN = 8;
+const links = list => `<div class="links">${list.map(g => `<a href="/guide/${g.slug}">${esc(g.h1)}</a>`).join('')}</div>`;
+const guides = () => links(GUIDES.slice(0, OPEN)) + (GUIDES.length > OPEN ? `<details class="fold"><summary>나머지 ${GUIDES.length - OPEN}개 보기</summary>${links(GUIDES.slice(OPEN))}</details>` : '');
+
 const FAQ = [
   ['정말 무료인가요?', `네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.${BUSINESS ? ' 돈을 받는 것은 쓰던 양식을 보내 주시면 만들어 드리는 <a href="/custom">맞춤 제작</a>뿐입니다.' : ''}`],
   ['적은 내용이 이 사이트로 넘어오나요?', PHONES.length
@@ -83,14 +97,14 @@ ${PHONES.length
   ? `<section class="sec" id="phone"><div class="wrap">
 <h2>휴대폰에서 바로 쓰는 서류</h2>
 <p>앱을 깔거나 가입하지 않습니다. 적은 것은 휴대폰 안에만 남습니다.</p>
-<ul class="rows">${PHONES.map(row('바로 쓰기')).join('')}</ul>
+${phones()}
 </div></section>
 `
   : ''}${BUSINESS ? own() : ''}
 <section class="sec${PHONES.length && !BUSINESS ? ' after' : ''}" id="files"><div class="wrap">
 <h2>무료로 받는 엑셀</h2>
 <p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
-<ul class="rows">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
+<ul class="rows brief">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
 </div></section>
 
 <section class="sec desk" id="calc"><div class="wrap two">
@@ -106,7 +120,7 @@ ${PHONES.length
 </div>
 </div></section>
 
-${GUIDES.length ? `<section class="sec" id="guide"><div class="wrap"><h2>자주 막히는 것</h2><div class="links">${GUIDES.map(g => `<a href="/guide/${g.slug}">${esc(g.h1)}</a>`).join('')}</div></div></section>\n` : ''}<section class="sec${GUIDES.length ? ' desk' : ''}"><div class="wrap">
+${GUIDES.length ? `<section class="sec" id="guide"><div class="wrap"><h2>인쇄할 빈 양식과 안내 글</h2>${guides()}</div></section>\n` : ''}<section class="sec${GUIDES.length ? ' desk' : ''}"><div class="wrap">
 <h2>자주 묻는 것</h2>
 ${faq(FAQ)}
 </div></section>`,
