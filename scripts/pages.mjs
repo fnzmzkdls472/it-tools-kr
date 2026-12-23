@@ -142,6 +142,8 @@ export async function buildPages(toolRoutes = []) {
   ];
   await writeFile(join(dist, '_redirects'), `${moved.join('\n')}\n`);
   await writeFile(join(dist, '_headers'), HEADERS);
+  // 맞춤 제작 신청을 받는 곳(functions/api/ask)만 서버에서 돈다. 나머지는 모두 만들어 둔 파일을 그대로 내준다
+  await writeFile(join(dist, '_routes.json'), `${JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] })}\n`);
   await writeFile(join(dist, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
 
   if (FORMS) {

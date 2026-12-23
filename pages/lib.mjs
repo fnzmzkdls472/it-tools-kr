@@ -69,7 +69,13 @@ ${info}
 </div></footer>`;
 }
 
-export function shell({ title, desc, path, og = 'home', current = '', jsonld = [], body, script = '', noindex = false }) {
+const TOP = '{const t=document.querySelector(\'.top\');if(t.offsetHeight>130)t.style.position=\'static\'}';
+
+// 주소에 열쇠가 든 쪽(quiet)에서 돌 수 있는 것을 정한다. 우리 스크립트만 돌고, 바깥으로는 아무것도 보내지 못한다.
+// 방문자를 세는 코드처럼 중간에 끼워 넣은 것은 돌지 않는다. 만든 뒤에 HTML 을 고치면 우리 것도 돌지 않는다
+const quietRule = scripts => `default-src 'none'; script-src ${scripts.map(s => `'sha256-${createHash('sha256').update(s).digest('base64')}'`).join(' ')}; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'`;
+
+export function shell({ title, desc, path, og = 'home', current = '', jsonld = [], body, script = '', noindex = false, quiet = false }) {
   const url = SITE + (path === '/' ? '/' : path);
   const foot = footer(path);
   const seller = `${body}${foot}`.includes('data-who') ? `<script src="/s/who.js?v=${createHash('md5').update(whoScript()).digest('hex').slice(0, 8)}"></script>\n` : '';
@@ -77,7 +83,7 @@ export function shell({ title, desc, path, og = 'home', current = '', jsonld = [
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+${quiet ? `<meta http-equiv="Content-Security-Policy" content="${quietRule([TOP, script])}">\n<meta name="referrer" content="no-referrer">\n` : ''}<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 ${noindex ? '<meta name="robots" content="noindex">' : `<meta name="robots" content="max-image-preview:large">\n<link rel="canonical" href="${url}">`}
@@ -101,7 +107,7 @@ ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replac
 <a class="skip" href="#main">본문으로 가기</a>
 <header class="top"><div class="wrap"><a class="brand" href="/" aria-label="too-liz 첫 화면"><i></i>too-liz</a>
 <nav aria-label="주 메뉴"${NAV.length > 3 ? ' class="four"' : ''}>${NAV.map(([h, t, k]) => `<a href="${h}"${k === current ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></div></header>
-<script>{const t=document.querySelector('.top');if(t.offsetHeight>130)t.style.position='static'}</script>
+<script>${TOP}</script>
 <main id="main">
 ${body}
 </main>
