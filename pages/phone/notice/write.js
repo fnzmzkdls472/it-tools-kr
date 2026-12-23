@@ -1,0 +1,438 @@
+// 안내문에 넣을 것을 적는다. 위에서 아래로: 가게 이름, 안내문마다 다른 칸(PARTS), 제목과 알릴 말
+import { isDay, korean, moveDay, moveMonth, parts, today, weekday } from '../core/day.js';
+import { drafter } from '../core/draft.js';
+import { HOLIDAYS } from '../core/holidays.js';
+import { timeField } from '../core/time.js';
+import { back, button, check, choice, dayField, field, finish, form, h, longInput, replace, textInput } from '../core/ui.js';
+import { MANY, MAX, MONDAY, WEEK, WHATS, WHY, dayWord, daysOf, fresh, holidayOf, isOff, lookOf, newId, pick, titleOf, weekOf, weeksOf } from './model.js';
+import { gone, moveOut, screen, tell } from './parts.js';
+import { noteOf, putNote, store } from './state.js';
+
+const draftOf = drafter({ store, tell });
+
+// 요일을 껐다 켜는 단추 일곱 개. picked() 는 지금 켜진 요일들, flip(요일) 은 눌렀을 때 할 일
+function weekRow(label, picked, flip) {
+  const keys = MONDAY.map(day => button('button', WEEK[day], () => {
+    flip(day);
+    paint();
+  }, { 'aria-label': `${WEEK[day]}요일` }));
+  function paint() {
+    keys.forEach((key, i) => key.setAttribute('aria-pressed', String(picked().includes(MONDAY[i]))));
+  }
+  paint();
+  return Object.assign(h('div.weekly', { 'role': 'group', 'aria-label': label }, keys), { paint });
+}
+
+// 비워 둘 수 있는 시각 칸. 고르면 빼는 단추가 나온다
+function maybeTime(label, value, put) {
+  const drop = button('button.drop', '빼기', clear, { 'hidden': !value, 'aria-label': `${label} 빼기` });
+  const row = timeField(label, value, (time) => {
+    put(time);
+    drop.hidden = !time;
+  });
+  function clear() {
+    row.input.value = '';
+    row.input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  row.querySelector('.in').append(drop);
+  return row;
+}
+
+// 여러 줄을 적는 칸. 적는 만큼 늘어난다
+function lines(value, props) {
+  const input = h('textarea', { rows: 2, autocomplete: 'off', ...props, value });
+  const grow = () => {
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight}px`;
+  };
+  input.addEventListener('input', grow);
+  requestAnimationFrame(grow);
+  return input;
+}
+
+// ---- 안내문마다 다른 칸. f 에 적은 것을 넣고 put() 을 부른다
+// 돌려주는 값: rows 화면에 놓을 것, wrong() 잘못 적은 것이 있으면 알리고 true, paint() 다른 칸이 바뀌었을 때 할 일
+const PARTS = {
+  // 휴무 달력: 요일을 고르면 그 요일이 다 칠해지고, 날짜를 누르면 하루씩 바뀐다
+  month({ f, put }) {
+    const [name, body, says] = [h('b', { 'aria-live': 'polite' }), h('tbody'), h('div')];
+    const saysNote = h('p.hint.wrongs', { role: 'alert' });
+    const move = n => () => {
+      f.month = moveMonth(f.month, n);
+      paint();
+      put();
+    };
+    function flip(day) {
+      f.flips = f.flips.includes(day) ? f.flips.filter(one => one !== day) : [...f.flips, day].sort();
+      paint();
+      put();
+    }
+    const cell = one => h('td', one && button(`button${one.off ? '.off' : one.tone && `.${one.tone}`}`, [h('b', String(one.n)), (one.off || one.say) && h('small', one.off ? '휴무' : one.say)], () => flip(one.day), {
+      'aria-pressed': String(one.off),
+      'aria-label': [dayWord(one.day), HOLIDAYS[one.day], one.off ? '쉬는 날' : one.say].filter(Boolean).join(', '),
+    }));
+    function paint() {
+      const at = [...body.querySelectorAll('button')].indexOf(document.activeElement); // 다시 그려도 커서는 그 날에 둔다
+      const [y, m] = parts(`${f.month}-01`);
+      name.textContent = `${y}년 ${m}월`;
+      body.replaceChildren(...weeksOf(f).map(row => h('tr', row.map(cell))));
+      body.querySelectorAll('button')[at]?.focus({ preventScroll: true });
+      paintSays();
+    }
+    // 시간이 다른 날
+    function sayRow(one) {
+      const days = h('select', { 'aria-label': '날짜' }, h('option', { value: '' }, '날짜'), daysOf(f.month).map(day => h('option', { value: day, selected: day === one.day }, `${parts(day)[2]}일 ${weekday(day)}`)));
+      days.addEventListener('change', () => {
+        one.day = days.value;
+        saysNote.textContent = '';
+        if (one.day && isOff(f, one.day)) { // 그날은 연다는 뜻이다
+          flip(one.day);
+        }
+        paint();
+        put();
+      });
+      const say = textInput(one.say, { 'maxLength': MAX.say, 'placeholder': '예: 18시까지', 'aria-label': '그날의 시간' });
+      say.addEventListener('input', () => {
+        one.say = say.value;
+        put();
+      });
+      say.addEventListener('blur', paint);
+      return Object.assign(h('div.different', days, say, button('button.drop', '빼기', () => {
+        f.says.splice(f.says.indexOf(one), 1);
+        paint();
+        put();
+      })), { days, say });
+    }
+    function paintSays() {
+      if (!says.contains(document.activeElement) || document.activeElement.matches('select, button')) {
+        says.replaceChildren(...f.says.map(sayRow));
+      }
+    }
+    const add = button('button.add', '＋ 시간이 다른 날', () => {
+      if (f.says.length < MANY.says) {
+        f.says.push({ day: '', say: '' });
+        paint();
+        says.lastChild.days.focus();
+      }
+    });
+    const every = weekRow('매주 쉬는 요일', () => f.weekly, (day) => {
+      f.weekly = f.weekly.includes(day) ? f.weekly.filter(one => one !== day) : [...f.weekly, day];
+      f.flips = f.flips.filter(one => weekOf(one) !== day); // 하루씩 바꿔 둔 것까지 거꾸로 뒤집히지 않게 한다
+      paint();
+      put();
+    });
+    paint();
+    return {
+      rows: [
+        h('p.ask', '매주 쉬는 요일을 누르세요.'), every,
+        h('p.ask', '다르게 하는 날은 날짜를 누르세요. 누를 때마다 휴무와 영업이 바뀝니다.'),
+        h('div.month', button('button', '‹', move(-1), { 'aria-label': '앞 달' }), name, button('button', '›', move(1), { 'aria-label': '다음 달' })),
+        h('table.cal', h('thead', h('tr', [...WEEK].map((day, i) => h(`th${['.sun', '', '', '', '', '', '.sat'][i]}`, { scope: 'col' }, day)))), body),
+        says, saysNote, add,
+      ],
+      wrong() {
+        const odd = f.says.findIndex(({ day, say }) => !day !== !say.trim());
+        if (odd < 0) {
+          return false;
+        }
+        saysNote.textContent = f.says[odd].day ? '그날의 시간을 적으세요. 필요 없으면 빼세요.' : '날짜를 고르세요. 필요 없으면 빼세요.';
+        says.children[odd][f.says[odd].day ? 'say' : 'days'].focus();
+        return true;
+      },
+      // 그 달의 것만 남긴다
+      tidy: () => ({ flips: f.flips.filter(day => day.startsWith(f.month)), says: f.says.filter(({ day }) => day.startsWith(f.month)).map(({ day, say }) => ({ day, say: say.trim() })) }),
+    };
+  },
+
+  // 며칠 쉬기
+  off({ f, put, what }) {
+    const from = dayField('쉬는 첫날', f.from);
+    const to = dayField('마지막 날', f.to || f.from);
+    const at = maybeTime('여는 시각', f.at, (time) => {
+      f.at = time;
+      put();
+    });
+    const say = h('p.sum-up', { role: 'status' });
+    const set = (row, day) => {
+      row.input.value = day;
+      row.input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    let ends = Boolean(f.to); // 마지막 날을 아는지
+    const unknown = check('언제 다시 열지 아직 모릅니다', !ends, (yes) => {
+      ends = !yes;
+      paint();
+      put();
+    });
+    // 명절은 연휴 내내 쉬는지, 하루만 쉬는지 눌러서 고른다
+    const all = WHATS[what].holiday && holidayOf(WHATS[what].holiday, today());
+    const main = all && Object.keys(HOLIDAYS).find(day => day >= all.from && HOLIDAYS[day] === WHATS[what].holiday);
+    const quick = all && all.from !== all.to && h('div.known', [['연휴 내내', all.from, all.to], [`${HOLIDAYS[main]} 하루`, main, main]].map(([text, first, last]) =>
+      button('button', [h('b', text), h('small', first === last ? korean(first) : `${korean(first)} ~ ${korean(last)}`)], () => {
+        unknown.querySelector('input').checked && unknown.querySelector('input').click();
+        set(from, first);
+        set(to, last);
+      })));
+    function paint() {
+      [to.hidden, at.hidden] = [!ends, !ends];
+      if (!isDay(from.input.value) || !isDay(to.input.value)) {
+        return say.replaceChildren();
+      }
+      const open = moveDay(to.input.value, 1);
+      const count = (Date.parse(open) - Date.parse(from.input.value)) / 864e5;
+      const closed = store.data.weekly.includes(weekOf(open)); // 다시 여는 날이 매주 쉬는 요일이다
+      say.replaceChildren(...!ends
+        ? [`${dayWord(from.input.value)}부터 쉰다고 적습니다.`]
+        : count < 1
+          ? ['']
+          : [`${count}일 동안 쉬고, ${dayWord(open)}부터 엽니다.`, ...closed ? [` ${weekday(open)}요일은 매주 쉬는 날입니다. `, button('button', `${korean(open)}까지 쉬기`, () => set(to, open))] : []]);
+    }
+    from.input.addEventListener('input', () => {
+      if (isDay(from.input.value) && to.input.value < from.input.value) { // 첫날을 뒤로 옮기면 마지막 날이 따라간다
+        set(to, from.input.value);
+      }
+    });
+    paint();
+    return {
+      rows: [quick, from, to, at, h('div.checks', unknown), say],
+      read() {
+        [f.from, f.to] = [from.input.value, ends ? to.input.value : ''];
+        paint();
+      },
+      wrong() {
+        for (const row of ends ? [from, to] : [from]) {
+          if (!isDay(row.input.value)) {
+            row.say('날짜를 고르세요.', true);
+            return true;
+          }
+        }
+        if (ends && to.input.value < from.input.value) {
+          to.say('첫날보다 앞입니다. 다시 고르세요.', true);
+          return true;
+        }
+        return false;
+      },
+      tidy: () => (ends ? {} : { at: '' }),
+    };
+  },
+
+  // 영업시간: 시간이 같은 요일끼리 한 묶음으로 적는다
+  open({ f, put }) {
+    const [sets, note] = [h('div'), h('p.hint.wrongs', { role: 'alert' })];
+    function set(one) {
+      const days = weekRow('요일', () => one.days, (day) => {
+        const on = !one.days.includes(day);
+        f.lines.forEach(other => (other.days = other.days.filter(x => x !== day))); // 한 요일은 한 묶음에만 있다
+        one.days = on ? [...one.days, day] : one.days;
+        [...sets.children].forEach(({ days }) => days.paint());
+        note.textContent = '';
+        paint();
+        put();
+      });
+      const time = (label, key) => timeField(label, one[key], (value) => {
+        one[key] = value;
+        note.textContent = '';
+        put();
+      });
+      const [from, to] = [time('여는 시각', 'from'), time('닫는 시각', 'to')];
+      return Object.assign(h('div.span', days, h('div.pair', from, to), f.lines.length > 1 && button('button.drop', '이 묶음 빼기', () => {
+        f.lines.splice(f.lines.indexOf(one), 1);
+        paintSets();
+        put();
+      })), { days, from, to });
+    }
+    const add = button('button.add', '＋ 시간이 다른 요일', () => {
+      f.lines.push({ days: MONDAY.filter(day => !f.lines.some(({ days }) => days.includes(day))), from: f.lines[f.lines.length - 1].from, to: f.lines[f.lines.length - 1].to });
+      paintSets();
+      put();
+      sets.lastChild.querySelector('button').focus();
+    });
+    const rest = h('p.small');
+    function paint() {
+      const none = MONDAY.filter(day => !f.lines.some(({ days }) => days.includes(day)));
+      rest.textContent = none.length ? `고르지 않은 요일(${none.map(day => WEEK[day]).join(', ')})은 '쉽니다'로 나옵니다.` : '';
+      add.hidden = f.lines.length >= MANY.lines;
+    }
+    function paintSets() {
+      sets.replaceChildren(...f.lines.map(set));
+      paint();
+    }
+    paintSets();
+    const put2 = (key, i) => (time) => {
+      if (key === 'rest') {
+        f.rest[i] = time;
+      }
+      else {
+        f[key] = time;
+      }
+      put();
+    };
+    const [restFrom, restTo, last] = [maybeTime('쉬는 시간 시작', f.rest[0], put2('rest', 0)), maybeTime('쉬는 시간 끝', f.rest[1], put2('rest', 1)), maybeTime('마지막 주문', f.last, put2('last'))];
+    return {
+      rows: [sets, note, add],
+      after: [
+        rest,
+        h('p.small', '24시간 열면 여는 시각과 닫는 시각을 똑같이 고르세요.'),
+        h('h2', '있으면 고르세요'),
+        h('div.block', restFrom, restTo, last, choice('시각 적기', [['24', '14:00'], ['ko', '오후 2시']], f.way, (way) => {
+          f.way = way;
+          put();
+        })),
+      ],
+      wrong() {
+        const odd = f.lines.findIndex(({ days, from, to }) => !days.length || !from || !to);
+        if (odd >= 0) {
+          note.textContent = f.lines[odd].days.length ? '여는 시각과 닫는 시각을 고르세요.' : '요일을 하나는 고르세요. 필요 없으면 이 묶음을 빼세요.';
+          sets.children[odd].querySelector(f.lines[odd].days.length ? 'input' : 'button').focus();
+          return true;
+        }
+        if (!f.rest[0] !== !f.rest[1]) {
+          (f.rest[0] ? restTo : restFrom).say('쉬는 시간은 시작과 끝을 모두 고르세요.', true);
+          return true;
+        }
+        return false;
+      },
+    };
+  },
+
+  // CCTV 안내판: 법에서 적으라고 한 다섯 가지
+  cctv({ f, put }) {
+    const text = (label, key, props, most = MAX.where) => field(label, longInput(f[key], { 'maxLength': most, 'data-key': key, ...props }));
+    const [where, range, hours] = [text('설치 장소', 'where'), text('촬영 범위', 'range'), text('촬영 시간', 'hours')];
+    const tel = field('관리책임자 연락처', textInput(f.tel, { 'maxLength': MAX.tel, 'inputmode': 'tel', 'placeholder': '예: 02-123-4567', 'data-key': 'tel' }), { hint: '꼭 있어야 합니다. 이름은 적지 않아도 됩니다.' });
+    const whyNote = h('p.hint.wrongs', { role: 'alert' });
+    const flip = name => (event) => {
+      f.why = WHY.filter(one => (one === name ? event.target.checked : f.why.includes(one)));
+      whyNote.textContent = '';
+      put();
+    };
+    const why = h('div.field.choice', { 'role': 'group', 'aria-label': '설치 목적' }, h('span.label', '설치 목적'),
+      h('div.in', WHY.map(name => h('label', h('input', { type: 'checkbox', checked: f.why.includes(name), onchange: flip(name) }), h('span', name)))));
+    const rows = { where, range, hours, tel };
+    return {
+      rows: [why, whyNote, where, range, hours, tel],
+      after: [h('p.small', '개인정보 보호법에서 안내판에 적으라고 한 것을 모두 넣었습니다.')],
+      read: () => Object.entries(rows).forEach(([key, row]) => (f[key] = row.input.value)),
+      wrong() {
+        if (!f.why.length) {
+          whyNote.textContent = '하나는 고르세요.';
+          why.querySelector('input').focus();
+          return true;
+        }
+        const empty = Object.values(rows).find(row => !row.input.value.trim());
+        empty?.say(empty === tel ? '연락받을 전화번호를 적으세요. 법에서 꼭 적으라고 한 것입니다.' : '비워 둘 수 없습니다.', true);
+        return Boolean(empty);
+      },
+    };
+  },
+
+  wifi({ f, put }) {
+    const same = { autocapitalize: 'off', spellcheck: false, autocorrect: 'off' };
+    const ssid = field('와이파이 이름', textInput(f.ssid, { maxLength: MAX.ssid, placeholder: '예: cafe_5G', ...same }), { hint: '휴대폰의 와이파이 목록에 나오는 그대로 적으세요. 대문자와 소문자도 가립니다.' });
+    const pass = field('비밀번호', textInput(f.pass, { maxLength: MAX.pass, placeholder: '없으면 비워 두세요', ...same }));
+    return {
+      rows: [ssid, pass, choice('QR 그림', [[true, '넣기', '손님이 휴대폰 카메라로 비추면 비밀번호를 적지 않아도 연결됩니다.'], [false, '빼기']], f.qr, (qr) => {
+        f.qr = qr;
+        put();
+      })],
+      read: () => ([f.ssid, f.pass] = [ssid.input.value, pass.input.value]),
+      wrong() {
+        if (!ssid.input.value.trim()) {
+          ssid.say('와이파이 이름을 적으세요.', true);
+          return true;
+        }
+        if (pass.input.value && pass.input.value.length < 8) {
+          pass.say('와이파이 비밀번호는 8자가 넘습니다. 빠진 글자가 있는지 보세요.', true);
+          return true;
+        }
+        return false;
+      },
+    };
+  },
+  etc: () => ({ rows: [] }),
+};
+
+// what: 무엇을 만드는지, id: 고칠 안내문, month: 달력을 이어서 만들 달, look: 본보기를 보고 왔으면 그 색과 글씨, steps: 다 만들면 접을 화면 수
+export function write({ what: kind, id, month, look, steps }) {
+  const old = id && noteOf(id);
+  if (id ? !old : !(kind in WHATS)) {
+    return gone();
+  }
+  const what = old ? old.what : kind;
+  const { data } = store;
+  const plain = { shop: data.shop, ...old ? pick(old) : fresh(what, today(), data), ...month && { month } };
+  const draft = draftOf(id ?? `new-${what}${month ?? ''}`, JSON.parse(JSON.stringify(plain)));
+  const { f } = draft;
+  const etc = WHATS[what].kind === 'etc';
+
+  const shop = field('가게 이름', textInput(f.shop, { maxLength: MAX.shop, placeholder: '예: 보기카페' }));
+  const title = field('제목', textInput(f.title, { maxLength: MAX.title, placeholder: etc ? '예: 주차 안내' : '' }), { hint: etc ? '' : '비워 두면 이대로 들어갑니다.' });
+  const text = field(etc ? '알릴 말' : '덧붙일 말', lines(f.text, { maxLength: MAX.text, placeholder: etc ? '줄을 바꿔 적으면 그대로 나옵니다' : '없으면 비워 두세요' }));
+  const auto = () => titleOf({ what, ...f, title: '' });
+  const part = PARTS[WHATS[what].kind]({ f, what, put });
+
+  function put() {
+    [f.shop, f.title, f.text] = [shop.input.value, title.input.value, text.input.value];
+    part.read?.();
+    if (!etc) {
+      title.input.placeholder = auto();
+    }
+    draft.keep();
+  }
+  function save() {
+    put();
+    if (part.wrong?.()) {
+      return;
+    }
+    const clean = str => str.trim().replace(/[ \t]+/g, ' ');
+    if (etc && !clean(f.title) && !clean(f.text)) {
+      return title.say('제목이나 알릴 말을 적으세요.', true);
+    }
+    if (id && !noteOf(id)) { // 적는 사이에 다른 창에서 지웠다
+      return replace('sheet', { id });
+    }
+    const { shop: name, ...rest } = f;
+    const next = {
+      id: old?.id ?? newId(),
+      what,
+      wrote: old?.wrote ?? Date.now(),
+      look: old?.look ?? { ...lookOf(what, store.data), ...look },
+      ...rest,
+      ...part.tidy?.(),
+      title: clean(f.title),
+      text: clean(f.text).replace(/\n{3,}/g, '\n\n'),
+    };
+    draft.clear();
+    const undo = putNote(next);
+    store.change((data) => {
+      data.shop = clean(name);
+      if (what === 'month') {
+        data.weekly = f.weekly;
+      }
+    }, 0);
+    if (old) {
+      back();
+      tell('고쳤습니다. 그림을 다시 보내세요.', undo);
+    }
+    else {
+      finish('sheet', { id: next.id }, undefined, steps);
+    }
+  }
+
+  const { rows, after = [] } = part;
+  const view = screen(titleOf({ what, ...f, title: old?.title ?? '' }), '', moveOut(),
+    draft.left && h('p.left', '적다 만 것입니다. ', button('button', old ? '처음 것으로' : '처음부터', () => {
+      draft.clear();
+      replace('write', { what, id, month, look, steps });
+    })),
+    form(save,
+      h('div.block', shop),
+      rows.length > 0 && h('div.block', rows),
+      after,
+      !etc && h('h2', '그림에 들어갈 글'),
+      h('div.block', title, text),
+      h('div.dock', h('button.btn', { type: 'submit' }, old ? '저장' : '그림 만들기'))));
+  view.addEventListener('input', put);
+  put();
+  view.leave = draft.leave;
+  return view;
+}

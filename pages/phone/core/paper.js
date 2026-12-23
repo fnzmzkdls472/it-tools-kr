@@ -5,7 +5,7 @@ const FONT = '"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Go
 
 // 글을 너비 w 에 맞춰 줄로 나눈다. 띄어쓴 곳에서 먼저 나누고, 한 낱말이 한 줄보다 길면 글자에서 나눈다.
 // 떨어지면 안 되는 말은 사이를 \u00A0 로 띄우면 된다
-function wrap(str, w, width) {
+export function wrap(str, w, width) {
   const lines = [];
   let line = '';
   for (const word of str.split(/[ \t\n]+/)) {

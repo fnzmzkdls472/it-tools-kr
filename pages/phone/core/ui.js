@@ -121,9 +121,10 @@ function home() {
 
 // 다 적은 화면을 접고 결과를 연다. 뒤로 가면 적던 화면이 아니라 그 앞의 화면이 나온다. after 는 결과가 나온 다음 할 일
 // 결과로 가는 것은 replace 와 달리 앞으로 가는 것이라서, 따로 정한 주소가 있으면 주소도 바뀐다
-export function finish(screen, params, after) {
+// steps: 접을 화면 수. 무엇을 적을지 고르는 화면을 거쳐 왔으면 그것까지 접는다
+export function finish(screen, params, after, steps = 1) {
   onto = [screen, params, after];
-  back();
+  back(steps);
 }
 function arrive() {
   if (onto) {

@@ -1,0 +1,82 @@
+/* 가게 안내문 화면에만 있는 모양. 색과 칸과 단추는 월말 거래명세서와 같다 */
+@import "../phone.css";
+
+/* 쪽에 있는 본보기 그림과 문구 */
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.strip button,.gallery button,.phrases button{display:block;width:100%;padding:0;border:0;background:none;text-align:left;cursor:pointer}
+.strip img,.gallery img{display:block;width:100%;height:auto;box-shadow:0 0 0 1px var(--line)}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px;margin-top:18px}
+.gallery figcaption{margin-top:7px;font-size:16px;font-weight:700}
+.phrases{margin-top:18px;border-top:2px solid var(--blue)}
+.phrases button{padding:13px 0;border-bottom:1px solid var(--line);font-size:17px;line-height:1.6}
+.phrases b{display:block;color:var(--blue)}
+
+/* 무엇을 만들지 고르는 단추 */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tiles button{display:grid;align-content:center;justify-items:center;gap:7px;min-height:92px;padding:10px 4px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-size:16px;line-height:1.25;text-align:center}
+.tiles b{font-weight:700;overflow-wrap:anywhere}
+.tiles svg,.mini svg{width:32px;height:32px;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.front>h2:first-child{margin-top:4px}
+.screen>.bar+h2{margin-top:0}
+
+/* 만든 안내문 목록 */
+.made{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:0 12px;width:100%;min-height:74px;padding:10px 30px 10px 10px;border-top:1px solid var(--line);line-height:1.35}
+.made:first-child{border-top:0}
+.made::after{content:"›";position:absolute;right:10px;top:50%;margin-top:-13px;font-size:24px;line-height:1;color:var(--blue)}
+.mini{display:grid;place-items:center;width:52px;height:52px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.mini svg{width:28px;height:28px;stroke:var(--accent)}
+.what b,.what small{display:block}
+.what b{font-size:17px}
+.what small{font-size:15px;color:var(--sub);font-weight:400}
+
+/* 적는 칸 */
+.ask{padding:10px 12px;font-size:16px;line-height:1.5}
+.ask:not(:first-child){border-top:1px solid var(--line)}
+.weekly{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0 6px 10px}
+.weekly button{min-height:48px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-size:17px;font-weight:600;text-align:center}
+.weekly [aria-pressed=true]{background:var(--blue);box-shadow:none;color:#fff;font-weight:800}
+.cal{width:100%;table-layout:fixed;border-collapse:collapse;line-height:1.2}
+.cal th{padding:7px 0;background:var(--wash);font-size:14px;font-weight:700}
+.cal td{height:1px;padding:0;border:1px solid var(--line);border-width:1px 0 0 1px}
+.cal td:first-child{border-left:0}
+.cal button{display:grid;align-content:center;width:100%;height:100%;min-height:52px;padding:3px 1px;background:#fffbe6;text-align:center;overflow-wrap:anywhere}
+.cal button b{font-size:17px;font-weight:600}
+.cal button small{font-size:12.5px;font-weight:700;color:var(--blue)}
+.cal .sun{color:var(--red)}
+.cal .sat{color:var(--blue)}
+.cal .off,.cal .off small{background:var(--blue);color:#fff}
+.different{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;border-top:1px solid var(--line)}
+.different select,.different input{width:100%;min-width:0;min-height:52px;border:0;border-radius:0;padding:4px 12px;background:var(--yellow);font-size:18px;font-weight:600;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
+.different select{border-right:1px solid var(--gold);background:linear-gradient(45deg,transparent 50%,var(--blue) 50%) calc(100% - 15px) 50%/7px 7px no-repeat,linear-gradient(-45deg,transparent 50%,var(--blue) 50%) calc(100% - 9px) 50%/7px 7px no-repeat,var(--yellow);padding-right:22px}
+.different :is(select,input):focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.different ::placeholder{color:#6f6126;font-weight:400;opacity:1}
+.screen .drop{color:var(--red);font-size:15px;text-align:center}
+.field .in .drop{width:52px;font-size:15px;color:var(--red)}
+.hint.wrongs{padding:8px 12px;color:var(--red);font-weight:600;font-size:15px}
+.hint.wrongs:empty,.sum-up:empty{display:none}
+.checks{padding:4px;border-bottom:1px solid var(--line)}
+.checks .check input:checked+span{color:var(--blue)}
+.sum-up{padding:10px 12px;background:var(--wash);color:var(--blue);font-size:16px;font-weight:600;line-height:1.5}
+.sum-up button{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+.span+.span{border-top:2px solid var(--blue)}
+.span>.weekly{padding-top:10px}
+.pair{border-top:1px solid var(--line)}
+.pair .field:last-child{border-bottom:0}
+.span>.drop{width:100%;min-height:46px;border-top:1px solid var(--line)}
+.block>.span+.hint+.add,.different+.hint+.add{border-top:1px solid var(--line)}
+
+/* 만든 그림과 모양 고르기 */
+.screen .sheet{padding:0;border:0;box-shadow:none;overflow:visible}
+.sheet img{aspect-ratio:auto}
+.long button{width:auto;margin:0 auto}
+.long img{width:auto;max-width:100%;max-height:56vh}
+.looks{margin-top:14px}
+.dab{display:grid;place-items:center;width:100%;height:100%}
+.dab::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--accent)}
+.colors .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.colors span:not(.label):not(.sr){padding:4px;background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.colors .dab{min-height:40px;background:var(--bg)}
+.colors input:checked+span:not(.label):not(.sr){box-shadow:inset 0 0 0 3px var(--blue)}
+.letters label{flex:1 1 40%}
+@media (max-width:339px){.tiles{gap:6px}.tiles button{min-height:84px;font-size:15px}.cal button{min-height:48px}.different{grid-template-columns:92px minmax(0,1fr) 46px}}
+@media (max-width:300px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.different{grid-template-columns:minmax(0,1fr) 46px}.different input{grid-row:2;grid-column:1/-1;border-top:1px solid var(--gold)}}

@@ -1,0 +1,107 @@
+// 만든 안내문을 보면서 색과 글씨와 크기를 고르고 보낸다
+import { moveMonth, parts } from '../core/day.js';
+import { papers, sending, zoomer } from '../core/out.js';
+import { fileName, save, send } from '../core/send.js';
+import { back, button, choice, go, h } from '../core/ui.js';
+import { WIDE, brush } from './brush.js';
+import { poster } from './draw.js';
+import { letters } from './letters.js';
+import { COLORS, FONTS, SIZES } from './looks.js';
+import { WHATS, message, posterOf, titleOf } from './model.js';
+import { copyButton, gone, link, screen, tell } from './parts.js';
+import { dropNote, noteOf, store } from './state.js';
+
+export const zoom = zoomer(screen);
+
+const A4 = 210;
+const wideOf = size => (size === 'a4' ? A4 : A4 * WIDE / 1654); // core/pdf.js 가 그리는 크기(mm). 종이가 아니면 너비가 꼭 1080점이 된다
+
+// 안내문 그림. ok 는 고른 글씨를 받았는지. 못 받았으면 휴대폰 글씨로 그린다
+export function notePaper(note, { shop, foot }, ok = true) {
+  const { color, font, size } = note.look;
+  const [wide, page] = [wideOf(size), SIZES[size]];
+  const it = posterOf(note, { shop, foot });
+  const draw = p => poster(brush(p.ctx, p.k * wide / WIDE, FONTS[ok ? font : 'plain'].faces), COLORS[color], page, it);
+  return papers(JSON.stringify(['note', it, note.look, ok]), wide, () => ({ height: wide * page.high / WIDE, draw, pages: size === 'a4' && [draw] }), it.title);
+}
+
+const dark = ['green', 'black', 'red'];
+const WAYS = {
+  a4: [['button.btn', 'A4 PDF로 보내기', send, 'pdf'], ['button.btn.line', '그림으로 보내기', send, 'png'], ['button.btn.line', '휴대폰에 저장', save, 'pdf']],
+  other: [['button.btn', '그림으로 보내기', send, 'png'], ['button.btn.line', '휴대폰에 저장', save, 'png']],
+};
+
+export function sheet({ id }) {
+  const note = noteOf(id);
+  if (!note) {
+    return gone();
+  }
+  const { data } = store;
+  const { look } = note;
+  const ratio = () => `aspect-ratio:${WIDE}/${Math.round(SIZES[look.size].high)}`;
+  const tip = h('p.small', { role: 'status' });
+  let dock = h('div.dock', h('div.acts', WAYS[look.size === 'a4' ? 'a4' : 'other'].map(([kind, text]) => button(kind, text, () => {}, { disabled: true }))));
+  let shown = h('div.papers.sheet', h('p', { style: ratio() }, '그림을 그리고 있습니다'));
+  let turn = 0;
+
+  // 새 그림이 다 그려진 다음에 그림과 보내는 단추를 함께 바꾼다. 그래야 보이는 그림이 그대로 나간다
+  async function paint() {
+    const mine = ++turn;
+    const ok = await letters(look.font);
+    if (mine !== turn) { // 받는 사이에 또 바꾸었다
+      return;
+    }
+    const next = notePaper(note, store.data, ok);
+    await next.ready.catch(() => {});
+    if (mine !== turn) {
+      return;
+    }
+    const acts = sending(next, fileName([data.shop, titleOf(note), look.size === 'a4' ? '' : SIZES[look.size].name].filter(Boolean).join(' ')), WAYS[look.size === 'a4' ? 'a4' : 'other']);
+    next.classList.toggle('long', look.size !== 'square');
+    shown.replaceWith(next);
+    dock.replaceWith(acts);
+    [shown, dock] = [next, acts];
+    tip.textContent = ok
+      ? look.size === 'a4' && dark.includes(look.color) ? '바탕이 진한 색은 잉크가 많이 듭니다. 종이로 뽑을 때는 하양이나 흑백이 좋습니다.' : ''
+      : '글씨를 받지 못해서 휴대폰 글씨로 그렸습니다. 인터넷이 되는 곳에서 다시 열어 보세요.';
+  }
+  const change = part => (value) => {
+    look[part] = value;
+    store.change((data) => {
+      Object.assign(noteOf(id).look, look);
+      if (!WHATS[note.what].look) { // 명절이나 공사처럼 모양이 따로 있는 것은 다음 안내문까지 따라가지 않는다
+        data.look = { ...look };
+      }
+    }, 0);
+    paint();
+  };
+  const color = choice('색', Object.entries(COLORS).map(([key, { name, bg, accent }]) => [key, h('i.dab', { style: `--bg:${bg};--accent:${accent}` }, h('span.sr', name))]), look.color, change('color'));
+  color.classList.add('colors');
+  const font = choice('글씨', Object.entries(FONTS).map(([key, { name }]) => [key, name]), look.font, change('font'));
+  font.classList.add('letters');
+  const next = WHATS[note.what].kind === 'month' && moveMonth(note.month, 1);
+
+  const view = screen(titleOf(note), '',
+    shown,
+    tip,
+    h('div.block.looks',
+      color,
+      font,
+      choice('크기', Object.entries(SIZES).map(([key, { name, line }]) => [key, name, line]), look.size, change('size')),
+      choice('작은 글씨', [[true, '넣기'], [false, '빼기']], data.foot, (foot) => {
+        store.change(data => (data.foot = foot), 0);
+        paint();
+      })),
+    copyButton('button.plain', '글로 복사하기', () => message(note, data.shop), '복사했습니다. 인스타그램이나 카카오톡에 붙여 넣으세요.'),
+    h('div.more',
+      link('고치기', '날짜와 글을 바꿉니다', () => go('write', { id })),
+      next && link(`${parts(next)[1]}월 것 만들기`, '쉬는 요일과 모양을 그대로 씁니다', () => go('write', { what: note.what, month: next }))),
+    button('button.btn.line.del', '이 안내문 지우기', () => {
+      const undo = dropNote(id);
+      back();
+      tell(`${titleOf(note)} 안내문을 지웠습니다.`, undo);
+    }),
+    dock);
+  paint();
+  return view;
+}
