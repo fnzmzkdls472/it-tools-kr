@@ -7,8 +7,9 @@ import { WIDE, brush } from './brush.js';
 import { poster } from './draw.js';
 import { letters } from './letters.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
-import { WHATS, message, posterOf, titleOf } from './model.js';
+import { WHATS, message, pick, posterOf, titleOf } from './model.js';
 import { copyButton, gone, link, screen, tell } from './parts.js';
+import { policyPage } from './policy.js';
 import { dropNote, noteOf, store } from './state.js';
 
 export const zoom = zoomer(screen);
@@ -18,6 +19,10 @@ const wideOf = size => (size === 'a4' ? A4 : A4 * WIDE / 1654); // core/pdf.js �
 
 // 안내문 그림. ok 는 고른 글씨를 받았는지. 못 받았으면 휴대폰 글씨로 그린다
 export function notePaper(note, { shop, foot }, ok = true) {
+  if (note.what === 'policy') { // 그림이 아니라 서류다. 색도 글씨도 고르지 않는다
+    const draw = p => policyPage(p, note, { shop, foot });
+    return papers(JSON.stringify(['policy', pick(note), shop, foot]), A4, () => ({ height: 297, draw, pages: [draw] }), titleOf(note));
+  }
   const { color, font, size } = note.look;
   const [wide, page] = [wideOf(size), SIZES[size]];
   const it = posterOf(note, { shop, foot });
@@ -26,6 +31,11 @@ export function notePaper(note, { shop, foot }, ok = true) {
 }
 
 const dark = ['green', 'black', 'red'];
+// CCTV 를 달았으면 둘 다 있어야 한다: [짝이 되는 것, 그 이름, 까닭]
+const PAIRS = {
+  cctv: ['policy', '운영·관리 방침', '법에서 안내판과 함께 마련하라고 한 서류입니다'],
+  policy: ['cctv', 'CCTV 안내판', '문에 붙이는 안내판입니다. 적은 것이 그대로 들어갑니다'],
+};
 const WAYS = {
   a4: [['button.btn', 'A4 PDF로 보내기', send, 'pdf'], ['button.btn.line', '그림으로 보내기', send, 'png'], ['button.btn.line', '휴대폰에 저장', save, 'pdf']],
   other: [['button.btn', '그림으로 보내기', send, 'png'], ['button.btn.line', '휴대폰에 저장', save, 'png']],
@@ -38,16 +48,28 @@ export function sheet({ id }) {
   }
   const { data } = store;
   const { look } = note;
+  const paper = note.what === 'policy';
   const ratio = () => `aspect-ratio:${WIDE}/${Math.round(SIZES[look.size].high)}`;
   const tip = h('p.small', { role: 'status' });
   let dock = h('div.dock', h('div.acts', WAYS[look.size === 'a4' ? 'a4' : 'other'].map(([kind, text]) => button(kind, text, () => {}, { disabled: true }))));
   let shown = h('div.papers.sheet', h('p', { style: ratio() }, '그림을 그리고 있습니다'));
   let turn = 0;
 
+  // 그림 아래에 보일 말. ok 는 고른 글씨를 받았는지
+  function advice(ok) {
+    if (paper) {
+      return '홈페이지가 있으면 아래의 \'글로 복사하기\'로 올려 두고, 없으면 뽑아서 가게의 잘 보이는 곳에 붙이세요.';
+    }
+    if (!ok) {
+      return '글씨를 받지 못해서 휴대폰 글씨로 그렸습니다. 인터넷이 되는 곳에서 다시 열어 보세요.';
+    }
+    return look.size === 'a4' && dark.includes(look.color) ? '바탕이 진한 색은 잉크가 많이 듭니다. 종이로 뽑을 때는 하양이나 흑백이 좋습니다.' : '';
+  }
+
   // 새 그림이 다 그려진 다음에 그림과 보내는 단추를 함께 바꾼다. 그래야 보이는 그림이 그대로 나간다
   async function paint() {
     const mine = ++turn;
-    const ok = await letters(look.font);
+    const ok = paper || await letters(look.font);
     if (mine !== turn) { // 받는 사이에 또 바꾸었다
       return;
     }
@@ -61,9 +83,7 @@ export function sheet({ id }) {
     shown.replaceWith(next);
     dock.replaceWith(acts);
     [shown, dock] = [next, acts];
-    tip.textContent = ok
-      ? look.size === 'a4' && dark.includes(look.color) ? '바탕이 진한 색은 잉크가 많이 듭니다. 종이로 뽑을 때는 하양이나 흑백이 좋습니다.' : ''
-      : '글씨를 받지 못해서 휴대폰 글씨로 그렸습니다. 인터넷이 되는 곳에서 다시 열어 보세요.';
+    tip.textContent = advice(ok);
   }
   const change = part => (value) => {
     look[part] = value;
@@ -80,21 +100,22 @@ export function sheet({ id }) {
   const font = choice('글씨', Object.entries(FONTS).map(([key, { name }]) => [key, name]), look.font, change('font'));
   font.classList.add('letters');
   const next = WHATS[note.what].kind === 'month' && moveMonth(note.month, 1);
+  const [other, name, why] = PAIRS[note.what] ?? [];
+  const twin = data.notes.filter(({ what }) => what === other).pop();
 
   const view = screen(titleOf(note), '',
     shown,
     tip,
     h('div.block.looks',
-      color,
-      font,
-      choice('크기', Object.entries(SIZES).map(([key, { name, line }]) => [key, name, line]), look.size, change('size')),
+      !paper && [color, font, choice('크기', Object.entries(SIZES).map(([key, { name, line }]) => [key, name, line]), look.size, change('size'))],
       choice('작은 글씨', [[true, '넣기'], [false, '빼기']], data.foot, (foot) => {
         store.change(data => (data.foot = foot), 0);
         paint();
       })),
-    copyButton('button.plain', '글로 복사하기', () => message(note, data.shop), '복사했습니다. 인스타그램이나 카카오톡에 붙여 넣으세요.'),
+    copyButton('button.plain', '글로 복사하기', () => message(note, data.shop), `복사했습니다. ${paper ? '홈페이지나 블로그에' : '인스타그램이나 카카오톡에'} 붙여 넣으세요.`),
     h('div.more',
-      link('고치기', '날짜와 글을 바꿉니다', () => go('write', { id })),
+      link('고치기', paper ? '적은 것을 바꿉니다' : '날짜와 글을 바꿉니다', () => go('write', { id })),
+      other && (twin ? link(`${name} 보기`, '', () => go('sheet', { id: twin.id })) : link(`${name}도 만들기`, why, () => go('write', { what: other }))),
       next && link(`${parts(next)[1]}월 것 만들기`, '쉬는 요일과 모양을 그대로 씁니다', () => go('write', { what: note.what, month: next }))),
     button('button.btn.line.del', '이 안내문 지우기', () => {
       const undo = dropNote(id);

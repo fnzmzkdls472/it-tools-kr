@@ -2,9 +2,10 @@
 import { isDay, korean, moveDay, moveMonth, parts, today, weekday } from '../core/day.js';
 import { drafter } from '../core/draft.js';
 import { HOLIDAYS } from '../core/holidays.js';
+import { read } from '../core/money.js';
 import { timeField } from '../core/time.js';
-import { back, button, check, choice, dayField, field, finish, form, h, longInput, replace, textInput } from '../core/ui.js';
-import { MANY, MAX, MONDAY, WEEK, WHATS, WHY, dayWord, daysOf, fresh, holidayOf, isOff, lookOf, newId, pick, titleOf, weekOf, weeksOf } from './model.js';
+import { back, button, check, choice, dayField, field, finish, form, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
+import { CARE, MANY, MAX, MONDAY, WEEK, WHATS, WHY, dayWord, daysOf, fresh, holidayOf, isOff, lookOf, newId, pick, titleOf, weekOf, weeksOf } from './model.js';
 import { gone, moveOut, screen, tell } from './parts.js';
 import { noteOf, putNote, store } from './state.js';
 
@@ -48,6 +49,92 @@ function lines(value, props) {
   input.addEventListener('input', grow);
   requestAnimationFrame(grow);
   return input;
+}
+
+// CCTV 안내판. 운영·관리 방침(whole)이면 누가 보고 어떻게 지키는지까지 함께 적는다
+function camera({ f, put }, whole) {
+  const row = (key, label, { most = MAX.where, hint, ...props } = {}) => field(label, longInput(f[key], { 'maxLength': most, 'data-key': key, ...props }), { hint });
+  const [range, hours] = [row('range', '촬영 범위'), row('hours', '촬영 시간')];
+  const tel = field('관리책임자 연락처', textInput(f.tel, { 'maxLength': MAX.tel, 'inputmode': 'tel', 'placeholder': '예: 02-123-4567', 'data-key': 'tel' }), { hint: whole ? '' : '꼭 있어야 합니다. 이름은 적지 않아도 됩니다.' });
+  const firm = row('firm', '관리를 맡긴 회사', { placeholder: '없으면 비워 두세요', hint: '보안 회사에 CCTV 관리를 맡겼으면 그 회사의 이름과 전화번호를 적으세요.' });
+  const note = () => h('p.hint.wrongs', { role: 'alert' });
+  const [whyNote, careNote] = [note(), note()];
+  const flip = name => (event) => {
+    f.why = WHY.filter(one => (one === name ? event.target.checked : f.why.includes(one)));
+    whyNote.textContent = '';
+    put();
+  };
+  const why = h('div.field.choice', { 'role': 'group', 'aria-label': '설치 목적' }, h('span.label', '설치 목적'),
+    h('div.in', WHY.map(name => h('label', h('input', { type: 'checkbox', checked: f.why.includes(name), onchange: flip(name) }), h('span', name)))));
+
+  // 방침에만 적는 것
+  const rows = whole
+    ? {
+        cams: row('cams', '대수와 위치', { most: MAX.cams, placeholder: '예: 매장 안 2대, 출입문 1대' }),
+        range,
+        hours,
+        boss: row('boss', '관리책임자', { placeholder: '예: 홍길동, 대표', hint: 'CCTV를 맡아서 관리하는 사람입니다.' }),
+        tel,
+        team: row('team', '담당 부서'),
+        eyes: row('eyes', '볼 수 있는 사람', { hint: '영상을 꺼내 볼 수 있는 사람을 모두 적으세요.' }),
+        place: row('place', '보관 장소'),
+      }
+    : { where: row('where', '설치 장소'), range, hours, tel };
+  const days = whole && field('보관 기간', numberInput(String(f.days), { 'maxLength': 3, 'inputmode': 'numeric', 'data-key': 'days' }), { side: h('span.unit', '일'), hint: '녹화기에 며칠치가 남는지 보고 적으세요. 며칠이 맞는지 정하기 어려우면 30일을 넘기지 않습니다.' });
+  const from = whole && dayField('시행하는 날', f.from);
+  const care = whole && h('div.checks.care', Object.entries(CARE).map(([key, [words]]) => check(words, f.care.includes(key), (on) => {
+    f.care = Object.keys(CARE).filter(one => (one === key ? on : f.care.includes(one)));
+    careNote.textContent = '';
+    put();
+  })));
+  return {
+    rows: whole ? [why, whyNote, rows.cams, range, hours] : [why, whyNote, rows.where, range, hours, tel, firm],
+    after: whole
+      ? [
+          h('h2', '맡은 사람'),
+          h('div.block', rows.boss, tel, rows.team, rows.eyes, firm),
+          h('h2', '영상 보관'),
+          h('div.block', days, rows.place),
+          h('h2', '영상을 지키는 방법'),
+          h('p.small', '지금 하고 있는 것만 누르세요. 법에서는 세 가지를 모두 갖추라고 하니, 아직이면 오늘 해 두는 것이 좋습니다.'),
+          h('div.block', care, careNote),
+          h('div.block', from),
+        ]
+      : [h('p.small', '개인정보 보호법에서 안내판에 적으라고 한 것을 모두 넣었습니다.')],
+    read() {
+      Object.entries({ ...rows, firm }).forEach(([key, { input }]) => (f[key] = input.value));
+      if (whole) {
+        [f.days, f.from] = [read(days.input.value) || '', from.input.value];
+      }
+    },
+    wrong() {
+      if (!f.why.length) {
+        whyNote.textContent = '하나는 고르세요.';
+        why.querySelector('input').focus();
+        return true;
+      }
+      const empty = Object.values(rows).find(({ input }) => !input.value.trim());
+      if (empty) {
+        empty.say(empty === tel ? '연락받을 전화번호를 적으세요. 법에서 꼭 적으라고 한 것입니다.' : '비워 둘 수 없습니다.', true);
+        return true;
+      }
+      if (whole && !(Number.isInteger(f.days) && f.days > 0)) {
+        days.say('며칠 동안 보관하는지 숫자로 적으세요.', true);
+        return true;
+      }
+      if (whole && !f.care.length) {
+        careNote.textContent = '하고 있는 것을 하나는 누르세요.';
+        care.querySelector('input').focus();
+        return true;
+      }
+      if (whole && !isDay(f.from)) {
+        from.say('날짜를 고르세요.', true);
+        return true;
+      }
+      return false;
+    },
+    tidy: () => Object.fromEntries([...Object.keys(rows), 'firm'].map(key => [key, f[key].trim()])),
+  };
 }
 
 // ---- 안내문마다 다른 칸. f 에 적은 것을 넣고 put() 을 부른다
@@ -294,36 +381,8 @@ const PARTS = {
     };
   },
 
-  // CCTV 안내판: 법에서 적으라고 한 다섯 가지
-  cctv({ f, put }) {
-    const text = (label, key, props, most = MAX.where) => field(label, longInput(f[key], { 'maxLength': most, 'data-key': key, ...props }));
-    const [where, range, hours] = [text('설치 장소', 'where'), text('촬영 범위', 'range'), text('촬영 시간', 'hours')];
-    const tel = field('관리책임자 연락처', textInput(f.tel, { 'maxLength': MAX.tel, 'inputmode': 'tel', 'placeholder': '예: 02-123-4567', 'data-key': 'tel' }), { hint: '꼭 있어야 합니다. 이름은 적지 않아도 됩니다.' });
-    const whyNote = h('p.hint.wrongs', { role: 'alert' });
-    const flip = name => (event) => {
-      f.why = WHY.filter(one => (one === name ? event.target.checked : f.why.includes(one)));
-      whyNote.textContent = '';
-      put();
-    };
-    const why = h('div.field.choice', { 'role': 'group', 'aria-label': '설치 목적' }, h('span.label', '설치 목적'),
-      h('div.in', WHY.map(name => h('label', h('input', { type: 'checkbox', checked: f.why.includes(name), onchange: flip(name) }), h('span', name)))));
-    const rows = { where, range, hours, tel };
-    return {
-      rows: [why, whyNote, where, range, hours, tel],
-      after: [h('p.small', '개인정보 보호법에서 안내판에 적으라고 한 것을 모두 넣었습니다.')],
-      read: () => Object.entries(rows).forEach(([key, row]) => (f[key] = row.input.value)),
-      wrong() {
-        if (!f.why.length) {
-          whyNote.textContent = '하나는 고르세요.';
-          why.querySelector('input').focus();
-          return true;
-        }
-        const empty = Object.values(rows).find(row => !row.input.value.trim());
-        empty?.say(empty === tel ? '연락받을 전화번호를 적으세요. 법에서 꼭 적으라고 한 것입니다.' : '비워 둘 수 없습니다.', true);
-        return Boolean(empty);
-      },
-    };
-  },
+  cctv: api => camera(api),
+  policy: api => camera(api, true),
 
   wifi({ f, put }) {
     const same = { autocapitalize: 'off', spellcheck: false, autocorrect: 'off' };
@@ -362,7 +421,7 @@ export function write({ what: kind, id, month, look, steps }) {
   const plain = { shop: data.shop, ...old ? pick(old) : fresh(what, today(), data), ...month && { month } };
   const draft = draftOf(id ?? `new-${what}${month ?? ''}`, JSON.parse(JSON.stringify(plain)));
   const { f } = draft;
-  const etc = WHATS[what].kind === 'etc';
+  const [etc, paper] = [WHATS[what].kind === 'etc', what === 'policy'];
 
   const shop = field('가게 이름', textInput(f.shop, { maxLength: MAX.shop, placeholder: '예: 보기카페' }));
   const title = field('제목', textInput(f.title, { maxLength: MAX.title, placeholder: etc ? '예: 주차 안내' : '' }), { hint: etc ? '' : '비워 두면 이대로 들어갑니다.' });
@@ -411,7 +470,7 @@ export function write({ what: kind, id, month, look, steps }) {
     }, 0);
     if (old) {
       back();
-      tell('고쳤습니다. 그림을 다시 보내세요.', undo);
+      tell(paper ? '고쳤습니다. 바뀐 방침을 다시 붙이거나 올리세요.' : '고쳤습니다. 그림을 다시 보내세요.', undo);
     }
     else {
       finish('sheet', { id: next.id }, undefined, steps);
@@ -428,9 +487,9 @@ export function write({ what: kind, id, month, look, steps }) {
       h('div.block', shop),
       rows.length > 0 && h('div.block', rows),
       after,
-      !etc && h('h2', '그림에 들어갈 글'),
+      !etc && h('h2', paper ? '더 적을 것이 있으면' : '그림에 들어갈 글'),
       h('div.block', title, text),
-      h('div.dock', h('button.btn', { type: 'submit' }, old ? '저장' : '그림 만들기'))));
+      h('div.dock', h('button.btn', { type: 'submit' }, old ? '저장' : paper ? '방침 만들기' : '그림 만들기'))));
   view.addEventListener('input', put);
   put();
   view.leave = draft.leave;

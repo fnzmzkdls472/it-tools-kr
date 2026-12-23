@@ -1,5 +1,5 @@
 // 안내문의 자료와 글. 화면과 그림은 여기서 나온 것만 쓴다
-import { date, isDay, korean, moveDay, moveMonth, parts, weekday } from '../core/day.js';
+import { date, full, isDay, korean, moveDay, moveMonth, parts, weekday } from '../core/day.js';
 import { HOLIDAYS, isRed } from '../core/holidays.js';
 import { newId } from '../core/id.js';
 import { clockText, isTime } from '../core/time.js';
@@ -7,9 +7,15 @@ import { COLORS, FONTS, SIZES } from './looks.js';
 
 export { newId };
 
-export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, tel: 20, ssid: 32, pass: 63 };
+export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, cams: 80, tel: 20, ssid: 32, pass: 63 };
 export const MANY = { notes: 200, says: 10, lines: 4 };
 export const WHY = ['범죄 예방', '화재 예방', '시설 안전']; // 개인정보 보호법 제25조 제1항에서 가게에 맞는 것
+// 영상을 지키는 방법. 앞은 고르는 화면의 말, 뒤는 방침에 적히는 말이다. 하고 있는 것만 적는다
+export const CARE = {
+  lock: ['녹화기와 앱에 비밀번호를 걸어 두었습니다', '녹화기와 휴대폰 앱에 비밀번호를 걸고, 정한 사람만 봅니다.'],
+  away: ['녹화기를 잠긴 곳이나 손이 닿지 않는 곳에 두었습니다', '녹화기는 잠긴 곳이나 손님의 손이 닿지 않는 곳에 둡니다.'],
+  log: ['영상을 보여 주거나 내준 일을 적어 둡니다', '영상을 보여 드리거나 내준 일은 날짜와 까닭을 적어 둡니다.'],
+};
 
 // ---- 붙일 것들. kind 는 적는 칸과 그림의 꼴이고, 나머지는 처음에 채워 둘 말이다
 // icon 은 그림에 넣는 것, sign 은 고르는 화면에만 넣는 것이다. look 은 처음 만들 때의 모양. 없으면 마지막에 쓴 모양이다. holiday 는 쉬는 날을 달력에서 찾을 이름이다
@@ -28,6 +34,7 @@ export const WHATS = {
   mourn: off('가족상', '상중 휴무 안내', '가족상으로 문을 닫습니다. 너그럽게 이해해 주시면 고맙겠습니다.', { icon: '', sign: 'mourn', look: { color: 'gray', font: 'batang' } }),
   hours: { kind: 'open', name: '영업시간', icon: 'clock', title: '영업시간 안내', text: '공휴일에는 시간이 달라질 수 있습니다.' },
   cctv: { kind: 'cctv', name: 'CCTV', icon: 'cctv', title: 'CCTV 촬영 중', text: '', look: { color: 'white', font: 'black', size: 'a4' } },
+  policy: { kind: 'policy', name: 'CCTV 방침', icon: 'paper', title: 'CCTV 운영·관리 방침', text: '', look: { color: 'white', size: 'a4' } },
   wifi: { kind: 'wifi', name: '와이파이', icon: 'wifi', title: '와이파이 안내', text: '휴대폰 카메라로 비추면 바로 연결됩니다.', look: SKY },
   toilet: etc('화장실', 'toilet', '화장실 안내', '2층 계단 옆에 있습니다.\n비밀번호 1234*'),
   parking: etc('주차', 'parking', '주차 안내', '건물 뒤 주차장에 1시간 동안 무료로 대실 수 있습니다.\n나가실 때 차 번호를 말씀해 주세요.'),
@@ -138,10 +145,22 @@ const FIELDS = {
       };
     },
   },
-  // why 목적, where 장소, range 범위, hours 시간, tel 관리책임자의 연락처
+  // why 목적, where 장소, range 범위, hours 시간, tel 관리책임자의 연락처, firm 관리를 맡긴 회사(없으면 비운다)
   cctv: {
-    first: () => ({ why: [WHY[0], WHY[2]], where: '매장 안', range: '매장 안 전체, 계산대, 출입문', hours: '24시간', tel: '' }),
-    clean: x => ({ why: WHY.filter(one => list(x.why).includes(one)), where: text(x.where, MAX.where), range: text(x.range, MAX.where), hours: text(x.hours, MAX.where), tel: text(x.tel, MAX.tel) }),
+    first: () => ({ why: [WHY[0], WHY[2]], where: '매장 안', range: '매장 안 전체, 계산대, 출입문', hours: '24시간', tel: '', firm: '' }),
+    clean: x => ({ why: WHY.filter(one => list(x.why).includes(one)), ...Object.fromEntries(['where', 'range', 'hours', 'firm'].map(key => [key, text(x[key], MAX.where)])), tel: text(x.tel, MAX.tel) }),
+  },
+  // 안내판에 적는 것에 더해: cams 대수와 위치, boss 관리책임자, team 담당 부서, eyes 볼 수 있는 사람, days 며칠 보관하는지, place 어디에, care 지키는 방법(CARE), from 언제부터
+  policy: {
+    first: today => ({ ...FIELDS.cctv.first(), cams: '', boss: '', team: '따로 두지 않음', eyes: '관리책임자', days: 30, place: '매장 안 녹화기', care: [], from: today }),
+    clean: x => ({
+      ...FIELDS.cctv.clean(x),
+      cams: text(x.cams, MAX.cams),
+      ...Object.fromEntries(['boss', 'team', 'eyes', 'place'].map(key => [key, text(x[key], MAX.where)])),
+      days: Number.isInteger(x.days) && x.days > 0 && x.days < 1000 ? x.days : '',
+      care: Object.keys(CARE).filter(one => list(x.care).includes(one)),
+      from: isDay(x.from) ? x.from : '2027-01-01',
+    }),
   },
   // ssid 와이파이 이름, pass 비밀번호, qr 카메라로 찍는 그림을 넣을지
   wifi: {
@@ -159,9 +178,13 @@ export function fresh(what, today, data) {
   const { kind, title, text, ...more } = WHATS[what];
   const last = data.notes.filter(note => note.what === what).pop(); // 전에 만든 것이 있으면 바뀌지 않는 것을 이어 쓴다
   const f = { title: kind === 'etc' ? title : '', text, ...FIELDS[kind].first(today, data, more) };
-  if (last && ['open', 'cctv', 'wifi'].includes(kind)) {
+  if (last && ['open', 'cctv', 'policy', 'wifi'].includes(kind)) {
     const { title, text, ...rest } = pick(last);
-    return { ...f, title, text, ...rest };
+    return { ...f, title, text, ...rest, ...(kind === 'policy' && { from: today }) }; // 시행하는 날은 새로 정한다
+  }
+  if (['cctv', 'policy'].includes(kind)) { // 안내판을 만들었으면 방침에, 방침을 만들었으면 안내판에 같은 것을 다시 적지 않는다
+    const other = data.notes.filter(note => ['cctv', 'policy'].includes(note.what)).pop();
+    return other ? { ...f, ...Object.fromEntries(Object.keys(FIELDS.cctv.first()).map(key => [key, other[key]])) } : f;
   }
   return last && kind === 'month' ? { ...f, title: '', text: last.text } : f;
 }
@@ -203,6 +226,7 @@ const LINES = {
     };
   },
   cctv: ({ why }) => ({ lead: `${why.join(', ')}을 위해 촬영하고 있습니다` }),
+  policy: ({ cams }) => ({ lead: cams }),
 };
 
 // 표에 넣을 줄
@@ -217,7 +241,7 @@ const ROWS = {
       last && ['마지막 주문', timeWord(last, way)],
     ].filter(Boolean);
   },
-  cctv: ({ why, where, range, hours, tel }) => [['설치 목적', why.join(', ')], ['설치 장소', where], ['촬영 범위', range], ['촬영 시간', hours], ['관리책임자 연락처', tel]],
+  cctv: ({ why, where, range, hours, tel, firm }) => [['설치 목적', why.join(', ')], ['설치 장소', where], ['촬영 범위', range], ['촬영 시간', hours], ['관리책임자 연락처', tel], ...firm ? [['관리를 맡은 곳', firm]] : []],
   wifi: ({ ssid, pass }) => [['이름', ssid], ['비밀번호', pass || '없음']],
 };
 export const rowsOf = note => ROWS[kindOf(note)]?.(note) ?? [];
@@ -277,6 +301,9 @@ export function posterOf(note, { shop, foot }) {
 // 인스타그램이나 카카오톡에 붙여 넣을 글
 export function message(note, shop) {
   const kind = kindOf(note);
+  if (kind === 'policy') { // 홈페이지에 올릴 글
+    return [titleOf(note), opening(shop), ...clausesOf(note).map(([name, lines], i) => [`${i + 1}. ${name}`, ...lines].join('\n'))].join('\n\n');
+  }
   const { lead, more } = LINES[kind]?.(note) ?? {};
   const words = kind === 'month' && offWords(note);
   const lines = kind === 'month'
@@ -287,6 +314,25 @@ export function message(note, shop) {
       ]
     : [lead && `${lead}.`, ...rowsOf(note).map(([name, value]) => (kind === 'open' ? `${name} ${value}` : `${name}: ${value}`)), more && `${more}.`];
   return [`${shop && `[${shop}] `}${titleOf(note)}`, ...lines, note.text].filter(Boolean).join('\n');
+}
+
+// CCTV 운영·관리 방침. 개인정보 보호법 시행령 제25조 제1항에서 적으라고 한 여덟 가지를 그 차례대로 적는다: [[제목, [줄]]]
+// 읽고 쓴 것: 법 제25조, 시행령 제25조와 제31조, 표준 개인정보 보호지침 제36조 ~ 제47조 (2026년 12월)
+export function clausesOf({ why, range, hours, tel, firm, cams, boss, team, eyes, days, place, care, from, text }) {
+  const [crime, rest] = [why.includes(WHY[0]), why.some(one => one !== WHY[0])];
+  return [
+    ['설치 근거와 목적', [`개인정보 보호법 제25조 제1항 ${[crime && '제2호', rest && '제3호'].filter(Boolean).join('와 ')}에 따라 ${why.join(', ')}을 위해 설치했습니다.`]],
+    ['설치 대수와 위치, 촬영 범위', [`대수와 위치: ${cams}`, `촬영 범위: ${range}`]],
+    ['관리책임자와 영상을 볼 수 있는 사람', [`관리책임자: ${boss} (연락처 ${tel})`, `담당 부서: ${team || '따로 두지 않음'}`, `영상을 볼 수 있는 사람: ${eyes}`, firm && `관리를 맡은 곳: ${firm}`]],
+    ['촬영 시간, 보관 기간과 장소, 처리 방법', [`촬영 시간: ${hours}`, `보관 기간: 찍은 날부터 ${days}일`, `보관 장소: ${place}`, '보관 기간이 지난 영상은 되살릴 수 없게 지우고, 종이로 뽑은 것은 잘게 찢거나 태웁니다.']],
+    ['영상을 확인하는 방법과 장소', ['관리책임자에게 미리 연락하고 오시면, 영상을 보관하는 곳에서 확인하실 수 있습니다.']],
+    ['영상을 보여 달라는 요구가 있을 때', ['본인이 찍힌 영상은 보여 달라고 하거나, 찍혔는지 확인해 달라고 하실 수 있습니다. 신분증으로 본인이나 정당한 대리인인지 확인하고 지체 없이 조치합니다.', '함께 찍힌 다른 분은 알아볼 수 없게 가립니다. 법에 따라 보여 드릴 수 없을 때는 10일 안에 그 까닭을 알려 드립니다.']],
+    ['영상을 지키는 방법', Object.keys(CARE).filter(one => care.includes(one)).map(one => CARE[one][1])],
+    ['그 밖에 지키는 것', ['소리는 녹음하지 않습니다. 설치한 목적과 다르게 카메라를 움직이거나 다른 곳을 비추지 않습니다.', ...text.split('\n'), `이 방침은 ${full(from)}부터 시행하고, 내용이 바뀌면 바뀐 방침을 다시 알립니다.`]],
+  ].map(([name, lines]) => [name, lines.filter(Boolean)]);
+}
+export function opening(shop) {
+  return `${shop || '이 가게'}에서는 개인정보 보호법 제25조에 따라 CCTV(고정형 영상정보처리기기)를 다음과 같이 운영하고 관리합니다.`;
 }
 
 // ---- 저장된 것이나 파일에서 읽은 것을 맞는 꼴로 고친다. 무엇인지 모르는 것은 뺀다

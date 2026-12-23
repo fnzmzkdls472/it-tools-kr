@@ -54,8 +54,12 @@
 .field .in .drop{width:52px;font-size:15px;color:var(--red)}
 .hint.wrongs{padding:8px 12px;color:var(--red);font-weight:600;font-size:15px}
 .hint.wrongs:empty,.sum-up:empty{display:none}
+.unit{align-self:center;padding-right:12px;font-weight:600}
 .checks{padding:4px;border-bottom:1px solid var(--line)}
 .checks .check input:checked+span{color:var(--blue)}
+.checks.care{border-bottom:0}
+.care+.wrongs{border-top:1px solid var(--line)}
+h2+.small+.block{margin-top:12px}
 .sum-up{padding:10px 12px;background:var(--wash);color:var(--blue);font-size:16px;font-weight:600;line-height:1.5}
 .sum-up button{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 .span+.span{border-top:2px solid var(--blue)}

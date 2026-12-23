@@ -10,6 +10,8 @@ import { GUIDES } from '../pages/guides.mjs';
 import { PAPERS } from '../pages/papers.mjs';
 import { COINS, coinName, unitOf } from '../pages/phone/closing/model.js';
 import { HOLIDAYS } from '../pages/phone/core/holidays.js';
+import { ICONS } from '../pages/phone/notice/icons.js';
+import { CARE, WHY } from '../pages/phone/notice/model.js';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
 const face = async (name, weight) => `@font-face{font-family:P;font-weight:${weight};src:url(data:font/woff2;base64,${(await readFile(join(process.argv[2], `Pretendard-${name}.woff2`))).toString('base64')})}`;
@@ -42,6 +44,21 @@ th{background:var(--w);color:var(--c);font-weight:700;text-align:center;font-siz
 .foot{position:absolute;left:13mm;right:13mm;bottom:6mm;font-size:7.2pt;color:#8a8a8a;text-align:right}
 .go{border-left:.6mm solid var(--c)}
 .side{writing-mode:vertical-rl;letter-spacing:.3em;padding:0;text-align:center}
+.sign{--c:#1a1a1a;--w:#f1f1f3;border:2.2mm solid #1a1a1a;border-radius:5mm;position:relative}
+.sign h1{font-family:T;font-weight:400;color:#1a1a1a;letter-spacing:0;text-indent:0;line-height:1.15}
+.sign p{font-weight:700;text-align:center}
+.sign table{border-width:.35mm}
+.sign .eye{display:block;border-radius:50%;background:#c8202c;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sign .small{position:absolute;right:4mm;bottom:2mm;font-size:6.4pt;color:#8a8a8a}
+.policy{word-break:keep-all}
+.policy td{padding:2.6mm 3.4mm;line-height:1.6;font-size:10.2pt}
+.policy th{text-align:left;padding:2.6mm 2.8mm;line-height:1.5;font-size:10pt}
+.policy td p+p{margin-top:1.2mm}
+.policy td .write+p{margin-top:2.4mm}
+.policy .write{display:flex;align-items:flex-end;height:10mm;gap:1.8mm;white-space:nowrap}
+.policy .write:first-child{height:8mm}
+.policy .write i{flex:1;border-bottom:.25mm solid #444}
+.policy .write i[style]{flex:none}
 `;
 
 const rows = (n, cells, h) => Array.from({ length: n }, () => `<tr style="height:${h}mm">${'<td></td>'.repeat(cells)}</tr>`).join('');
@@ -417,7 +434,73 @@ ${Array.from({ length: 31 }, (_, i) => `<tr style="height:7.6mm"><th>${i + 1}</t
 <p class="foot">too-liz.com</p></div>`;
 }
 
+// CCTV 안내판. 첫 쪽은 A4 한 장, 둘째 쪽은 반으로 잘라 두 곳에 붙인다. 적을 것은 개인정보 보호법 제25조 제4항에 있다
+function cctvSign() {
+  const list = (h, size, mark) => [
+    ['설치 목적', pick(...WHY)],
+    ['설치 장소', ''],
+    ['촬영 범위', ''],
+    ['촬영 시간', `${pick('24시간')}<span style="white-space:nowrap"><i class="box"></i>${line(mark * 2.6)} 시부터 ${line(mark * 2.6)} 시까지</span>`],
+    ['관리책임자 연락처', ''],
+    ['관리를 맡은 곳', '<span class="hint" style="float:right">맡긴 회사가 있을 때만 이름과 전화</span>'],
+  ].map(([name, text]) => `<tr style="height:${h}mm"><th style="font-size:${size}pt">${name}</th><td style="font-size:${size}pt">${text.replaceAll('class="box"', `class="box" style="width:${mark}mm;height:${mark}mm;vertical-align:-${mark / 6}mm"`)}</td></tr>`).join('');
+  const eye = mm => `<svg class="eye" viewBox="-5 -5 34 34" style="width:${mm}mm;height:${mm}mm"><path d="${ICONS.cctv}"/></svg>`;
+  const half = `<section class="sign" style="height:132mm;padding:8mm 7mm 0;display:flex;gap:7mm;align-items:center">
+<div style="width:58mm;text-align:center;padding-bottom:8mm">${eye(40).replace('style="', 'style="margin:0 auto 5mm;')}<h1 style="font-size:43pt">CCTV<br>촬영 중</h1><p style="font-size:10.5pt;margin-top:3mm">이곳에는 CCTV가 있습니다</p></div>
+<div style="flex:1;padding-bottom:8mm"><table>${cols([31, 72])}${list(16.4, 9.6, 3.6).replaceAll('margin-right:4.2mm', 'margin-right:2mm')}</table></div>
+<p class="foot small">too-liz.com</p></section>`;
+  return `<div class="page" style="padding:10mm"><section class="sign" style="height:277mm;padding:14mm 12mm 0">
+${eye(52).replace('style="', 'style="margin:0 auto 7mm;')}
+<h1 style="font-size:80pt">CCTV 촬영 중</h1>
+<p style="font-size:19pt;margin:5mm 0 10mm">이곳에는 CCTV가 설치되어 있습니다</p>
+<table>${cols([48, 113.6])}${list(20, 14, 5)}</table>
+<div style="margin-top:7mm;text-align:center;font-size:14pt">가게 이름 ${line(80)}</div>
+<p class="foot small">too-liz.com</p></section></div>
+<div class="page" style="padding:7.5mm 10mm">${half}
+<div style="height:18mm;display:flex;align-items:center;gap:3mm;color:#8a8a8a;font-size:7.6pt"><i style="flex:1;border-top:.25mm dashed #9a9a9a"></i>자르는 곳<i style="flex:1;border-top:.25mm dashed #9a9a9a"></i></div>
+${half}</div>`;
+}
+
+// CCTV 운영·관리 방침. 시행령 제25조 제1항의 여덟 가지를 그 차례대로 둔다. 휴대폰에서 만드는 것(pages/phone/notice/model.js 의 clausesOf)과 같은 말을 쓴다
+function cctvPolicy() {
+  const write = (...parts) => `<div class="write">${parts.map(part => (Array.isArray(part) ? part.join('') : `<span>${part}</span><i></i>`)).join('')}</div>`;
+  const blank = mm => `<i style="width:${mm}mm"></i>`;
+  const say = (...lines) => lines.map(text => `<p>${text}</p>`).join('');
+  const clauses = [
+    ['설치 근거와 목적', say('개인정보 보호법 제25조 제1항에 따라 아래 목적으로 설치했습니다.', `${pick(`${WHY[0]}(제2호)`, `${WHY[1]}(제3호)`, `${WHY[2]}(제3호)`)}`)],
+    ['설치 대수와 위치,<br>촬영 범위', write('대수와 위치') + write('촬영 범위')],
+    ['관리책임자와 영상을<br>볼 수 있는 사람', write('관리책임자', '연락처') + write('담당 부서', '볼 수 있는 사람') + write('관리를 맡은 곳(있을 때만)')],
+    ['촬영 시간, 보관 기간과<br>장소, 처리 방법', `<div class="write"><span>촬영 시간&ensp;${pick('24시간')}<b class="box"></b></span>${blank(13)}<span>시부터</span>${blank(13)}<span>시까지</span></div>${`<div class="write"><span>보관 기간&ensp;찍은 날부터</span>${blank(14)}<span>일&emsp;보관 장소</span><i></i></div>`}${say('보관 기간이 지난 영상은 되살릴 수 없게 지우고, 종이로 뽑은 것은 잘게 찢거나 태웁니다.')}`],
+    ['영상을 확인하는<br>방법과 장소', say('관리책임자에게 미리 연락하고 오시면, 영상을 보관하는 곳에서 확인하실 수 있습니다.')],
+    ['영상을 보여 달라는<br>요구가 있을 때', say('본인이 찍힌 영상은 보여 달라고 하거나, 찍혔는지 확인해 달라고 하실 수 있습니다. 신분증으로 본인이나 정당한 대리인인지 확인하고 지체 없이 조치합니다.', '함께 찍힌 다른 분은 알아볼 수 없게 가립니다. 법에 따라 보여 드릴 수 없을 때는 10일 안에 그 까닭을 알려 드립니다.')],
+    ['영상을 지키는 방법', say(...Object.values(CARE).map(([, text]) => `<i class="box"></i>${text}`))],
+    ['그 밖에 지키는 것', `${say('소리는 녹음하지 않습니다. 설치한 목적과 다르게 카메라를 움직이거나 다른 곳을 비추지 않습니다.')}<div class="write"><span>이 방침은</span>${blank(16)}<span>년</span>${blank(9)}<span>월</span>${blank(9)}<span>일부터 시행하고, 내용이 바뀌면 다시 알립니다.</span></div>`],
+  ];
+  return `<div class="page policy" style="padding-top:13mm">
+<h1 style="font-size:22pt;letter-spacing:.04em;text-indent:0;margin-bottom:6mm">CCTV 운영·관리 방침</h1>
+<p style="font-size:10.6pt;line-height:1.9;margin-bottom:4.4mm">${line(56)} 에서는 개인정보 보호법 제25조에 따라 CCTV(고정형 영상정보처리기기)를 다음과 같이 운영하고 관리합니다.</p>
+<table>${cols([46, 138])}
+${clauses.map(([name, body], i) => `<tr><th><span style="display:flex;gap:1.4mm"><span>${i + 1}.</span><span>${name}</span></span></th><td>${body}</td></tr>`).join('\n')}
+</table>
+<div style="margin-top:7mm;text-align:center;font-size:12pt;font-weight:700">가게 이름 ${line(64)}</div>
+<p class="foot">too-liz.com</p></div>`;
+}
+
+// CCTV 영상 관리대장. 표준 개인정보 보호지침 제42조와 제44조에서 적어 두라고 한 것을 한 줄에 모았다
+function cctvLog() {
+  const kinds = ['보여 줌', '사본 줌', '거절함', '지움'].map((word, i) => `<span style="display:inline-block;width:15.4mm"><i class="box" style="width:2.8mm;height:2.8mm;margin-right:1mm"></i>${word}</span>${i === 1 ? '<br>' : ''}`).join('');
+  return wide('CCTV 영상 관리대장', `가게 ${line(48)}`, `<table>${cols([9, 27, 35, 58, 46, 62, 36])}
+<tr style="height:12mm"><th>번호</th><th>날짜와 시각</th><th>한 일</th><th>어느 영상<br><span class="hint" style="font-weight:400">카메라, 찍힌 날과 시각, 내용</span></th><th>누구에게<br><span class="hint" style="font-weight:400">이름과 연락처</span></th><th>왜<br><span class="hint" style="font-weight:400">목적이나 근거. 거절했으면 그 까닭</span></th><th>처리한 사람</th></tr>
+${Array.from({ length: 10 }, (_, i) => `<tr style="height:14.2mm"><th>${i + 1}</th><td class="hint r" style="white-space:nowrap;line-height:1.9">월&emsp;&emsp;&ensp;일<br>시&emsp;&emsp;&ensp;분</td><td style="font-size:8.6pt;line-height:1.9;padding:0 1.2mm;white-space:nowrap">${kinds}</td><td></td><td></td><td></td><td></td></tr>`).join('')}
+</table>
+<div style="display:flex;align-items:flex-end;gap:2mm;margin-top:3.4mm;white-space:nowrap"><b>보관 기간이 지난 영상이 저절로 지워지는지 확인한 날</b>${Array.from({ length: 6 }, () => `<span class="hint">${line(9)} 월 ${line(9)} 일</span>`).join('&ensp;')}</div>
+<p class="hint" style="margin-top:2mm">사본을 줄 때는 어떤 꼴로 주었는지(파일, 사진), 언제까지 쓰는지도 '왜' 칸에 적습니다.</p>`);
+}
+
 const FORMS = [
+  ['cctv-sign-blank.pdf', 'CCTV 안내판 빈 양식', cctvSign()],
+  ['cctv-policy-blank.pdf', 'CCTV 운영·관리 방침 빈 양식', cctvPolicy()],
+  ['cctv-log-blank.pdf', 'CCTV 영상 관리대장 빈 양식', cctvLog()],
   ['till-shift-blank.pdf', '시재 점검표 빈 양식', tillShift()],
   ['till-day-blank.pdf', '마감 정산표 빈 양식, 한 장에 이틀치', tillDay()],
   ['till-month-blank.pdf', '마감 장부 빈 양식, 한 달치', tillMonth()],
@@ -436,7 +519,8 @@ const FORMS = [
 // 파일만 전해 받은 사람이 맨 아래 주소를 누르면 그 양식이 있는 안내 글이 열린다
 const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(key => PAPERS[key]?.file === name)).slug}`;
 
-const css = CSS + (await face('Regular', 400)) + (await face('Bold', 700));
+const thick = await readFile(join(out, '..', 'font', 'thick.woff2')); // 안내판의 큰 제목
+const css = `${CSS}${await face('Regular', 400)}${await face('Bold', 700)}@font-face{font-family:T;src:url(data:font/woff2;base64,${thick.toString('base64')})}`;
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] === process.argv[3])) {
   const page = await browser.newPage();
@@ -445,8 +529,8 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식은 위쪽 절반만 보여 준다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:order|till)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식과 CCTV 서류는 위쪽 절반만 보여 준다. 영상 관리대장은 가로라서 한 쪽을 다 보인다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : name === 'cctv-log-blank.pdf' ? [1123, 785, 0] : /^(?:order|till|cctv)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();

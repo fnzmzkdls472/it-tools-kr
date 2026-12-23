@@ -283,6 +283,29 @@ describe('CCTV 와 와이파이', () => {
     expect(sent.files.map(({ name, type }) => [name, type])).toEqual([['CCTV 촬영 중.pdf', 'application/pdf']]);
   });
 
+  it('방침은 빈칸을 차례대로 알려 주고, 만든 다음 안내판으로 이어진다', async () => {
+    const need = ['비워 둘 수 없습니다.', '비워 둘 수 없습니다.', '연락받을 전화번호를 적으세요. 법에서 꼭 적으라고 한 것입니다.', '하고 있는 것을 하나는 누르세요.', '며칠 동안 보관하는지 숫자로 적으세요.', ''];
+    await tap('CCTV 방침');
+    type('보관 기간', '');
+    const got = [];
+    for (const fill of [() => type('대수와 위치', '매장 안 2대'), () => type('관리책임자', '홍길동'), () => type('관리책임자 연락처', '02-123-4567'), () => type('보관 기간', '14'), () => tap('녹화기와 앱에', '영상을 보여 주거나'), () => {}]) {
+      await tap('방침 만들기');
+      got.push(wrong());
+      await fill();
+    }
+    expect(got).toEqual([need[0], need[1], need[2], need[4], need[3], need[5]]);
+    expect(notes()[0]).toMatchObject({ what: 'policy', cams: '매장 안 2대', boss: '홍길동', team: '따로 두지 않음', days: 14, care: ['lock', 'log'], from: '2026-12-23' });
+    expect([title(), document.querySelectorAll('.looks .field').length]).toEqual(['CCTV 운영·관리 방침', 1]); // 색도 글씨도 고르지 않는다
+    await tap('글로 복사하기');
+    expect(sent.copied).toContain('보관 기간: 찍은 날부터 14일');
+    await tap('A4 PDF로 보내기');
+    expect(sent.files.map(({ name, type }) => [name, type])).toEqual([['CCTV 운영·관리 방침.pdf', 'application/pdf']]);
+    await tap('CCTV 안내판도 만들기');
+    expect([title(), box('관리책임자 연락처').value]).toEqual(['CCTV 촬영 중', '02-123-4567']);
+    await tap('그림 만들기', '운영·관리 방침 보기');
+    expect(title()).toBe('CCTV 운영·관리 방침');
+  });
+
   it('와이파이는 이름이 있어야 하고, 짧은 비밀번호는 다시 묻는다', async () => {
     await tap('와이파이', '그림 만들기');
     expect(wrong()).toBe('와이파이 이름을 적으세요.');
@@ -368,5 +391,18 @@ describe('쪽에서 바로 시작하기', () => {
     await settle();
     await tap('그림 만들기');
     expect(notes()[1].look).toEqual({ ...WHATS.seol.look, size: 'square' });
+  });
+});
+
+// 화면을 처음부터 다시 여는 것이라 맨 끝에서 본다
+describe('안내 글에서 바로 오기', () => {
+  it('주소 끝에 적힌 것을 만드는 화면에서 시작하고, 모르는 것이면 첫 화면이다', async () => {
+    for (const [hash, where] of [['#policy', 'CCTV 운영·관리 방침'], ['#toString', '첫 화면']]) {
+      vi.resetModules();
+      history.replaceState(null, '', `/phone/shop-notice${hash}`);
+      await import('./app.js');
+      await settle();
+      expect([title(), location.hash]).toEqual([where, '']);
+    }
   });
 });

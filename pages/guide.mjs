@@ -10,7 +10,7 @@ const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 // 좁은 화면에서 표만 옆으로 밀리게 한다
 const tables = html => html.replace(/<table/g, '<div class="table"><table').replace(/<\/table>/g, '</table></div>');
 // '3월'과 '2일까지', '100만'과 '원' 사이에서 줄이 갈라지지 않게 한다
-const keep = html => html.replace(/(\d월) (\d+일)/g, '$1&nbsp;$2').replace(/(\d[만억]) (원)/g, '$1&nbsp;$2');
+const keep = html => html.replace(/(\d월) (\d+일)/g, '$1&nbsp;$2').replace(/(\d[만억]) (원)/g, '$1&nbsp;$2').replace(/운영·관리/g, '<span class="keep">$&</span>');
 
 export const guidePath = g => `/guide/${g.slug}`;
 
@@ -29,7 +29,8 @@ function papers(list, note, phone, excel) {
 
 export function guide(g) {
   const path = guidePath(g);
-  const phone = PHONES.find(p => p.path === g.phone);
+  const tool = PHONES.find(p => p.path === g.phone);
+  const phone = tool && { ...tool, path: tool.path + (g.make ? `#${g.make}` : '') }; // make: 도구 안에서 바로 열 것
   const sheet = g.next.href.startsWith('/excel/') && g.next.href; // 같은 일을 하는 엑셀
   const at = GUIDES.indexOf(g);
   const others = [...GUIDES.slice(at + 1), ...GUIDES.slice(0, at)]; // 다음 글부터 차례로
@@ -47,25 +48,25 @@ export function guide(g) {
     body: `<article class="wrap">
 <p class="crumb"><a href="/guide">‹ 안내 글</a></p>
 <div class="head">
-<h1>${esc(g.h1)}</h1>
+<h1>${keep(esc(g.h1))}</h1>
 <p class="lead">${keep(esc(g.lead))}</p>
 ${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper.map(key => PAPERS[key]), g.paperNote, phone, sheet) : paper(PAPERS[g.paper], phone, sheet)}` : ''}
 </div>
 <div class="text">
-${g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${keep(tables(b.html))}`).join('\n')}
+${g.blocks.map(b => `<h2>${keep(esc(b.h2))}</h2>\n${keep(tables(b.html))}`).join('\n')}
 ${g.faq?.length ? `<h2>자주 묻는 것</h2>\n${faq(g.faq.map(([q, a]) => [q, keep(a)]))}` : ''}
 ${phone ? `<div class="next on-phone"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>\n` : ''}<div class="next${phone ? ' on-pc' : ''}"><a class="btn" href="${g.next.href}">${esc(g.next.text)}</a></div>
 ${BUSINESS && g.paper ? `<h2>쓰던 양식이 따로 있나요?</h2>\n<p>${OWN}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="/custom">값과 순서 보기</a></div>\n` : ''}<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
 </div>
 </article>
-${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내 글</h2><div class="links">${others.map(o => `<a href="${guidePath(o)}">${esc(o.h1)}</a>`).join('')}</div></div></section>` : ''}`,
+${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내 글</h2><div class="links">${others.map(o => `<a href="${guidePath(o)}">${keep(esc(o.h1))}</a>`).join('')}</div></div></section>` : ''}`,
   });
 }
 
 export function guideList() {
   return shell({
-    title: '거래명세서, 견적서, 주문서, 부가세 안내 글 | too-liz',
-    desc: '거래명세서, 견적서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
+    title: '거래명세서, 견적서, 주문서, CCTV 안내판, 부가세 안내 글 | too-liz',
+    desc: '거래명세서, 견적서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, CCTV 안내판 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">
@@ -73,7 +74,7 @@ export function guideList() {
 <div class="head">
 <h1>안내 글</h1>
 <p class="lead">작은 가게에서 자주 막히는 것을 채운 예시로 보여 줍니다.</p>
-<ul class="rows">${GUIDES.map(g => `<li><a class="row one" href="${guidePath(g)}"><div><h3>${esc(g.h1)}</h3><p>${esc(g.desc)}</p></div></a></li>`).join('')}</ul>
+<ul class="rows">${GUIDES.map(g => `<li><a class="row one" href="${guidePath(g)}"><div><h3>${keep(esc(g.h1))}</h3><p>${keep(esc(g.desc))}</p></div></a></li>`).join('')}</ul>
 </div></div>`,
   });
 }

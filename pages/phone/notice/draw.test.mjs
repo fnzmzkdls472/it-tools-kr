@@ -1,10 +1,12 @@
 // 안내문 그림. 무엇을 얼마나 길게 적어도 잘리거나 겹치거나 빠지는 글이 없는지
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeCanvas } from '../core/fake-canvas.mjs';
+import { A4, paper } from '../core/paper.js';
 import { WIDE, brush } from './brush.js';
 import { poster } from './draw.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
-import { MANY, MAX, MONDAY, WHATS, WHY, clean, empty, fresh, lookOf, posterOf } from './model.js';
+import { CARE, MANY, MAX, MONDAY, WHATS, WHY, clean, empty, fresh, lookOf, posterOf } from './model.js';
+import { policyPage } from './policy.js';
 import { qr } from './qr.js';
 
 beforeAll(() => vi.stubGlobal('Path2D', class {}));
@@ -31,12 +33,12 @@ const long = {
   month: { month: '2027-05', weekly: [1], flips: ['2027-05-04', '2027-05-11'], says: Array.from({ length: MANY.says }, (_, i) => ({ day: `2027-05-${20 + i}`, say: '오전11시30분까지'.slice(0, MAX.say) })) },
   off: { from: '2027-12-29', to: '2028-01-02', at: '10:30' },
   open: { lines: MONDAY.slice(0, 4).map(day => ({ days: [day], from: '11:30', to: '22:30' })), rest: ['15:30', '16:30'], last: '21:30', way: 'ko' },
-  cctv: { why: WHY, where: word(MAX.where), range: word(MAX.where), hours: word(MAX.where), tel: '02-123-4567, 02-7654-32' },
+  cctv: { why: WHY, where: word(MAX.where), range: word(MAX.where), hours: word(MAX.where), tel: '02-123-4567, 02-7654-32', firm: word(MAX.where) },
   wifi: { ssid: 'W'.repeat(MAX.ssid), pass: 'M'.repeat(MAX.pass) },
   etc: {},
 };
 const full = what => make(what, { ...long[WHATS[what].kind], title: word(MAX.title), text: word(MAX.text) });
-const kinds = Object.keys(WHATS);
+const kinds = Object.keys(WHATS).filter(what => what !== 'policy'); // 방침은 그림이 아니라 서류라서 따로 본다
 const each = ['month', 'stop', 'hours', 'cctv', 'wifi', 'free']; // 꼴마다 하나씩
 const sizes = Object.keys(SIZES);
 
@@ -109,6 +111,37 @@ describe('안내문마다 다른 것', () => {
   it('파일로 읽은 이상한 것도 그린다', () => {
     const { notes } = clean({ notes: kinds.map(what => ({ what })) });
     notes.forEach(note => sizes.forEach(size => expect(() => look(note, { size, shop: '' })).not.toThrow()));
+  });
+});
+
+describe('CCTV 운영·관리 방침', () => {
+  function page(more = {}, { shop = '보기카페', foot = true } = {}) {
+    const fake = fakeCanvas();
+    const boxes = [];
+    policyPage(paper(Object.assign(fake, { fillRect: (...box) => boxes.push(box.map(n => n / 10)) }), 2100, A4), make('policy', { cams: '매장 안 2대, 출입문 1대', boss: '홍길동', tel: '02-123-4567', care: Object.keys(CARE), ...more }), { shop, foot });
+    const texts = fake.drawn.map(({ str, x, y, width, size, align }) => {
+      const left = (align === 'center' ? x - width / 2 : align === 'right' ? x - width : x) / 10;
+      return { str, left, right: left + width / 10, top: (y - size * 0.8) / 10, bottom: (y + size * 0.1) / 10, size: size / 10 / 25.4 * 72 };
+    });
+    return { texts, solid: texts.map(({ str }) => str).join('').replace(/\s/g, ''), low: Math.max(...boxes.map(([, y, , h]) => y + h)) };
+  }
+  const longest = { ...Object.fromEntries(['range', 'hours', 'firm', 'boss', 'team', 'eyes', 'place'].map(key => [key, word(MAX.where)])), cams: word(MAX.cams), why: WHY, tel: '02-123-4567, 02-7654-32', title: word(MAX.title), text: word(MAX.text) };
+
+  it('가장 길게 적어도 A4 한 장 안에 있고 겹치지 않는다', () => {
+    for (const [more, shop] of [[{}, '보기카페'], [longest, word(MAX.shop)], [{ ...longest, text: Array(6).fill('줄').join('\n') }, '']]) {
+      const { texts, low } = page(more, { shop });
+      expect(texts.filter(({ left, right, top, bottom }) => left < 16 || right > 194 || top < 10 || bottom > 293).map(({ str }) => str)).toEqual([]);
+      expect(crossed({ texts })).toEqual([]);
+      expect([low < 264, Math.min(...texts.map(({ size }) => size)) > 7]).toEqual([true, true]);
+    }
+  });
+
+  it('적은 말이 하나도 빠지지 않고, 작은 글씨는 뺄 수 있다', () => {
+    const { solid } = page(longest, { shop: word(MAX.shop) });
+    for (const str of [word(MAX.shop), word(MAX.title), word(MAX.text), word(MAX.where), word(MAX.cams), '02-123-4567,02-7654-32']) {
+      expect(solid).toContain(str.replace(/\s/g, ''));
+    }
+    expect([page().solid.includes('too-liz.com'), page({}, { foot: false }).solid.includes('too-liz.com')]).toEqual([true, false]);
   });
 });
 

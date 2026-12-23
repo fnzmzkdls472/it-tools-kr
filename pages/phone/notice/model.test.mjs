@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { weekday } from '../core/day.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
 import { ICONS } from './icons.js';
-import { GROUPS, LOOK, MANY, MAX, WHATS, clean, empty, fresh, holidayOf, isOff, lastDay, lookOf, message, posterOf, rowsOf, titleOf, weekWord, weeksOf, wifiText } from './model.js';
+import { CARE, GROUPS, LOOK, MANY, MAX, WHATS, WHY, clausesOf, clean, empty, fresh, holidayOf, isOff, lastDay, lookOf, message, posterOf, rowsOf, titleOf, weekWord, weeksOf, wifiText } from './model.js';
 
 const TODAY = '2026-12-23';
 const make = (what, more = {}, data = empty()) => ({ id: 'a', what, wrote: 1, look: lookOf(what, data), ...fresh(what, TODAY, data), ...more });
@@ -30,7 +30,7 @@ describe('고를 것들', () => {
       const note = make(what);
       expect(clean({ ...empty(), notes: [note] }).notes).toEqual([note]);
       expect(show(note).title).not.toBe('');
-      expect(message(note, '보기카페')).toContain('[보기카페]');
+      expect(message(note, '보기카페')).toContain(what === 'policy' ? '보기카페에서는' : '[보기카페]');
     }
   });
 });
@@ -143,6 +143,12 @@ describe('CCTV 와 와이파이', () => {
     expect([show(note).title, show(note).lead, note.look.size]).toEqual(['CCTV 촬영 중', '범죄 예방, 시설 안전을 위해 촬영하고 있습니다', 'a4']);
   });
 
+  it('관리를 맡긴 회사는 있을 때만 안내판과 방침에 적힌다', () => {
+    expect(rowsOf(make('cctv', { firm: '보기보안 1588-0000' })).at(-1)).toEqual(['관리를 맡은 곳', '보기보안 1588-0000']);
+    expect(message(make('policy', { firm: '보기보안 1588-0000' }), '')).toContain('관리를 맡은 곳: 보기보안 1588-0000');
+    expect([message(make('cctv'), ''), message(make('policy'), '')].filter(words => words.includes('관리를 맡은 곳'))).toEqual([]);
+  });
+
   it('카메라가 읽는 글: 뜻이 있는 글자 앞에는 \\ 가 붙는다', () => {
     expect(wifiText({ ssid: 'bogi_cafe_5G', pass: 'coffee1234' })).toBe('WIFI:T:WPA;S:bogi_cafe_5G;P:coffee1234;;');
     expect(wifiText({ ssid: '카페;"보기"', pass: 'a:b,c\\d1' })).toBe('WIFI:T:WPA;S:카페\\;\\"보기\\";P:a\\:b\\,c\\\\d1;;');
@@ -153,6 +159,44 @@ describe('CCTV 와 와이파이', () => {
     const note = make('wifi', { ssid: '손님용' });
     expect(show(note).main).toMatchObject({ type: 'qr', rows: [['이름', '손님용'], ['비밀번호', '없음']] });
     expect(show({ ...note, qr: false }).main.type).toBe('table');
+  });
+});
+
+describe('CCTV 운영·관리 방침', () => {
+  const policy = more => make('policy', { cams: '매장 안 2대', boss: '홍길동, 대표', tel: '02-123-4567', care: ['log', 'lock'].sort(), ...more });
+
+  it('시행령에서 적으라고 한 여덟 가지가 차례대로 있고, 비어 있는 것이 없다', () => {
+    const clauses = clausesOf(policy());
+    expect(clauses.map(([name]) => name)).toEqual(['설치 근거와 목적', '설치 대수와 위치, 촬영 범위', '관리책임자와 영상을 볼 수 있는 사람', '촬영 시간, 보관 기간과 장소, 처리 방법', '영상을 확인하는 방법과 장소', '영상을 보여 달라는 요구가 있을 때', '영상을 지키는 방법', '그 밖에 지키는 것']);
+    expect(clauses.every(([, lines]) => lines.length && lines.every(line => line.trim()))).toBe(true);
+    expect(clauses.flat(2).join(' ')).not.toMatch(/undefined|NaN|: *$/);
+    const words = message(policy(), '보기카페');
+    for (const one of ['매장 안 2대', '홍길동, 대표 (연락처 02-123-4567)', '찍은 날부터 30일', '매장 안 녹화기', '담당 부서: 따로 두지 않음', '2026년 12월 23일부터']) {
+      expect(words).toContain(one);
+    }
+    expect(words.match(/^\d\. /gm)).toHaveLength(8);
+  });
+
+  it('근거는 고른 목적에 맞는 호만 적는다', () => {
+    const ground = why => clausesOf(policy({ why }))[0][1][0].match(/제1항 (.*)에 따라/)[1];
+    expect([[WHY[0]], [WHY[1]], [WHY[2], WHY[1]], WHY].map(ground)).toEqual(['제2호', '제3호', '제3호', '제2호와 제3호']);
+  });
+
+  it('지키는 방법은 하고 있다고 누른 것만 적는다', () => {
+    const kept = care => clausesOf(policy({ care }))[6][1];
+    expect(kept(['away'])).toEqual([CARE.away[1]]);
+    expect(kept(['log', 'lock'])).toEqual([CARE.lock[1], CARE.log[1]]);
+  });
+
+  it('안내판과 방침은 같은 것을 두 번 묻지 않는다', () => {
+    const sign = make('cctv', { tel: '02-123-4567', range: '계산대', firm: '보기보안', where: '입구', text: '안내판에만 적은 말' });
+    const next = fresh('policy', TODAY, { ...empty(), notes: [make('stop'), sign] });
+    expect(next).toMatchObject({ tel: '02-123-4567', range: '계산대', firm: '보기보안', where: '입구', cams: '', days: 30, text: '' });
+    const whole = policy({ range: '창고', days: 14, text: '방침에만 적은 말' });
+    expect(fresh('cctv', TODAY, { ...empty(), notes: [whole] })).toMatchObject({ range: '창고', tel: '02-123-4567', text: '' });
+    expect(fresh('cctv', TODAY, { ...empty(), notes: [whole] })).not.toHaveProperty('days');
+    // 같은 것을 또 만들면 전에 적은 것을 이어 쓰되, 시행하는 날은 새로 만드는 날이다
+    expect(fresh('policy', '2027-01-04', { ...empty(), notes: [whole, sign] })).toMatchObject({ range: '창고', days: 14, cams: '매장 안 2대', from: '2027-01-04' });
   });
 });
 
@@ -183,6 +227,7 @@ describe('망가진 자료', () => {
     expect(notes[3]).toMatchObject({ why: ['화재 예방'], tel: '' });
     expect([notes[4].ssid.length, notes[4].qr]).toEqual([MAX.ssid, true]);
     notes.forEach(note => expect(() => [show(note), message(note, '')]).not.toThrow());
+    expect(clean({ notes: [{ what: 'policy', days: 0, care: ['x', 'log'], from: '2027-02-30', why: 'x', boss: null }] }).notes[0]).toMatchObject({ days: '', care: ['log'], from: '2027-01-01', why: [], boss: '' });
   });
 
   it('너무 많으면 옛것부터 빠진다', () => {

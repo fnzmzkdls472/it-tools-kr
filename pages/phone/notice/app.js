@@ -2,11 +2,13 @@
 import { go, refresh, start } from '../core/ui.js';
 import { begin, home, pick } from './home.js';
 import { keep } from './keep.js';
+import { WHATS } from './model.js';
 import { sheet, zoom } from './out.js';
 import { worried } from './parts.js';
 import { store } from './state.js';
 import { write } from './write.js';
 
+const asked = location.hash.slice(1); // 주소 끝에 적힌 것(#cctv). start() 가 주소에서 지우므로 먼저 읽어 둔다
 start({
   root: document.getElementById('app'),
   first: 'home',
@@ -16,6 +18,9 @@ start({
 store.watch(refresh, worried);
 
 document.querySelector('[data-start]').addEventListener('click', begin);
+if (Object.keys(WHATS).includes(asked)) { // 안내 글에서 왔다. 그것을 만드는 화면에서 시작한다
+  go('write', { what: asked });
+}
 // 쪽 안의 본보기 그림이나 문구를 누르면 그것을 만드는 화면이 열린다. 그림이면 그 색과 글씨로 만든다
 document.querySelectorAll('[data-make]').forEach(el => el.addEventListener('click', () => {
   const { make: what, color, font } = el.dataset;
