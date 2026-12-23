@@ -43,6 +43,9 @@ export async function ready(file) {
   if (fits({ name: one.name, type: one.type, size: one.blob.size })) {
     return { ...one, tag: newTag() };
   }
+  if (!one.blob.size) {
+    return `'${one.name}'은(는) 비어 있는 파일입니다. 다시 고르거나 다른 파일을 골라 주세요.`;
+  }
   if (one.blob.size > MAX_SIZE) {
     return `'${one.name}'은(는) ${mb(MAX_SIZE)}가 넘어서 여기로는 보낼 수 없습니다. 메일로 보내 주세요.`;
   }

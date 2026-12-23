@@ -15,6 +15,11 @@ let key = newKey(); // 다시 눌러도 같은 신청이 되게, 보낼 때까�
 
 place.append(pick.box);
 
+function tell(text, bad = false) {
+  said.textContent = text;
+  said.className = bad ? 'said no' : 'said';
+}
+
 const box = name => form.querySelector(`[data-box=${name}]`);
 const wayIs = () => form.elements.way.value;
 
@@ -103,12 +108,12 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   if (pick.busy()) {
-    said.textContent = '사진을 준비하고 있습니다. 조금 뒤에 다시 눌러 주세요.';
+    tell('사진을 준비하고 있습니다. 조금 뒤에 다시 눌러 주세요.');
     return;
   }
   const body = check();
   if (!body) {
-    said.textContent = '빨간 칸을 봐 주세요.';
+    tell('빨간 칸을 봐 주세요.', true);
     return;
   }
   sending = true;
@@ -117,7 +122,7 @@ form.addEventListener('submit', async (event) => {
   const way = wayIs();
   try {
     for (const [i, item] of files.entries()) {
-      said.textContent = files.length > 1 ? `보내고 있습니다(${i + 1}/${files.length}). 이 화면을 닫지 마세요.` : '보내고 있습니다. 이 화면을 닫지 마세요.';
+      tell(files.length > 1 ? `보내고 있습니다(${i + 1}/${files.length}). 이 화면을 닫지 마세요.` : '보내고 있습니다. 이 화면을 닫지 마세요.');
       go.textContent = '보내는 중';
       await sendFile(key, item);
     }
@@ -131,7 +136,7 @@ form.addEventListener('submit', async (event) => {
     if (error instanceof Refused && error.why === 'to') {
       wrong('to', '답 받을 곳을 다시 봐 주세요.');
     }
-    said.textContent = trouble(error);
+    tell(trouble(error), true);
   }
   finally {
     sending = false;

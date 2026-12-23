@@ -34,7 +34,7 @@ export async function askForm({ want = 'any' } = {}) {
   const html = `<div id="ask-before" class="tip" hidden></div>
 <form class="askform" id="ask-form" novalidate hidden>
 <div class="q" data-box="files"><h3>1. 양식 사진이나 파일</h3>
-<p>적지 않은 빈 양식이 가장 좋습니다. 적힌 종이면 사진을 고른 뒤 <b>가리기</b>를 눌러 손님 이름, 전화번호, 주소를 문질러 가려 주세요.</p>
+<p>적지 않은 빈 양식이 가장 좋습니다. 적힌 종이면 사진을 고른 뒤 <b>가리기</b>를 눌러 손님 이름, 전화번호, 주소, 주민등록번호를 문질러 가려 주세요.</p>
 <div id="ask-files"></div><p class="why" role="alert"></p></div>
 <div class="q"><fieldset class="pick"><legend>2. 무엇으로 받고 싶으세요?</legend><div>${Object.entries(WANTS).map(([key, name]) => `<label><input type="radio" name="want" value="${key}"${key === want ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset></div>
 <div class="q"><label class="h" for="ask-say">3. 하고 싶은 말 <small>안 적으셔도 됩니다</small></label>
