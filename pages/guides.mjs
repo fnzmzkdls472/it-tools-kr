@@ -13,6 +13,7 @@ import claim from './guide/laundry-and-repair-receipt-forms.mjs';
 import unclaimed from './guide/unclaimed-laundry-notice.mjs';
 import till from './guide/how-to-balance-the-till.mjs';
 import delivery from './guide/how-to-write-delivery-statement.mjs';
+import ncr from './guide/ncr-forms-or-phone.mjs';
 import receipt from './guide/how-to-write-delivery-receipt.mjs';
 import expense from './guide/how-to-write-expense-report.mjs';
 import car from './guide/how-to-write-vehicle-log.mjs';
@@ -43,6 +44,7 @@ export const GUIDES = [
   { ...unclaimed, date: '2026-12-24', files: [], paper: 'unclaimed', og: 'claim-ticket' },
   { ...till, date: '2026-12-23', files: ['daily'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
+  { ...ncr, date: '2026-12-24', files: ['quote'], paper: ['delivery', 'quote', 'receipt', 'work'], og: 'forms' }, // 인쇄 값은 한 해에 한 번 다시 찾아본다
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
   { ...car, date: '2026-12-23', files: ['vehicle', 'ledger'], paper: ['car', 'diary'], og: 'vehicle-log' }, // 2027년 2월에 시행령이 바뀌었는지 보고 한도 글을 다시 읽는다
   { ...expense, date: '2026-12-23', files: ['ledger'], paper: 'expense', og: 'expense-report' },
