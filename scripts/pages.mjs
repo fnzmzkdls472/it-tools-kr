@@ -104,7 +104,7 @@ export async function pages() {
     const { customExcel } = await import('../pages/custom-excel.mjs');
     const { askPage, deskPage } = await import('../pages/ask/ask.mjs');
     const { terms } = await import('../pages/terms.mjs');
-    list.push(['custom.html', await custom()], ['terms.html', terms()], ['custom/phone.html', await phone.samplePage()], ['custom/excel.html', await customExcel()]);
+    list.push(['custom.html', await custom()], ['terms.html', terms()], ['custom/phone.html', await phone.samplePage()], ['custom/sign.html', await phone.signPage()], ['custom/excel.html', await customExcel()]);
     list.push(['ask.html', await askPage()], ['desk.html', await deskPage()]); // 주소에 열쇠가 있어야 볼 것이 있는 쪽. 사이트맵에는 넣지 않는다
   }
   return list;
@@ -125,7 +125,7 @@ export async function buildPages(toolRoutes = []) {
   }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
-  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...CALCS.map(f => f.path), ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
+  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), ...CALCS.map(f => f.path), ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/sign', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
   if (GUIDES.length) {

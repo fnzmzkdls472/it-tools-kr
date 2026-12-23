@@ -2,6 +2,7 @@
 // 돌려주는 것의 say(할 말, true) 는 잘못된 칸에 커서를 두고 왜인지 알린다. bad() 는 숫자가 아닌 것처럼 못 쓰는 글이 적혀 있을 때 할 말이다.
 import { isDay } from '../core/day.js';
 import { comma, read } from '../core/money.js';
+import { doubt } from '../core/phone.js';
 import { button, check, choice, dayField, field, h, longInput, numberInput, textInput } from '../core/ui.js';
 import { fill } from './look.js';
 
@@ -19,8 +20,8 @@ function typed(input, { label, hint = '', max }, put) {
 
 const text = props => (one, value, put) => typed((one.max > LONG ? longInput : textInput)(value, { maxLength: one.max, ...props }), one, put);
 
-// 숫자만 적어도, 칸을 떠날 때 tidy(글) 이 줄(-)을 넣어 준다
-function dashed(props, tidy) {
+// 숫자만 적어도, 칸을 떠날 때 tidy(글) 이 줄(-)을 넣어 준다. ask(글) 은 잘못 적은 것 같을 때 할 말이다
+function dashed(props, tidy, ask = () => '') {
   return (one, value, put) => {
     const row = text(props)(one, value, put);
     row.input.addEventListener('blur', () => {
@@ -29,11 +30,14 @@ function dashed(props, tidy) {
         row.input.value = word;
         put(word);
       }
+      if (ask(word) || !row.classList.contains('wrong')) { // 꼭 적으라는 빨간 말은 비운 채로 떠나도 남긴다
+        row.say(ask(word) || one.hint || '');
+      }
     });
     return row;
   };
 }
-const phone = dashed({ type: 'tel' }, word => word.replace(/^(02|050\d|0\d\d)(\d{3,4})(\d{4})$/, '$1-$2-$3').replace(/^(1\d{3})(\d{4})$/, '$1-$2'));
+const phone = dashed({ type: 'tel' }, word => word.replace(/^(02|050\d|0\d\d)(\d{3,4})(\d{4})$/, '$1-$2-$3').replace(/^(1\d{3})(\d{4})$/, '$1-$2'), doubt);
 const bizno = dashed({ inputmode: 'numeric' }, word => word.replace(/^(\d{3})-?(\d{2})-?(\d{5})$/, '$1-$2-$3'));
 
 // 줄을 바꿔 적을 수 있는 긴 글

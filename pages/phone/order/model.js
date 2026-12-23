@@ -6,7 +6,7 @@ import { digits } from '../core/phone.js';
 import { clockText, isTime } from '../core/time.js';
 
 export { newId };
-export { isMobile, isShort, phoneText } from '../core/phone.js';
+export { doubt, isMobile, phoneText } from '../core/phone.js';
 
 export const MAX = { account: 60, words: 150, name: 20, phone: 20, place: 100, item: 40, unit: 6, memo: 300 };
 export const MANY = { items: 30 };

@@ -142,7 +142,7 @@ function received() {
 
 function board() {
   const { forms, docs } = store.data;
-  const offer = document.querySelector('.about a[href="/custom"]'); // 맞춤 제작을 받을 때만 쪽에 있다
+  const offer = document.querySelector('.about .links a[href="/custom/sign"]'); // 맞춤 제작을 받을 때만 쪽에 있다
   return h('section.screen', h('h1.sr', { tabIndex: -1 }, '동의서'), moveOut(), alarm(), unfinished(), tooOld(), crowded(),
     h('h2', '우리 동의서'),
     h('div.more', forms.map(({ id, title }) => link(mine(title), '고치기, 빈 종이로 뽑기', () => go('form', { id }))),
@@ -153,7 +153,7 @@ function board() {
       link('가게 이름과 전화', mine(store.data.shop) || '손님 화면과 종이의 맨 위에 나옵니다', () => go('shop')),
       link('적은 것 보관하기', '파일로 저장하기, 다시 불러오기, 되돌리기', () => go('keep')),
       link('쓰는 순서와 자주 묻는 것', '', () => jump(document.querySelector('.about'))),
-      offer && link('쓰던 종이 양식을 휴대폰에서', '맞춤 제작입니다. 값은 무료로 알려 드립니다', () => offer.click()),
+      offer && link('쓰던 종이 양식 그대로 받기', '맞춤 제작입니다. 회원가입서 본보기를 눌러 볼 수 있습니다', () => offer.click()),
       comeBack()),
     forms.length > 0 && h('div.dock', button('button.btn', '손님에게 건네기', start)));
 }

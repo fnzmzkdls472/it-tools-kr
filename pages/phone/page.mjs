@@ -1,6 +1,6 @@
 // 서류 틀(form/)로 만든 도구의 쪽이 함께 쓰는 껍데기. 글은 쪽마다 따로 있고, 여기에는 자리와 모양만 있다
 import { BUSINESS } from '../config.mjs';
-import { OWN, crumbLd, faq, faqLd, shell } from '../lib.mjs';
+import { OWN, OWN_SIGN, crumbLd, faq, faqLd, shell } from '../lib.mjs';
 
 const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s => `<li>${s}</li>`).join('')}</ul>`;
 
@@ -23,7 +23,7 @@ export function own(text = OWN) {
   return BUSINESS
     ? `<h2>쓰던 양식이 따로 있나요?</h2>
 <p>${text}</p>
-<div class="links" style="grid-template-columns:1fr"><a href="/custom/phone">본보기 눌러 보기</a><a href="/custom">값과 순서 보기</a></div>`
+<div class="links" style="grid-template-columns:1fr"><a href="${text === OWN_SIGN ? '/custom/sign' : '/custom/phone'}">본보기 눌러 보기</a><a href="/custom">값과 순서 보기</a></div>`
     : '';
 }
 export function beside(links, text) {

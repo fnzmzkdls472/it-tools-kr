@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import receipt from '../forms/delivery-receipt.js';
 import expense from '../forms/expense-report.js';
+import membership from '../forms/membership.js';
 import quote from '../forms/quote.js';
 import rice from '../forms/rice-cake.js';
 import work from '../forms/work-report.js';
@@ -14,9 +15,9 @@ const samples = await Promise.all(readdirSync(new URL('./samples/', import.meta.
 const copy = def => JSON.parse(JSON.stringify(def));
 
 describe('맞는 정의', () => {
-  it('다섯 양식과 본보기 여섯은 고칠 곳이 없고, 종이에 빠진 칸도 없다', () => {
+  it('여섯 양식과 본보기 여섯은 고칠 곳이 없고, 종이에 빠진 칸도 없다', () => {
     expect(samples).toHaveLength(6);
-    for (const def of [expense, quote, receipt, rice, work, ...samples]) {
+    for (const def of [expense, membership, quote, receipt, rice, work, ...samples]) {
       expect(check(def), def.name).toEqual([]);
       expect(unprinted(read(def)), def.name).toEqual([]);
       expect(check(copy(def)), def.name).toEqual([]); // 잠갔다가 열어도 같다

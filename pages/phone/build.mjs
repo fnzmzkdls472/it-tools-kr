@@ -82,9 +82,13 @@ export async function samplePage() {
   const { sample } = await import('./sample.mjs');
   return sample({ script: await bundle('form/run-sample.js'), css: await bundle('form/form.css') });
 }
+export async function signPage() {
+  const { sampleSign } = await import('./sample-sign.mjs');
+  return sampleSign({ script: await bundle('form/run-sign.js'), css: await bundle('form/form.css') });
+}
 
 // 만들 쪽의 [파일 이름, HTML]. 명세서 화면의 주소(/sheet)로 바로 들어와도 같은 쪽이 열린다
-// 눌러 보는 본보기(custom/phone)는 돈을 받고 맡는 일이 열렸을 때만 만든다
+// 눌러 보는 본보기(custom/phone, custom/sign)는 돈을 받고 맡는 일이 열렸을 때만 만든다
 export async function phonePages(selling = Boolean(BUSINESS)) {
   const html = await statementPage();
   const report = await reportPage();
@@ -121,7 +125,7 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/consent-form.html', consent],
     ['phone/consent-form/sheet.html', consent],
     ['f.html', await openPage()],
-    ...(selling ? [['custom/phone.html', await samplePage()]] : []),
+    ...(selling ? [['custom/phone.html', await samplePage()], ['custom/sign.html', await signPage()]] : []),
   ];
 }
 

@@ -5,7 +5,7 @@ import { drafter } from '../core/draft.js';
 import { beforeWriting } from '../core/local.js';
 import { comma, read } from '../core/money.js';
 import { back, button, choice, field, form, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
-import { BIG, MANY, MAX, UNITS, amount, bill, dayWord, isShort, itemsText, knownItems, knownPeople, newOrder, onDay, phoneText, weeksFrom, whenText } from './model.js';
+import { BIG, MANY, MAX, UNITS, amount, bill, dayWord, doubt, itemsText, knownItems, knownPeople, newOrder, onDay, phoneText, weeksFrom, whenText } from './model.js';
 import { calendar, gone, mine, moveOut, screen, tell, timeField, won } from './parts.js';
 import { orderOf, putOrder, store } from './state.js';
 
@@ -385,7 +385,7 @@ export function write({ id, like, day = '' }) {
   }));
   phone.input.addEventListener('blur', () => {
     phone.input.value = phoneText(phone.input.value);
-    phone.say(isShort(phone.input.value) ? '010 번호는 숫자가 모두 11개입니다. 다시 보세요.' : '');
+    phone.say(doubt(phone.input.value));
     update();
   });
   memo.input.addEventListener('input', grow);

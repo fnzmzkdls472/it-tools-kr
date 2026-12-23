@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { example } from './example.js';
-import { MANY, amount, bill, clean, coming, dayWord, empty, isMobile, isShort, itemsText, knownItems, knownPeople, message, monthWeeks, newOrder, onDay, phoneText, qtyText, search, toMake, weeksFrom, whenText } from './model.js';
+import { MANY, amount, bill, clean, coming, dayWord, doubt, empty, isMobile, itemsText, knownItems, knownPeople, message, monthWeeks, newOrder, onDay, phoneText, qtyText, search, toMake, weeksFrom, whenText } from './model.js';
 
 const item = (name, qty, unit, price = null) => ({ name, qty, unit, price });
 const order = (day, time, name, items = [item('꿀떡', 1, '되', 16000)], more = {}) => ({ ...newOrder(), day, time, name, items, ...more });
@@ -34,7 +34,7 @@ describe('글', () => {
   it('문자를 받을 수 있는 번호', () => {
     const given = ['010-1234-5678', '011-123-4567', '010-1234-567', '031-123-4567', '1234', ''];
     expect(given.map(isMobile)).toEqual([true, true, false, false, false, false]);
-    expect(given.map(isShort)).toEqual([false, false, true, false, false, false]);
+    expect(given.map(doubt).map(Boolean)).toEqual([false, false, true, false, false, false]);
   });
 
   it('수량과 때', () => {

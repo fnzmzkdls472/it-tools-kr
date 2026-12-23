@@ -36,6 +36,7 @@ export const CHANGED = {
   '/': '2026-12-23',
   '/custom': '2026-12-23',
   '/custom/phone': '2026-12-23',
+  '/custom/sign': '2026-12-23',
   '/custom/excel': '2026-12-23',
   '/terms': '2026-12-23',
   '/privacy': '2026-12-23',

@@ -7,4 +7,5 @@ export function phoneText(text) {
   return found ? found.slice(1).filter(Boolean).join('-') : text.trim();
 }
 export const isMobile = phone => /^(?:010\d{8}|01[16-9]\d{7,8})$/.test(digits(phone));
-export const isShort = phone => digits(phone).startsWith('010') && !isMobile(phone); // 010 번호인데 숫자가 모자라거나 남는다
+const isShort = phone => digits(phone).startsWith('010') && !isMobile(phone); // 010 번호인데 숫자가 모자라거나 남는다
+export const doubt = phone => (isShort(phone) ? '010 번호는 숫자가 모두 11개입니다. 다시 보세요.' : ''); // 칸을 떠날 때 보일 말. 막지는 않는다

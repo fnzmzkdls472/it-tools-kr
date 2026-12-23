@@ -1,6 +1,6 @@
 // 손님이 적는 화면. 큰 글씨로 읽고 누르게 하고, 가게의 다른 기록으로 가는 길은 두지 않는다
 import { chain } from '../core/chain.js';
-import { isShort, phoneText } from '../core/phone.js';
+import { doubt, phoneText } from '../core/phone.js';
 import { back, button, dayField, field, finish, go, h, hush, longInput, refresh, textInput } from '../core/ui.js';
 import { MAX, PARTS, byGuard, lacks, untilOf } from './model.js';
 import { holdButton, mine } from './parts.js';
@@ -76,8 +76,9 @@ function blank(one, value = '', put) {
     row.input.addEventListener('blur', () => {
       row.input.value = phoneText(row.input.value);
       put(row.input.value);
-      if (isShort(row.input.value)) {
-        row.say('010 번호는 숫자가 모두 11개입니다. 다시 보세요.');
+      const why = doubt(row.input.value);
+      if (why || !row.classList.contains('wrong')) { // 꼭 적으라는 빨간 말은 비운 채로 떠나도 남긴다
+        row.say(why);
       }
     });
   }

@@ -41,6 +41,7 @@ export function sample({ script, css }) {
 <ul class="ticks">${GETS.map(s => `<li>${s}</li>`).join('')}</ul>
 <div class="go"><a class="btn" href="/custom#phone">값과 맡기는 순서 보기</a></div>
 <p style="margin-top:22px">쓰던 종이와 모양이 달라도 괜찮으시면 무료 <a href="/phone/order-form">예약 주문서</a>를 먼저 써 보세요. 주문이 찾는 날 순서로 모입니다.</p>
+<p>손님께 서명을 받는 종이라면 <a href="/custom/sign">회원가입서 본보기</a>를 눌러 보세요. 손님에게 건네 적고 서명받는 데까지 해 볼 수 있습니다.</p>
 </div></section></div>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }
