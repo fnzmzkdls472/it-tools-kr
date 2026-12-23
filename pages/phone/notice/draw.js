@@ -87,7 +87,15 @@ function words(b, str, { size: want, face, color, w = WIDE - 170, lead = LEAD, m
 const [LEFT, INNER] = [54, WIDE - 108];
 const card = (b, c, y, h) => b.box(LEFT, y, INNER, h, { fill: c.card, round: 28, line: c.card === c.bg ? c.line : undefined, thick: 3 });
 
-// ---- 가운데에 놓는 것. 저마다 가장 낮을 때와 높을 때의 높이(min, max)와, 정해진 높이로 그리는 법(make)이 있다
+// 두 칸으로 나눌 자리: 왼쪽에 몇 줄을 둘지. titles 는 줄마다 작은 제목인지
+// 가운데에서 두 줄 안에 작은 제목이 있으면 거기서 나누고, 없으면 반으로 나누되 제목만 왼쪽 끝에 남기지 않는다
+function halfOf(titles) {
+  const mid = Math.ceil(titles.length / 2);
+  const near = [0, -1, 1, -2, 2].map(d => mid + d).find(n => titles[n]);
+  return near ?? (titles[mid - 1] ? mid - 1 : mid);
+}
+
+// ---- 가운데에 놓는 것. 저마다 가장 낮을 때와 높을 때의 높이(min, max)와, 정해진 높이로 그리는 법(draw)이 있다. min 이 함수면 글자를 얼마나 키웠는지(s)에 따라 다르다
 const MAIN = {
   // 달력. rows: 줄마다 일곱 칸 [{ n 날, tone 'sun' | 'sat' | '', off 쉬는지, say 다른 시간 } | null]
   calendar(b, c, { rows }) {
@@ -190,6 +198,80 @@ const MAIN = {
     };
   },
 
+  // 품목마다 값. rows: [[이름, 지금 값, 바뀌는 값]]. 지금 값이 있으면 '지금 → 바뀌는 값', 하나도 없으면 가격표다
+  // 가격표에서 값이 없는 줄은 작은 제목이다. 열 줄이 넘으면 두 칸으로 나눈다
+  prices(b, c, { rows }) {
+    const [padX, padY, apart] = [44, 18, 60];
+    const HEAD = ['지금', '바뀌는 값'];
+    const both = rows.some(([, was]) => was);
+    const half = both || rows.length < 11 ? rows.length : halfOf(rows.map(([, , will]) => !will));
+    const cols = [rows.slice(0, half), rows.slice(half)].filter(col => col.length);
+    const wide = (INNER - padX * 2 - apart * (cols.length - 1)) / cols.length;
+    const lay = size => cols.map((col) => {
+      const [was, will] = [1, 2].map(at => Math.max(...col.map(row => b.measure(row[at], size, 'bold')), both ? b.measure(HEAD[at - 1], size * 0.62, 'bold') : 0));
+      const arrow = both ? size * 1.9 : 0;
+      const name = wide - will - (both ? was + arrow : 0) - size * 0.5;
+      return {
+        was,
+        will,
+        arrow,
+        name,
+        // 열 글자가 안 되는 낱말은 가운데를 끊지 않는다. 끊기면 글자를 더 줄인다
+        cuts: col.some(([str, , after]) => str.split(' ').some(word => word.length < 11 && b.measure(word, size, 'bold') > (after ? name : wide))),
+        list: col.map(([str, before, after]) => {
+          const lines = b.lines(str, after ? name : wide, size, 'bold');
+          return { lines, before, after, h: lines.length * size * 1.22 + size * 0.7 };
+        }),
+      };
+    });
+    const [least, most] = [20, 74];
+    const top = size => (both ? size * 1.15 : 0);
+    const high = (size) => {
+      const made = lay(size);
+      return size > least && made.some(({ cuts }) => cuts) ? Number.POSITIVE_INFINITY : Math.max(...made.map(({ list }) => tall(list))) + top(size) + padY * 2;
+    };
+    let max = most;
+    while (high(max) === Number.POSITIVE_INFINITY) {
+      max -= 1;
+    }
+    return {
+      min: s => high(Math.max(least, Math.min(max, 50 * s))), // 값이 주인공이라 제목이 커지면 함께 커진다
+      max: high(max),
+      draw(y, h) {
+        let size = max;
+        while (size > least && high(size) > h) {
+          size -= 0.5;
+        }
+        card(b, c, y, h);
+        const made = lay(size);
+        const extra = (h - high(size)) / Math.max(...cols.map(col => col.length)); // 두 칸의 줄이 나란하게 같은 만큼 띄운다
+        made.forEach(({ was, will, arrow, name, list }, i) => {
+          const left = LEFT + padX + i * (wide + apart);
+          const right = left + wide;
+          let at = y + padY + top(size);
+          both && HEAD.forEach((str, n) => b.text(str, n ? right : right - will - arrow, at - size * 0.53, { size: size * 0.62, face: 'bold', color: c.cardSub, align: 'right', w: n ? will : was }));
+          list.forEach(({ lines, before, after, h: own }, n) => {
+            const all = own + extra;
+            const mid = at + all / 2;
+            const titled = n > 0 && !list[n - 1].after; // 작은 제목의 바로 아래 줄
+            if (n || both) {
+              b.line(left, at, right, at, titled ? c.mark : c.line, titled ? 4 : 3);
+            }
+            lines.forEach((str, r) => b.text(str, left, mid + (r - (lines.length - 1) / 2) * size * 1.22, { size, face: 'bold', color: after ? c.cardInk : c.mark, align: 'left', w: after ? name : wide }));
+            if (before) {
+              b.text(before, right - will - arrow, mid, { size, face: 'bold', color: c.cardSub, align: 'right', w: was });
+              b.icon('arrow', right - will - arrow / 2, mid, size * 0.95, c.cardSub, 2.4);
+            }
+            if (after) {
+              b.text(after, right, mid, { size, face: 'bold', color: both ? c.mark : c.cardInk, align: 'right', w: will });
+            }
+            at += all;
+          });
+        });
+      },
+    };
+  },
+
   // 카메라로 찍는 그림과, 그 곁에 이름과 값
   qr(b, c, { text, rows }) {
     const { size, dark } = qr(text);
@@ -241,6 +323,7 @@ export function poster(b, c, page, it) {
   const room = high - from - page.bottom - (it.foot ? 34 : 0);
   const main = it.main && MAIN[it.main.type](b, c, it.main);
 
+  const least = s => (typeof main?.min === 'function' ? main.min(s) : main?.min ?? 0);
   const build = (s, icon) => {
     const round = 74 * s;
     const above = [
@@ -268,7 +351,7 @@ export function poster(b, c, page, it) {
   const fit = (icon) => {
     let s = 1.55;
     let made = build(s, icon);
-    while (s > 0.35 && made.fixed + (main?.min ?? 0) > room) {
+    while (s > 0.35 && made.fixed + least(s) > room) {
       s -= 0.02;
       made = build(s, icon);
     }

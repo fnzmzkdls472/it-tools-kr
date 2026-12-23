@@ -2,13 +2,14 @@
 import { date, full, isDay, korean, moveDay, moveMonth, parts, weekday } from '../core/day.js';
 import { HOLIDAYS, isRed } from '../core/holidays.js';
 import { newId } from '../core/id.js';
+import { comma, read } from '../core/money.js';
 import { clockText, isTime } from '../core/time.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
 
 export { newId };
 
-export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, cams: 80, tel: 20, ssid: 32, pass: 63 };
-export const MANY = { notes: 200, says: 10, lines: 4 };
+export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, cams: 80, tel: 20, ssid: 32, pass: 63, item: 20, won: 1e9 };
+export const MANY = { notes: 200, says: 10, lines: 4, items: 14, menu: 24 };
 export const WHY = ['범죄 예방', '화재 예방', '시설 안전']; // 개인정보 보호법 제25조 제1항에서 가게에 맞는 것
 // 영상을 지키는 방법. 앞은 고르는 화면의 말, 뒤는 방침에 적히는 말이다. 하고 있는 것만 적는다
 export const CARE = {
@@ -21,6 +22,7 @@ export const CARE = {
 // icon 은 그림에 넣는 것, sign 은 고르는 화면에만 넣는 것이다. look 은 처음 만들 때의 모양. 없으면 마지막에 쓴 모양이다. holiday 는 쉬는 날을 달력에서 찾을 이름이다
 const off = (name, title, text, more) => ({ kind: 'off', name, title, text, icon: 'off', ...more });
 const etc = (name, icon, title, text) => ({ kind: 'etc', name, icon, title, text });
+const cost = (name, icon, title, text, more) => ({ kind: 'price', name, icon, title, text, ...more }); // thing 한 줄에 적는 것, like 그 보기, flat 이면 지금 값을 묻지 않는 가격표
 const [RED, SKY] = [{ color: 'red', font: 'batang' }, { color: 'sky', font: 'jua' }];
 export const WHATS = {
   month: { kind: 'month', name: '휴무 달력', sign: 'month', text: '이용에 참고해 주세요.' },
@@ -33,6 +35,9 @@ export const WHATS = {
   works: off('내부 공사', '내부 공사 안내', '더 편한 가게로 다시 찾아뵙겠습니다.', { icon: 'tools', look: { color: 'black', font: 'black' } }),
   mourn: off('가족상', '상중 휴무 안내', '가족상으로 문을 닫습니다. 너그럽게 이해해 주시면 고맙겠습니다.', { icon: '', sign: 'mourn', look: { color: 'gray', font: 'batang' } }),
   hours: { kind: 'open', name: '영업시간', icon: 'clock', title: '영업시간 안내', text: '공휴일에는 시간이 달라질 수 있습니다.' },
+  price: cost('가격 변경', 'price', '가격 변경 안내', '재료값이 많이 올라 값을 올리게 되었습니다.\n맛과 양은 그대로 지키겠습니다.', { thing: '품목', like: '아메리카노', lift: [500, 1000] }),
+  menu: cost('가격표', 'list', '가격표', '적힌 값이 실제로 내시는 금액입니다.', { thing: '품목', like: '아메리카노', flat: true }),
+  fee: cost('학원비 변경', 'school', '교습비 변경 안내', '더 좋은 수업을 이어 가기 위해 교습비를 올립니다.\n늘 믿고 맡겨 주셔서 고맙습니다.', { thing: '과정', like: '초등 수학 주 3회', lift: [10000, 20000] }),
   cctv: { kind: 'cctv', name: 'CCTV', icon: 'cctv', title: 'CCTV 촬영 중', text: '', look: { color: 'white', font: 'black', size: 'a4' } },
   policy: { kind: 'policy', name: 'CCTV 방침', icon: 'paper', title: 'CCTV 운영·관리 방침', text: '', look: { color: 'white', size: 'a4' } },
   wifi: { kind: 'wifi', name: '와이파이', icon: 'wifi', title: '와이파이 안내', text: '휴대폰 카메라로 비추면 바로 연결됩니다.', look: SKY },
@@ -41,7 +46,6 @@ export const WHATS = {
   soldout: etc('재료 소진', 'soldout', '오늘 영업을 마칩니다', '준비한 재료가 모두 떨어졌습니다.\n내일 다시 뵙겠습니다.'),
   away: etc('잠시 외출', 'walk', '잠시 자리를 비웁니다', '오후 3시 30분까지 돌아오겠습니다.\n급하시면 전화 주세요.'),
   hire: etc('직원 모집', 'hire', '함께 일할 분을 찾습니다', '주말 오후 1시부터 6시까지\n관심 있으시면 편하게 말씀해 주세요.'),
-  price: etc('가격 변경', 'price', '가격 변경 안내', '재료값이 올라 1월 1일부터 일부 메뉴의 값이 바뀝니다.\n늘 찾아 주셔서 고맙습니다.'),
   order: etc('주문 안내', 'mug', '주문 안내', '자리가 많지 않은 작은 가게입니다.\n한 분에 한 가지씩 주문 부탁드립니다.'),
   food: etc('외부 음식', 'food', '외부 음식 안내', '밖에서 사 오신 음식은 가게 안에서 드실 수 없습니다.\n이해해 주셔서 고맙습니다.'),
   self: etc('셀프 코너', 'self', '물과 반찬은 셀프입니다', '드실 만큼만 덜어 가시고, 모자라면 더 가져가세요.'),
@@ -107,6 +111,29 @@ const list = x => (Array.isArray(x) ? x : []);
 const weeks = x => MONDAY.filter(day => list(x).includes(day));
 const time = x => (isTime(x) ? x : '');
 const line = (days, from, to) => ({ days, from, to });
+const isCost = x => Number.isInteger(x) && x >= 0 && x <= MAX.won;
+// 적은 값을 숫자로. 빈칸은 '', 값으로 쓸 수 없는 것은 NaN
+export function costOf(x) {
+  const n = typeof x === 'number' ? x : read(x);
+  return n === null ? '' : isCost(n) ? n : Number.NaN;
+}
+// 다 적은 줄만 남긴다. 가격표에서는 값이 없는 줄이 작은 제목이고, 가격 변경에서는 바뀌는 값이 없으면 그대로인 품목이다
+export function costsIn(items, flat) {
+  const won = x => costOf(x) || (costOf(x) === 0 ? 0 : '');
+  return items.map(one => ({ name: text(one?.name, MAX.item).trim().replace(/\s+/g, ' '), was: flat ? '' : won(one?.was), will: won(one?.will) }))
+    .filter(({ name, will }) => name && (flat || will !== '')).slice(0, flat ? MANY.menu : MANY.items);
+}
+// 지금까지 적어 둔 값. 가격표에 적은 값에, 그 뒤에 알린 바뀐 값을 덮어쓴다
+function costsOf(notes) {
+  const costs = new Map();
+  notes.filter(({ what }) => WHATS[what].kind === 'price').forEach(({ what, items }) => {
+    if (WHATS[what].flat) {
+      costs.clear();
+    }
+    items.forEach(({ name, will }) => costs.set(name, will));
+  });
+  return [...costs];
+}
 const FIELDS = {
   // month 어느 달, weekly 매주 쉬는 요일, flips 요일과 다르게 하는 날, says 시간이 다른 날 [{ day, say }]
   month: {
@@ -162,6 +189,17 @@ const FIELDS = {
       from: isDay(x.from) ? x.from : '2027-01-01',
     }),
   },
+  // from 언제부터(비워 두면 적지 않는다), items 품목마다 { name, was 지금 값, will 바뀌는 값 }. 모르는 값은 '' 이고, 가격표에서 값이 '' 이면 작은 제목이다
+  price: {
+    first(today, { notes }, { flat }) {
+      const known = costsOf(notes).filter(([, won]) => flat || won !== '').map(([name, won]) => ({ name, was: flat ? '' : won, will: flat ? won : '' }));
+      return { from: flat ? '' : `${moveMonth(today.slice(0, 7), 1)}-01`, items: known.slice(0, flat ? MANY.menu : MANY.items) };
+    },
+    clean({ what, from, items }) {
+      const { flat } = WHATS[what];
+      return { from: !flat && isDay(from) ? from : '', items: costsIn(list(items), flat) };
+    },
+  },
   // ssid 와이파이 이름, pass 비밀번호, qr 카메라로 찍는 그림을 넣을지
   wifi: {
     first: () => ({ ssid: '', pass: '', qr: true }),
@@ -186,7 +224,7 @@ export function fresh(what, today, data) {
     const other = data.notes.filter(note => ['cctv', 'policy'].includes(note.what)).pop();
     return other ? { ...f, ...Object.fromEntries(Object.keys(FIELDS.cctv.first()).map(key => [key, other[key]])) } : f;
   }
-  return last && kind === 'month' ? { ...f, title: '', text: last.text } : f;
+  return last && what === 'menu' ? { ...f, title: last.title, text: last.text } : last && kind === 'month' ? { ...f, title: '', text: last.text } : f;
 }
 export function lookOf(what, data) {
   const last = data.notes.filter(note => note.what === what).pop();
@@ -225,11 +263,13 @@ const LINES = {
       more: to ? `${dayWord(open)}${at ? ` ${timeWord(at, 'ko')}` : ''}부터 문을 엽니다` : '다시 여는 날은 정해지는 대로 알려 드리겠습니다',
     };
   },
+  price: ({ from }) => ({ lead: from && `${dayWord(from)}부터 바뀝니다` }),
   cctv: ({ why }) => ({ lead: `${why.join(', ')}을 위해 촬영하고 있습니다` }),
   policy: ({ cams }) => ({ lead: cams }),
 };
 
 // 표에 넣을 줄
+const wonWord = n => (n === '' ? '' : n ? `${comma(n)}원` : '무료');
 const ROWS = {
   open({ lines, rest, last, way }) {
     const used = lines.filter(({ days, from, to }) => days.length && from && to);
@@ -241,6 +281,7 @@ const ROWS = {
       last && ['마지막 주문', timeWord(last, way)],
     ].filter(Boolean);
   },
+  price: ({ items }) => items.map(({ name, was, will }) => [name, [was, will].map(wonWord).filter(Boolean).join(' → ')]),
   cctv: ({ why, where, range, hours, tel, firm }) => [['설치 목적', why.join(', ')], ['설치 장소', where], ['촬영 범위', range], ['촬영 시간', hours], ['관리책임자 연락처', tel], ...firm ? [['관리를 맡은 곳', firm]] : []],
   wifi: ({ ssid, pass }) => [['이름', ssid], ['비밀번호', pass || '없음']],
 };
@@ -289,6 +330,7 @@ export function posterOf(note, { shop, foot }) {
       month: () => ({ type: 'calendar', rows: weeksOf(note) }),
       off: () => note.to && { type: 'strip', days: stripOf(note) },
       open: () => ({ type: 'table', big: true, rows: rowsOf(note) }),
+      price: () => note.items.length > 0 && { type: 'prices', rows: note.items.map(({ name, was, will }) => [name, wonWord(was), wonWord(will)]) },
       cctv: () => ({ type: 'table', rows: rowsOf(note) }),
       wifi: () => (note.qr ? { type: 'qr', text: wifiText(note), rows: rowsOf(note) } : { type: 'table', big: true, rows: rowsOf(note) }),
     }[kind]?.() || null,
@@ -312,7 +354,7 @@ export function message(note, shop) {
         words.open && `문을 여는 날: ${words.open}`,
         words.says.length > 0 && `시간이 다른 날: ${words.says.map(({ day, say }) => `${short(day)} ${say}`).join(', ')}`,
       ]
-    : [lead && `${lead}.`, ...rowsOf(note).map(([name, value]) => (kind === 'open' ? `${name} ${value}` : `${name}: ${value}`)), more && `${more}.`];
+    : [lead && `${lead}.`, ...rowsOf(note).map(([name, value]) => (kind === 'open' ? `${name} ${value}` : value ? `${name}: ${value}` : `[${name}]`)), more && `${more}.`];
   return [`${shop && `[${shop}] `}${titleOf(note)}`, ...lines, note.text].filter(Boolean).join('\n');
 }
 

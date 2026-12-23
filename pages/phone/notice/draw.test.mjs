@@ -4,12 +4,17 @@ import { fakeCanvas } from '../core/fake-canvas.mjs';
 import { A4, paper } from '../core/paper.js';
 import { WIDE, brush } from './brush.js';
 import { poster } from './draw.js';
+import { ICONS } from './icons.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
 import { CARE, MANY, MAX, MONDAY, WHATS, WHY, clean, empty, fresh, lookOf, posterOf } from './model.js';
 import { policyPage } from './policy.js';
 import { qr } from './qr.js';
 
-beforeAll(() => vi.stubGlobal('Path2D', class {}));
+beforeAll(() => vi.stubGlobal('Path2D', class {
+  constructor(d) {
+    this.d = d;
+  }
+}));
 
 // 글만 모으는 가짜 캔버스. 그림을 그리는 일은 모두 받아 주되 하지 않는다
 function look(note, { shop = '보기카페', foot = true, size = 'square', color = 'cream', font = 'jua' } = {}) {
@@ -19,7 +24,7 @@ function look(note, { shop = '보기카페', foot = true, size = 'square', color
   poster(brush(ctx, 1, FONTS[font].faces), COLORS[color], SIZES[size], posterOf(note, { shop, foot }));
   const texts = fake.drawn.map(({ str, x, y, max, width, size, align }) => {
     const wide = Math.min(width, max ?? width);
-    const left = align === 'left' ? x : x - wide / 2;
+    const left = { left: x, center: x - wide / 2, right: x - wide }[align];
     return { str, left, right: left + wide, top: y - size * 0.8, bottom: y + size * 0.1, size, pressed: width > (max ?? width) + 0.5 };
   });
   return { texts, icons, all: texts.map(({ str }) => str).join(' ').replaceAll('\u00A0', ' '), solid: texts.map(({ str }) => str).join('').replace(/\s/g, '') };
@@ -33,13 +38,14 @@ const long = {
   month: { month: '2027-05', weekly: [1], flips: ['2027-05-04', '2027-05-11'], says: Array.from({ length: MANY.says }, (_, i) => ({ day: `2027-05-${20 + i}`, say: '오전11시30분까지'.slice(0, MAX.say) })) },
   off: { from: '2027-12-29', to: '2028-01-02', at: '10:30' },
   open: { lines: MONDAY.slice(0, 4).map(day => ({ days: [day], from: '11:30', to: '22:30' })), rest: ['15:30', '16:30'], last: '21:30', way: 'ko' },
+  price: { from: '2027-12-29', items: Array.from({ length: MANY.items }, (_, i) => ({ name: `${word(MAX.item - 2)}${i}`, was: MAX.won - i, will: MAX.won - i })) },
   cctv: { why: WHY, where: word(MAX.where), range: word(MAX.where), hours: word(MAX.where), tel: '02-123-4567, 02-7654-32', firm: word(MAX.where) },
   wifi: { ssid: 'W'.repeat(MAX.ssid), pass: 'M'.repeat(MAX.pass) },
   etc: {},
 };
 const full = what => make(what, { ...long[WHATS[what].kind], title: word(MAX.title), text: word(MAX.text) });
 const kinds = Object.keys(WHATS).filter(what => what !== 'policy'); // 방침은 그림이 아니라 서류라서 따로 본다
-const each = ['month', 'stop', 'hours', 'cctv', 'wifi', 'free']; // 꼴마다 하나씩
+const each = ['month', 'stop', 'hours', 'price', 'cctv', 'wifi', 'free']; // 꼴마다 하나씩
 const sizes = Object.keys(SIZES);
 
 describe('안내문 그림', () => {
@@ -50,6 +56,38 @@ describe('안내문 그림', () => {
         expect([what, size, outside(it, size), crossed(it)]).toEqual([what, size, [], []]);
         expect(Math.min(...it.texts.map(({ size }) => size))).toBeGreaterThanOrEqual(20);
       }
+    }
+  });
+
+  it('값 표: 가격표는 열 줄이 넘으면 두 칸이 되고, 작은 제목만 왼쪽 아래에 남지 않는다', () => {
+    const items = names => names.map(name => ({ name, was: '', will: name.startsWith('[') ? '' : 5000 }));
+    const cols = (names, size = 'square') => {
+      const it = look(make('menu', { items: items(names) }), { size });
+      expect([outside(it, size), crossed(it)]).toEqual([[], []]);
+      const found = names.map(name => it.texts.find(({ str }) => str === name));
+      return [found.filter(({ left }) => left < WIDE / 2), found.filter(({ left }) => left >= WIDE / 2)].map(col => col.map(({ str }) => str));
+    };
+    const menu = (...ns) => ns.flatMap((n, i) => [`[제목${i}`, ...Array.from({ length: n }, (_, k) => `메뉴${i}-${k}`)]);
+    expect(cols(menu(9))[1]).toEqual([]);
+    for (const size of sizes) {
+      for (const names of [menu(5, 6), menu(3, 3, 3, 3), menu(5, 5, 11), menu(7, 1, 6), menu(MANY.menu - 1)]) {
+        const [left, right] = cols(names, size);
+        expect([...left, ...right]).toEqual(names);
+        expect([right.length > 0, left[left.length - 1].startsWith('['), Math.abs(left.length - right.length) <= 5]).toEqual([true, false, true]);
+      }
+    }
+    expect(cols(menu(5, 6))[1][0]).toBe('[제목1');
+  });
+
+  it('값 표: 낱말 가운데가 끊기지 않고, 지금 값이 없으면 화살표도 없다', () => {
+    const rows = [['디카페인으로 바꾸기', 3000, 3500], ['새로 나온 쑥 라떼', '', 6000], ['아이스 바닐라라떼', 4500, 5000]];
+    for (const size of sizes) {
+      const it = look(make('price', { items: rows.map(([name, was, will]) => ({ name, was, will })) }), { size });
+      expect([size, outside(it, size), crossed(it)]).toEqual([size, [], []]);
+      for (const word of rows.flatMap(([name]) => name.split(' '))) {
+        expect(it.texts.some(({ str }) => str.replaceAll('\u00A0', ' ').split(' ').includes(word))).toBe(true);
+      }
+      expect(it.icons.filter(({ d }) => d === ICONS.arrow).length).toBe(2);
     }
   });
 

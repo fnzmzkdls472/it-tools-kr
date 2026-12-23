@@ -415,6 +415,122 @@ describe('문구 고르기', () => {
   });
 });
 
+describe('값', () => {
+  const lines = () => [...document.querySelectorAll('.cost')];
+  const values = () => lines().map(line => [...line.querySelectorAll('input')].map(({ value }) => value).join('|'));
+  // nth 번째 줄의 칸을 차례로 채운다
+  const fill = (nth, ...said) => said.forEach((value, i) => value === null || put(lines()[nth].querySelectorAll('input')[i], value));
+  const act = (nth, words) => press([...lines()[nth].querySelectorAll('button')].find(el => plain(el) === words));
+
+  it('가격 변경: 지금 값과 바뀌는 값을 적으면 그대로 표가 된다', async () => {
+    await tap('가격 변경');
+    expect([title(), values(), box('바뀌는 날').value]).toEqual(['가격 변경 안내', ['||', '||', '||'], '2027-01-01']);
+    fill(0, '아메리카노', '3000', '3500');
+    fill(1, '쑥 라떼', '', '6천');
+    fill(2, '카페라떼', '4000', ''); // 값이 그대로라 빠진다
+    expect(values()).toEqual(['아메리카노|3,000|3,500', '쑥 라떼||6,000', '카페라떼|4,000|']);
+    await tap('그림 만들기');
+    expect(notes()[0]).toMatchObject({ what: 'price', from: '2027-01-01', items: [{ name: '아메리카노', was: 3000, will: 3500 }, { name: '쑥 라떼', was: '', will: 6000 }] });
+    await tap('글로 복사하기');
+    expect(sent.copied).toContain('아메리카노: 3,000원 → 3,500원');
+  });
+
+  it('줄을 넣고, 빼고, 위로 옮긴다', async () => {
+    await tap('가격표');
+    expect(lines().map(plain)).toEqual(['↑빼기', '↑빼기', '↑빼기']);
+    fill(0, '커피', '');
+    fill(1, '카페라떼', '4500');
+    fill(2, '아메리카노', '3500');
+    await act(2, '↑');
+    expect(values()).toEqual(['커피|', '아메리카노|3,500', '카페라떼|4,500']);
+    expect(lines()[0].querySelector('.up').disabled).toBe(true);
+    await tap('＋ 품목 더 넣기');
+    expect(document.activeElement).toBe(lines()[3].querySelector('input'));
+    fill(3, '녹차', '4000');
+    await act(1, '빼기');
+    expect(values()).toEqual(['커피|', '카페라떼|4,500', '녹차|4,000']);
+    await tap('그림 만들기');
+    expect(notes()[0].items.map(({ name, will }) => `${name}${will}`)).toEqual(['커피', '카페라떼4500', '녹차4000']);
+    expect(notes()[0].from).toBe('');
+  });
+
+  it('한꺼번에 올리고 되돌린다', async () => {
+    await tap('가격 변경', '500원씩');
+    expect(said()).toBe('지금 값을 먼저 적으세요.');
+    fill(0, '아메리카노', '3000');
+    fill(1, '카페라떼', '4500', '4700');
+    await tap('500원씩');
+    expect([values(), said()]).toEqual([['아메리카노|3,000|3,500', '카페라떼|4,500|5,000', '||'], '바뀌는 값 2개를 채웠습니다.']);
+    await tap('되돌리기');
+    expect(values()).toEqual(['아메리카노|3,000|', '카페라떼|4,500|4,700', '||']);
+    await tap('10%씩');
+    expect(values()).toEqual(['아메리카노|3,000|3,300', '카페라떼|4,500|5,000', '||']); // 4,950원은 5,000원으로
+    await tap('5%씩');
+    expect(values()[1]).toBe('카페라떼|4,500|4,700');
+  });
+
+  it('잘못 적은 줄 바로 아래에 알린다', async () => {
+    await tap('가격 변경');
+    const told = () => [document.querySelector('.wrongs').previousElementSibling === lines().find(line => line.contains(document.activeElement)), wrong()];
+    fill(0, '아메리카노', '3000', '삼천오백쯤');
+    await tap('그림 만들기');
+    expect(told()).toEqual([true, '숫자로 적으세요. 예: 3,500']);
+    fill(0, '', '3000', '3500');
+    await tap('그림 만들기');
+    expect(told()).toEqual([true, '이름을 적으세요. 필요 없는 줄은 빼세요.']);
+    fill(0, '아메리카노', '3000', '');
+    await tap('그림 만들기');
+    expect(told()).toEqual([true, '바뀌는 값을 적으세요.']);
+    await act(0, '빼기');
+    expect(wrong()).toBe('');
+    await tap('그림 만들기'); // 품목이 하나도 없으면 글만 있는 안내문이다
+    expect(notes()[0].items).toEqual([]);
+    await open();
+    await tap('가격표', '그림 만들기');
+    expect(told()).toEqual([true, '하나는 적으세요.']);
+    fill(0, '커피', '');
+    await tap('그림 만들기');
+    expect(told()).toEqual([true, '값을 하나는 적으세요.']);
+  });
+
+  it('가격표를 만들어 두면 가격 변경에 지금 값이 채워진다. 고칠 때는 적은 그대로다', async () => {
+    await tap('가격표');
+    fill(0, '커피', '');
+    fill(1, '아메리카노', '3500');
+    await tap('그림 만들기');
+    await goBack();
+    await tap('＋ 안내문 만들기', '가격 변경');
+    expect([values(), text().includes('전에 적은 값을 채워 두었습니다.')]).toEqual([['아메리카노|3,500|'], true]);
+    fill(0, null, null, '4000');
+    await tap('그림 만들기', '고치기');
+    expect([values(), text().includes('전에 적은 값을 채워 두었습니다.')]).toEqual([['아메리카노|3,500|4,000'], false]);
+    await goBack();
+    await tap('바뀐 값으로 가격표 만들기');
+    expect([title(), values()]).toEqual(['가격표', ['커피|', '아메리카노|4,000']]);
+    await tap('그림 만들기');
+    expect(text()).not.toContain('바뀐 값으로');
+  });
+
+  it('아무것도 적지 않고 나가면 적다 만 것이 남지 않고, 적다 만 것은 이어서 적는다', async () => {
+    await tap('가격 변경');
+    await goBack();
+    expect(store.drafts).toEqual({});
+    await tap('가격 변경');
+    fill(0, '아메리카노', '3000', '35');
+    await goBack();
+    await tap('가격 변경');
+    expect([values()[0], text().includes('적다 만 것입니다.')]).toEqual(['아메리카노|3,000|35', true]);
+  });
+
+  it('교습비 변경은 만 원씩 올리고, 과정이라고 적는다', async () => {
+    await tap('학원비 변경');
+    expect([title(), text().includes('＋ 과정 더 넣기'), lines()[0].querySelector('input').placeholder]).toEqual(['교습비 변경 안내', true, '예: 초등 수학 주 3회']);
+    fill(0, '초등 수학 주 3회', '220000');
+    await tap('20,000원씩');
+    expect(values()[0]).toBe('초등 수학 주 3회|220,000|240,000');
+  });
+});
+
 // 화면을 처음부터 다시 여는 것이라 맨 끝에서 본다
 describe('안내 글에서 바로 오기', () => {
   it('주소 끝에 적힌 것을 만드는 화면에서 시작하고, 모르는 것이면 첫 화면이다', async () => {

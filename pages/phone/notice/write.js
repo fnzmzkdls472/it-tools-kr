@@ -2,15 +2,16 @@
 import { isDay, korean, moveDay, moveMonth, parts, today, weekday } from '../core/day.js';
 import { drafter } from '../core/draft.js';
 import { HOLIDAYS } from '../core/holidays.js';
-import { read } from '../core/money.js';
+import { comma, read } from '../core/money.js';
 import { timeField } from '../core/time.js';
 import { back, button, check, choice, dayField, field, finish, form, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
-import { CARE, MANY, MAX, MONDAY, WEEK, WHATS, WHY, dayWord, daysOf, fresh, holidayOf, isOff, lookOf, newId, pick, titleOf, weekOf, weeksOf } from './model.js';
+import { CARE, MANY, MAX, MONDAY, WEEK, WHATS, WHY, costOf, costsIn, dayWord, daysOf, fresh, holidayOf, isOff, lookOf, newId, pick, titleOf, weekOf, weeksOf } from './model.js';
 import { gone, moveOut, screen, tell } from './parts.js';
 import { noteOf, putNote, store } from './state.js';
 import { wordsOf } from './words.js';
 
 const draftOf = drafter({ store, tell });
+const blank = () => ({ name: '', was: '', will: '' }); // 품목과 값을 적는 빈 줄
 
 // 요일을 껐다 켜는 단추 일곱 개. picked() 는 지금 켜진 요일들, flip(요일) 은 눌렀을 때 할 일
 function weekRow(label, picked, flip) {
@@ -382,6 +383,96 @@ const PARTS = {
     };
   },
 
+  // 품목과 값. 가격표(flat)는 한 줄에 이름과 값을, 가격 변경은 지금 값과 바뀌는 값을 적는다
+  price({ f, put, what, old }) {
+    const { flat, thing, like, lift } = WHATS[what];
+    const most = flat ? MANY.menu : MANY.items;
+    const known = !flat && !old && f.items.some(({ was }) => typeof was === 'number'); // 전에 만든 가격표나 안내문에서 가져온 값
+    const [body, note] = [h('div.costs'), h('p.hint.wrongs', { role: 'alert' })];
+    const day = !flat && dayField('바뀌는 날', f.from, { hint: '비워 두면 날짜를 적지 않습니다.' });
+
+    const box = (one, key, label) => { // size 는 큰 글씨로 볼 때 줄이 알맞게 바뀌게 한다(notice.css)
+      const n = costOf(one[key]);
+      const input = numberInput(Number.isFinite(n) ? comma(n) : one[key], { 'maxLength': 14, 'size': 3, 'inputmode': 'numeric', 'placeholder': label, 'aria-label': label });
+      input.addEventListener('input', () => (one[key] = input.value));
+      return input;
+    };
+    const change = (act) => { // 줄을 넣고 빼고 옮긴 다음에 할 일
+      act();
+      note.textContent = '';
+      paint();
+      put();
+    };
+    function row(one, i) {
+      const name = textInput(one.name, { 'maxLength': MAX.item, 'size': 5, 'placeholder': i ? thing : `예: ${like}`, 'aria-label': thing });
+      name.addEventListener('input', () => (one.name = name.value));
+      const [was, will] = [!flat && box(one, 'was', '지금 값'), box(one, 'will', flat ? '값' : '바뀌는 값')];
+      const up = button('button.up', '↑', () => change(() => f.items.splice(i - 1, 2, one, f.items[i - 1])), { 'aria-label': '위로 옮기기', 'disabled': !i });
+      const drop = button('button.drop', '빼기', () => change(() => f.items.splice(i, 1)));
+      const line = flat ? h('div.cost.single', name, h('div.ends', will, up, drop)) : h('div.cost', name, was, h('i', { 'aria-hidden': 'true' }, '→'), will, up, drop);
+      return Object.assign(line, { name, was, will });
+    }
+    const add = button('button.add', `＋ ${thing} 더 넣기`, () => {
+      change(() => f.items.push(blank()));
+      body.lastChild.name.focus();
+    });
+    function paint() {
+      body.replaceChildren(...f.items.map(row));
+      add.hidden = f.items.length >= most;
+    }
+    paint();
+
+    // 지금 값에 한꺼번에 더한다. 백분율은 백 원 아래를 반올림한다
+    const raise = (text, to) => button('button', text, () => {
+      const olds = f.items.map(one => [one, one.will]);
+      const some = f.items.filter(({ was }) => costOf(was) > 0);
+      if (!some.length) {
+        return tell('지금 값을 먼저 적으세요.');
+      }
+      change(() => some.forEach(one => (one.will = to(costOf(one.was)))));
+      tell(`바뀌는 값 ${some.length}개를 채웠습니다.`, () => change(() => olds.forEach(([one, will]) => (one.will = will))));
+    });
+    const quick = !flat && h('div.known.lift', h('p', '지금 값을 한꺼번에 올리려면 누르세요. %는 백 원 단위로 맞춥니다.'),
+      lift.map(won => raise(`${comma(won)}원씩`, n => n + won)),
+      [5, 10].map(rate => raise(`${rate}%씩`, n => Math.round(n * (100 + rate) / 10000) * 100)));
+
+    return {
+      rows: [
+        day,
+        h('p.ask', flat
+          ? '이름과 값을 적으세요. 값을 비워 둔 줄은 \'커피\', \'음료\' 같은 작은 제목이 됩니다.'
+          : known ? '전에 적은 값을 채워 두었습니다. 바뀌는 값만 적으세요. 비워 두면 그 품목은 빠집니다.' : '품목마다 지금 값과 바뀌는 값을 적으세요. 새로 나온 것은 지금 값을 비워 두면 됩니다.'),
+        body, note, add, quick,
+      ],
+      read() {
+        f.from = flat ? '' : day.input.value;
+      },
+      wrong() {
+        const say = (i, key, text) => {
+          note.textContent = text;
+          body.children[i].after(note);
+          body.children[i][key].focus();
+          return true;
+        };
+        for (const [i, { name, was, will }] of f.items.entries()) {
+          const odd = ['was', 'will'].find(key => Number.isNaN(costOf({ was, will }[key])));
+          if (odd) {
+            return say(i, odd, '숫자로 적으세요. 예: 3,500');
+          }
+          if (!name.trim() && (costOf(was) !== '' || costOf(will) !== '')) {
+            return say(i, 'name', '이름을 적으세요. 필요 없는 줄은 빼세요.');
+          }
+        }
+        const named = f.items.findIndex(({ name }) => name.trim());
+        if (costsIn(f.items).length || (named < 0 && !flat)) { // 품목을 하나도 적지 않으면 글만 있는 안내문이 된다
+          return false;
+        }
+        return named < 0 ? say(0, 'name', '하나는 적으세요.') : say(named, 'will', flat ? '값을 하나는 적으세요.' : '바뀌는 값을 적으세요.');
+      },
+      tidy: () => ({ items: costsIn(f.items, flat) }),
+    };
+  },
+
   cctv: api => camera(api),
   policy: api => camera(api, true),
 
@@ -420,6 +511,9 @@ export function write({ what: kind, say, id, month, look, steps }) {
   const what = old ? old.what : kind;
   const { data } = store;
   const plain = { shop: data.shop, ...old ? pick(old) : fresh(what, today(), data), ...month && { month } };
+  if (plain.items && !plain.items.length) {
+    plain.items = [blank(), blank(), blank()];
+  }
   const draft = draftOf(id ?? `new-${what}${month ?? ''}`, JSON.parse(JSON.stringify(plain)));
   const { f } = draft;
   f.text = say ?? f.text;
@@ -435,7 +529,7 @@ export function write({ what: kind, say, id, month, look, steps }) {
     text.scrollIntoView?.({ block: 'center' });
   })));
   const auto = () => titleOf({ what, ...f, title: '' });
-  const part = PARTS[WHATS[what].kind]({ f, what, put });
+  const part = PARTS[WHATS[what].kind]({ f, what, put, old });
 
   function put() {
     [f.shop, f.title, f.text] = [shop.input.value, title.input.value, text.input.value];

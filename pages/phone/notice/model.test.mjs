@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { weekday } from '../core/day.js';
 import { COLORS, FONTS, SIZES } from './looks.js';
 import { ICONS } from './icons.js';
-import { CARE, GROUPS, LOOK, MANY, MAX, WHATS, WHY, clausesOf, clean, empty, fresh, holidayOf, isOff, lastDay, lookOf, message, posterOf, rowsOf, titleOf, weekWord, weeksOf, wifiText } from './model.js';
+import { CARE, GROUPS, LOOK, MANY, MAX, WHATS, WHY, clausesOf, clean, costOf, costsIn, empty, fresh, holidayOf, isOff, lastDay, lookOf, message, posterOf, rowsOf, titleOf, weekWord, weeksOf, wifiText } from './model.js';
 
 const TODAY = '2026-12-23';
 const make = (what, more = {}, data = empty()) => ({ id: 'a', what, wrote: 1, look: lookOf(what, data), ...fresh(what, TODAY, data), ...more });
@@ -32,6 +32,52 @@ describe('고를 것들', () => {
       expect(show(note).title).not.toBe('');
       expect(message(note, '보기카페')).toContain(what === 'policy' ? '보기카페에서는' : '[보기카페]');
     }
+  });
+});
+
+describe('값', () => {
+  const items = rows => rows.map(([name, was, will]) => ({ name, was, will }));
+  const cafe = make('price', { from: '2027-01-01', items: items([['아메리카노', 3000, 3500], ['쑥 라떼', '', 6000]]) });
+  const menu = make('menu', { items: items([['커피', '', ''], ['아메리카노', '', 3500], ['얼음물', '', 0]]) });
+
+  it('적은 값을 숫자로 읽는다', () => {
+    expect(['3,500', '3500원', '1만 5천', 0, ' ', ''].map(costOf)).toEqual([3500, 3500, 15000, 0, '', '']);
+    expect(['삼천원쯤', '-500', '3500.5', '99999999999', null].map(costOf)).toEqual([Number.NaN, Number.NaN, Number.NaN, Number.NaN, '']);
+  });
+
+  it('가격 변경: 지금 값과 바뀌는 값이 그림과 글에 들어간다', () => {
+    expect(show(cafe)).toMatchObject({ title: '가격 변경 안내', lead: '1월 1일(금)부터 바뀝니다', main: { type: 'prices', rows: [['아메리카노', '3,000원', '3,500원'], ['쑥 라떼', '', '6,000원']] } });
+    expect(message(cafe, '보기카페')).toContain('1월 1일(금)부터 바뀝니다.\n아메리카노: 3,000원 → 3,500원\n쑥 라떼: 6,000원');
+    expect(show({ ...cafe, from: '' }).lead).toBe('');
+  });
+
+  it('가격표: 값이 없는 줄은 작은 제목이고 0원은 무료다. 날짜는 적지 않는다', () => {
+    expect(show(menu)).toMatchObject({ title: '가격표', lead: '', main: { rows: [['커피', '', ''], ['아메리카노', '', '3,500원'], ['얼음물', '', '무료']] } });
+    expect(message(menu, '보기카페')).toContain('[커피]\n아메리카노: 3,500원\n얼음물: 무료');
+  });
+
+  it('다 적은 줄만 남긴다', () => {
+    const rows = items([[' 아메리카노 ', '3,000', '3,500'], ['라떼', '4,000', ''], ['', '', '500'], ['케이크', 'ㅁ', '7,000'], ['', '', '']]);
+    expect(costsIn(rows)).toEqual(items([['아메리카노', 3000, 3500], ['케이크', '', 7000]]));
+    expect(costsIn(rows, true)).toEqual(items([['아메리카노', '', 3500], ['라떼', '', ''], ['케이크', '', 7000]]));
+    expect([costsIn(Array(99).fill(rows[0])).length, costsIn(Array(99).fill(rows[0]), true).length]).toEqual([MANY.items, MANY.menu]);
+  });
+
+  it('다음에 만들 때는 마지막에 적은 값이 지금 값으로 채워진다', () => {
+    const data = { ...empty(), notes: [{ ...menu, id: 'm' }, make('price', { items: items([['아메리카노', 3500, 4000], ['쑥 라떼', '', 6000]]) })] };
+    const again = data => fresh('price', '2027-05-20', data);
+    expect(again(data)).toMatchObject({ from: '2027-06-01', items: items([['아메리카노', 4000, ''], ['얼음물', 0, ''], ['쑥 라떼', 6000, '']]) });
+    expect(fresh('menu', TODAY, data)).toMatchObject({ from: '', items: items([['커피', '', ''], ['아메리카노', '', 4000], ['얼음물', '', 0], ['쑥 라떼', '', 6000]]) });
+    expect(again({ ...data, notes: [...data.notes, make('menu', { items: items([['녹차', '', 3000]]) })] }).items).toEqual(items([['녹차', 3000, '']])); // 가격표를 새로 만들면 처음부터다
+    expect(again(empty()).items).toEqual([]);
+  });
+
+  it('글만 있던 예전 가격 변경 안내문도 그대로 읽는다', () => {
+    const old = { id: 'o', what: 'price', wrote: 5, look: { ...LOOK }, title: '가격 변경 안내', text: '재료값이 올라 1월 1일부터 일부 메뉴의 값이 바뀝니다.' };
+    const [note] = clean({ ...empty(), notes: [old] }).notes;
+    expect(note).toEqual({ ...old, from: '', items: [] });
+    expect(show(note)).toMatchObject({ title: old.title, lead: '', main: null, text: old.text });
+    expect(message(note, '보기카페')).toBe(`[보기카페] 가격 변경 안내\n${old.text}`);
   });
 });
 
