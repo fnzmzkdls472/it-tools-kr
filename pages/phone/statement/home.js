@@ -1,12 +1,12 @@
 // 첫 화면: 처음 온 사람에게는 예시를, 적은 것이 있는 사람에게는 거래처 목록을 보여 준다
 import { korean, today } from '../core/day.js';
+import { beforeWriting } from '../core/local.js';
 import { comma } from '../core/money.js';
 import { button, choice, forget, form, go, h, jump, replace } from '../core/ui.js';
 import { example } from './example.js';
 import { newCustomer, sums } from './model.js';
-import { beforeWriting, comeBack, moveOut } from './move.js';
 import { papers } from './out.js';
-import { alarm, dueWord, link, mine, monthNav, monthWord, nameField, screen, won } from './parts.js';
+import { alarm, comeBack, dueWord, link, mine, monthNav, monthWord, moveOut, nameField, screen, won } from './parts.js';
 import { inOrder, month, store, thisMonth } from './state.js';
 
 export function home() {
