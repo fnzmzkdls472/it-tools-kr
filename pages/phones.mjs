@@ -62,4 +62,12 @@ export const PHONES = [
     output: '주문 확인, 그날 만들 것',
     page: () => import('./phone/build.mjs').then(m => m.orderPage()),
   },
+  {
+    path: '/phone/closing-report',
+    name: '마감 정산표',
+    line: '가게를 닫을 때 금고의 돈을 세고, 매출과 맞는지 맞춰 그림으로 보냅니다.',
+    input: '지폐와 동전 수, 매출',
+    output: '모자란 돈, 하루와 한 달 매출',
+    page: () => import('./phone/build.mjs').then(m => m.closingPage()),
+  },
 ];

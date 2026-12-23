@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BUSINESS } from '../config.mjs';
+import { closingReport } from './closing-report.mjs';
 import { deliveryReceipt } from './delivery-receipt.mjs';
 import { expenseReport } from './expense-report.mjs';
 import { open } from './open.mjs';
@@ -57,6 +58,9 @@ export async function schedulePage() {
 export async function orderPage() {
   return orderForm({ script: await bundle('order/app.js'), css: await bundle('order/order.css') });
 }
+export async function closingPage() {
+  return closingReport({ script: await bundle('closing/app.js'), css: await bundle('closing/closing.css') });
+}
 // 손님의 잠근 양식을 여는 쪽. /f/번호 가 모두 이 쪽이다
 export async function openPage() {
   return open({ script: await bundle('form/run-open.js'), css: await bundle('../style.css') + await bundle('form/form.css') });
@@ -77,6 +81,7 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
   const expense = await expensePage();
   const schedule = await schedulePage();
   const order = await orderPage();
+  const closing = await closingPage();
   return [
     ['phone/monthly-statement.html', html],
     ['phone/monthly-statement/sheet.html', html],
@@ -92,6 +97,8 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/staff-schedule/sheet.html', schedule],
     ['phone/order-form.html', order],
     ['phone/order-form/sheet.html', order],
+    ['phone/closing-report.html', closing],
+    ['phone/closing-report/sheet.html', closing],
     ['f.html', await openPage()],
     ...(selling ? [['custom/phone.html', await samplePage()]] : []),
   ];

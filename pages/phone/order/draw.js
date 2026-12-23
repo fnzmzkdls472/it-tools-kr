@@ -3,41 +3,11 @@
 import { korean, weekday } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { A4 } from '../core/paper.js';
+import { BLUE, INK, LINE, RED, SUB, WASH, YELLOW, kept, scaled, stack, step, writing } from '../core/stack.js';
 import { clockText } from '../core/time.js';
 import { amount, bill, moneyWord, nameOf, owed, qtyText, toMake } from './model.js';
 
-const PT = 25.4 / 72;
-const LEAD = 1.32;
-const [INK, SUB, BLUE, RED, LINE, WASH, YELLOW] = ['#15233C', '#55627A', '#1B4C9E', '#C43328', '#C4D3EA', '#E9F0FB', '#FFF6CC'];
 const PAGE = 'https://too-liz.com/phone/order-form';
-const step = size => size * PT * LEAD;
-const kept = text => text.replace(/ /g, '\u00A0'); // 한 덩어리로 둘 말
-
-// 자리를 위에서 아래로 쌓는다. put(높이, 그리기(붓, y)) 로 하나씩 더한다
-function stack(top) {
-  const blocks = [];
-  let y = top;
-  return {
-    blocks,
-    get y() {
-      return y;
-    },
-    put(height, draw) {
-      blocks.push({ y, height, draw });
-      y += height;
-    },
-  };
-}
-
-// 줄을 나눠 적은 글. { height, draw(붓, x, y), rows 한 줄씩 나눈 것 }
-function writing(p, text, width, { size, bold = false, ...style }) {
-  const height = step(size);
-  const rows = text.split('\n').flatMap(part => p.fit(part, width, { size, min: size, bold, lines: 99 }).lines).map(line => ({
-    height,
-    draw: (brush, x, y) => brush.text(line, x, y, width, height, { size, min: size, bold, pad: 0, color: INK, ...style }),
-  }));
-  return { rows, height: rows.length * height, draw: (brush, x, y) => rows.forEach((row, i) => row.draw(brush, x, y + i * height)) };
-}
 
 // ---- 손님에게 보낼 확인
 export const WIDTH = 120;
@@ -259,15 +229,5 @@ export function wall(p, day, orders, shop, { when = '' } = {}) {
     height: HEAD + blocks.reduce((sum, { height }) => sum + height, 0) + 9,
     draw: brush => sheet(blocks)(brush),
     pages: parts.map((some, i) => brush => sheet(some, parts.length > 1 ? `${i + 1} / ${parts.length}쪽` : '')(scaled(brush, s), end + 2)),
-  };
-}
-
-// 자리와 글자를 s 배로 키워서 그리는 붓
-function scaled(p, s) {
-  const place = (...list) => list.map(n => n * s);
-  return {
-    text: (str, x, y, w, h, { size, min = 6.5, pad = 2, ...style }) => p.text(str, ...place(x, y, w, h), { ...style, size: size * s, min: min * s, pad: pad * s }),
-    box: (x, y, w, h, { thick = 0.2, ...style }) => p.box(...place(x, y, w, h), { ...style, thick: thick * s }),
-    line: (x1, y1, x2, y2, color, thick = 0.2) => p.line(...place(x1, y1, x2, y2), color, thick * s),
   };
 }

@@ -1,6 +1,8 @@
 // 시각. '15:00' 처럼 글자로 다룬다
 import { field, h } from './ui.js';
 
+const pad = n => String(n).padStart(2, '0');
+export const timeNow = (now = new Date()) => `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 export const isTime = text => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(text);
 
 // '15:00' 을 ['오후', '3시'] 로

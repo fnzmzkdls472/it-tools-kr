@@ -1,0 +1,70 @@
+/* 마감 정산표 화면에만 있는 모양. 색과 칸과 단추는 월말 거래명세서와 같다 */
+@import "../phone.css";
+
+/* 돈 세는 칸: 이름, 몇 장(노란 칸), 얼마(옅은 파랑) */
+.coin .in{min-height:50px;background:var(--wash)}
+.field.coin .in input:not([type=radio]){flex:0 0 42%;min-height:50px;padding-inline:8px;background:var(--yellow);text-align:right;font-size:20px;font-variant-numeric:tabular-nums}
+.coin .in i{display:grid;place-items:center;flex:none;width:30px;margin-left:-1px;background:var(--yellow);font-style:normal;font-size:16px}
+.coin .amount{flex:1;align-self:center;padding:0 12px 0 4px;color:var(--blue);text-align:right;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.field.coin:not(.wrong) .in:focus-within{box-shadow:none}
+.field.coin .in:focus-within::after{content:none}
+.coin input:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.coin>label{padding-block:4px;font-size:17px}
+.add+.total{border-top:1px solid var(--line)}
+.total dd:empty::after{content:"아직 없음";font-size:17px;font-weight:400}
+.known+.total{border-top:0}
+
+/* 위에서 적은 현금: 저절로 나온다 */
+.same .in{align-items:center;padding:0 12px;background:var(--wash);color:var(--blue);font-size:18px}
+.same.yet b{color:var(--sub);font-size:16px;font-weight:400}
+
+/* 꺼내 쓰거나 넣은 돈: 왼쪽에 이름, 오른쪽에 무엇과 금액 */
+.move{display:grid;grid-template:auto auto/86px minmax(0,1fr) 52px;border-bottom:1px solid var(--line)}
+.move>span{grid-row:span 2;display:flex;align-items:center;padding:8px 6px 8px 10px;background:var(--wash);color:var(--blue);border-right:1px solid var(--line);font-size:15px;font-weight:700;line-height:1.35}
+.move .in{display:flex;min-width:0;background:var(--yellow)}
+.move .in:last-child{grid-column:2/4;border-top:1px solid var(--gold)}
+.move input{flex:1;width:100%;min-width:0;min-height:50px;border:0;border-radius:0;background:none;padding:4px 12px;font-size:18px;font-weight:600;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
+.move input:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.move ::placeholder{color:#6f6126;font-weight:400;opacity:1}
+.screen .drop{color:var(--red);font-size:15px;text-align:center}
+.hint.wrongs{padding:8px 12px;color:var(--red);font-weight:600;font-size:15px}
+.hint.wrongs:empty{display:none}
+
+/* 맞는지와 뺄 돈 */
+.fit>p{padding:12px;color:var(--sub);font-size:16px;line-height:1.5}
+.screen .fit .verdict{padding:10px 12px;background:var(--wash);color:var(--blue);font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.3;text-align:right}
+.screen .fit .verdict.minus{background:#fdeeec;color:var(--red)}
+.fit details{padding:0 12px;border-top:1px solid var(--line)}
+.fit .careful{margin:0;padding:0 0 14px;list-style:none}
+.pile{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:12px;list-style:none;border-top:1px solid var(--line)}
+.pile li{padding:7px 12px;border:1px solid var(--blue);font-size:18px;font-weight:700;line-height:1.35;white-space:nowrap}
+.pile+p{padding-top:0}
+.field .in .take{width:64px;font-size:16px;font-weight:700}
+.block+.small:not(:empty)+h2{margin-top:20px}
+.screen form h2{margin-top:26px}
+
+/* 마감 목록: 날짜, 매출과 사람, 맞는지 */
+.shut{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:0 10px;width:100%;min-height:62px;padding:8px 12px 8px 6px;border-top:1px solid var(--line);line-height:1.35}
+.shut b,.shut small{display:block}
+.shut small{font-size:15px;color:var(--sub)}
+.at{text-align:center}
+.at b{font-size:19px;font-weight:800;line-height:1.2}
+.at.sun b,.at.sun small{color:var(--red)}
+.at.sat b,.at.sat small{color:var(--blue)}
+.what b{font-size:17px;font-variant-numeric:tabular-nums}
+.gap{text-align:right;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gap.minus b,.gap.minus small{color:var(--red)}
+.sofar{display:flex;flex-wrap:wrap;gap:0 14px;padding:0 12px 10px;background:var(--wash);color:var(--blue);font-size:16px}
+.none{padding:16px 12px;color:var(--sub);font-size:16px}
+.month+.none{border-top:0}
+
+/* 결제 방법 */
+.ways p{display:flex;align-items:center;min-height:52px;padding:0 0 0 12px;font-size:17px;font-weight:600}
+.ways p+p{border-top:1px solid var(--line)}
+.ways .drop{width:64px;min-height:52px;margin-left:auto}
+
+/* 그림의 높이는 적은 것마다 다르다 */
+.sheet img{aspect-ratio:auto}
+.sheet p{aspect-ratio:1}
+@media (max-width:339px){.move{grid-template-columns:76px minmax(0,1fr) 46px}.field.coin .in input:not([type=radio]){flex-basis:38%}.coin .in i{width:24px}.coin .amount{font-size:16px;padding-right:8px}.pile li{font-size:16px;padding-inline:9px}.shut{grid-template-columns:40px minmax(0,1fr) auto}}
+@media (max-width:300px){.move{grid-template:auto auto auto/minmax(0,1fr) 52px}.move>span{grid-row:auto;grid-column:1/-1}.move .in:last-child{grid-column:1/-1}.shut{grid-template-columns:40px minmax(0,1fr)}.shut .gap{grid-column:2;text-align:left}}

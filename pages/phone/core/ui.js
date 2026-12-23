@@ -39,6 +39,7 @@ let now; // 지금 화면의 history.state
 let leave; // 지금 화면을 떠날 때 부를 것
 let leaving = false; // 뒤로 가라고 했고, 아직 화면이 바뀌지 않았다
 let stuck; // 뒤로 가라고 했는데 끝내 바뀌지 않을 때를 위한 시계
+let onto; // 뒤로 간 다음 이어서 열 화면
 let turned = false; // 마지막으로 누른 뒤에 화면이 바뀌었다
 const spots = []; // 화면마다 보던 자리와 눌렀던 단추
 export const shared = {}; // 모든 화면이 함께 쓰는 값. 새로 고쳐도 남는다
@@ -106,12 +107,31 @@ export function back(steps = 1) {
     return;
   }
   if (!depth) {
-    replace(first);
+    home();
     return;
   }
   leaving = true;
   history.go(-Math.min(steps, depth));
-  stuck = setTimeout(replace, 1000, first); // 앞 화면의 기록이 없어 움직이지 않으면 첫 화면으로 간다
+  stuck = setTimeout(home, 1000); // 앞 화면의 기록이 없어 움직이지 않으면 첫 화면으로 간다
+}
+function home() {
+  replace(first);
+  arrive();
+}
+
+// 다 적은 화면을 접고 결과를 연다. 뒤로 가면 적던 화면이 아니라 그 앞의 화면이 나온다. after 는 결과가 나온 다음 할 일
+// 결과로 가는 것은 replace 와 달리 앞으로 가는 것이라서, 따로 정한 주소가 있으면 주소도 바뀐다
+export function finish(screen, params, after) {
+  onto = [screen, params, after];
+  back();
+}
+function arrive() {
+  if (onto) {
+    const [screen, params, after] = onto;
+    onto = null;
+    go(screen, params);
+    after?.();
+  }
 }
 
 // 쪽 안의 다른 곳으로 내려간다. 뒤로 가면 보던 자리로 돌아온다
@@ -177,6 +197,7 @@ export function start(options) {
     leave?.();
     turned = true;
     show(false);
+    arrive();
   });
   addEventListener('resize', measure);
   addEventListener('click', skipDouble, true);

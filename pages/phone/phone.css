@@ -192,6 +192,7 @@ label.btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;curso
 .dock{position:sticky;bottom:0;z-index:4;margin:20px calc(var(--pad)*-1) -130px;padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));background:var(--paper);border-top:2px solid var(--blue)}
 .dock .acts{margin-top:0;gap:8px}
 .dock .small{margin:0 0 6px;font-size:16px;color:var(--ink)}
+.screen .dock>.btn{margin-top:0}
 .dock [role=status] p{font-size:16px;line-height:1.5}
 .dock [role=status] button{min-height:48px;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 .pan{position:fixed;inset:var(--bar) 0 0;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--desk)}

@@ -1,6 +1,7 @@
 // 주문 적기와 고치기. 전화를 받으며 적을 수 있게, 전에 판 품목과 전에 온 손님은 눌러서 넣는다
 import { korean, moveDay, today, weekday } from '../core/day.js';
 import { HOLIDAYS } from '../core/holidays.js';
+import { drafter } from '../core/draft.js';
 import { beforeWriting } from '../core/local.js';
 import { comma, read } from '../core/money.js';
 import { back, button, choice, field, form, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
@@ -18,19 +19,7 @@ const priceText = price => (price === null ? '' : comma(price));
 const itemTexts = items => items.map(({ name, qty, unit, price }) => ({ name, qty: comma(qty), unit, price: priceText(price) }));
 const texts = ({ day, time, send, place, name, phone, items, fee, got, memo }) => ({ day, time, send, place, name, phone, items: itemTexts(items), fee: number(fee), got: number(got), memo });
 
-// 적다 만 것. 적을 때마다 name 이라는 이름으로 남겨 두고, 다시 열면 채워 준다
-function draftOf(name, plain) {
-  const left = store.drafts[name];
-  const bare = JSON.stringify(plain);
-  const f = { ...JSON.parse(bare), ...left };
-  return {
-    f,
-    left: Boolean(left),
-    keep: () => store.setDraft(name, JSON.stringify(f) === bare ? null : f),
-    clear: () => store.setDraft(name, null),
-    leave: () => store.drafts[name] && tell('저장하지 않았습니다. 적던 것은 남겨 두었습니다.'),
-  };
-}
+const draftOf = drafter({ store, tell });
 
 // id: 고칠 주문, like: 이것과 똑같이 새로 적을 주문, day: 미리 고른 날
 export function write({ id, like, day = '' }) {
