@@ -42,10 +42,11 @@ export const elsewhere = [
 export const ourForm = BUSINESS ? [['쓰던 우리 회사 양식으로도 되나요?', '네. 쓰던 종이 양식을 사진으로 보내 주시면 모양은 되도록 그대로 두고 만들어 드립니다. 이것은 돈을 받고 하는 일입니다. <a href="/custom">맞춤 제작</a>에서 값을 보세요.']] : [];
 
 // key: 적은 것을 두는 자리의 이름(form/run-*.js 에 적은 것과 같다), app: 홈 화면에 담았을 때의 이름
+// used: 적은 것이 있는지 알아보는 법. [localStorage 의 이름, 거기에 있으면 쓰던 사람인 글(정규식)]
 // sections: 도구 아래에 차례로 놓을 글. 하나 건너 하나씩 바탕을 칠한다. script: 묶은 자바스크립트, css: form.css
-export function formPage({ path, key, app, title, desc, og, lead, questions, sections }, { script, css }) {
+export function formPage({ path, key, used = [`too-liz.form.${key}`, '^[1-9]'], app, title, desc, og, lead, questions, sections }, { script, css }) {
   // 적은 것이 있는 사람에게 처음 온 사람의 화면이 잠깐 비치지 않게, 그리기 전에 가린다
-  const early = `try{var c=document.documentElement.classList,s=history.state||{};/^[1-9]/.test(localStorage.getItem("too-liz.form.${key}"))&&c.add("used");s.depth&&s.screen!="home"&&s.screen!="sheet"&&c.add("inner")}catch(e){}`;
+  const early = `try{var c=document.documentElement.classList,s=history.state||{};/${used[1]}/.test(localStorage.getItem("${used[0]}"))&&c.add("used");s.depth&&s.screen!="home"&&s.screen!="sheet"&&c.add("inner")}catch(e){}`;
   return shell({
     title,
     desc,

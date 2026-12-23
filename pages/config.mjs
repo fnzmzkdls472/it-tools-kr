@@ -50,6 +50,7 @@ export const CHANGED = {
   '/phone/quote': '2026-12-23',
   '/phone/delivery-receipt': '2026-12-23',
   '/phone/expense-report': '2026-12-23',
+  '/phone/staff-schedule': '2026-12-23',
   '/tools': '2026-12-23',
   '/about': '2026-12-23',
   '/korean-vat-calculator': '2026-12-23',

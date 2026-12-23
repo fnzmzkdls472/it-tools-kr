@@ -1,0 +1,65 @@
+/* 근무표 화면에만 있는 모양. 색과 칸과 단추는 월말 거래명세서와 같다 */
+@import "../phone.css";
+
+/* 이름 한 칸과 이레. 좁은 휴대폰에서도 손가락으로 누를 만큼, 화면 끝 가까이까지 넓힌다 */
+.wide{margin-inline:calc(6px - var(--pad))}
+.week{width:100%;table-layout:fixed;border-collapse:collapse;line-height:1.2}
+.week th,.week td{height:1px;padding:0;border:1px solid var(--line);border-width:1px 0 0 1px;text-align:center;overflow-wrap:anywhere}
+.week th:first-child{width:16.5%;border-left:0;background:var(--wash)}
+.used .top{position:static} /* 사람이 많아 내려가도 요일이 보이게, 맨 위 자리를 요일 줄에 내준다 */
+.week thead th{position:sticky;top:0;z-index:2;height:48px;border-width:0;background:var(--wash);box-shadow:inset 0 -1px var(--line),inset 1px 0 var(--line)}
+.week thead b,.week thead small{display:block}
+.week thead b{font-size:15px}
+.week thead small{font-size:14px;font-weight:400}
+.week .sun{color:var(--red)}
+.week .sat{color:var(--blue)}
+.week button,.week tbody th>.mine{display:grid;place-content:center;width:100%;height:100%;min-height:52px;padding:2px 1px;font-size:15px;font-weight:700;text-align:center}
+.week tbody th button{color:var(--blue)}
+.cellet{scroll-margin:60px 0 260px}
+.cellet.off{background:#edeff3;color:var(--sub);font-weight:400}
+.cellet.own{font-size:12.5px;letter-spacing:-.03em}
+.cellet.own span{display:block}
+.cellet.on{box-shadow:inset 0 0 0 3px var(--blue)}
+.week tfoot th{font-size:13.5px;font-weight:400;color:var(--sub)}
+.week tfoot td{height:32px;background:var(--desk);font-size:14px;color:var(--sub)}
+.week tbody+tfoot tr:first-child>*{border-top:2px solid var(--blue)}
+.wide+.small,.wide+.notice{margin-top:14px}
+.four dt small{color:var(--sub);font-weight:400;font-size:15px}
+.names textarea{overflow:auto}
+.names{grid-template-columns:62px minmax(0,1fr)}
+.unit{align-self:center;padding-right:12px;font-weight:600}
+.day b small{color:var(--sub);font-size:15px;font-weight:400}
+.field .day input[type=time]{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.screen form>div>.block+.block{margin-top:12px}
+.none{padding:16px 12px;color:var(--sub);font-size:16px}
+.autosave{margin:0 0 14px}
+
+/* 칸을 고르면 아래에 나오는 단추들 */
+.dock .small:empty{display:none}
+.where{display:flex;align-items:center;justify-content:space-between;font-size:17px}
+.where button{min-height:44px;padding:0 6px;margin:-6px -6px -2px 0;color:var(--blue);font-weight:700}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:7px;margin-top:4px}
+.keys+.keys{margin-top:7px}
+.key{display:grid;place-content:center;min-height:52px;padding:4px 2px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--gold);text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.key b{font-size:16px}
+.key small{font-size:13px;letter-spacing:-.02em}
+.key:active{box-shadow:inset 0 0 0 3px var(--blue)}
+
+/* 눕힌 휴대폰: 단추를 한 줄로 낮게 놓아 표를 덜 가린다 */
+@media (max-height:480px) and (min-width:500px){
+.cellet{scroll-margin-bottom:100px}
+.dock.on{position:sticky}
+.pad:not([hidden]){display:flex;gap:10px}
+.where{flex-direction:column;justify-content:center}
+.keys,.keys+.keys{flex:1;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));margin:0}
+}
+
+/* 차례 바꾸기 */
+.swap{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;align-items:center;margin-top:18px;padding-left:12px;border:1px solid var(--line);font-size:16px}
+.swap button{min-height:50px;border-left:1px solid var(--line);color:var(--blue);font-weight:700;text-align:center}
+.swap button:disabled{color:var(--line)}
+
+/* 그림의 높이는 사람 수마다 다르다 */
+.sheet img{aspect-ratio:auto}
+.sheet p{aspect-ratio:1}
+@media (max-width:300px){.week{font-size:13px}.week button{font-size:13px}.names{grid-template-columns:minmax(0,1fr)}}
