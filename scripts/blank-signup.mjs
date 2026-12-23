@@ -1,6 +1,8 @@
 // 손으로 적는 회원가입서, 입관원서, 수강신청서, 해지 신청서. 모양과 크기 맞추기는 동의서(blank-consent.mjs)와 같다
 // 적을 것은 법에서 가져왔다: 방문판매 등에 관한 법률 제30조(계약서에 적을 것), 제31·32조와 고시 제2019-9호(그만둘 때), 시행규칙 제22조(3영업일),
 // 체육시설의 설치·이용에 관한 법률 제29조와 시행규칙 제26조(14일 전 알림), 학원의 설립·운영 및 과외교습에 관한 법률 시행령 제18조와 별표 4(교습비 반환)
+import { own } from './blank-own.mjs';
+
 export const SIGNUP_CSS = `
 .agree .items th{text-align:center}.agree .items td,.agree .items th{height:calc(var(--k)*7.8mm);border-right:.2mm solid #9db3d8}.agree .items tr>:first-child{border-left:.2mm solid #9db3d8}.agree .items .all-of td,.agree .items .all-of th{font-weight:700}
 .agree .unit{display:flex;justify-content:flex-end;color:#55627a;gap:1mm}
@@ -20,7 +22,7 @@ const WON = unit('원');
 const h2 = (text, small = '') => `<h2>${text}${small ? `<small>${small}</small>` : ''}</h2>`;
 // 한 줄에 [이름, 칸] 을 하나나 둘 넣는다. 하나면 한 줄을 다 쓴다
 function grid(lines) {
-  const cell = ([name, body = '']) => `<th>${name}</th><td>${body}</td>`;
+  const cell = ([name, body = '', mark = '']) => `<th>${name}</th><td${mark}>${body}</td>`;
   return `<table class="grid"><colgroup><col style="width:30mm"><col style="width:62mm"><col style="width:30mm"><col style="width:62mm"></colgroup>
 ${lines.map(line => `<tr>${line.length === 2 ? line.map(cell).join('') : cell(line[0]).replace('<td', '<td colspan="3"')}</tr>`).join('\n')}</table>`;
 }
@@ -32,7 +34,7 @@ const sign = (word, before = '', after = '') => `<p class="put">${before}<span>$
 const page = body => `<div class="page agree"><div class="all">${body}</div><p class="foot">too-liz.com</p></div>`;
 
 // 계약서에는 가게의 상호와 대표자, 주소, 전화번호, 전자우편 주소가 있어야 한다(방문판매 등에 관한 법률 제30조 제1항 제1호)
-const shop = (name = '상호', head = '대표자') => grid([[[name], [head]], [['주소']], [['전화번호'], ['전자우편']]]);
+const shop = (name = '상호', head = '대표자') => grid([[[name, '', own('name')], [head, '', own('owner')]], [['주소', '', own('addr')]], [['전화번호', '', own('tel')], ['전자우편', '', own('mail')]]]);
 const AGE = ['나이', box('만 19세 이상', '만 19세 미만')];
 const PAY = ['내는 방법', box('카드', '현금', '이체')];
 const ANY = '끝나는 날 전에도 언제든지 그만두실 수 있습니다. 위의 전화번호나 전자우편으로 알려 주세요.';
@@ -131,7 +133,7 @@ ${sign('회원 이름', DATE)}
 <div class="cut"></div>
 <h1 style="font-size:calc(var(--k)*15pt)">접수증</h1>
 <p style="text-align:center;margin-bottom:calc(var(--k)*3mm)">해지 신청을 받았습니다. 아래의 돈을 적힌 날까지 돌려 드리겠습니다.</p>
-${grid([[['회원 이름'], ['받은 날', DAY]], [['돌려 드릴 돈', WON], ['드리는 날', DAY]], [['가게와 전화번호'], ['받은 사람', '<span class="unit">(서명)</span>']]])}`);
+${grid([[['회원 이름'], ['받은 날', DAY]], [['돌려 드릴 돈', WON], ['드리는 날', DAY]], [['가게와 전화번호', '', own('name tel')], ['받은 사람', '<span class="unit">(서명)</span>']]])}`);
 }
 
 const PHOTO = '수업하는 모습을 찍어 블로그나 인스타그램에 올려도 됩니다. 말씀하시면 바로 지웁니다.';
@@ -171,7 +173,7 @@ ${sign('보호자 이름', DATE)}
 
 export function academy() {
   return page(`<h1>수강신청서</h1>
-${grid([[['학원 이름'], ['원장']], [['등록번호'], ['전화번호']], [['주소']]])}
+${grid([[['학원 이름', '', own('name')], ['원장', '', own('owner')]], [['등록번호', '', own('permit')], ['전화번호', '', own('tel')]], [['주소', '', own('addr')]]])}
 ${h2('학생')}${grid([[['이름'], ['전화번호']], [['학교와 학년'], ['보호자와 관계']], [['보호자 전화번호'], ['다른 연락처', '<span class="of"><span></span><span class="hint">급할 때</span></span>']]])}
 ${h2('수업')}${grid([
   [['과목과 반'], ['선생님']],

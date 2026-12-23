@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { GUIDES } from './guides.mjs';
 import { PHONES } from './phones.mjs';
-import { PAPERS } from './papers.mjs';
+import { PAPERS, putName } from './papers.mjs';
 import { BUSINESS, SITE } from './config.mjs';
 import { OWN, OWN_SIGN, asset, crumbLd, esc, faq, faqLd, kakao, shell } from './lib.mjs';
 
@@ -17,15 +17,22 @@ const keep = html => html.replace(/(\d월) (\d+일)/g, '$1&nbsp;$2').replace(/(\
 export const guidePath = g => `/guide/${g.slug}`;
 
 // 손으로 적는 빈 양식. 양식을 찾아온 사람이 바로 보게 글 앞에 둔다
-function paper(p, phone, excel) {
+function paper(key, phone, excel) {
+  const p = PAPERS[key];
   const file = asset(`files/${p.file}`);
+  const put = putName(key, '넣어서 받기');
   const [width, height] = p.wide ? [1123, 794] : [794, 1123];
-  return `<div class="paper${p.wide ? ' wide' : ''}"><a href="${file}" tabindex="-1" aria-hidden="true"><img src="${asset(`img/${p.img}`)}" width="${width}" height="${height}" alt="${esc(p.alt)}"></a><div><b>${esc(p.name)}</b><p>${esc(p.note)}</p><div class="acts"><a class="btn line" href="${file}">PDF로 받기</a>${phone ? `<a class="btn on-phone" href="${phone.path}">휴대폰에서 바로 만들기</a>` : ''}${excel ? `<a class="btn on-pc" href="${excel}">엑셀로 받기</a>` : ''}</div></div></div>`;
+  return `<div class="paper${p.wide ? ' wide' : ''}"><a href="${file}" tabindex="-1" aria-hidden="true"><img src="${asset(`img/${p.img}`)}" width="${width}" height="${height}" alt="${esc(p.alt)}"></a><div><b>${esc(p.name)}</b><p>${esc(p.note)}</p><div class="acts"><a class="btn line" href="${file}">PDF로 받기</a>${put && `<a class="btn line" href="/forms#${key}">${put}</a>`}${phone ? `<a class="btn on-phone" href="${phone.path}">휴대폰에서 바로 만들기</a>` : ''}${excel ? `<a class="btn on-pc" href="${excel}">엑셀로 받기</a>` : ''}</div></div></div>`;
 }
 
-// 빈 양식이 여럿일 때는 작은 그림을 나란히 놓는다. 그림을 누르면 PDF 가 열린다
+// 빈 양식이 여럿일 때는 작은 그림을 나란히 놓는다. 그림을 누르면 PDF 가 열리고, 그 아래 줄을 누르면 가게 이름을 찍는 화면(/forms)이 열린다
+function slip(key) {
+  const p = PAPERS[key];
+  const put = putName(key);
+  return `<div><a href="${asset(`files/${p.file}`)}"><img src="${asset(`img/${p.img}`)}" width="794" height="555" alt="${esc(p.alt)}"><b>${esc(p.name)}</b><span>PDF로 받기</span></a>${put && `<a href="/forms#${key}">${put}</a>`}</div>`;
+}
 function papers(list, note, phone, excel) {
-  return `<div class="slips${{ 2: ' two', 3: ' three' }[list.length] ?? ''}">${list.map(p => `<a href="${asset(`files/${p.file}`)}"><img src="${asset(`img/${p.img}`)}" width="794" height="555" alt="${esc(p.alt)}"><b>${esc(p.name)}</b><span>PDF로 받기</span></a>`).join('')}</div>
+  return `<div class="slips${{ 2: ' twin', 3: ' three' }[list.length] ?? ''}">${list.map(slip).join('')}</div>
 <p class="slip-note">${esc(note)}</p>${phone ? `\n<div class="next on-phone" style="margin-top:18px"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>` : ''}${excel ? `\n<div class="next on-pc" style="margin-top:18px"><a class="btn" href="${excel}">엑셀로 받기</a></div>` : ''}`;
 }
 
@@ -52,7 +59,7 @@ export function guide(g) {
 <div class="head">
 <h1>${keep(esc(g.h1))}</h1>
 <p class="lead">${keep(esc(g.lead))}</p>
-${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper.map(key => PAPERS[key]), g.paperNote, phone, sheet) : paper(PAPERS[g.paper], phone, sheet)}` : ''}
+${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper, g.paperNote, phone, sheet) : paper(g.paper, phone, sheet)}` : ''}
 </div>
 <div class="text">
 ${g.blocks.map(b => `<h2${b.id ? ` id="${b.id}"` : ''}>${keep(esc(b.h2))}</h2>\n${keep(tables(pictures(b.html)))}`).join('\n')}

@@ -1,5 +1,7 @@
 // 손으로 적어 쓰는 빈 양식(PDF)을 만든다. 모양을 고쳤을 때만 돌리고, 나온 파일을 함께 올린다.
 // 쓰는 법: node scripts/blank-forms.mjs <Pretendard-Regular.woff2 와 Pretendard-Bold.woff2 가 든 폴더> [하나만 만들 때 그 파일 이름]
+// 가게 이름을 찍을 자리만 다시 잴 때: 파일 이름 대신 --own <첫 쪽 그림을 둘 폴더>. PDF 는 건드리지 않는다. 양식의 모양을 고쳤으면 PDF 를 만든 다음 이것도 돌린다
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
@@ -15,6 +17,7 @@ import { ICONS } from '../pages/phone/notice/icons.js';
 import { CARE, WHATS, WHY, dayWord, holidayOf } from '../pages/phone/notice/model.js';
 import { CONSENT_CSS, HOTEL, consentPaper, fitConsent } from './blank-consent.mjs';
 import { CLAIM_CSS, laundry, mending, repair, unclaimed } from './blank-claim.mjs';
+import { own, places, room } from './blank-own.mjs';
 import { SIGNUP_CSS, academy, dojang, gym, pilates, refund } from './blank-signup.mjs';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
@@ -103,10 +106,10 @@ function delivery() {
   const half = (cls, who) => `<section class="${cls}" style="height:134.4mm">
 <div style="display:flex;align-items:flex-end;justify-content:space-between;height:10mm;padding-bottom:1.6mm"><span style="width:46mm;color:#444">날짜 <span style="letter-spacing:.02em">&emsp;&emsp;&emsp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</span></span><h1>거래명세서</h1><span style="width:46mm;text-align:right;color:var(--c);font-weight:700;font-size:9pt">${who}</span></div>
 <table>${cols([7, 18, 67, 7, 18, 67])}
-<tr style="height:6.4mm"><th rowspan="4" class="side">받는 곳</th><th>등록번호</th><td></td><th rowspan="4" class="side">보내는 곳</th><th>등록번호</th><td></td></tr>
-<tr style="height:6.4mm"><th>상호, 담당자</th><td class="r hint">귀하</td><th>상호, 대표자</th><td class="r hint">(인)</td></tr>
-<tr style="height:6.4mm"><th>전화</th><td></td><th>전화</th><td></td></tr>
-<tr style="height:13mm"><th>주소</th><td></td><th>주소</th><td></td></tr>
+<tr style="height:6.4mm"><th rowspan="4" class="side">받는 곳</th><th>등록번호</th><td></td><th rowspan="4" class="side">보내는 곳</th><th>등록번호</th><td${own('bizno')}></td></tr>
+<tr style="height:6.4mm"><th>상호, 담당자</th><td class="r hint">귀하</td><th>상호, 대표자</th><td class="r hint"${own('name owner', { pt: 9.6, keep: 1 })}>(인)</td></tr>
+<tr style="height:6.4mm"><th>전화</th><td></td><th>전화</th><td${own('tel')}></td></tr>
+<tr style="height:13mm"><th>주소</th><td></td><th>주소</th><td${own('addr')}></td></tr>
 </table>
 <div class="gap"></div>
 <table>${cols([62, 26, 17, 26, 30, 23])}
@@ -130,11 +133,11 @@ function quote() {
   return `<div class="page">
 <h1 style="font-size:26pt;letter-spacing:.7em;text-indent:.7em;margin-bottom:6mm">견적서</h1>
 <table>${cols([22, 65, 7, 22, 68])}
-<tr style="height:8mm"><th>받는 곳</th><td class="r hint">귀하</td><th rowspan="5" class="side">보내는 곳</th><th>등록번호</th><td></td></tr>
-<tr style="height:8mm"><th>담당자</th><td></td><th>상호</th><td></td></tr>
-<tr style="height:8mm"><th>건명</th><td></td><th>대표자</th><td class="r hint">(인)</td></tr>
-<tr style="height:13mm"><th>견적 날짜</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</td><th>주소</th><td></td></tr>
-<tr style="height:8mm"><th>유효 기간</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일까지</td><th>전화</th><td></td></tr>
+<tr style="height:8mm"><th>받는 곳</th><td class="r hint">귀하</td><th rowspan="5" class="side">보내는 곳</th><th>등록번호</th><td${own('bizno')}></td></tr>
+<tr style="height:8mm"><th>담당자</th><td></td><th>상호</th><td${own('name')}></td></tr>
+<tr style="height:8mm"><th>건명</th><td></td><th>대표자</th><td class="r hint"${own('owner', { pt: 9.6, keep: 1 })}>(인)</td></tr>
+<tr style="height:13mm"><th>견적 날짜</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</td><th>주소</th><td${own('addr')}></td></tr>
+<tr style="height:8mm"><th>유효 기간</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일까지</td><th>전화</th><td${own('tel')}></td></tr>
 </table>
 <div class="gap" style="height:3mm"></div>
 <table>${cols([22, 102, 60])}
@@ -161,7 +164,7 @@ function work() {
   return `<div class="page">
 <h1 style="font-size:24pt;letter-spacing:.4em;text-indent:.4em;margin-bottom:6mm">작업확인서</h1>
 <table>${cols([24, 68, 24, 68])}
-<tr style="height:9.6mm"><th>작업한 업체</th><td></td><th>전화</th><td></td></tr>
+<tr style="height:9.6mm"><th>작업한 업체</th><td${own('name')}></td><th>전화</th><td${own('tel')}></td></tr>
 <tr style="height:9.6mm"><th>작업한 사람</th><td></td><th>작업한 날</th><td class="hint">&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일</td></tr>
 <tr style="height:9.6mm"><th>고객</th><td></td><th>전화</th><td></td></tr>
 <tr style="height:9.6mm"><th>작업한 곳</th><td colspan="3"></td></tr>
@@ -196,9 +199,9 @@ function receipt(title) {
   const half = (cls, who) => `<section class="${cls}" style="height:134.4mm">
 <div style="display:flex;align-items:flex-end;justify-content:space-between;height:10mm;padding-bottom:1.6mm"><span style="width:62mm;color:#444;white-space:nowrap">날짜&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;월&emsp;&emsp;일&emsp;&emsp;시&emsp;&emsp;분</span><h1 style="letter-spacing:${wide};text-indent:${wide};white-space:nowrap">${title}</h1><span style="width:62mm;text-align:right;color:var(--c);font-weight:700;font-size:9pt">${who}</span></div>
 <table>${cols([7, 18, 67, 7, 20, 65])}
-<tr style="height:6.4mm"><th rowspan="4" class="side">받는 곳</th><th>상호</th><td class="r hint">귀하</td><th rowspan="4" class="side">보내는 곳</th><th>상호</th><td class="r hint">(인)</td></tr>
-<tr style="height:6.4mm"><th>전화</th><td></td><th>등록번호</th><td></td></tr>
-<tr style="height:6.4mm"><th rowspan="2">장소</th><td rowspan="2"></td><th>전화</th><td></td></tr>
+<tr style="height:6.4mm"><th rowspan="4" class="side">받는 곳</th><th>상호</th><td class="r hint">귀하</td><th rowspan="4" class="side">보내는 곳</th><th>상호</th><td class="r hint"${own('name', { pt: 9.6, keep: 1 })}>(인)</td></tr>
+<tr style="height:6.4mm"><th>전화</th><td></td><th>등록번호</th><td${own('bizno')}></td></tr>
+<tr style="height:6.4mm"><th rowspan="2">장소</th><td rowspan="2"></td><th>전화</th><td${own('tel')}></td></tr>
 <tr style="height:6.4mm"><th>건넨 사람</th><td></td></tr>
 </table>
 <div class="gap"></div>
@@ -225,7 +228,7 @@ function expense() {
   const day = '&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일';
   const slip = '<div style="border:.28mm dashed var(--c);height:122mm;position:relative"><span style="position:absolute;left:2mm;top:1.6mm;color:var(--c);font-weight:700">번호</span><i style="position:absolute;left:12mm;top:6.4mm;width:18mm;border-top:.25mm solid #444"></i></div>';
   return `<div class="page">
-<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:5mm"><div><div class="hint" style="margin-bottom:9mm">회사 이름</div><h1 style="font-size:25pt;letter-spacing:.24em;text-indent:0">지출결의서</h1></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:5mm"><div><div class="hint"${own('name', { pt: 13, low: 3, wide: 87 })} style="margin-bottom:9mm">회사 이름</div><h1 style="font-size:25pt;letter-spacing:.24em;text-indent:0">지출결의서</h1></div>
 <table style="width:94mm">${cols([8, 21.5, 21.5, 21.5, 21.5])}<tr style="height:6.6mm"><th rowspan="2" class="side">결재</th><td></td><td></td><td></td><td></td></tr><tr style="height:17mm"><td></td><td></td><td></td><td></td></tr></table></div>
 <table>${cols([20, 86, 20, 58])}
 <tr style="height:9mm"><th>날짜</th><td class="hint">${day}</td><th>부서</th><td></td></tr>
@@ -259,7 +262,7 @@ ${Array.from({ length: 16 }, (_, i) => `<tr style="height:8mm"><td class="c">${i
 // 근무표: 첫 쪽은 주간, 그다음은 요일과 공휴일을 찍은 열두 달, 마지막은 날짜만 찍은 월간. 해가 바뀌면 YEAR 를 고쳐 다시 만든다
 const YEAR = 2027;
 const NAMES = '일월화수목금토';
-const line = mm => `<i style="display:inline-block;width:${mm}mm;border-bottom:.25mm solid #444"></i>`;
+const line = (mm, mark = '') => `<i${mark} style="display:inline-block;width:${mm}mm;border-bottom:.25mm solid #444"></i>`;
 const wide = (title, shop, body) => `<div class="page wide"><div class="top"><h1>${title}</h1><span style="color:#444">${shop}</span></div>${body}<p class="foot" style="left:12mm;right:12mm;bottom:5mm">too-liz.com</p></div>`;
 // 칸에 적을 말과 그 시간을 먼저 정하는 자리
 function legend(n, word) {
@@ -277,7 +280,7 @@ function month(n) {
     return { date: i + 1, at, name, look: at === 0 || name ? ' class="off"' : at === 6 ? ' class="sat"' : '' };
   });
   const named = list.filter(day => day.name).map(day => `${day.date}일(${NAMES[day.at]}) ${day.name}`).join(', ');
-  return wide(n ? `${YEAR}년 ${n}월 근무표` : `${line(20)}년 ${line(12)}월 근무표`, `가게 ${line(48)}`, `${legend(6, '칸에 적을 말')}
+  return wide(n ? `${YEAR}년 ${n}월 근무표` : `${line(20)}년 ${line(12)}월 근무표`, `가게 ${line(48, own('name'))}`, `${legend(6, '칸에 적을 말')}
 <table>${cols([27, ...list.map(() => 232 / days), 14])}
 <tr style="height:6mm"><th rowspan="2">이름</th>${list.map(day => `<th${day.look}>${day.date}</th>`).join('')}<th rowspan="2" style="font-size:8pt">시간</th></tr>
 <tr style="height:6mm">${list.map(day => `<th${day.look}>${NAMES[day.at] ?? ''}</th>`).join('')}</tr>
@@ -285,7 +288,7 @@ ${Array.from({ length: 12 }, () => `<tr style="height:10.3mm"><td></td>${list.ma
 </table>${news(12, named ? `<span class="hint">${named}</span>` : '')}`);
 }
 function schedule() {
-  return wide('근무표', `가게 ${line(48)}`, `<p style="margin:-1mm 0 3mm;font-size:11pt">${line(12)} 월 ${line(12)} 일부터 ${line(12)} 월 ${line(12)} 일까지</p>${legend(4, '근무 이름')}
+  return wide('근무표', `가게 ${line(48, own('name'))}`, `<p style="margin:-1mm 0 3mm;font-size:11pt">${line(12)} 월 ${line(12)} 일부터 ${line(12)} 월 ${line(12)} 일까지</p>${legend(4, '근무 이름')}
 <table>${cols([27, ...Array.from({ length: 7 }, () => 32.5), 18.5])}
 <tr style="height:9mm"><th>이름</th>${[...'월화수목금토일'].map(day => `<th${{ 토: ' class="sat"', 일: ' class="off"' }[day] ?? ''}>${day}</th>`).join('')}<th>주 시간</th></tr>
 ${Array.from({ length: 11 }, () => `<tr style="height:11.4mm"><td></td>${'<td></td>'.repeat(5)}<td class="sat"></td><td class="off"></td><td></td></tr>`).join('')}
@@ -294,7 +297,7 @@ ${Array.from({ length: 11 }, () => `<tr style="height:11.4mm"><td></td>${'<td></
 
 // 예약 주문서: 한 장에 주문 두 건. 왼쪽은 가게에 두고, 오른쪽은 떼어서 손님에게 준다
 const pick = (...list) => list.map(word => `<span style="margin-right:4.2mm;white-space:nowrap"><i class="box"></i>${word}</span>`).join('');
-const low = (mm, text = '') => `<td class="hint" style="height:${mm}mm;vertical-align:bottom;padding-bottom:.8mm;font-size:7.8pt">${text}</td>`;
+const low = (mm, text = '', mark = '') => `<td class="hint"${mark} style="height:${mm}mm;vertical-align:bottom;padding-bottom:.8mm;font-size:7.8pt">${text}</td>`;
 const when = '<b style="font-size:11.5pt;white-space:nowrap">&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일&emsp;&emsp;요일</b>';
 const at = `<span style="white-space:nowrap">${pick('오전', '오후').replace(/4\.2mm/g, '2mm')}&emsp;&emsp;시&emsp;&emsp;분</span>`;
 const person = (word, mm) => `<tr style="height:${mm}mm"><th>${word}</th><td class="r hint" style="font-size:7.8pt">이름</td><th>전화</th><td></td></tr>`;
@@ -320,7 +323,7 @@ ${body}</div>
 <tr style="height:7.8mm"><th>합계</th><td class="r hint">원</td></tr>
 <tr style="height:7.8mm"><th>받은 돈</th><td class="r hint">원</td></tr>
 <tr style="height:9.4mm"><th>남은 돈</th><td class="r hint">원</td></tr>
-<tr style="height:21mm"><th>가게</th>${low(21, '이름과 전화, 또는 도장')}</tr>
+<tr style="height:21mm"><th>가게</th>${low(21, '이름과 전화, 또는 도장', own('all', { pt: 9.6 }))}</tr>
 </table>
 <p style="margin-top:1.4mm;font-size:7.8pt;color:#444;text-align:center">${last}</p>
 </div></section>`;
@@ -383,7 +386,7 @@ ${person('받는 분', 8)}
 // 하루치 예약 장부: 그날 주문을 시각 순서로 옮겨 적고, 만들 것을 더한다
 function dayList() {
   return `<div class="page">
-<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:3.4mm"><h1 style="font-size:21pt;letter-spacing:.16em;text-indent:0">예약 장부</h1><b style="font-size:12.5pt">&emsp;&emsp;&emsp;월&emsp;&emsp;&emsp;일&emsp;&emsp;&emsp;요일</b><span style="color:#444">가게 ${line(34)}</span></div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:3.4mm"><h1 style="font-size:21pt;letter-spacing:.16em;text-indent:0">예약 장부</h1><b style="font-size:12.5pt">&emsp;&emsp;&emsp;월&emsp;&emsp;&emsp;일&emsp;&emsp;&emsp;요일</b><span style="color:#444">가게 ${line(34, own('name'))}</span></div>
 <table>${cols([20, 42, 62, 28, 22, 10])}
 <tr style="height:6.6mm"><th>시각</th><th>손님과 전화</th><th>품목과 수량</th><th>부탁한 말</th><th>남은 돈</th><th>드림</th></tr>
 ${Array.from({ length: 18 }, () => '<tr style="height:11.2mm"><td></td><td></td><td></td><td></td><td></td><td class="c"><i class="box" style="margin:0"></i></td></tr>').join('')}
@@ -432,7 +435,7 @@ function tillShift() {
   const four = make => Array.from({ length: 4 }, () => make).join('');
   const one = (mm, label, text = '원', big = false) => `<tr style="height:${mm}mm"><th${big ? ' style="font-size:10pt"' : ''}>${label}</th>${four(`<td colspan="2" class="go r hint">${text}</td>`)}</tr>`;
   return `<div class="page">
-<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:4mm"><h1 style="font-size:22pt;letter-spacing:.2em;text-indent:0">시재 점검표</h1><span style="color:#444">가게 ${line(50)}</span></div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:4mm"><h1 style="font-size:22pt;letter-spacing:.2em;text-indent:0">시재 점검표</h1><span style="color:#444">가게 ${line(50, own('name'))}</span></div>
 <table>${cols([28, ...Array.from({ length: 4 }, () => [14, 25]).flat()])}
 <tr style="height:8.6mm"><th>날짜</th>${four('<td colspan="2" class="go c hint" style="white-space:nowrap">&emsp;&emsp;월&emsp;&emsp;&ensp;일</td>')}</tr>
 <tr style="height:8.6mm"><th>시각</th>${four('<td colspan="2" class="go c hint" style="white-space:nowrap">&emsp;&emsp;시&emsp;&emsp;&ensp;분</td>')}</tr>
@@ -458,7 +461,7 @@ ${one(10.2, '처음 있던 돈')}${one(10.2, '+ 현금으로 판 돈')}${one(10.
 // 마감 장부: 한 달을 하루 한 줄로. 빈 제목에는 배달앱이나 상품권처럼 그 가게가 쓰는 것을 적는다
 function tillMonth() {
   return `<div class="page">
-<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:4mm"><h1 style="font-size:21pt;letter-spacing:.2em;text-indent:0">마감 장부</h1><b style="font-size:12.5pt">${line(20)} 년 ${line(12)} 월</b><span style="color:#444">가게 ${line(38)}</span></div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:4mm"><h1 style="font-size:21pt;letter-spacing:.2em;text-indent:0">마감 장부</h1><b style="font-size:12.5pt">${line(20)} 년 ${line(12)} 월</b><span style="color:#444">가게 ${line(38, own('name'))}</span></div>
 <table>${cols([10, 10, 24, 26, 23, 23, 27, 18, 23])}
 <tr style="height:8mm"><th>일</th><th>요일</th><th>현금</th><th>카드</th><th>계좌이체</th><td></td><th>매출 합계</th><th style="font-size:7.8pt;line-height:1.2">모자란 돈<br>남은 돈</th><th>뺀 돈</th></tr>
 ${Array.from({ length: 31 }, (_, i) => `<tr style="height:7.6mm"><th>${i + 1}</th>${'<td></td>'.repeat(8)}</tr>`).join('')}
@@ -488,7 +491,7 @@ ${eye(52).replace('style="', 'style="margin:0 auto 7mm;')}
 <h1 style="font-size:80pt">CCTV 촬영 중</h1>
 <p style="font-size:19pt;margin:5mm 0 10mm">이곳에는 CCTV가 설치되어 있습니다</p>
 <table>${cols([48, 113.6])}${list(20, 14, 5)}</table>
-<div style="margin-top:7mm;text-align:center;font-size:14pt">가게 이름 ${line(80)}</div>
+<div style="margin-top:7mm;text-align:center;font-size:14pt">가게 이름 ${line(80, own('name'))}</div>
 <p class="foot small">too-liz.com</p></section></div>
 <div class="page" style="padding:7.5mm 10mm">${half}
 <div style="height:18mm;display:flex;align-items:center;gap:3mm;color:#8a8a8a;font-size:7.6pt"><i style="flex:1;border-top:.25mm dashed #9a9a9a"></i>자르는 곳<i style="flex:1;border-top:.25mm dashed #9a9a9a"></i></div>
@@ -512,18 +515,18 @@ function cctvPolicy() {
   ];
   return `<div class="page policy" style="padding-top:13mm">
 <h1 style="font-size:22pt;letter-spacing:.04em;text-indent:0;margin-bottom:6mm">CCTV 운영·관리 방침</h1>
-<p style="font-size:10.6pt;line-height:1.9;margin-bottom:4.4mm">${line(56)} 에서는 개인정보 보호법 제25조에 따라 CCTV(고정형 영상정보처리기기)를 다음과 같이 운영하고 관리합니다.</p>
+<p style="font-size:10.6pt;line-height:1.9;margin-bottom:4.4mm">${line(56, own('name'))} 에서는 개인정보 보호법 제25조에 따라 CCTV(고정형 영상정보처리기기)를 다음과 같이 운영하고 관리합니다.</p>
 <table>${cols([46, 138])}
 ${clauses.map(([name, body], i) => `<tr><th><span style="display:flex;gap:1.4mm"><span>${i + 1}.</span><span>${name}</span></span></th><td>${body}</td></tr>`).join('\n')}
 </table>
-<div style="margin-top:7mm;text-align:center;font-size:12pt;font-weight:700">가게 이름 ${line(64)}</div>
+<div style="margin-top:7mm;text-align:center;font-size:12pt;font-weight:700">가게 이름 ${line(64, own('name'))}</div>
 <p class="foot">too-liz.com</p></div>`;
 }
 
 // CCTV 영상 관리대장. 표준 개인정보 보호지침 제42조와 제44조에서 적어 두라고 한 것을 한 줄에 모았다
 function cctvLog() {
   const kinds = ['보여 줌', '사본 줌', '거절함', '지움'].map((word, i) => `<span style="display:inline-block;width:15.4mm"><i class="box" style="width:2.8mm;height:2.8mm;margin-right:1mm"></i>${word}</span>${i === 1 ? '<br>' : ''}`).join('');
-  return wide('CCTV 영상 관리대장', `가게 ${line(48)}`, `<table>${cols([9, 27, 35, 58, 46, 62, 36])}
+  return wide('CCTV 영상 관리대장', `가게 ${line(48, own('name'))}`, `<table>${cols([9, 27, 35, 58, 46, 62, 36])}
 <tr style="height:12mm"><th>번호</th><th>날짜와 시각</th><th>한 일</th><th>어느 영상<br><span class="hint" style="font-weight:400">카메라, 찍힌 날과 시각, 내용</span></th><th>누구에게<br><span class="hint" style="font-weight:400">이름과 연락처</span></th><th>왜<br><span class="hint" style="font-weight:400">목적이나 근거. 거절했으면 그 까닭</span></th><th>처리한 사람</th></tr>
 ${Array.from({ length: 10 }, (_, i) => `<tr style="height:14.2mm"><th>${i + 1}</th><td class="hint r" style="white-space:nowrap;line-height:1.9">월&emsp;&emsp;&ensp;일<br>시&emsp;&emsp;&ensp;분</td><td style="font-size:8.6pt;line-height:1.9;padding:0 1.2mm;white-space:nowrap">${kinds}</td><td></td><td></td><td></td><td></td></tr>`).join('')}
 </table>
@@ -535,7 +538,7 @@ ${Array.from({ length: 10 }, (_, i) => `<tr style="height:14.2mm"><th>${i + 1}</
 // 안내문 도구에는 없고 여기서만 쓰는 공 그림(Tabler Icons 3.20.0 ball-football, MIT)
 const BALL = 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7l4.76 3.45l-1.76 5.55h-6l-1.76 -5.55z M12 7v-4m3 13l2.5 3m-.74 -8.55l3.74 -1.45m-11.44 7.05l-2.56 2.95m.74 -8.55l-3.74 -1.45';
 const badge = (icon, mm) => `<svg class="eye" viewBox="-5 -5 34 34" style="width:${mm}mm;height:${mm}mm"><path d="${ICONS[icon] ?? icon}"/></svg>`;
-const blank = mm => `<i style="width:${mm}mm"></i>`;
+const blank = (mm, mark = '') => `<i${mark} style="width:${mm}mm"></i>`;
 function closedSeol() {
   const { from, to } = holidayOf('설날', `${YEAR}-01-01`);
   const main = Object.keys(HOLIDAYS).find(day => day >= from && HOLIDAYS[day] === '설날');
@@ -548,7 +551,7 @@ ${badge('sun', 40)}
 <div class="days">${days.join('')}</div>
 <p class="fill" style="font-size:25pt">${open}</p>
 <p style="font-size:18pt;line-height:1.7;margin-top:17mm">${WHATS.seol.text.replace(', ', ',<br>')}</p>
-</div><p class="foot">too-liz.com</p></section></div>`;
+</div>${room('name', 'left:20mm;right:20mm;bottom:11mm;height:13mm', { pt: 25, look: 'fest' })}<p class="foot">too-liz.com</p></section></div>`;
   const next = day => `${dayWord(moveDay(day, 1))}부터 문을 엽니다`;
   return [
     sheet(`${dayWord(from)}부터 ${parts(to)[2]}일(${weekday(to)})까지 쉽니다`, range(from, moveDay(to, 1)).map(day => cell(day, day > to ? '영업' : '휴무')), next(to)),
@@ -569,7 +572,7 @@ ${badge('off', 46).replace('style="', 'style="margin:0 auto 8mm;')}
 <div class="fill" style="margin-top:13mm">문을 엽니다</div>
 </div>
 <div style="height:42mm;margin-top:16mm;border:.35mm solid #9a9a9a;border-radius:2mm;padding:2mm 3mm" class="hint">알리는 말</div>
-<p class="foot small">too-liz.com</p></section></div>`).join('');
+${room('name', 'left:12mm;right:12mm;bottom:7mm;height:10mm', { pt: 20 })}<p class="foot small">too-liz.com</p></section></div>`).join('');
 }
 
 function openHours() {
@@ -580,7 +583,7 @@ ${badge('clock', 34).replace('style="', 'style="margin:0 auto 5mm;')}
 <h1 style="font-size:62pt;margin-bottom:7mm">영업시간 안내</h1>
 <table class="hours">${cols([26, 130])}${rows}</table>
 <table class="hours" style="margin-top:4mm">${cols([46, 110])}<tr><th>브레이크타임</th><td>${time} &nbsp;~&nbsp; ${time}</td></tr><tr><th>마지막 주문</th><td>${time}</td></tr><tr><th>쉬는 날</th><td></td></tr></table>
-<p class="foot small">too-liz.com</p></section></div>`;
+${room('name', 'left:14mm;right:14mm;bottom:6mm;height:8mm', { pt: 17 })}<p class="foot small">too-liz.com</p></section></div>`;
 }
 
 // 가격 변경 안내와 가격표. 값을 적는 칸은 넓게, 알리는 말은 손으로 적게 비워 둔다
@@ -593,7 +596,7 @@ ${badge('price', 32).replace('style="', 'style="margin:0 auto 4mm;')}
 <div class="fill" style="font-size:20pt;line-height:1;margin:9mm 0 8mm">${blank(20)}월 ${blank(20)}일 (${blank(13)}) 부터 바뀝니다</div>
 <table class="costs">${cols([72, 43.8, 43.8])}<tr><th>품목</th><th>지금 값</th><th>바뀌는 값</th></tr>${costRows(8, `<td></td>${WON}${WON}`)}</table>
 <div style="height:29mm;margin-top:5mm;border:.35mm solid #9a9a9a;border-radius:2mm;padding:1.6mm 3mm" class="hint">알리는 말</div>
-<div class="fill" style="margin-top:8mm;font-size:13pt;line-height:1;font-weight:400">가게 이름 ${blank(76)}</div>
+<div class="fill" style="margin-top:8mm;font-size:13pt;line-height:1;font-weight:400">가게 이름 ${blank(76, own('name'))}</div>
 <p class="foot small">too-liz.com</p></section></div>`;
 }
 function priceList() {
@@ -601,7 +604,7 @@ function priceList() {
 <h1 style="font-size:72pt">가격표</h1>
 <table class="costs" style="margin-top:7mm">${cols([52, 29.8, 52, 29.8])}<tr>${'<th>품목</th><th>값</th>'.repeat(2)}</tr>${costRows(13, `<td></td>${WON}`.repeat(2))}</table>
 <p style="font-size:14pt;margin-top:6mm">적힌 값이 실제로 내시는 금액입니다</p>
-<div class="fill" style="margin-top:7mm;font-size:13pt;line-height:1;font-weight:400">가게 이름 ${blank(76)}</div>
+<div class="fill" style="margin-top:7mm;font-size:13pt;line-height:1;font-weight:400">가게 이름 ${blank(76, own('name'))}</div>
 <p class="foot small">too-liz.com</p></section></div>`;
 }
 
@@ -615,7 +618,7 @@ ${badge(kids ? BALL : 'gym', 25).replace('style="', 'style="margin:0 auto 3mm;')
 <table class="costs" style="margin-top:6mm">${cols([70, 48, 43.6])}${kids ? '<tr><th>수업</th><th>기간과 횟수</th><th>수업료</th></tr>' : '<tr><th>회원권</th><th>기간이나 횟수</th><th>요금</th></tr>'}${costRows(kids ? 7 : 6, `<td></td><td></td>${WON}`)}
 <tr><th colspan="3">따로 내시는 것 (${kids ? '유니폼, 준비물, 차량비' : '가입비, 락커, 운동복'}처럼)</th></tr>${costRows(3, `<td></td><td></td>${WON}`)}</table>
 <div class="left" style="margin-top:4.5mm;font-size:11.6pt"><b style="font-size:13.5pt">중간에 그만두실 때</b><br>내신 돈에서 이용하신 만큼과 위약금(${kids ? '모두 내신 돈' : '전체 요금'}의 10%)을 빼고, 3영업일 안에 돌려 드립니다. 시작하시기 전에는 위약금만 뺍니다. 저희 사정으로 그만두시게 되면 이용하신 만큼만 빼고, ${kids ? '모두 내신 돈' : '전체 요금'}의 10%를 더해 드립니다.</div>
-${kids ? `<div class="fill" style="margin-top:8mm;font-size:13.5pt;font-weight:400">교실 이름 ${blank(82)}</div>` : `<div class="left" style="margin-top:3.5mm;font-size:11.6pt"><b style="font-size:13.5pt;margin-right:7mm">보증보험</b>${of('들지 않았음', '들었음')}<div class="fill" style="justify-content:flex-start;font-weight:400;margin-top:3mm">보장하는 곳 ${blank(38)} 기간 ${blank(34)} 금액 ${blank(30)}</div></div>`}
+${kids ? `<div class="fill" style="margin-top:8mm;font-size:13.5pt;font-weight:400">교실 이름 ${blank(82, own('name'))}</div>` : `<div class="left" style="margin-top:3.5mm;font-size:11.6pt"><b style="font-size:13.5pt;margin-right:7mm">보증보험</b>${of('들지 않았음', '들었음')}<div class="fill" style="justify-content:flex-start;font-weight:400;margin-top:3mm">보장하는 곳 ${blank(38)} 기간 ${blank(34)} 금액 ${blank(30)}</div></div>${room('name', 'left:12mm;right:12mm;bottom:5.6mm;height:7mm', { pt: 14 })}`}
 <p class="foot small">too-liz.com</p></section></div>`;
 }
 
@@ -631,31 +634,32 @@ function priceTuition() {
 <div style="margin-top:8mm;display:flex;gap:5mm"><b style="flex:none">까닭</b><div style="flex:1">${'<i style="display:block;height:9.4mm;border-bottom:.25mm solid #777"></i>'.repeat(3).replace('9.4mm', '5.4mm')}</div></div>
 <p style="margin-top:8mm"><b style="margin-right:5mm">그대로인 것</b>${same}</p>
 <div class="fill" style="justify-content:flex-end;margin-top:12mm;line-height:1">20${blank(9)}년 ${blank(11)}월 ${blank(11)}일</div>
-<div class="fill" style="justify-content:flex-end;margin-top:8mm;line-height:1">학원 이름 ${blank(62)}</div>
-<div class="fill" style="justify-content:flex-end;margin-top:8mm;line-height:1">전화 ${blank(62)}</div>
+<div class="fill" style="justify-content:flex-end;margin-top:8mm;line-height:1">학원 이름 ${blank(62, own('name'))}</div>
+<div class="fill" style="justify-content:flex-end;margin-top:8mm;line-height:1">전화 ${blank(62, own('tel'))}</div>
 <p class="foot">too-liz.com</p></div>`;
 }
 function awayCards() {
   const card = (icon, title, rows) => `<section class="sign" style="height:132mm;padding:0 9mm;display:flex;flex-direction:column;justify-content:center">
 <div style="display:flex;align-items:center;justify-content:center;gap:7mm">${badge(icon, 34)}<h1 style="font-size:43pt;text-align:left">${title}</h1></div>
 <div style="margin-top:14mm;font-size:21pt;line-height:1">${rows.map((row, i) => `<div class="fill"${i ? ' style="margin-top:12mm"' : ''}>${row}</div>`).join('')}</div>
-<p class="foot small">too-liz.com</p></section>`;
+${room('name', 'left:9mm;right:9mm;bottom:6mm;height:9mm', { pt: 17 })}<p class="foot small">too-liz.com</p></section>`;
   const cut = '<div style="height:18mm;display:flex;align-items:center;gap:3mm;color:#8a8a8a;font-size:7.6pt"><i style="flex:1;border-top:.25mm dashed #9a9a9a"></i>자르는 곳<i style="flex:1;border-top:.25mm dashed #9a9a9a"></i></div>';
   return [
-    card('walk', '잠시 자리를<br>비웠습니다', [`${blank(24)}시 ${blank(24)}분까지 돌아오겠습니다`, `급하시면 전화 주세요 ${blank(72)}`]),
+    card('walk', '잠시 자리를<br>비웠습니다', [`${blank(24)}시 ${blank(24)}분까지 돌아오겠습니다`, `급하시면 전화 주세요 ${blank(72, own('tel'))}`]),
     card('soldout', '오늘 영업을<br>마칩니다', ['준비한 재료가 모두 떨어졌습니다', `${blank(24)}월 ${blank(24)}일 ${blank(18)}시에 다시 엽니다`]),
   ].map(one => `<div class="page" style="padding:7.5mm 10mm">${one}${cut}${one}</div>`).join('');
 }
 
 // 업무용승용차 운행기록부: 첫 쪽은 하루 한 줄로 한 달치, 둘째 쪽은 열두 달과 차에 든 돈을 모으는 종이.
 // 국세청 고시가 꼭 적으라고 한 다섯 가지(차종, 자동차등록번호, 사용일자, 사용자, 운행 내역)가 첫 쪽에 모두 있다
-const facts = (list, widths, mm) => `<table>${cols(widths)}${list.map(row => `<tr style="height:${mm}mm">${row.map(([name, text = '']) => `<th>${name}</th><td class="hint">${text}</td>`).join('')}</tr>`).join('')}</table>`;
+const facts = (list, widths, mm) => `<table>${cols(widths)}${list.map(row => `<tr style="height:${mm}mm">${row.map(([name, text = '', mark = '']) => `<th>${name}</th><td class="hint"${mark}>${text}</td>`).join('')}</tr>`).join('')}</table>`;
+const COMPANY = [['상호(법인명)', '', own('name', { pt: 9.6 })], ['사업자등록번호', '', own('bizno', { pt: 9.6 })]];
 const ratio = '<p class="hint" style="margin-top:1.6mm">업무사용비율(%) = (출퇴근용 + 일반 업무용) ÷ 주행거리 × 100</p>';
 function carLog() {
   const both = (a, b) => `<tr style="height:5.6mm">${a}<th colspan="3">운행 내역 (km)</th><th colspan="2">업무용 사용거리 (km)</th>${b}</tr>`;
   const month = `<div class="page" style="padding-top:10.5mm">
 <h1 style="font-size:20pt;letter-spacing:.04em;text-indent:0;margin-bottom:3.6mm">업무용승용차 운행기록부</h1>
-${facts([[['상호(법인명)'], ['사업자등록번호']], [['차종'], ['자동차등록번호']], [['기간', `${line(13)} 년 ${line(8)} 월`], ['업무사용비율', '<span style="float:right">%</span>']]], [27, 65, 29, 63], 7.4)}
+${facts([COMPANY, [['차종'], ['자동차등록번호']], [['기간', `${line(13)} 년 ${line(8)} 월`], ['업무사용비율', '<span style="float:right">%</span>']]], [27, 65, 29, 63], 7.4)}
 <div class="gap" style="height:2.6mm"></div>
 <table>${cols([27, 25, 19, 19, 17, 17, 18, 42])}
 ${both('<th rowspan="2">사용일자(요일)</th><th rowspan="2">사용자<br><span class="hint" style="font-weight:400">부서, 이름</span></th>', '<th rowspan="2">비고<br><span class="hint" style="font-weight:400">간 곳과 한 일</span></th>')}
@@ -667,7 +671,7 @@ ${Array.from({ length: 31 }, () => `<tr style="height:6.55mm"><td class="r hint"
   const spent = ['감가상각비', '렌트·리스료', '기름값, 충전 요금', '보험료', '수리비', '자동차세', '통행료와 그 밖'];
   const year = `<div class="page">
 <h1 style="font-size:20pt;letter-spacing:.04em;text-indent:0;margin-bottom:5mm">업무용승용차 운행기록부, 한 해 모음</h1>
-${facts([[['상호(법인명)'], ['사업자등록번호']], [['차종'], ['자동차등록번호']]], [27, 65, 29, 63], 8)}
+${facts([COMPANY, [['차종'], ['자동차등록번호']]], [27, 65, 29, 63], 8)}
 <div style="display:flex;align-items:flex-end;justify-content:space-between;margin:7mm 0 2mm"><b style="font-size:12pt;color:var(--c)">달린 거리</b><span style="color:#444">${line(16)} 년</span></div>
 <table>${cols([18, 27, 27, 25, 25, 26, 36])}
 ${both('<th rowspan="2">달</th>', '<th rowspan="2">비고</th>')}
@@ -765,8 +769,10 @@ function covered() {
     return [...frame.children].filter(one => one !== foot && one.getBoundingClientRect().bottom > end).map(one => one.textContent.trim().slice(0, 30));
   });
 }
+const [, , , only, folder] = process.argv;
+const measured = {};
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
-for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] === process.argv[3])) {
+for (const [name, title, body] of FORMS.filter(f => !only || only === '--own' || f[0] === only)) {
   const page = await browser.newPage();
   await page.setContent(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body.replaceAll('>too-liz.com</p>', `><a href="${guideOf(name)}">too-liz.com</a></p>`)}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
@@ -776,6 +782,16 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   const over = await page.evaluate(covered);
   if (over.length) {
     throw new Error(`${name}: 아래로 넘칩니다. ${over.join(' / ')}`);
+  }
+  if (only === '--own') {
+    const sheet = await page.$('.page');
+    const { width, height } = await sheet.boundingBox();
+    await page.setViewport({ width: Math.ceil(width), height: Math.ceil(height), deviceScaleFactor: 1654 / Math.ceil(width) });
+    await sheet.screenshot({ path: join(folder, name.replace('-blank.pdf', '.png')) });
+    // of: 어느 PDF 를 보고 잰 것인지. PDF 를 새로 만들고 다시 재지 않으면 시험(pages/blanks.test.mjs)에서 걸린다
+    measured[name] = { of: createHash('md5').update(await readFile(join(out, name))).digest('hex').slice(0, 8), pages: await page.$$eval('.page', list => list.length), places: await page.evaluate(places) };
+    await page.close();
+    continue;
   }
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
@@ -788,3 +804,6 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   console.log(name);
 }
 await browser.close();
+if (only === '--own') {
+  await writeFile(join(out, '..', '..', 'papers-own.json'), `{\n${Object.entries(measured).map(([name, one]) => `${JSON.stringify(name)}: ${JSON.stringify(one)}`).join(',\n')}\n}\n`);
+}

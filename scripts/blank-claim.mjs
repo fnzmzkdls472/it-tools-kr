@@ -1,5 +1,7 @@
 // 손으로 적는 세탁물 인수증, 수선 접수증, 수리 접수증. 한 장에 두 벌이고, 한 벌은 셋으로 자른다: 손님용, 가게용, 물건에 붙이는 번호표
 // 세탁물 인수증에 적을 것은 세탁업 표준약관 제2조에 있는 것이다
+import { own, room } from './blank-own.mjs';
+
 export const CLAIM_CSS = `
 .claim{padding-top:9mm}
 .claim section{height:134.4mm;display:flex;justify-content:space-between}
@@ -41,7 +43,7 @@ const when = text => td(text, ' class="when"');
 const PEOPLE = [row(7.2, th('맡은 날'), when(DAY), th('찾는 날'), when(WEEK)), row(7.2, th('손님'), hint('이름'), th('전화'), td())];
 const HEAD = cols([17, 40, 15, 56]);
 const SUMS = `<table>${cols([14, 28.6, 14, 28.6, 14, 28.8])}${row(8.4, th('합계'), WON, th('받은 돈'), WON, th('남은 돈'), WON)}</table>`;
-const SHOP = `<table>${cols([17, 111])}${row(11.4, th('가게'), td('이름, 주소, 전화 (도장)', ' class="hint" style="vertical-align:bottom;padding-bottom:.8mm;font-size:7.8pt"'))}</table>`;
+const SHOP = `<table>${cols([17, 111])}${row(11.4, th('가게'), td('이름, 주소, 전화 (도장)', ` class="hint" style="vertical-align:bottom;padding-bottom:.8mm;font-size:7.8pt"${own('all', { pt: 9.6 })}`))}</table>`;
 const rules = list => `<ul class="small">${list.map(text => `<li>${text}</li>`).join('')}</ul>`;
 // 품목 표. heads: [이름, 너비(mm)]
 const lines = (heads, n, mm) => `<table>${cols(heads.map(([, w]) => w))}${row(5.6, ...heads.map(([name]) => th(name)))}${row(mm, ...heads.map(([name]) => (/요금|값/.test(name) ? WON : td()))).repeat(n)}</table>`;
@@ -106,7 +108,7 @@ ${badge('hanger', 34).replace('style="', 'style="margin:0 auto 5mm;')}
 <p style="font-size:15pt;margin:5mm 0 7mm;font-weight:400">다 된 지 오래된 옷입니다. 맡기신 것이 없는지 한 번 봐 주세요.</p>
 <table class="costs">${cols([36, 46, 74])}${row(11, th('접수 번호'), th('맡기신 날'), th('맡기신 것'))}${row(12.4, td(), td('월&emsp;&emsp;&ensp;일', ' class="won"'), td()).repeat(10)}</table>
 <div class="fill" style="margin-top:12mm;font-size:21pt;line-height:1">${day}까지 찾아가 주세요</div>
-<p class="foot small">too-liz.com</p></section></div>`;
+${room('name tel', 'left:13mm;right:13mm;bottom:6mm;height:8mm', { pt: 15 })}<p class="foot small">too-liz.com</p></section></div>`;
 }
 
 export function mending() {

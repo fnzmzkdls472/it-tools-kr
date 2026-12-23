@@ -3,6 +3,7 @@ import { CALCS } from './calcs.mjs';
 import { FILES } from './files.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
+import { COUNT, card } from './blanks.mjs';
 import { BUSINESS, SITE } from './config.mjs';
 import { OWN, asset, esc, faq, faqLd, shell, won } from './lib.mjs';
 
@@ -53,6 +54,9 @@ const FAQ = [
   ['매크로를 켜야 하나요?', '아니요. 어느 파일에도 매크로가 없습니다. 처음 열 때 맨 위에 노란 띠가 나오면 편집 사용을 누르세요. 그래야 적을 수 있습니다.'],
   ['거래명세서가 세금계산서를 대신하나요?', '아니요. 거래명세서는 무엇을 얼마에 보냈는지 적은 서류입니다. 세금계산서를 발행할 거래라면 따로 발행하세요. 홈택스에서 무료로 할 수 있습니다.'],
 ];
+
+// 빈 양식은 업종이 다른 넷만 보이고, 나머지는 모음 쪽(/forms)으로 잇는다
+const SHOWN = ['delivery', 'laundry', 'join', 'closed'];
 
 // 맞춤 제작을 열었을 때만 나온다. 전과 후 그림은 맞춤 제작 쪽의 것을 작게 줄인 것이다
 const PAPERS = [['order-before-small.png', '손으로 적던 떡집 주문서', '전'], ['order-after-small.png', '칸만 적어서 나온 떡집 주문서', '후']];
@@ -107,7 +111,14 @@ ${phones()}
 <ul class="rows brief">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
 </div></section>
 
-<section class="sec desk" id="calc"><div class="wrap two">
+<section class="sec desk" id="forms"><div class="wrap">
+<h2>인쇄해서 쓰는 빈 양식</h2>
+<p>가게 이름과 전화번호를 적으면 양식에 찍혀서 PDF로 나옵니다.</p>
+<ul class="shelf">${SHOWN.map(key => card(key, `/forms#${key}`)).join('')}</ul>
+<div class="go"><a class="btn line" href="/forms">빈 양식 ${COUNT}가지 모두 보기</a></div>
+</div></section>
+
+<section class="sec" id="calc"><div class="wrap two">
 <div><h2>부가세 바로 계산하기</h2>
 <p>금액만 적으면 공급가액과 부가세를 나눠 보여 줍니다.</p>
 <div class="calc"><div class="ask">
@@ -120,7 +131,7 @@ ${phones()}
 </div>
 </div></section>
 
-${GUIDES.length ? `<section class="sec" id="guide"><div class="wrap"><h2>인쇄할 빈 양식과 안내 글</h2>${guides()}</div></section>\n` : ''}<section class="sec${GUIDES.length ? ' desk' : ''}"><div class="wrap">
+${GUIDES.length ? `<section class="sec desk" id="guide"><div class="wrap"><h2>서류 쓰는 법</h2>${guides()}</div></section>\n` : ''}<section class="sec"><div class="wrap">
 <h2>자주 묻는 것</h2>
 ${faq(FAQ)}
 </div></section>`,

@@ -2,6 +2,7 @@
 // 글자와 줄의 크기는 모두 --k 에 곱한다. blank-forms.mjs 가 한 쪽에 가득 차게 --k 를 고른다(fitConsent)
 import { KINDS } from '../pages/phone/consent/kinds.js';
 import { PARTS, keepOf } from '../pages/phone/consent/model.js';
+import { own } from './blank-own.mjs';
 
 export const CONSENT_CSS = `
 .agree{--k:1;padding:12mm 13mm 0;word-break:keep-all;color:#15233c}
@@ -59,7 +60,7 @@ const rows = list => `<table class="rows"><colgroup><col><col style="width:46mm"
 export function consentPaper(kind, { shop = '', row = [] } = {}) {
   const { title, fill, ask, note, agree, info, guard, keep = 12 } = KINDS[kind];
   const until = keepOf({ keep, fill });
-  const who = shop || '<p class="put" style="justify-content:center;margin:-2mm 0 3mm"><span>가게</span><i style="width:52mm"></i><span>&ensp;전화</span><i style="width:40mm"></i></p>';
+  const who = shop || `<p class="put" style="justify-content:center;margin:-2mm 0 3mm"><span>가게</span><i${own('name')} style="width:52mm"></i><span>&ensp;전화</span><i${own('tel')} style="width:40mm"></i></p>`;
   const sign = (word, extra = '') => `<p class="put"><span>${word}</span><i class="w"></i>${extra}<i class="w"></i><span>(서명)</span></p>`;
   return `<div class="page agree"><div class="all"><h1>${title}</h1>
 ${who}
@@ -75,7 +76,7 @@ ${guard ? `<p class="hint" style="margin-top:calc(var(--k)*2.4mm)">만 19세가 
 }
 
 // 애견 호텔 계약서에는 가게의 상호와 주소, 전화번호, 영업 등록번호가 있어야 한다(동물보호법 시행규칙 별표 12)
-const HOTEL_SHOP = '<table class="grid" style="margin-bottom:2.4mm"><colgroup><col style="width:30mm"><col style="width:62mm"><col style="width:30mm"><col style="width:62mm"></colgroup><tr><th>상호</th><td></td><th>영업 등록번호</th><td></td></tr><tr><th>주소</th><td></td><th>전화번호</th><td></td></tr></table>';
+const HOTEL_SHOP = `<table class="grid" style="margin-bottom:2.4mm"><colgroup><col style="width:30mm"><col style="width:62mm"><col style="width:30mm"><col style="width:62mm"></colgroup><tr><th>상호</th><td${own('name')}></td><th>영업 등록번호</th><td${own('permit')}></td></tr><tr><th>주소</th><td${own('addr')}></td><th>전화번호</th><td${own('tel')}></td></tr></table>`;
 
 export const HOTEL = { shop: HOTEL_SHOP, row: ['맡기는 일과 요금', '먹이와 간식', '먹이는 약'] };
 

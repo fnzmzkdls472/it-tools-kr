@@ -3,6 +3,7 @@
     <div class="links">
       <a href="/#phone">휴대폰 서류</a>
       <a href="/#files">무료 엑셀</a>
+      <a href="/forms">빈 양식</a>
       <a href="/custom">맞춤 제작</a>
       <RouterLink to="/tools">
         도구 모두 보기

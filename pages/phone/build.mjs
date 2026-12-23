@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { blanks } from '../blanks.mjs';
 import { BUSINESS } from '../config.mjs';
 import { claimTicket } from './claim-ticket.mjs';
 import { closingReport } from './closing-report.mjs';
@@ -77,6 +78,10 @@ export async function drivePage() {
 export async function consentPage() {
   return consentForm({ script: await bundle('consent/app.js'), css: await bundle('consent/consent.css') });
 }
+// 빈 양식 모음(/forms). 양식마다 가게 이름을 찍는 화면이 들어 있다
+export async function blanksPage() {
+  return blanks({ script: await bundle('papers/app.js'), css: await bundle('papers/papers.css') });
+}
 // 손님의 잠근 양식을 여는 쪽. /f/번호 가 모두 이 쪽이다
 export async function openPage() {
   return open({ script: await bundle('form/run-open.js'), css: await bundle('../style.css') + await bundle('form/form.css') });
@@ -131,6 +136,7 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/vehicle-log/sheet.html', drive],
     ['phone/consent-form.html', consent],
     ['phone/consent-form/sheet.html', consent],
+    ['forms.html', await blanksPage()],
     ['f.html', await openPage()],
     ...(selling ? [['custom/phone.html', await samplePage()], ['custom/sign.html', await signPage()]] : []),
   ];

@@ -84,12 +84,13 @@ export function frame({ store, used, spare }) {
 
   // 다른 앱 안에서 연 창은 적은 것이 남지 않거나 보내기가 안 될 수 있어서, 보통 브라우저로 옮기게 한다
   // 적은 것은 저절로 따라가지 않아서, 적은 것이 있으면 복사해 가게 한다
-  function moveOut() {
+  // at: 옮겨 간 곳에서 바로 열 것('#laundry')
+  function moveOut(at = '') {
     const app = inApp();
     if (!app) {
       return '';
     }
-    const url = location.origin + location.pathname;
+    const url = location.origin + location.pathname + at;
     const some = used();
     const [place, open] = {
       kakao: ['카카오톡 밖', '카카오톡 밖에서 열기'],

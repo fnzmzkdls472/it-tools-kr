@@ -173,6 +173,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .papers{margin-top:20px;font-size:16px;line-height:1.6}
 .papers p{color:var(--sub)}
 .papers a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.papers a+a{margin-left:14px;font-weight:400}
 .tip{margin-top:20px;background:var(--yellow);border-left:4px solid var(--blue);padding:13px 16px;font-size:16px;line-height:1.6;max-width:560px}
 .tip a{font-weight:700}
 .get p{font-size:15px;color:var(--sub);line-height:1.6}
@@ -203,13 +204,24 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .paper p{font-size:15px;line-height:1.55;color:var(--sub);margin:3px 0 12px}
 .paper .btn{min-height:46px;padding:8px 18px;font-size:16px}
 .paper .acts{display:flex;flex-wrap:wrap;gap:8px}
+/* 빈 양식을 고르는 카드. 종이의 위쪽만 보인다 */
+.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 0;padding:0;list-style:none}
+.shelf a{display:flex;flex-direction:column;height:100%;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none}
+.shelf img{width:100%;height:auto;aspect-ratio:400/283;object-fit:cover;object-position:top;border-bottom:1px solid var(--line)}
+.shelf b{padding:9px 11px 12px;font-size:16.5px;line-height:1.4}
+.shelf a:hover b{color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
+@media (min-width:640px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media (min-width:900px){.shelf{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .slips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
-.slips a{display:grid;gap:4px;align-content:start;padding:10px;border:2px solid var(--blue);color:var(--ink);font-size:16px;line-height:1.4;text-decoration:none}
+.slips>div{display:flex;flex-direction:column;border:2px solid var(--blue)}
+.slips a{display:grid;gap:4px;align-content:start;padding:10px;color:var(--ink);font-size:16px;line-height:1.4;text-decoration:none}
+.slips a:first-child{flex:1}
+.slips a+a{align-content:center;min-height:46px;border-top:1px solid var(--line);color:var(--blue);font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .slips img{width:100%;height:auto;margin-bottom:4px;border:1px solid var(--line)}
 .slips span{color:var(--blue);font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .slip-note{margin-top:12px;max-width:700px;font-size:16px;line-height:1.6;color:var(--sub)}
-.slips.three a:first-child{grid-column:1/-1}
-@media (min-width:860px){.slips{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.slips.two{grid-template-columns:repeat(2,minmax(0,360px))}.slips.three{grid-template-columns:repeat(3,minmax(0,1fr))}.slips.three a:first-child{grid-column:auto}}
+.slips.three>:first-child{grid-column:1/-1}
+@media (min-width:860px){.slips{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.slips.twin{grid-template-columns:repeat(2,minmax(0,360px))}.slips.three{grid-template-columns:repeat(3,minmax(0,1fr))}.slips.three>:first-child{grid-column:auto}}
 .text{max-width:700px;padding-bottom:64px}
 .text h2{font-size:clamp(23px,6.2vw,29px);margin-top:46px}
 .text h2:first-child{margin-top:0}
