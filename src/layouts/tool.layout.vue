@@ -60,11 +60,15 @@ const head = computed<HeadObject>(() => ({
 useHead(head);
 const { t } = useI18n();
 
+// 옛 도구로 들어오시는 분은 휴대폰이 많다. 휴대폰에서 바로 쓰는 것을 먼저 둔다
 const nextLinks: Record<string, { href: string; text: string }[]> = {
   '/korean-vat-calculator': [
+    { href: '/calc/vat', text: '이번에 낼 부가세 어림하기' },
+    { href: '/phone/monthly-statement', text: '휴대폰에서 월말 거래명세서 만들기' },
     { href: '/excel/monthly-statement', text: '월말 거래명세서가 저절로 나오는 무료 엑셀 받기' },
   ],
   '/korean-business-number': [
+    { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
   ],
   '/korean-salary-calculator': [
@@ -72,6 +76,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
   ],
   '/percentage-calculator': [
+    { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
   ],
   '/image-to-pdf': [

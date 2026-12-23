@@ -1,6 +1,7 @@
 <template>
   <footer class="site-footer">
     <div class="links">
+      <a href="/#phone">휴대폰 서류</a>
       <a href="/#files">무료 엑셀</a>
       <a href="/custom">맞춤 제작</a>
       <RouterLink to="/tools">
