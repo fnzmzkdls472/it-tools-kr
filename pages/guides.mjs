@@ -26,7 +26,7 @@ export const GUIDES = [
   { ...till, date: '2026-12-23', files: ['daily'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
-  { ...car, date: '2026-12-23', files: ['ledger'], paper: ['car', 'diary'], og: 'vehicle-log' }, // 2027년 2월에 시행령이 바뀌었는지 보고 한도 글을 다시 읽는다
+  { ...car, date: '2026-12-23', files: ['vehicle', 'ledger'], paper: ['car', 'diary'], og: 'vehicle-log' }, // 2027년 2월에 시행령이 바뀌었는지 보고 한도 글을 다시 읽는다
   { ...expense, date: '2026-12-23', files: ['ledger'], paper: 'expense', og: 'expense-report' },
   { ...carry, date: '2026-12-23', files: ['statement'] },
   { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },

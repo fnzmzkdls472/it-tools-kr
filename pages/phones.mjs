@@ -85,6 +85,7 @@ export const PHONES = [
     line: '차에서 내릴 때 계기판만 적으면 달린 거리와 업무사용비율이 나옵니다. 업무용승용차 운행기록부로 뽑습니다.',
     input: '도착한 계기판, 간 곳',
     output: 'A4 PDF, 엑셀',
+    excel: 'vehicle',
     page: () => import('./phone/build.mjs').then(m => m.drivePage()),
   },
 ];
