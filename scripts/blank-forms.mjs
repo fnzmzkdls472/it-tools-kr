@@ -8,6 +8,7 @@ import puppeteer from 'puppeteer';
 import { SITE } from '../pages/config.mjs';
 import { GUIDES } from '../pages/guides.mjs';
 import { PAPERS } from '../pages/papers.mjs';
+import { COINS, coinName, unitOf } from '../pages/phone/closing/model.js';
 import { HOLIDAYS } from '../pages/phone/core/holidays.js';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
@@ -39,6 +40,7 @@ th{background:var(--w);color:var(--c);font-weight:700;text-align:center;font-siz
 .gap{height:2mm}
 .box{display:inline-block;width:3.2mm;height:3.2mm;border:.3mm solid #444;margin-right:1.6mm;vertical-align:-.4mm}
 .foot{position:absolute;left:13mm;right:13mm;bottom:6mm;font-size:7.2pt;color:#8a8a8a;text-align:right}
+.go{border-left:.6mm solid var(--c)}
 .side{writing-mode:vertical-rl;letter-spacing:.3em;padding:0;text-align:center}
 `;
 
@@ -343,7 +345,82 @@ ${Array.from({ length: 4 }, () => `<tr style="height:8mm">${'<td></td>'.repeat(8
 <p class="foot">too-liz.com</p></div>`;
 }
 
+// 마감 정산표: 한 장에 이틀치. 왼쪽에서 금고의 돈을 세고, 오른쪽에서 매출을 적어 맞춘다
+const cell = (mm, label, text = '원', more = '') => `<tr style="height:${mm}mm"><th${more}>${label}</th><td class="r hint">${text}</td></tr>`;
+function tillDay() {
+  const half = `<section style="height:134.4mm">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;height:10mm;padding-bottom:1.8mm"><h1 style="font-size:18pt;letter-spacing:.16em;text-indent:0;white-space:nowrap">마감 정산표</h1><b style="font-size:11.5pt">&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일&emsp;&emsp;&ensp;요일</b><span style="color:#444">마감한 사람 ${line(30)}</span></div>
+<div style="display:flex;justify-content:space-between">
+<table style="width:84mm">${cols([22, 24, 38])}
+<tr style="height:6.4mm"><th>금고의 돈</th><th>몇 장, 몇 개</th><th>금액</th></tr>
+${COINS.map(won => `<tr style="height:7.6mm"><th>${coinName(won)}</th><td class="r hint">${unitOf(won)}</td><td class="r hint">원</td></tr>`).join('')}
+<tr style="height:7.6mm"><th>수표</th><td class="r hint">장</td><td class="r hint">원</td></tr>
+<tr style="height:9.4mm"><th colspan="2" style="font-size:10pt">금고에 있는 돈</th><td class="r hint">원</td></tr></table>
+<div style="width:96mm"><table>${cols([40, 56])}
+<tr style="height:6.4mm"><th>오늘 판 돈</th><th>금액</th></tr>
+${['현금', '카드', '계좌이체', '', ''].map(name => (name ? cell(6.4, name) : '<tr style="height:6.4mm"><td></td><td class="r hint">원</td></tr>')).join('')}
+${cell(7.4, '매출 합계', '원', ' style="font-size:10pt"')}</table><div class="gap"></div>
+<table>${cols([40, 56])}
+${cell(6.9, '처음 있던 돈')}${cell(6.9, '+ 현금으로 판 돈')}${cell(6.9, '+ 넣은 돈')}${cell(6.9, '− 꺼내 쓴 돈')}
+${cell(8.8, '있어야 할 돈', '원', ' style="font-size:10pt"')}</table></div>
+</div><div class="gap"></div>
+<table>${cols([22, 70, 22, 70])}
+<tr style="height:8.6mm"><th style="font-size:10pt">차이</th><td><span style="display:flex;justify-content:space-between"><span>${pick('맞음', '모자람', '남음').replace(/4\.2mm/g, '3mm')}</span><span class="hint">원</span></span></td><th>까닭</th><td></td></tr>
+<tr style="height:8.6mm"><th>꺼내 쓴 것</th><td colspan="3" class="r hint" style="font-size:7.8pt">무엇을 샀는지, 얼마인지</td></tr>
+<tr style="height:8.6mm"><th>내일 쓸 돈</th><td class="r hint">원</td><th>뺀 돈</th><td class="r hint">원</td></tr>
+<tr style="height:9.4mm"><th>메모</th><td colspan="3"></td></tr>
+</table></section>`;
+  return `<div class="page" style="padding-top:9mm">${half}
+<div style="height:8mm;display:flex;align-items:center;gap:3mm;color:#8a8a8a;font-size:7.6pt"><i style="flex:1;border-top:.25mm dashed #9a9a9a"></i>자르는 곳<i style="flex:1;border-top:.25mm dashed #9a9a9a"></i></div>
+${half}
+<p class="foot" style="bottom:5mm">too-liz.com</p></div>`;
+}
+
+// 시재 점검표: 한 장에 네 번. 근무를 바꿀 때마다 옆 칸으로 넘어가며 센다
+function tillShift() {
+  const four = make => Array.from({ length: 4 }, () => make).join('');
+  const one = (mm, label, text = '원', big = false) => `<tr style="height:${mm}mm"><th${big ? ' style="font-size:10pt"' : ''}>${label}</th>${four(`<td colspan="2" class="go r hint">${text}</td>`)}</tr>`;
+  return `<div class="page">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:4mm"><h1 style="font-size:22pt;letter-spacing:.2em;text-indent:0">시재 점검표</h1><span style="color:#444">가게 ${line(50)}</span></div>
+<table>${cols([28, ...Array.from({ length: 4 }, () => [14, 25]).flat()])}
+<tr style="height:8.6mm"><th>날짜</th>${four('<td colspan="2" class="go c hint" style="white-space:nowrap">&emsp;&emsp;월&emsp;&emsp;&ensp;일</td>')}</tr>
+<tr style="height:8.6mm"><th>시각</th>${four('<td colspan="2" class="go c hint" style="white-space:nowrap">&emsp;&emsp;시&emsp;&emsp;&ensp;분</td>')}</tr>
+<tr style="height:6.4mm"><th>금고의 돈</th>${four('<th class="go">개수</th><th>금액(원)</th>')}</tr>
+${[...COINS.map(coinName), '수표'].map(name => `<tr style="height:10.2mm"><th>${name}</th>${four('<td class="go"></td><td></td>')}</tr>`).join('')}
+${one(11, '금고에 있는 돈', '원', true)}
+</table>
+<div class="gap" style="height:3.4mm"></div>
+<table>${cols([28, ...Array.from({ length: 4 }, () => [14, 25]).flat()])}
+${one(10.2, '처음 있던 돈')}${one(10.2, '+ 현금으로 판 돈')}${one(10.2, '+ 넣은 돈')}${one(10.2, '− 꺼내 쓴 돈')}${one(11, '있어야 할 돈', '원', true)}
+</table>
+<div class="gap" style="height:3.4mm"></div>
+<table>${cols([28, ...Array.from({ length: 4 }, () => 39)])}
+<tr style="height:13mm"><th style="font-size:10pt">차이</th>${four(`<td class="go" style="font-size:8.6pt;line-height:1.5"><span style="white-space:nowrap">${pick('모자람', '남음').replace(/4\.2mm/g, '2mm')}</span><br><span class="hint" style="display:block;text-align:right">원</span></td>`)}</tr>
+<tr style="height:19mm"><th>까닭</th>${four('<td class="go"></td>')}</tr>
+<tr style="height:10.6mm"><th>센 사람</th>${four('<td class="go r hint">(서명)</td>')}</tr>
+<tr style="height:10.6mm"><th>넘겨받은 사람</th>${four('<td class="go r hint">(서명)</td>')}</tr>
+</table>
+<p class="hint" style="margin-top:2.6mm">근무를 이어받으면 앞 칸의 '금고에 있는 돈'을 '처음 있던 돈'에 옮겨 적습니다.</p>
+<p class="foot">too-liz.com</p></div>`;
+}
+
+// 마감 장부: 한 달을 하루 한 줄로. 빈 제목에는 배달앱이나 상품권처럼 그 가게가 쓰는 것을 적는다
+function tillMonth() {
+  return `<div class="page">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:4mm"><h1 style="font-size:21pt;letter-spacing:.2em;text-indent:0">마감 장부</h1><b style="font-size:12.5pt">${line(20)} 년 ${line(12)} 월</b><span style="color:#444">가게 ${line(38)}</span></div>
+<table>${cols([10, 10, 24, 26, 23, 23, 27, 18, 23])}
+<tr style="height:8mm"><th>일</th><th>요일</th><th>현금</th><th>카드</th><th>계좌이체</th><td></td><th>매출 합계</th><th style="font-size:7.8pt;line-height:1.2">모자란 돈<br>남은 돈</th><th>뺀 돈</th></tr>
+${Array.from({ length: 31 }, (_, i) => `<tr style="height:7.6mm"><th>${i + 1}</th>${'<td></td>'.repeat(8)}</tr>`).join('')}
+<tr style="height:9.6mm"><th colspan="2" style="font-size:10pt">합계</th>${'<td></td>'.repeat(7)}</tr>
+</table>
+<p class="hint" style="margin-top:2mm">모자란 날에는 금액 앞에 −를, 남은 날에는 +를 적습니다.</p>
+<p class="foot">too-liz.com</p></div>`;
+}
+
 const FORMS = [
+  ['till-shift-blank.pdf', '시재 점검표 빈 양식', tillShift()],
+  ['till-day-blank.pdf', '마감 정산표 빈 양식, 한 장에 이틀치', tillDay()],
+  ['till-month-blank.pdf', '마감 장부 빈 양식, 한 달치', tillMonth()],
   ['order-rice-cake-blank.pdf', '떡집 주문서 빈 양식', riceCake()],
   ['order-cake-blank.pdf', '케이크 주문서 빈 양식', cake()],
   ['order-flower-blank.pdf', '꽃집 주문서 빈 양식', flower()],
@@ -368,8 +445,8 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서는 위쪽 절반만 보여 준다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : name.startsWith('order') ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 마감 양식은 위쪽 절반만 보여 준다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:order|till)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();

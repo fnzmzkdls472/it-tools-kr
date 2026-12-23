@@ -23,7 +23,7 @@ function paper(p, phone, excel) {
 
 // 빈 양식이 여럿일 때는 작은 그림을 나란히 놓는다. 그림을 누르면 PDF 가 열린다
 function papers(list, note, phone) {
-  return `<div class="slips">${list.map(p => `<a href="${asset(`files/${p.file}`)}"><img src="${asset(`img/${p.img}`)}" width="794" height="555" alt="${esc(p.alt)}"><b>${esc(p.name)}</b><span>PDF로 받기</span></a>`).join('')}</div>
+  return `<div class="slips${list.length === 3 ? ' three' : ''}">${list.map(p => `<a href="${asset(`files/${p.file}`)}"><img src="${asset(`img/${p.img}`)}" width="794" height="555" alt="${esc(p.alt)}"><b>${esc(p.name)}</b><span>PDF로 받기</span></a>`).join('')}</div>
 <p class="slip-note">${esc(note)}</p>${phone ? `\n<div class="next on-phone" style="margin-top:18px"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>` : ''}`;
 }
 

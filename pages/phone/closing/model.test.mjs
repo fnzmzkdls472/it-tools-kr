@@ -82,6 +82,8 @@ describe('하루 셈', () => {
   it('차이의 크기를 보고 짐작되는 것을 먼저 말한다', () => {
     expect(clues(-10000)[0]).toBe('딱 1만원 한 장 차이입니다. 겹쳐 있는 지폐가 없는지 다시 세어 보세요.');
     expect(clues(38100 - 31800)[0]).toContain('9로 나누어떨어지는 차이입니다.');
+    expect(clues(-45000).slice(0, 2)).toEqual([expect.stringContaining('5만원과 5천원이 섞이면'), expect.stringContaining('9로 나누어떨어지는')]);
+    expect(clues(9000)[0]).toContain('1만원과 1천원이 섞이면');
     expect(clues(-3000)[0]).toContain('꺼내 쓰고 적지 않은 돈');
     expect(clues(500)[0]).toContain('거스름돈을 덜 드렸거나');
   });
