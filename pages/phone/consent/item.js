@@ -1,7 +1,7 @@
 // 우리 동의서의 한 줄을 고친다: 적는 칸, 물음, 알려 드릴 것, 동의받을 것, 개인정보 동의
 import { drafter } from '../core/draft.js';
 import { back, button, choice, field, go, h, longInput, replace, form as sheet, textInput } from '../core/ui.js';
-import { HOWS, MANY, MAX, PARTS, newItem, picks, risky, untilOf } from './model.js';
+import { HOWS, MANY, MAX, PARTS, keepOf, newItem, picks, risky } from './model.js';
 import { gone, screen, tell } from './parts.js';
 import { dropItem, formOf, moveItem, putItem, store } from './state.js';
 
@@ -26,7 +26,7 @@ export const add = (id, part, sort) => go('item', { form: id, part, sort });
 const TITLES = { fill: '손님이 적는 칸', ask: '묻는 말', note: '알려 드릴 것', agree: '동의받을 것', info: '개인정보 동의' };
 const WRONG = { fill: ['name', '칸의 이름을 적으세요.'], ask: ['text', '묻는 말을 적으세요.'], note: ['text', '알려 드릴 것을 적으세요.'], agree: ['text', '동의받을 것을 적으세요.'], info: ['name', '제목을 적으세요.'] };
 
-function rowsOf(part, f, { text, put, repaint }) {
+function rowsOf(part, f, form, { text, put, repaint }) {
   const how = choice('적는 방법', Object.entries(HOWS), f.how, (value) => {
     put('how', value);
     repaint();
@@ -51,7 +51,7 @@ function rowsOf(part, f, { text, put, repaint }) {
       text('제목', 'name', textInput),
       text('쓰는 까닭', 'why', longInput, {}, f.sort === 'ad' ? '광고를 보내는 것이라고 분명히 적으세요.' : '무엇에 쓰는지 적으세요. 여기 적지 않은 일에는 쓸 수 없습니다.'),
       text('받는 것', 'what', longInput, {}, '이름, 전화번호처럼 받는 것을 모두 적으세요.'),
-      text('기간', 'until', textInput, { placeholder: untilOf({ until: '' }, f) }, '비워 두면 동의서의 보관 기간을 따릅니다.'),
+      text('기간', 'until', textInput, { placeholder: keepOf(form) }, '비워 두면 동의서의 보관 기간을 따릅니다.'),
       text('거절하면', 'no', longInput, {}, '동의하지 않아도 된다는 말과, 그러면 어떤 점이 달라지는지 적으세요.'),
     ],
   }[part]();
@@ -83,7 +83,7 @@ export function item({ form: formId, part, id, sort }) {
     return (rows[name] = row);
   };
   const block = h('div.block');
-  const repaint = () => block.replaceChildren(...rowsOf(part, { ...f, keep: now.keep }, { text, put, repaint }).filter(Boolean));
+  const repaint = () => block.replaceChildren(...rowsOf(part, f, now, { text, put, repaint }).filter(Boolean));
   repaint();
 
   function save() {

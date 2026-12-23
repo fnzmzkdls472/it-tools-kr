@@ -3,7 +3,7 @@ import { GUIDES } from './guides.mjs';
 import { PHONES } from './phones.mjs';
 import { PAPERS } from './papers.mjs';
 import { BUSINESS, SITE } from './config.mjs';
-import { OWN, asset, crumbLd, esc, faq, faqLd, kakao, shell } from './lib.mjs';
+import { OWN, OWN_SIGN, asset, crumbLd, esc, faq, faqLd, kakao, shell } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
@@ -56,7 +56,7 @@ ${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper.map(key =
 ${g.blocks.map(b => `<h2${b.id ? ` id="${b.id}"` : ''}>${keep(esc(b.h2))}</h2>\n${keep(tables(b.html))}`).join('\n')}
 ${g.faq?.length ? `<h2>자주 묻는 것</h2>\n${faq(g.faq.map(([q, a]) => [q, keep(a)]))}` : ''}
 ${phone ? `<div class="next on-phone"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>\n` : ''}<div class="next${phone ? ' on-pc' : ''}"><a class="btn" href="${g.next.href}">${esc(g.next.text)}</a></div>
-${BUSINESS && g.paper ? `<h2>쓰던 양식이 따로 있나요?</h2>\n<p>${OWN}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="/custom">값과 순서 보기</a></div>\n` : ''}<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
+${BUSINESS && g.paper ? `<h2>쓰던 양식이 따로 있나요?</h2>\n<p>${g.sign ? OWN_SIGN : OWN}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="/custom">값과 순서 보기</a></div>\n` : ''}<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
 </div>
 </article>
 ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내 글</h2><div class="links">${others.map(o => `<a href="${guidePath(o)}">${esc(o.h1)}</a>`).join('')}</div></div></section>` : ''}`,
@@ -65,8 +65,8 @@ ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내
 
 export function guideList() {
   return shell({
-    title: '거래명세서, 견적서, 주문서, 휴무 안내문, CCTV 안내판 안내 글 | too-liz',
-    desc: '거래명세서, 견적서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, CCTV 안내판, 차량 운행일지 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
+    title: '거래명세서, 견적서, 동의서, 주문서, 휴무 안내문 안내 글 | too-liz',
+    desc: '거래명세서, 견적서, 동의서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, CCTV 안내판, 차량 운행일지 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">

@@ -196,7 +196,7 @@ describe('우리 동의서 만들기', () => {
     type(['제목', '상담 동의서']);
     await tap('보호자', '3년', '저장');
     expect(store.data.forms[0]).toMatchObject({ title: '상담 동의서', guard: 'must', keep: 36 });
-    expect(text()).toContain('3년 동안 보관합니다. 보호자가 서명합니다');
+    expect(text()).toContain('서명한 날부터 3년 동안 보관합니다. 보호자가 서명합니다');
     await tap('이 동의서 지우기');
     expect([said(), store.data.forms.length]).toEqual(['지웠습니다. 이미 받은 동의서는 그대로 있습니다.', 1]);
     await tap('되돌리기');

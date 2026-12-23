@@ -21,7 +21,7 @@ export const PARTS = {
 };
 export const PART = Object.keys(PARTS);
 export const HOWS = { text: '짧은 글', phone: '전화번호', long: '긴 글', day: '날짜', pick: '하나 고르기', many: '여러 개 고르기' };
-export const KEEPS = [[6, '6개월'], [12, '1년'], [36, '3년'], [60, '5년']];
+export const KEEPS = [[6, '6개월'], [12, '1년'], [24, '2년'], [36, '3년'], [60, '5년']];
 export const picks = ({ how }) => how === 'pick' || how === 'many';
 
 // shop: 가게 이름, tel: 가게 전화, about: 주소나 등록번호, foot: 종이 맨 아래의 작은 글씨
@@ -59,8 +59,12 @@ export function frozen(form, { shop, tel, about }) {
 }
 
 const keepText = keep => (keep % 12 ? `${keep}개월` : `${keep / 12}년`);
+// 이 이름의 날짜 칸이 있으면 보관 기간을 그날부터 센다. 애견 호텔은 계약이 끝난 날부터 2년 동안 계약서 사본을 둔다(동물보호법 시행규칙 별표 12)
+const OVER = '데려가는 날';
+const isOver = ({ name, how }) => name === OVER && how === 'day';
+export const keepOf = ({ keep, fill }) => `${fill.some(isOver) ? OVER : '서명한 날'}부터 ${keepText(keep)}`;
 // 개인정보를 얼마나 두는지. 따로 적지 않았으면 동의서의 보관 기간을 따른다
-export const untilOf = ({ until }, { keep }) => until || `서명한 날부터 ${keepText(keep)}`;
+export const untilOf = ({ until }, form) => until || keepOf(form);
 
 // ---- 손님이 적는 것. kid: 미성년자인지, guard: 보호자
 export const blankAnswers = () => ({ fill: {}, ask: {}, agree: {}, info: {}, kid: null, guard: { name: '', tie: '', tel: '' } });
@@ -176,7 +180,10 @@ function lent({ fill }, sheet) {
   return n && Number(n) * (unit === '년' ? 12 : 1);
 }
 export const isLent = (doc, sheet) => Boolean(lent(doc, sheet));
-export const endOf = (doc, sheet) => addMonths(doc.day, Math.min(sheet.keep, lent(doc, sheet) || sheet.keep));
+export function endOf(doc, sheet) {
+  const over = doc.fill[sheet.fill.find(isOver)?.id] ?? '';
+  return addMonths(over > doc.day ? over : doc.day, Math.min(sheet.keep, lent(doc, sheet) || sheet.keep));
+}
 // 보관 기간이 지나 지워야 하는 것
 export const overdue = ({ docs, sheets }, now) => docs.filter(doc => endOf(doc, sheets[doc.sheet]) < now);
 

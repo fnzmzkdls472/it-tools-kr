@@ -19,15 +19,15 @@ export function asked(questions) {
 ${faq(questions)}`;
 }
 // 맞춤 제작을 알리는 자리. 돈을 받고 맡는 일이 열렸을 때만 나온다
-export function own() {
+export function own(text = OWN) {
   return BUSINESS
     ? `<h2>쓰던 양식이 따로 있나요?</h2>
-<p>${OWN}</p>
+<p>${text}</p>
 <div class="links" style="grid-template-columns:1fr"><a href="/custom/phone">본보기 눌러 보기</a><a href="/custom">값과 순서 보기</a></div>`
     : '';
 }
-export function beside(links) {
-  return `${BUSINESS ? `${own()}\n<h3 style="margin-top:44px">함께 쓰면 좋은 것</h3>` : '<h2>함께 쓰면 좋은 것</h2>'}
+export function beside(links, text) {
+  return `${BUSINESS ? `${own(text)}\n<h3 style="margin-top:44px">함께 쓰면 좋은 것</h3>` : '<h2>함께 쓰면 좋은 것</h2>'}
 <div class="links" style="grid-template-columns:1fr">${links.map(([path, name]) => `<a href="${path}">${name}</a>`).join('')}</div>`;
 }
 // 적은 것이 그 휴대폰에만 있어서 못 하는 일과, 그 답

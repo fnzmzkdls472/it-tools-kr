@@ -3,7 +3,7 @@ import { drafter } from '../core/draft.js';
 import { back, button, choice, field, go, h, longInput, form as sheet, textInput } from '../core/ui.js';
 import { give } from './home.js';
 import { add } from './item.js';
-import { CLOSE, HOWS, KEEPS, MANY, MAX, PART, PARTS, picks, untilOf } from './model.js';
+import { CLOSE, HOWS, KEEPS, MANY, MAX, PART, PARTS, keepOf, picks, untilOf } from './model.js';
 import { gone, link, mine, screen, tell } from './parts.js';
 import { dropForm, editForm, formOf, store } from './state.js';
 
@@ -38,7 +38,7 @@ export function form({ id }) {
     PART.map(part => section(now, part)).flat(),
     h('h2', '그 밖에'),
     h('div.more',
-      link('제목과 서명, 보관 기간', `${KEEPS.find(([n]) => n === now.keep)[1]} 동안 보관합니다${{ no: '', ask: '. 미성년자인지 묻습니다', must: '. 보호자가 서명합니다' }[now.guard]}`, () => go('setup', { id })),
+      link('제목과 서명, 보관 기간', `${keepOf(now)} 동안 보관합니다${{ no: '', ask: '. 미성년자인지 묻습니다', must: '. 보호자가 서명합니다' }[now.guard]}`, () => go('setup', { id })),
       link('빈 종이로 뽑기', '손으로 적을 A4 종이입니다', () => go('blank', { id }))),
     button('button.btn.line.del', '이 동의서 지우기', () => {
       const undo = dropForm(id);

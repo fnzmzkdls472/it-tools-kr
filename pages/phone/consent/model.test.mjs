@@ -177,9 +177,17 @@ describe('받은 동의서', () => {
   });
 
   it('개인정보를 두는 기간은 따로 적지 않았으면 동의서의 보관 기간이다', () => {
-    const texts = [6, 12, 36].map(keep => untilOf({ until: '' }, { keep }));
+    const texts = [6, 12, 36].map(keep => untilOf({ until: '' }, { keep, fill: [] }));
     expect(texts).toEqual(['서명한 날부터 6개월', '서명한 날부터 1년', '서명한 날부터 3년']);
-    expect(untilOf(INFOS.ad(), { keep: 12 })).toBe('받지 않겠다고 하실 때까지');
+    expect(untilOf(INFOS.ad(), { keep: 12, fill: [] })).toBe('받지 않겠다고 하실 때까지');
+  });
+
+  it('애견 호텔 계약서는 데려가는 날부터 2년 동안 둔다', () => {
+    const till = (day) => {
+      const [doc, sheet] = make('hotel', { '데려가는 날': day });
+      return [endOf(doc, sheet), untilOf({ until: '' }, sheet)];
+    };
+    expect(['2027-03-05', '2027-01-07', '2026-12-30', '', undefined].map(till)).toEqual(['2029-03-05', '2029-01-07', '2029-01-07', '2029-01-07', '2029-01-07'].map(day => [day, '데려가는 날부터 2년']));
   });
 
   it('달을 더하면 그달에 없는 날은 마지막 날이 된다', () => {
