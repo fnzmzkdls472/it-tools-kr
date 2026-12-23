@@ -24,7 +24,7 @@ const PHONE = [
   ['서류 하나', PRICE, '', '견적서, 주문서, 작업 확인서처럼 종이 한 장에 들어가는 양식 하나입니다.'],
   ['같은 양식의 엑셀도 함께', PRICE + 30000, '', '서류 하나에 30,000원을 더한 값입니다.'],
 ];
-const EXCEL = [
+export const EXCEL = [
   ['양식 하나', 30000, '부터', '견적서, 신청서, 작업 일지처럼 종이 한 장으로 뽑는 양식 하나입니다.'],
   ['서로 이어지는 시트', 55000, '부터', '날마다 적는 장, 뽑는 장, 모아 보는 장이 이어져서 한 번만 적으시면 됩니다. 엑셀에서는 이 장을 시트라고 부릅니다.'],
   ['파일 합치기, 맞춰 보기', 99000, '부터', '여러 파일을 하나로 합치거나, 우리 장부와 거래처 장부를 견주어 다른 곳을 찾아 주는 파일입니다.'],
@@ -81,7 +81,7 @@ const FAQ = [
 const price = ([, n, from]) => `${won(n)}원${from}`;
 // 줄 번호는 세 표를 이어서 붙인다. 물어보실 때 '4번이요' 하고 말하실 수 있다.
 const rows = (list, before) => `<ul class="rows" style="counter-reset:n ${before}">${list.map(x => `<li><div class="row"><div><h3>${esc(x[0])}</h3><p>${esc(x[3])}</p></div><p class="price num"><b>${price(x).replace('원부', '원<wbr>부')}</b></p></div></li>`).join('')}</ul>`;
-const ask = label => `<a class="btn" href="${mailto('쓰던 양식을 보냅니다', TEMPLATE)}">${label}</a>`;
+export const ask = label => `<a class="btn" href="${mailto('쓰던 양식을 보냅니다', TEMPLATE)}">${label}</a>`;
 const sample = SAMPLE ? `<a class="btn line" href="${SAMPLE}">휴대폰 서류 눌러 보기</a>` : '';
 
 function pics() {
@@ -141,7 +141,7 @@ ${rows(PHONE, 0)}</div>
 <div id="excel" style="scroll-margin-top:24px"><h2>컴퓨터에서 쓰는 엑셀</h2>
 <p>사무실에서 적고 뽑으실 때 좋습니다. 종이 양식도, 지금 쓰시는 엑셀도 됩니다. 모양은 되도록 그대로 두고, 노란 칸만 적으면 나머지가 채워지는 파일로 만들어 드립니다.</p>
 ${rows(EXCEL, PHONE.length)}
-<p style="margin-top:16px">쓰던 모양이 아니어도 괜찮으시면 <a href="/#files">무료 엑셀</a>을 먼저 써 보세요.</p></div>
+<div class="links" style="margin-top:20px;grid-template-columns:1fr"><a href="/custom/excel">만들어 본 엑셀 예시 세 가지 보기</a><a href="/#files">무료 엑셀 먼저 써 보기</a></div></div>
 </div>
 <div style="margin-top:44px">${rows(BIG, PHONE.length + EXCEL.length)}
 <p style="margin-top:22px;max-width:42em">모두 부가세가 들어 있고, 한 번만 내시는 값입니다. '부터'라고 적은 값에는 칸과 계산이 많을 때 더해지는 돈이 들어 있지 않습니다. 양식마다 칸 수와 계산이 달라서 한 값으로 적지 못합니다. 만들기 전에 정한 값을 답장으로 알려 드립니다. 그 밖에 더 내실 돈은 없습니다.</p></div>
