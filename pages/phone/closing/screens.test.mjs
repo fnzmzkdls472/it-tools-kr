@@ -112,11 +112,13 @@ async function open(change) {
   await settle();
 }
 // 예시 카페. 오늘(8일) 마감은 아직 적지 않았다
-const cafe = change => open((data) => {
-  Object.assign(data, structuredClone(example));
-  data.days.pop();
-  change?.(data);
-});
+function cafe(change) {
+  return open((data) => {
+    Object.assign(data, structuredClone(example));
+    data.days.pop();
+    change?.(data);
+  });
+}
 
 describe('마감 적기', () => {
   it('처음 온 사람이 세고 맞추고 뺄 돈을 보고 저장하면, 정산표가 나온다', async () => {
