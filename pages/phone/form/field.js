@@ -116,6 +116,7 @@ function time(one, value, put) {
 
 function pick(one, value, put) {
   const row = choice(one.label, one.options.map(word => [word, word, one.hint]), value, put);
+  row.classList.toggle('four', one.options.length === 4); // 셋과 하나로 갈리지 않고 둘씩 놓이게
   row.say(one.hint ?? '');
   if (!one.must) { // 꼭 고르지 않아도 되는 칸은, 고른 것을 다시 누르면 비워진다
     let chosen = value;

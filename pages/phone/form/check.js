@@ -79,8 +79,8 @@ function checkFields(note, fields, map, place, kind) {
     if (NOT_IN[kind].includes(type)) {
       bad(where, `${kind} 에는 ${NOT_IN[kind].join(', ')} 를 넣을 수 없습니다`);
     }
-    if (kind !== 'ask' && start === 'last') {
-      bad(where, `${kind} 에는 start: 'last' 를 쓸 수 없습니다`);
+    if (kind === 'me' && start === 'last') {
+      bad(where, 'me 에는 start: \'last\' 를 쓸 수 없습니다');
     }
     if (options && start && start !== 'last' && ![start].flat().every(one => options.includes(one))) {
       bad(where, 'start 에 적은 말이 options 에 없습니다');
@@ -169,10 +169,18 @@ function checkExample({ bad }, form) {
 }
 
 // 고르는 대로 다른 표를 그리는 양식에서, 무엇을 고르든 비워 두든 줄이 모두 종이에 들어가는지
-// when 에 쓴 칸을 모든 경우로 바꿔 가며, 줄을 가득 넣고 장을 나눠 본다. 경우가 너무 많으면 뒤의 칸은 예시대로 둔다
+// when 에 쓴 칸을 모든 경우로 바꿔 가며, 줄과 나눠 놓을 사진을 가득 넣고 장을 나눠 본다. 경우가 너무 많으면 뒤의 칸은 예시대로 둔다
 function checkChoices({ bad }, form) {
-  const full = Object.fromEntries(form.fields.filter(({ type }) => type === 'rows').map(({ name, max }) => [name, Array.from({ length: max }, () => ({}))]));
-  const whens = form.pages.flatMap(({ when, draw }) => [when, ...draw.filter(el => el.lines).map(el => el.when)]);
+  const drawn = name => form.pages.some(({ draw }) => draw.some(el => el.each && el.image === name));
+  const photos = ({ name, max }) => [name, Array.from({ length: max }, () => '사진')];
+  const full = Object.fromEntries([
+    ...form.fields.filter(({ name, type }) => type === 'photo' && drawn(name)).map(photos),
+    ...form.fields.filter(({ type }) => type === 'rows').map(({ name, max, cols }) => {
+      const line = Object.fromEntries(cols.filter(col => drawn(`${name}.${col.name}`)).map(photos));
+      return [name, Array.from({ length: max }, () => line)];
+    }),
+  ]);
+  const whens = form.pages.flatMap(({ when, draw }) => [when, ...draw.filter(el => el.lines || el.each).map(el => el.when)]);
   const names = [...new Set(whens.flat().flatMap(one => Object.keys(one ?? {})))];
   const cases = names.reduce((list, name) => {
     const field = form.map[name];
@@ -187,7 +195,7 @@ function checkChoices({ bad }, form) {
     }
     catch ({ message }) {
       const state = Object.entries(one).map(([name, value]) => `${name}: ${value === null ? '비어 있음' : isText(value) ? value : '적혀 있음'}`);
-      bad('pages', `이럴 때(${state.join(', ')}) ${message} 이때 그릴 lines 를 적으세요. 빈 종이에도 있어야 합니다. 비었을 때는 when: { 칸: false } 입니다`);
+      bad('pages', `이럴 때(${state.join(', ')}) ${message} 이때 그릴 것을 적으세요. 빈 종이에도 있어야 합니다. 비었을 때는 when: { 칸: false } 입니다`);
       return;
     }
   }

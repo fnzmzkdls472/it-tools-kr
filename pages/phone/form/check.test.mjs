@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import receipt from '../forms/delivery-receipt.js';
+import expense from '../forms/expense-report.js';
 import quote from '../forms/quote.js';
 import rice from '../forms/rice-cake.js';
 import work from '../forms/work-report.js';
@@ -13,9 +14,9 @@ const samples = await Promise.all(readdirSync(new URL('./samples/', import.meta.
 const copy = def => JSON.parse(JSON.stringify(def));
 
 describe('맞는 정의', () => {
-  it('네 양식과 본보기 여섯은 고칠 곳이 없고, 종이에 빠진 칸도 없다', () => {
+  it('다섯 양식과 본보기 여섯은 고칠 곳이 없고, 종이에 빠진 칸도 없다', () => {
     expect(samples).toHaveLength(6);
-    for (const def of [quote, receipt, rice, work, ...samples]) {
+    for (const def of [expense, quote, receipt, rice, work, ...samples]) {
       expect(check(def), def.name).toEqual([]);
       expect(unprinted(read(def)), def.name).toEqual([]);
       expect(check(copy(def)), def.name).toEqual([]); // 잠갔다가 열어도 같다
@@ -87,6 +88,7 @@ describe('틀린 정의', () => {
     ['사진에 적은 글의 없는 칸', [{ name: '사진', type: 'photo' }], [{ ...ALBUM, text: '{쓴 곳}' }], {}, '\'쓴 곳\' 라는 칸이 없습니다'],
     ['쪽 번호로 사진을 가름', [{ name: '사진', type: 'photo' }], [{ ...ALBUM, when: { 쪽: true } }], {}, 'when 에는 \'쪽\' 을 쓸 수 없습니다'],
     ['나눠 놓을 자리보다 많은 사진', [{ name: '사진', type: 'photo', max: 9 }], [ALBUM], {}, '사진은 9장까지인데 종이에는 4장까지 들어갑니다. 되풀이하는 장에 again: \'사진\''],
+    ['고르면 사진을 놓을 곳이 없는 말', [KIND, { name: '사진', type: 'photo', max: 4 }], [{ ...ALBUM, when: { 꼴: '가' } }, text('시험')], {}, '이럴 때(꼴: 나) \'사진\' 의 사진이 종이보다 4장 많습니다'],
     ['되풀이할 사진이 없는 장', [{ name: '사진', type: 'photo', max: 9 }], [ALBUM], { pages: [{ draw: [ALBUM] }, { again: '사진', draw: [text('시험')] }] }, 'again 에 적은 \'사진\' 표를'],
     ['줄마다 붙여 너무 많은 사진', [{ name: '줄', type: 'rows', max: 30, cols: [{ name: '사진', type: 'photo', max: 2 }] }], [text('시험')], {}, '한 서류에 60장까지 넣을 수 있습니다. 40장을 넘지 않게'],
     ['날짜에 시각의 꼴', [{ name: '날', type: 'date' }], [text('{날:h시}')], {}, '쓸 수 있는 것: YYYY'],

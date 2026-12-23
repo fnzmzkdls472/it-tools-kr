@@ -37,4 +37,12 @@ export const PHONES = [
     output: '납품확인서 그림과 PDF',
     page: () => import('./phone/build.mjs').then(m => m.receiptPage()),
   },
+  {
+    path: '/phone/expense-report',
+    name: '지출결의서',
+    line: '영수증을 찍고 금액을 적으면 지출결의서와 영수증이 PDF 한 벌로 나옵니다.',
+    input: '영수증 사진, 쓴 곳, 금액',
+    output: '지출결의서, 영수증 모음',
+    page: () => import('./phone/build.mjs').then(m => m.expensePage()),
+  },
 ];

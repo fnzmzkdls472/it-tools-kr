@@ -1,20 +1,30 @@
 // 줄 표가 서류 화면에 보이는 모습. 줄 하나를 적는 화면은 line.js 에 있다
-import { button, go, h, refresh } from '../core/ui.js';
+import { today } from '../core/day.js';
+import { button, go, h, refresh, toast } from '../core/ui.js';
 import { filled, isNumber, matches } from './calc.js';
 import { newLine } from './doc.js';
 import { make } from './field.js';
 import { fill } from './look.js';
 import { mine } from './parts.js';
 import { photoField, photoLines } from './photos.js';
+import { now } from './state.js';
 
 const isPhoto = ({ type }) => type === 'photo';
 // 줄의 이름이 되는 칸. 사진을 맨 앞에 두었으면 그다음 칸이다
 export const headOf = cols => cols.find(col => !isPhoto(col)) ?? cols[0];
 
-const show = (col, line) => fill(`{${col.name}}`, { [col.name]: col }, line);
+// 표에 더할 새 줄. 처음 값이 'last' 인 칸에는 윗줄에 적은 것이 들어 있다. 첫 줄이면 지난 서류의 마지막 줄을 본다
+export function nextLine(field, lines) {
+  const docs = [...now.keep.docs.values()].sort((a, b) => b.made - a.made);
+  const [last] = [lines, ...docs.map(doc => [doc.values[field.name] ?? []].flat())].flatMap(list => list.slice(-1));
+  return newLine(field, new Date(), last);
+}
+
+const show = (col, line) => fill(`{${col.name}${col.type === 'date' ? ':M월 D일' : ''}}`, { [col.name]: col }, line);
 
 // 줄 하나를 줄여 보일 [첫 칸, 금액, 나머지]. 금액은 셈한 것이 있으면 그것, 없으면 적은 돈이다. 사진은 몇 장인지 맨 뒤에 적는다
-function brief(cols, line) {
+export function brief(all, line) {
+  const cols = all.filter(({ quiet }) => !quiet);
   const head = headOf(cols);
   const money = cols.filter(({ type }) => type === 'money');
   const won = money.find(({ op }) => op) ?? money[money.length - 1];
@@ -29,6 +39,10 @@ export function lineList(field, get, put, id) {
   const add = button('button.add', `＋ ${label} 더하기`, () => go('line', { id, name }));
   const note = h('p.hint', { role: 'status' });
   const full = `이 종이에는 ${max}줄까지 들어갑니다.`;
+  // 앨범의 사진은 오늘 것이 아닐 수 있어서 날짜와 시각을 비우고, 다른 날 찍은 사진이면 그날을 넣는다. 오늘 찍은 것은 모아 둔 종이를 한꺼번에 찍은 것일 수 있다
+  const days = cols.filter(({ type }) => type === 'date');
+  const dated = day => Object.fromEntries(cols.filter(({ type }) => ['date', 'time'].includes(type)).map(col => [col.name, col === days[0] && day !== today() ? day : '']));
+  let guessed = false;
   const row = h('div.lines', list, add);
   row.append(...(isPhoto(cols[0])
     ? photoLines(name, '사진 여러 장으로 한꺼번에 더하기', {
@@ -36,9 +50,15 @@ export function lineList(field, get, put, id) {
       row,
       full,
       room: () => get() && max - get().length,
-      put: (photo) => {
-        put([...get(), { ...newLine(field), [cols[0].name]: [photo] }]);
+      put: (photo, day) => {
+        const own = dated(day);
+        guessed ||= Object.values(own).some(Boolean);
+        put([...get(), { ...nextLine(field, get()), ...own, [cols[0].name]: [photo] }]);
         row.isConnected || refresh(); // 다른 화면에 다녀왔으면 지금 화면의 표를 새로 그린다
+      },
+      done: () => {
+        guessed && toast(`${days[0].label}에 사진을 찍은 날을 넣었습니다. 맞는지 보세요.`);
+        guessed = false;
       },
     })
     : []), note);

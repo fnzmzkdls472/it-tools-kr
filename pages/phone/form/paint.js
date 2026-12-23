@@ -117,14 +117,16 @@ function drawCells(p, cells, fields, all, onTight) {
 // ---- 그림과 서명
 const GAP = 3; // 그림 사이
 // 그림들이 가장 크게 보이도록 count 칸으로 나눈다. head 는 칸마다 그림 위에 비울 높이
-function grid(images, count, w, h, head = 0) {
+// wide 면 크기가 비슷할 때 옆으로 늘어놓는다. 영수증 두 장은 위아래보다 나란히 놓인 것이 보기 좋다
+function grid(images, count, w, h, { head = 0, wide = false } = {}) {
   const ways = Array.from({ length: count }, (_, i) => {
     const [cols, rows] = [i + 1, Math.ceil(count / (i + 1))];
     const [cw, ch] = [(w - GAP * (cols - 1)) / cols, (h - GAP * (rows - 1)) / rows];
     const area = images.reduce((sum, img) => sum + Math.max(0, Math.min(cw / img.width, (ch - head) / img.height)) ** 2 * img.width * img.height, 0);
     return { cols, cw, ch, area };
   });
-  const { cols, cw, ch } = ways.reduce((a, b) => (b.area > a.area ? b : a));
+  const most = Math.max(...ways.map(({ area }) => area));
+  const { cols, cw, ch } = wide ? ways.filter(({ area }) => area >= most * 0.9).pop() : ways.find(({ area }) => area === most);
   return i => [(i % cols) * (cw + GAP), Math.floor(i / cols) * (ch + GAP), cw, ch];
 }
 
@@ -152,7 +154,8 @@ function shots(name, all) {
 // 한 장에 each 장씩 놓는 사진. 돌려주는 값은 [그릴 그림들, 사진마다 위에 적을 글의 칸들]
 // 칸은 모든 사진을 보고 한 번만 나눈다. 장마다 나누면 마지막 장에 남은 한 장만 커진다. 글과 줄이 맞게 사진은 칸의 왼쪽 위에 붙인다
 function album({ at: [x, y, w, h], each, text = '', head = text ? 7 : 0, look }, list, start, images, styles) {
-  const spot = grid(list.map(({ src }) => images.get(src)), Math.min(each, list.length), w, h, head);
+  const count = Math.min(each, Math.max(2, list.length)); // 한 장뿐이어도 반쪽만 쓴다. 영수증 한 장이 종이를 다 채우면 우습다
+  const spot = grid(list.map(({ src }) => images.get(src)), count, w, h, { head, wide: true });
   const now = list.slice(start, start + each).map(({ src, ...own }, i) => {
     const [left, top, wide, high] = spot(i);
     const img = images.get(src);

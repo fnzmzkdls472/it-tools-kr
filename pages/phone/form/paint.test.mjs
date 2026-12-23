@@ -2,6 +2,7 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fakeCanvas } from '../core/fake-canvas.mjs';
 import { paper } from '../core/paper.js';
+import expense from '../forms/expense-report.js';
 import rice from '../forms/rice-cake.js';
 import work from '../forms/work-report.js';
 import { read } from './check.js';
@@ -33,7 +34,7 @@ const example = (def, more) => ({ ...read(def).example, ...more });
 
 describe('양식마다', () => {
   // [정의, 빈 종이가 몇 장, 예시가 몇 장]
-  const forms = [[rice, 1, 1], [work, 1, 2], ...Object.values(samples).map(def => [def, 1, 1])];
+  const forms = [[expense, 1, 2], [rice, 1, 1], [work, 1, 2], ...Object.values(samples).map(def => [def, 1, 1])];
   it.each(forms.map(row => [row[0].name, ...row]))('%s: 장 수가 맞고, 글이 줄거나 넘치지 않고 칸에 들어간다', (_, def, blank, full) => {
     for (const [values, count] of [[{}, blank], [undefined, full]]) {
       const { pages, tight } = draw(def, values);

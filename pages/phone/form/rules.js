@@ -41,6 +41,7 @@ export const TOP = {
   file: either,
   list: [v => Array.isArray(v) && v.length === 3 && v.every(isWords), '[날짜, 받는 곳, 금액] 으로 보일 글 셋. 없으면 \'\''],
   sort: words,
+  send: oneOf('그림', 'PDF'),
   me: things,
   ask: things,
   styles: [v => isThing(v) && Object.values(v).every(isThing), '{ 이름: { … } }'],

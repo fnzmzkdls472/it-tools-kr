@@ -1,9 +1,9 @@
 // 줄 하나를 적는 화면. 적는 대로 서류에 들어간다
 import { back, button, h, refresh, replace, form as sheet, toast } from '../core/ui.js';
 import { calc, filled, isNumber, matches } from './calc.js';
-import { missing, newLine } from './doc.js';
+import { missing } from './doc.js';
 import { make } from './field.js';
-import { headOf } from './lines.js';
+import { headOf, nextLine } from './lines.js';
 import { askFor, mine, screen, titleOf } from './parts.js';
 import { photoField, shrinking } from './photos.js';
 import { change, isSigned, now, us, whole } from './state.js';
@@ -59,7 +59,7 @@ export function line({ id, name, i, was, more, empty }) {
     toast('이 줄은 지워졌거나 다른 창에서 바뀌었습니다. 줄을 다시 골라 주세요.', null, true);
     return h('div');
   }
-  let values = isNew ? newLine(field) : lines()[at];
+  let values = isNew ? nextLine(field, lines()) : lines()[at];
   let rows;
   const box = h('div.block'); // 칸들이 들어갈 자리
 
@@ -118,7 +118,7 @@ export function line({ id, name, i, was, more, empty }) {
     const found = typed && typed === chosen.toLowerCase() ? [] : before.filter(old => old[first.name].toLowerCase().includes(typed));
     names.replaceChildren(...found.length ? [h('p', along.length > 1 ? '누르면 나머지 칸도 채워집니다.' : '누르면 적힙니다.')] : [], ...found.slice(0, MANY).map(old => button('button', mine(old[first.name]), () => {
       chosen = old[first.name];
-      save(Object.fromEntries(along.map(key => [key, old[key] ?? newLine(field)[key]])));
+      save(Object.fromEntries(along.map(key => [key, old[key] ?? nextLine(field, lines())[key]])));
       draw();
       rows.find((row, n) => isNumber(cols[n]) && !row.hidden && !filled(values[cols[n].name]))?.input?.focus();
     })));
@@ -210,14 +210,19 @@ export function line({ id, name, i, was, more, empty }) {
     shrinking().then(() => box.isConnected && run());
   };
 
-  // 사진 여러 장으로 만든 줄처럼 아래에 덜 적은 줄이 있으면, 목록에 다녀오지 않고 바로 이어 적는다
+  // 사진 여러 장으로 만든 줄처럼 아래에 덜 적은 줄이 있으면, 목록에 다녀오지 않고 바로 이어 적는다. 'last' 인 칸이 비어 있으면 방금 적은 것이 들어간다
   const next = isNew ? undefined : missing(form, withMe()).find(one => one.name === name && one.line > at)?.line;
+  function goNext() {
+    const same = Object.fromEntries(cols.filter(({ start }) => start === 'last').map(col => [col.name, values[col.name]]));
+    change(id, doc => ({ ...doc, [name]: doc[name].map((one, n) => (n === next ? { ...one, ...Object.fromEntries(Object.entries(same).filter(([key]) => !filled(one[key]))) } : one)) }));
+    replace('line', { id, name, i: next });
+  }
   // '하나 더' 를 눌렀는데 더 적을 것이 없으면, 빈 채로 저장을 눌러 끝낼 수 있다
   return screen(titleOf(id, `${label} ${isNew ? '적기' : '고치기'}`), sheet(settled(() => ((more && at === undefined) || right()) && back()),
     box,
     h('div.acts',
       isNew && lines().length + 1 < max && button('button.btn.line', '저장하고 하나 더', settled(() => right() && replace('line', { id, name, more: true }))),
-      next !== undefined && button('button.btn.line', '저장하고 다음 줄', settled(() => right() && replace('line', { id, name, i: next }))),
+      next !== undefined && button('button.btn.line', '저장하고 다음 줄', settled(() => right() && goNext())),
       h('button.btn', { type: 'submit' }, '저장'))),
   !isNew && lines().length > 1 && h('div.shift', spot, up, down),
   !isNew && button('button.btn.line.del', '이 줄 지우기', remove));

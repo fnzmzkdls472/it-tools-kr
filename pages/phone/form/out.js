@@ -77,6 +77,7 @@ function dataUrl(file) {
 }
 
 // 아래에 늘 보이는 보내기 단추. picture 는 papers() 가 준 것, title 은 파일의 이름, done 은 보내거나 저장한 뒤에 보일 것을 준다
+// 큰 단추는 그림으로 보내기다. 여러 장으로 나오는 양식은 PDF 를 큰 단추로 둔다(정의의 send)
 // 공유창은 누른 바로 그때만 열려서, 파일을 미리 만들어 두고 단추를 켠다
 function sender(picture, title, done = () => '') {
   const say = h('div', { role: 'status' });
@@ -100,9 +101,11 @@ function sender(picture, title, done = () => '') {
     say.scrollIntoView({ block: 'nearest' }); // 낮은 화면에서는 단추가 떠 있지 않아 말이 화면 밖일 수 있다
   }
   const act = (look, text, how, kind) => button(look, text, () => how(files[kind]).then(result => tell(result, how, kind)), { disabled: true });
+  const ways = [['그림으로 보내기', 'png'], ['PDF로 보내기', 'pdf']];
+  const [first, second] = now.form.send === 'PDF' ? ways.reverse() : ways;
   buttons.append(
-    act('button.btn', '그림으로 보내기', send, 'png'),
-    act('button.btn.line', 'PDF로 보내기', send, 'pdf'),
+    act('button.btn', first[0], send, first[1]),
+    act('button.btn.line', second[0], send, second[1]),
     act('button.btn.line', '휴대폰에 저장', save, 'one'));
   picture.ready.then(({ pngs, pdf }) => {
     const png = pngs.map((blob, i) => new File([blob], `${title}${pngs.length > 1 ? ` ${i + 1}` : ''}.png`, { type: 'image/png' }));

@@ -41,18 +41,19 @@ function first(field, last, now) {
 export const blank = (form, last = {}, now = new Date()) => each(form.ask.flatMap(group => group.fields), field => first(field, last, now));
 
 // 앞 서류를 본떠 쓰는 새 서류. 날짜, 번호, 사진, 서명과 서류마다 다시 적어야 하는 칸(once)은 새 서류처럼 둔다. 줄 표 안의 once 칸과 사진도 줄마다 그렇게 한다
+// 다만 줄마다 적는 날짜와 시각은 비운다. 줄이 여럿인데 모두 오늘일 리가 없다
 const FRESH = ['date', 'time', 'serial', 'photo', 'sign'];
 export function copy(form, doc, last, now) {
   const kept = form.ask.flatMap(group => group.fields).filter(field => !field.once && !FRESH.includes(field.type));
   const old = clean(form, doc);
   const start = now ?? new Date();
-  const fresh = ({ type, cols }, value) => (type === 'rows' ? value.map(line => ({ ...line, ...each(cols.filter(col => col.once || col.type === 'photo'), col => first(col, {}, start)) })) : value);
+  const fresh = ({ type, cols }, value) => (type === 'rows' ? value.map(line => ({ ...line, ...each(cols.filter(col => col.once || col.type === 'photo'), col => (['date', 'time'].includes(col.type) ? '' : first(col, {}, start))) })) : value);
   return { ...blank(form, last, now), ...each(kept, field => fresh(field, old[field.name])) };
 }
 
-// 줄 표에 더할 새 줄
-export function newLine(field, now = new Date()) {
-  return each(field.cols, col => first(col, {}, now));
+// 줄 표에 더할 새 줄. last: 바로 윗줄('last' 에 쓴다)
+export function newLine(field, now = new Date(), last = {}) {
+  return each(field.cols, col => first(col, last, now));
 }
 
 const isText = v => typeof v === 'string';

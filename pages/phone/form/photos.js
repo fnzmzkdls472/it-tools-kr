@@ -3,6 +3,7 @@ import { button, choice, field, h, textInput, toast } from '../core/ui.js';
 import { drawNameSeal, photoSeal } from '../statement/seal.js';
 import { shrink } from './photo.js';
 import { now } from './state.js';
+import { takenOn } from './taken.js';
 
 // 파일을 고르는 단추. 고른 파일들을 run 에 넘긴다
 function picker(look, text, props, run) {
@@ -21,7 +22,7 @@ export const shrinking = () => busy;
 const rows = new Map(); // 사진 칸마다 다시 그리는 함수. 사진을 줄이는 동안 다른 화면에 다녀오면 칸이 새로 만들어져서, 지금 화면에 있는 것을 찾아 그린다
 const drawAll = () => rows.forEach(draw => draw());
 
-// 고른 사진을 하나씩 줄여 put(사진) 에 넘긴다. id 는 서류, room() 은 더 넣을 수 있는 장 수(지워진 서류면 없다), row 는 다 넣지 못했을 때 왜인지 알릴 칸
+// 고른 사진을 하나씩 줄여 put(사진, 찍은 날) 에 넘긴다. id 는 서류, room() 은 더 넣을 수 있는 장 수(지워진 서류면 없다), row 는 다 넣지 못했을 때 왜인지 알릴 칸
 // 사진을 줄이는 동안 다른 화면에 다녀올 수 있어서, 넣을 때마다 지금 것을 다시 읽는다. 다 넣을 때까지는 또 고르지 못한다. 화면마다 따로 줄이면 메모리도 모자란다
 async function take(files, { id, room, put, row, full }) {
   const most = room();
@@ -33,9 +34,9 @@ async function take(files, { id, room, put, row, full }) {
     let words = files.length > most ? `${full} 앞에서부터 ${most}장만 넣었습니다.` : '';
     for (const file of files.slice(0, most)) {
       try {
-        const photo = await shrink(file);
+        const [photo, day] = [await shrink(file), await takenOn(file)];
         await now.keep.open(id);
-        room() > 0 && put(photo);
+        room() > 0 && put(photo, day);
       }
       catch (error) {
         words = error.message;
@@ -53,9 +54,12 @@ async function take(files, { id, room, put, row, full }) {
   }
 }
 
-// 사진 여러 장을 골라 한 장마다 put(사진) 을 부르는 단추. 줄 표에서 사진마다 한 줄씩 만들 때 쓴다. key 는 이 단추의 이름, 나머지는 take 를 보라
-export function photoLines(key, text, options) {
-  const one = picker('label.btn.line.many', text, { multiple: true }, files => take(files, options));
+// 사진 여러 장을 골라 한 장마다 put(사진, 찍은 날) 을 부르는 단추. 줄 표에서 사진마다 한 줄씩 만들 때 쓴다. key 는 이 단추의 이름, done 은 다 넣은 뒤에 할 일, 나머지는 take 를 보라
+export function photoLines(key, text, { done, ...options }) {
+  const one = picker('label.btn.line.many', text, { multiple: true }, async (files) => {
+    await take(files, options);
+    done();
+  });
   const wait = h('p.hint', { role: 'status' }, '사진을 줄이고 있습니다.');
   rows.set(key, () => {
     one.hidden = Boolean(busy) || !(options.room() > 0);
