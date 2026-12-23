@@ -1,5 +1,5 @@
-// 손으로 적어 쓰는 빈 양식(PDF) 세 가지를 만든다. 모양을 고쳤을 때만 돌리고, 나온 파일을 함께 올린다.
-// 쓰는 법: node scripts/blank-forms.mjs <Pretendard-Regular.woff2 와 Pretendard-Bold.woff2 가 든 폴더>
+// 손으로 적어 쓰는 빈 양식(PDF)을 만든다. 모양을 고쳤을 때만 돌리고, 나온 파일을 함께 올린다.
+// 쓰는 법: node scripts/blank-forms.mjs <Pretendard-Regular.woff2 와 Pretendard-Bold.woff2 가 든 폴더> [하나만 만들 때 그 파일 이름]
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
@@ -16,6 +16,7 @@ const CSS = `
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font:400 9.6pt/1.25 P;color:#1a1a1a}
 .page{width:210mm;height:297mm;padding:12mm 13mm;overflow:hidden;position:relative}
+.page+.page{break-before:page}
 :root{--c:#1b4c9e;--w:#eaf0fa}
 .red{--c:#a8322a;--w:#fbeeed}
 h1{font-size:21pt;font-weight:700;letter-spacing:.32em;text-indent:.32em;text-align:center;color:var(--c);line-height:1.1}
@@ -26,6 +27,7 @@ th{background:var(--w);color:var(--c);font-weight:700;text-align:center;font-siz
 .r{text-align:right}.c{text-align:center}
 .hint{color:#6b6b6b;font-size:8.4pt}
 .gap{height:2mm}
+.box{display:inline-block;width:3.2mm;height:3.2mm;border:.3mm solid #444;margin-right:1.6mm;vertical-align:-.4mm}
 .foot{position:absolute;left:13mm;right:13mm;bottom:6mm;font-size:7.2pt;color:#8a8a8a;text-align:right}
 .side{writing-mode:vertical-rl;letter-spacing:.3em;padding:0;text-align:center}
 `;
@@ -125,15 +127,46 @@ ${['처음 견적', '', '', '추가 작업 1', '추가 작업 2', '추가 작업
 <p class="foot">too-liz.com</p></div>`;
 }
 
+// 납품확인서, 인수증, 물품수령증: 제목만 다른 세 쪽. 거래명세서처럼 한 장에 두 부다. 값을 적는 칸은 없다
+function receipt(title) {
+  const wide = title.length > 4 ? '.32em' : '.9em';
+  const half = (cls, who) => `<section class="${cls}" style="height:134.4mm">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;height:10mm;padding-bottom:1.6mm"><span style="width:62mm;color:#444;white-space:nowrap">날짜&emsp;&emsp;&emsp;&ensp;년&emsp;&emsp;월&emsp;&emsp;일&emsp;&emsp;시&emsp;&emsp;분</span><h1 style="letter-spacing:${wide};text-indent:${wide};white-space:nowrap">${title}</h1><span style="width:62mm;text-align:right;color:var(--c);font-weight:700;font-size:9pt">${who}</span></div>
+<table>${cols([7, 18, 67, 7, 20, 65])}
+<tr style="height:6.4mm"><th rowspan="4" class="side">받는 곳</th><th>상호</th><td class="r hint">귀하</td><th rowspan="4" class="side">보내는 곳</th><th>상호</th><td class="r hint">(인)</td></tr>
+<tr style="height:6.4mm"><th>전화</th><td></td><th>등록번호</th><td></td></tr>
+<tr style="height:6.4mm"><th rowspan="2">장소</th><td rowspan="2"></td><th>전화</th><td></td></tr>
+<tr style="height:6.4mm"><th>건넨 사람</th><td></td></tr>
+</table>
+<div class="gap"></div>
+<table>${cols([62, 34, 20, 16, 52])}
+<tr style="height:5.6mm"><th>품명</th><th>규격</th><th>수량</th><th>단위</th><th>비고</th></tr>
+${rows(9, 5, 6.1)}
+</table>
+<div class="gap"></div>
+<table>${cols([21, 58, 13, 42, 50])}
+<tr style="height:7mm"><th>받은 상태</th><td colspan="4"><span style="display:flex;gap:9mm;padding-left:1mm">${['모두 맞음', '모자라거나 흠 있음', '겉만 보고 받음'].map(s => `<span><i class="box"></i>${s}</span>`).join('')}</span></td></tr>
+<tr style="height:9.6mm"><th>설명</th><td colspan="4" class="r hint" style="vertical-align:bottom;padding-bottom:.6mm;font-size:7.6pt">모자라거나 흠 있는 것, 어떻게 하기로 했는지</td></tr>
+<tr style="height:6mm"><td colspan="5" class="c" style="font-weight:700">위 물건을 위에 적은 상태로 받았습니다.</td></tr>
+<tr style="height:11mm"><th>받은 사람</th><td class="r hint" style="vertical-align:bottom;padding-bottom:1mm">이름, 직책</td><th>전화</th><td></td><td class="r hint" style="vertical-align:bottom;padding-bottom:1mm">(서명)</td></tr>
+</table>
+</section>`;
+  return `<div class="page" style="padding-top:9mm">${half('', '받는 곳 보관용')}
+<div style="height:8mm;display:flex;align-items:center;gap:3mm;color:#8a8a8a;font-size:7.6pt"><i style="flex:1;border-top:.25mm dashed #9a9a9a"></i>자르는 곳<i style="flex:1;border-top:.25mm dashed #9a9a9a"></i></div>
+${half('red', '보내는 곳 보관용')}
+<p class="foot" style="bottom:5mm">too-liz.com</p></div>`;
+}
+
 const FORMS = [
   ['delivery-statement-blank.pdf', '거래명세서 빈 양식, 한 장에 두 부', delivery()],
   ['quote-form-blank.pdf', '견적서 빈 양식', quote()],
   ['work-report-blank.pdf', '작업확인서 빈 양식', work()],
+  ['delivery-receipt-blank.pdf', '납품확인서, 인수증, 물품수령증 빈 양식', ['납품확인서', '인수증', '물품수령증'].map(receipt).join('')],
 ];
 
 const css = CSS + (await face('Regular', 400)) + (await face('Bold', 700));
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
-for (const [name, title, body] of FORMS) {
+for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] === process.argv[3])) {
   const page = await browser.newPage();
   await page.setContent(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`);
   await page.evaluate(() => document.fonts.ready);

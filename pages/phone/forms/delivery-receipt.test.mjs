@@ -59,11 +59,17 @@ describe('받은 상태', () => {
   });
 
   it('두고 왔으면 받은 사람과 서명이 적혀 있었어도 나오지 않고, 두고 온 사진이 나온다', () => {
-    const [page, more] = words({ '받은 상태': ALONE, '두고 온 사진': [photo] });
-    expect(page).toContain('받는 분이 없어 위 장소에 물건을 두고 왔습니다.');
+    const [page, more] = words({ '받은 상태': ALONE, '두고 온 시각': '15:20', '두고 온 사진': [photo] });
+    expect(page).toEqual(expect.arrayContaining(['받는 분이 없어 위 장소에 물건을 두고 왔습니다.', '2026년 12월 22일 오후 3시 20분']));
+    expect(page.filter(text => text.includes('2시 5분'))).toEqual([]); // 앞서 적어 둔 시각이 함께 나오면 어느 것이 맞는지 알 수 없다
     expect(page.filter(text => ['이보기 주방장', '010-0000-0021', SIGNED, '(서명)', '받은 사람', '위 물건을 위에 적은 상태로 받았습니다.'].includes(text))).toEqual([]);
     expect(page).toEqual(expect.arrayContaining(['납품한 사람', '김예시', '차량 번호']));
     expect(more.filter(text => text.endsWith('사진'))).toEqual(['두고 온 사진']);
+  });
+
+  it('장소를 적지 않았으면 \'위 장소\'라고 하지 않는다', () => {
+    const [page] = words({ '받은 상태': ALONE, '두고 온 시각': '15:20', '장소': '' });
+    expect(page.filter(text => text.startsWith('받는 분이 없어'))).toEqual(['받는 분이 없어 물건을 두고 왔습니다.']);
   });
 
   it('빈 종이에는 서명할 자리가 있다', () => {
@@ -73,10 +79,10 @@ describe('받은 상태', () => {
 });
 
 it('본떠 쓰면 받는 곳과 물건은 남고, 그날 일은 모두 비운다', () => {
-  const next = copy(form, { ...form.example, '물건 사진': [photo] }, form.example, new Date(2027, 0, 4));
+  const next = copy(form, { ...form.example, '두고 온 시각': '15:20', '물건 사진': [photo] }, form.example, new Date(2027, 0, 4));
   expect(next).toMatchObject({ '받는 곳': '보기식당', '장소': '예시시 보기동 12-3 주방 뒷문', '건넨 사람': '김예시', '차량 번호': '00가 0000', '번호': '0013', '날짜': '2027-01-04' });
   expect(next.물건.map(({ 품명, 수량, 비고 }) => [품명, 수량, 비고])).toEqual(form.example.물건.map(({ 품명, 수량 }) => [품명, 수량, '']));
-  expect(['시각', '받은 상태', '상태 설명', '물건 사진', '두고 온 사진', '받은 사람', '받은 사람 전화', '받은 사람 서명'].filter(name => next[name]?.length)).toEqual([]);
+  expect(['시각', '두고 온 시각', '받은 상태', '상태 설명', '물건 사진', '두고 온 사진', '받은 사람', '받은 사람 전화', '받은 사람 서명'].filter(name => next[name]?.length)).toEqual([]);
 });
 
 it('물건이 많으면 다음 장에 이어진다', () => {

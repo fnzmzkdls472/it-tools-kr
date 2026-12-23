@@ -1,4 +1,5 @@
 import delivery from './guide/how-to-write-delivery-statement.mjs';
+import receipt from './guide/how-to-write-delivery-receipt.mjs';
 import carry from './guide/carry-over-unpaid-balance.mjs';
 import vat from './guide/vat-one-won-difference.mjs';
 import quote from './guide/how-to-write-quote.mjs';
@@ -12,6 +13,7 @@ import january from './guide/january-2027-changes.mjs';
 export const GUIDES = [
   { ...january, date: '2026-12-23', files: ['ledger'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
+  { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
   { ...carry, date: '2026-12-23', files: ['statement'] },
   { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },
   { ...quote, date: '2026-12-23', files: ['quote'], paper: 'quote' },

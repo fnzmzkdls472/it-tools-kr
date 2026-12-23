@@ -44,7 +44,6 @@ export default {
         { name: '받는 곳', type: 'text', max: 30, must: true, hint: '거래처나 손님 이름' },
         { name: '장소', type: 'text', max: 60, hint: '물건을 내려놓은 곳. 예: 3층 창고' },
         { name: '날짜', type: 'date', start: 'today', must: true },
-        { name: '시각', type: 'time', hint: '비워 두어도 됩니다. 서명을 받으면 서명한 시각이 따로 찍힙니다' },
         { name: '번호', type: 'serial', start: '0001' },
       ],
     },
@@ -70,6 +69,8 @@ export default {
       fields: [
         { name: '받은 상태', type: 'pick', options: [...HANDED[1]['받은 상태'], ALONE['받은 상태']], must: true, once: true, hint: '받는 분과 함께 보고 고르세요' },
         { name: '상태 설명', type: 'long', max: 120, must: true, once: true, when: { '받은 상태': '모자라거나 흠 있음' }, hint: '무엇이 몇 개 모자라거나 부서졌는지, 어떻게 하기로 했는지' },
+        { name: '시각', type: 'time', when: HANDED, hint: '비워 두어도 됩니다. 서명을 받으면 서명한 시각이 따로 찍힙니다' },
+        { name: '두고 온 시각', type: 'time', must: true, when: ALONE },
         { name: '물건 사진', type: 'photo', max: 4, when: HANDED, hint: '중요한 사진은 휴대폰 카메라로 먼저 찍고 앨범에서 고르세요' },
         { name: '두고 온 사진', type: 'photo', max: 4, must: true, when: ALONE, hint: '물건과 놓은 자리가 함께 보이게 찍으세요. 두고 온 것을 남길 뿐, 받은 것을 밝혀 주지는 않습니다' },
       ],
@@ -133,7 +134,9 @@ export default {
         { at: [LEFT, 237, WIDTH, 16], line: LINE },
         { text: '위 물건을 위에 적은 상태로 받았습니다.', at: [LEFT, 238, WIDTH, 8.5], look: 'say', when: HANDED },
         { text: '{받은 사람 서명|                    년            월            일}', at: [LEFT, 246, WIDTH, 6], align: 'center', when: HANDED },
-        { text: '받는 분이 없어 위 장소에 물건을 두고 왔습니다.', at: [LEFT, 237, WIDTH, 16], look: 'say', when: ALONE },
+        { text: '받는 분이 없어 위 장소에 물건을 두고 왔습니다.', at: [LEFT, 238, WIDTH, 8.5], look: 'say', when: { ...ALONE, 장소: true } },
+        { text: '받는 분이 없어 물건을 두고 왔습니다.', at: [LEFT, 238, WIDTH, 8.5], look: 'say', when: { ...ALONE, 장소: false } },
+        { text: '{날짜:YYYY년 M월 D일} {두고 온 시각}', at: [LEFT, 246, WIDTH, 6], align: 'center', when: ALONE },
         { table: [LEFT, 253], cols: [[24, 'label'], 67, [24, 'label'], 67], rows: [[13, '납품한 사람', '{건넨 사람}', '차량 번호', '{차량 번호}']], when: ALONE },
         {
           when: HANDED,
