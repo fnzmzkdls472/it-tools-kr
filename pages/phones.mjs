@@ -71,4 +71,12 @@ export const PHONES = [
     excel: 'daily',
     page: () => import('./phone/build.mjs').then(m => m.closingPage()),
   },
+  {
+    path: '/phone/shop-notice',
+    name: '가게 안내문',
+    line: '쉬는 날만 누르면 휴무 달력과 명절 휴무 안내문이 나옵니다. CCTV 안내판과 영업시간도 있습니다.',
+    input: '쉬는 날, 여는 시각',
+    output: '올릴 그림, 문에 붙일 A4',
+    page: () => import('./phone/build.mjs').then(m => m.noticePage()),
+  },
 ];

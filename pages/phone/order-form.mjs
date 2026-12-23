@@ -55,7 +55,7 @@ export function orderForm(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-write-order-form', '종이에 적는 주문서 빈 양식'], ['/phone/monthly-statement', '월말 거래명세서'], ['/phone/closing-report', '마감 정산표와 시재 계산기'], ['/phone/staff-schedule', '알바 근무표'], ['/excel/stock', '재고장 엑셀 양식']]),
+      beside([['/guide/how-to-write-order-form', '종이에 적는 주문서 빈 양식'], ['/phone/monthly-statement', '월말 거래명세서'], ['/phone/closing-report', '마감 정산표와 시재 계산기'], ['/phone/staff-schedule', '알바 근무표'], ['/phone/shop-notice', '명절 휴무 안내문 만들기'], ['/excel/stock', '재고장 엑셀 양식']]),
     ],
   }, made);
 }

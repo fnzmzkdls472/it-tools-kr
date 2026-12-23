@@ -79,6 +79,12 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
   ],
+  '/wifi-qrcode-generator': [
+    { href: '/phone/shop-notice', text: '가게에 붙일 와이파이 안내문을 그림과 A4로 만들기' },
+  ],
+  '/qrcode-generator': [
+    { href: '/phone/shop-notice', text: '휴무 안내문과 영업시간 안내문을 그림으로 만들기' },
+  ],
   '/image-to-pdf': [
     { href: '/phone/work-report', text: '사진과 서명을 한 장에, 휴대폰 작업확인서' },
   ],
