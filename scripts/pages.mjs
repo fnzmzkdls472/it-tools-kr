@@ -15,6 +15,7 @@ import { excel } from '../pages/excel.mjs';
 import { guide, guideList, guidePath } from '../pages/guide.mjs';
 import { notFound } from '../pages/other.mjs';
 import { esc, whoScript } from '../pages/lib.mjs';
+import { inOrder } from '../pages/moved.mjs';
 import { placeForms } from './forms.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -148,7 +149,7 @@ export async function buildPages(toolRoutes = []) {
     ...tools.flatMap(t => t.old.flatMap(o => [`${o} ${t.path} 301`, `${o}/ ${t.path} 301`])),
     ...rest.map(p => `${p}/ ${p} 200`),
   ];
-  await writeFile(join(dist, '_redirects'), `${moved.join('\n')}\n`);
+  await writeFile(join(dist, '_redirects'), `${inOrder(moved).join('\n')}\n`);
   await writeFile(join(dist, '_headers'), HEADERS);
   // 맞춤 제작 신청을 받는 곳(functions/api/ask)만 서버에서 돈다. 나머지는 모두 만들어 둔 파일을 그대로 내준다
   await writeFile(join(dist, '_routes.json'), `${JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] })}\n`);
