@@ -51,6 +51,8 @@ export const CHANGED = {
   '/excel/schedule': '2026-12-23',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-23',
+  '/calc/refund': '2026-12-23',
+  '/calc/academy-refund': '2026-12-23',
   '/phone/quote': '2026-12-23',
   '/phone/delivery-receipt': '2026-12-23',
   '/phone/expense-report': '2026-12-23',

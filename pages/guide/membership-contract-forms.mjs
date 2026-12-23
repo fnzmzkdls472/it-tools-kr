@@ -56,6 +56,7 @@ export default {
 <li>시작하기 전이면 위약금만 뺍니다.</li>
 <li>돈은 3영업일 안에 드리세요. 그보다 늦으면 늦은 날만큼 이자를 붙여야 합니다.</li>
 </ul>
+<p class="go"><a class="btn line" href="/calc/refund">환불금 계산기 열기</a></p>
 <p>위약금을 지나치게 받거나 돌려주지 않으면 1천만원 이하의 과태료를 물 수 있습니다(${visit('66')}).</p>`,
     },
     {
@@ -69,7 +70,7 @@ export default {
 <tr><td>가입비는 돌려 드리지 않습니다.</td><td class="in">가입비 30,000원을 더한 돈에서 계산합니다.</td></tr>
 </tbody>
 </table>
-<p>할인하기 전 값으로 빼는 것은 다툼이 많습니다. 계약할 때 분명히 알렸으면 된다고 본 판결도 있지만(<a href="https://www.sidae.com/article/2023083013441085194">신문 칼럼</a>), 2026년 7월에 나온 요가·필라테스 표준약관은 실제로 낸 돈으로 계산합니다(<a href="https://segye.com/newsView/20260720510834">세계일보</a>).</p>`,
+<p>할인하기 전 값으로 빼는 것은 다툼이 많습니다. 손님이 실제로 낸 돈으로 계산하는 것이 원칙입니다(<a href="https://consumer.go.kr/user/bbs/consumer/380/940/bbsDataView/2902.do">소비자24의 답변</a>). 2026년 7월에 나온 요가·필라테스 표준약관도 그렇습니다(<a href="https://segye.com/newsView/20260720510834">세계일보</a>). 다만 계약할 때 분명히 알렸으면 된다고 본 판결도 있습니다(<a href="https://www.sidae.com/article/2023083013441085194">신문 칼럼</a>).</p>`,
     },
     {
       h2: '사은품을 드렸으면 어떻게 하나요?',

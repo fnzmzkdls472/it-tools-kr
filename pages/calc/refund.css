@@ -1,0 +1,13 @@
+/* 환불금 계산 쪽 둘에만 쓰는 모양. 나머지는 calc.css 와 vat.css 에 있다 */
+.vat .field .date{display:flex;min-height:52px}
+.vat .field .unit{display:flex;align-items:center}
+.unit input{flex:1;min-width:0}
+.unit i{flex:none;padding-right:14px;font-style:normal;font-weight:700;font-size:17px}
+.months{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.months button{flex:1 1 4.4em;min-height:46px;padding:4px 6px;border:1px solid var(--line);border-radius:0;background:var(--paper);color:var(--ink);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.months button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.vat .ask>.field:first-child{padding-top:4px}
+.vat .ask .faq #rest-field:not([hidden])+#gift-field .field{padding-top:16px}
+.vat .ours{margin-top:18px}
+.vat .ours+.help{margin-top:8px}
+.vat .few small{display:block;color:var(--sub);font-size:14px;line-height:1.4;overflow-wrap:anywhere}

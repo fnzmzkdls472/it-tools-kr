@@ -3,6 +3,7 @@ import { CALCS } from '../calcs.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { full, korean, weekday } from '../phone/core/day.js';
 import { bundle } from '../phone/build.mjs';
+import { money } from './parts.mjs';
 import { keepWords as keep } from './shared.js';
 import { JOBS, TERM } from './vat-calc.js';
 
@@ -37,8 +38,6 @@ const questions = [
   ['여기에 적은 내용이 이 사이트로 넘어오나요?', '아니요. 계산도 글도 지금 쓰는 휴대폰이나 컴퓨터 안에서만 만들고, 저장하지 않습니다. 화면을 닫으면 사라집니다.'],
 ];
 
-// 금액 칸 하나. help 는 칸 위에 늘 보이는 짧은 말이다
-const money = (id, name, help, example) => `<div class="field"><label for="${id}">${name}</label><p class="help" id="${id}-help">${keep(help)}</p><span class="cell"><input id="${id}" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="예: ${example}" aria-describedby="${id}-help ${id}-say"></span><p class="say" id="${id}-say" role="status"></p></div>`;
 const list = (id, name, help, options) => `<div class="field"><label for="${id}">${name}</label>${help && `<p class="help" id="${id}-help">${keep(help)}</p>`}<span class="cell pull"><select id="${id}"${help && ` aria-describedby="${id}-help"`}>${options.map(([value, word]) => `<option value="${value}">${word}</option>`).join('')}</select></span><p class="say" id="${id}-say"></p></div>`;
 
 const card = id => money(id, '그중 카드와 현금영수증으로 받은 것', '손님에게 바로 파는 가게만 적으세요. 배달앱에서 카드로 결제된 것도 넣습니다.', '55,000,000');

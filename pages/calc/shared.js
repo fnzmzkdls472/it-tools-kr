@@ -6,8 +6,8 @@ import { copy } from '../phone/core/send.js';
 export const $ = id => document.getElementById(id);
 export const won = n => `${comma(n)}원`;
 
-// '4,800만 원보다', '1월 25일까지', '1.3%를', '126)에' 의 사이에서 줄이 갈라지지 않게 싼다
-export const keepWords = html => html.replace(/\d+년 \d+월|\d+월 \d+일[가-힣]*|[\d,]+만 [\d,]*원[가-힣]*|[\d.]+%[가-힣]*|[\d가-힣.]+\)[가-힣]+/g, '<span class="keep">$&</span>');
+// '4,800만 원보다', '1월 25일까지', '3분의 2를', '1.3%를', '126)에' 의 사이에서 줄이 갈라지지 않게 싼다. 꺾쇠 안의 주소는 건드리지 않는다
+export const keepWords = html => html.replace(/<[^>]*>|\d+년 \d+월|\d+월 \d+일[가-힣]*|\d+분의 \d+[가-힣]*|[\d,]+만 [\d,]*원[가-힣]*|[\d.]+%[가-힣]*|[\d가-힣.]+\)[가-힣]+/g, x => (x.startsWith('<') ? x : `<span class="keep">${x}</span>`));
 
 // 한국의 오늘. 휴대폰이 다른 나라 시간이어도 한국 날짜가 나온다. 한국은 늘 세계 표준시보다 9시간 빠르다
 export const today = (now = Date.now()) => new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
@@ -34,16 +34,9 @@ export function keepChoices(inputs) {
   };
 }
 
-// 날짜 칸. 브라우저마다 날짜를 다르게 보여 주어서, 우리말로 적고(shown) 그 위에 투명한 날짜 칸(input)을 둔다
-// 손님이 고르기 전과 지운 뒤에는 한국의 오늘이다. 밤 12시를 넘겨 다시 보아도 그날로 맞는다
-// 돌려주는 함수에는 손님이 적은 금액을 넣는다(없으면 0). { day: 고른 날(덜 적었으면 ''), moved: 그 금액을 적어 둔 사이에 날이 저절로 바뀌었는지 } 를 준다
-export function dayField(input, shown, change) {
-  let auto = ''; // 저절로 넣은 날. 칸에 든 것이 이 날이면 손님이 고르지 않은 것이다
-  let left = 0; // 적어 둔 채로 날이 바뀐 금액. 날을 고르거나 금액을 새로 적으면 0 이다
-  input.addEventListener('input', () => {
-    left = 0;
-    change();
-  });
+// 날짜 칸을 누르고 적을 때의 움직임. 아래의 두 가지 날짜 칸이 같이 쓴다
+function watchDay(input, change) {
+  input.addEventListener('input', change);
   input.addEventListener('blur', () => { // 해를 두 자리(27)로 적으면 0027년이 된다. 2027년으로 읽는다
     if (/^00\d\d-/.test(input.value)) {
       input.value = `20${input.value.slice(2)}`;
@@ -54,6 +47,30 @@ export function dayField(input, shown, change) {
     if (matchMedia('(pointer: fine)').matches) {
       input.showPicker?.();
     }
+  });
+}
+
+function showDay(input, shown) {
+  const day = isDay(input.value) ? input.value : '';
+  shown.textContent = day ? `${full(day)} (${weekday(day)})` : '날짜 고르기';
+  return day;
+}
+
+// 비어 있는 채로 시작하는 날짜 칸. 돌려주는 함수는 고른 날을 준다. 안 골랐거나 덜 적었으면 '' 이다
+export function emptyDay(input, shown, change) {
+  watchDay(input, change);
+  return () => showDay(input, shown);
+}
+
+// 날짜 칸. 브라우저마다 날짜를 다르게 보여 주어서, 우리말로 적고(shown) 그 위에 투명한 날짜 칸(input)을 둔다
+// 손님이 고르기 전과 지운 뒤에는 한국의 오늘이다. 밤 12시를 넘겨 다시 보아도 그날로 맞는다
+// 돌려주는 함수에는 손님이 적은 금액을 넣는다(없으면 0). { day: 고른 날(덜 적었으면 ''), moved: 그 금액을 적어 둔 사이에 날이 저절로 바뀌었는지 } 를 준다
+export function dayField(input, shown, change) {
+  let auto = ''; // 저절로 넣은 날. 칸에 든 것이 이 날이면 손님이 고르지 않은 것이다
+  let left = 0; // 적어 둔 채로 날이 바뀐 금액. 날을 고르거나 금액을 새로 적으면 0 이다
+  watchDay(input, () => {
+    left = 0;
+    change();
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
@@ -74,9 +91,7 @@ export function dayField(input, shown, change) {
       }
       input.value = auto;
     }
-    const day = isDay(input.value) ? input.value : '';
-    shown.textContent = day ? `${full(day)} (${weekday(day)})` : '날짜 고르기';
-    return { day, moved: left > 0 };
+    return { day: showDay(input, shown), moved: left > 0 };
   };
 }
 
@@ -145,6 +160,40 @@ export function moneyField(input, say, limit, change, tell = (n, letters) => let
     say.classList.toggle('bad', bad);
     return { amount: n || readAmount(example), own: !bad && (n > 0 || (!example && input.value.trim() !== '')), bad };
   };
+}
+
+// 횟수나 날수를 적는 칸. 빈칸으로 시작한다. '30회'처럼 단위를 붙여 적어도 읽는다
+// 돌려주는 함수는 { n: 적은 수(빈칸이면 0), own: 적었는지, bad: 못 쓰는 수인지 } 를 준다
+export function countField(input, say, most, change) {
+  const read = () => readAmount(input.value.replace(/\s*(?:회|번|일|달|개월)\s*$/, ''));
+  input.addEventListener('input', (event) => {
+    if (!event.isComposing) {
+      change();
+    }
+  });
+  input.addEventListener('compositionend', change);
+  input.addEventListener('blur', () => {
+    const n = read();
+    if (input.value.trim() && n < most) {
+      input.value = comma(n);
+    }
+  });
+  closeOnEnter(input);
+  window.addEventListener('pageshow', change);
+  return () => {
+    const n = read();
+    const bad = !(n < most);
+    say.textContent = Number.isNaN(n) ? '숫자만 적어 주세요. 예: 30' : bad ? `${comma(most)}보다 작은 수를 적어 주세요.` : '';
+    say.classList.toggle('bad', bad);
+    return { n: bad ? 0 : n, own: !bad && input.value.trim() !== '', bad };
+  };
+}
+
+// 접어 둔 칸. 뒤로 가기로 돌아왔을 때 브라우저가 되살린 것이 그 안에 들어 있으면 펴서 보여 준다
+export function openFilled(details) {
+  window.addEventListener('pageshow', () => {
+    details.open ||= [...details.querySelectorAll('input')].some(input => input.value);
+  });
 }
 
 // 글을 보내는 단추와 복사하는 단추. 공유창이 있는 휴대폰에서는 보내기를 앞세우고, 없으면 복사만 둔다
