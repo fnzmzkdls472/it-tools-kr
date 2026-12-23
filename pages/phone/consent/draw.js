@@ -13,6 +13,7 @@ const WIDE = A4.w - LEFT * 2;
 const TOP = 12;
 const END = A4.h - 17; // 내용이 내려올 수 있는 끝. 그 아래는 가게와 쪽 번호 자리다
 const SIZES = [11, 10.75, 10.5, 10.25, 10, 9.75, 9.5, 9.25, 9]; // 한 쪽에 담을 때 해 볼 글자 크기(pt)
+const HAND = [0.62, 0.5]; // 빈 종이에서 손으로 적을 줄의 높이. 글자 크기에 곱한다(mm). 앞의 것으로 한 쪽에 담기지 않으면 뒤의 것을 해 본다
 const SPLIT = 10.5; // 한 쪽에 담지 못할 때의 크기
 const BOX = 3.3; // 네모의 크기(mm)
 const NAME = 27; // 적는 칸의 이름 너비
@@ -80,7 +81,7 @@ function marks(p, ways, width, size) {
 // 돌려주는 것은 { height, pages: [draw(붓), …] }. 늘 A4 로만 나눈다
 export function consent(p, form, doc, foot) {
   // size 크기로 쌓은 덩이들 [{ height, draw(붓, y), join 다음 덩이와 떨어지면 안 되는지 }]
-  function build(size) {
+  function build(size, hand = HAND[0]) {
     const blocks = [];
     const put = (height, draw, join = false) => blocks.push({ height, draw, join });
     const gap = height => put(height, () => {}, true);
@@ -106,10 +107,10 @@ export function consent(p, form, doc, foot) {
     function cells(list) {
       const wide = WIDE / list.length;
       const made = list.map((one) => {
-        const [name, text] = [para(p, one.name, NAME - 3.2, { size: size - 0.75, bold: true, color: BLUE }), value(one, wide - NAME - 4)];
-        return { name, text };
+        const title = p.fit(one.name, NAME - 3.2, { size: size - 0.75, min: size - 1.75, bold: true }).size; // 조금 줄여서 한 줄에 담긴다면 줄인다
+        return { name: para(p, one.name, NAME - 3.2, { size: p.measure(one.name, title, true) > NAME - 3.2 ? size - 0.75 : title, bold: true, color: BLUE }), text: value(one, wide - NAME - 4) };
       });
-      const least = size * (!doc && list.some(({ how }) => how === 'long') ? 1.15 : 0.72);
+      const least = size * (!doc && list.some(({ how }) => how === 'long') ? hand + 0.53 : 0.72);
       const height = Math.max(least, ...made.flatMap(({ name, text }) => [name.height + 1.6, text.height + 2]));
       put(height, (brush, y) => {
         made.forEach(({ name, text }, i) => {
@@ -139,7 +140,7 @@ export function consent(p, form, doc, foot) {
       const right = marks(p, ways, WIDE, size);
       const left = para(p, text, WIDE - right.width - 7, { size });
       const below = more && para(p, more, WIDE - right.width - 11, { size, bold: Boolean(doc), color: doc ? INK : SUB });
-      const room = below && Math.max(below.height, doc ? 0 : size * 0.62) + 0.6; // 빈 종이에는 손으로 적을 높이를 둔다
+      const room = below && Math.max(below.height, doc ? 0 : size * hand) + 0.6; // 빈 종이에는 손으로 적을 높이를 둔다
       const height = Math.max(right.height, left.height) + (room || 0) + 2;
       put(height, (brush, y) => {
         left.draw(brush, LEFT + 1, y + 1);
@@ -252,19 +253,13 @@ export function consent(p, form, doc, foot) {
   const NEXT = 9; // 다음 쪽부터의 머리
   const high = blocks => blocks.reduce((sum, { height }) => sum + height, 0);
   const room = END - TOP - HEAD;
-  let blocks = null;
-  for (const size of SIZES) {
-    blocks = build(size);
-    if (high(blocks) <= room) {
-      break;
-    }
-  }
   const pages = [];
-  if (high(blocks) <= room) {
-    pages.push(blocks);
-  }
-  else {
-    // 떨어지면 안 되는 덩이들을 묶어서 차례로 놓는다
+  const fits = (size, hand) => { // 이 크기로 한 쪽에 담기면 담는다
+    const blocks = build(size, hand);
+    return high(blocks) <= room && pages.push(blocks);
+  };
+  const done = (doc ? HAND.slice(0, 1) : HAND).some(hand => SIZES.some(size => fits(size, hand)));
+  if (!done) { // 떨어지면 안 되는 덩이들을 묶어서 차례로 놓는다
     const groups = [[]];
     build(SPLIT).forEach((block) => {
       groups[groups.length - 1].push(block);

@@ -100,7 +100,7 @@ export function shopNotice(made) {
       able(does, not),
       phrases,
       asked(questions),
-      beside([['/phone/staff-schedule', '알바 근무표'], ['/phone/order-form', '예약 주문서'], ['/phone/closing-report', '금고의 돈을 맞추는 마감 정산표'], ['/guide/closing-notice-for-shops', '휴무 안내문 빈 양식과 문구'], ['/guide/cctv-notice-for-shops', 'CCTV 안내판과 운영·관리 방침 빈 양식'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/vat', '이번에 낼 부가세 어림하기']]),
+      beside([['/phone/staff-schedule', '알바 근무표'], ['/phone/order-form', '예약 주문서'], ['/phone/closing-report', '금고의 돈을 맞추는 마감 정산표'], ['/phone/consent-form', '손님에게 서명받는 동의서'], ['/guide/closing-notice-for-shops', '휴무 안내문 빈 양식과 문구'], ['/guide/cctv-notice-for-shops', 'CCTV 안내판과 운영·관리 방침 빈 양식'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/vat', '이번에 낼 부가세 어림하기']]),
     ],
   }, made);
 }

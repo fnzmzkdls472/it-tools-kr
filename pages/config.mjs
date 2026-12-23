@@ -58,6 +58,7 @@ export const CHANGED = {
   '/phone/closing-report': '2026-12-23',
   '/phone/shop-notice': '2026-12-23',
   '/phone/vehicle-log': '2026-12-23',
+  '/phone/consent-form': '2026-12-23',
   '/tools': '2026-12-23',
   '/about': '2026-12-23',
   '/korean-vat-calculator': '2026-12-23',

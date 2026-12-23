@@ -88,4 +88,12 @@ export const PHONES = [
     excel: 'vehicle',
     page: () => import('./phone/build.mjs').then(m => m.drivePage()),
   },
+  {
+    path: '/phone/consent-form',
+    name: '동의서 서명받기',
+    line: '손님이 화면에서 읽고 손가락으로 서명합니다. 애견미용, 네일, 필라테스, 공방의 문장이 들어 있습니다.',
+    input: '묻는 말, 손님의 답과 서명',
+    output: '서명된 A4 PDF, 빈 종이',
+    page: () => import('./phone/build.mjs').then(m => m.consentPage()),
+  },
 ];
