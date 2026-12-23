@@ -22,14 +22,15 @@ function paper(p, phone, excel) {
 }
 
 // 빈 양식이 여럿일 때는 작은 그림을 나란히 놓는다. 그림을 누르면 PDF 가 열린다
-function papers(list, note, phone) {
+function papers(list, note, phone, excel) {
   return `<div class="slips${list.length === 3 ? ' three' : ''}">${list.map(p => `<a href="${asset(`files/${p.file}`)}"><img src="${asset(`img/${p.img}`)}" width="794" height="555" alt="${esc(p.alt)}"><b>${esc(p.name)}</b><span>PDF로 받기</span></a>`).join('')}</div>
-<p class="slip-note">${esc(note)}</p>${phone ? `\n<div class="next on-phone" style="margin-top:18px"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>` : ''}`;
+<p class="slip-note">${esc(note)}</p>${phone ? `\n<div class="next on-phone" style="margin-top:18px"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>` : ''}${excel ? `\n<div class="next on-pc" style="margin-top:18px"><a class="btn" href="${excel}">엑셀로 받기</a></div>` : ''}`;
 }
 
 export function guide(g) {
   const path = guidePath(g);
   const phone = PHONES.find(p => p.path === g.phone);
+  const sheet = g.next.href.startsWith('/excel/') && g.next.href; // 같은 일을 하는 엑셀
   const at = GUIDES.indexOf(g);
   const others = [...GUIDES.slice(at + 1), ...GUIDES.slice(0, at)]; // 다음 글부터 차례로
   return shell({
@@ -48,7 +49,7 @@ export function guide(g) {
 <div class="head">
 <h1>${esc(g.h1)}</h1>
 <p class="lead">${keep(esc(g.lead))}</p>
-${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper.map(key => PAPERS[key]), g.paperNote, phone) : paper(PAPERS[g.paper], phone, g.next.href.startsWith('/excel/') && g.next.href)}` : ''}
+${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper.map(key => PAPERS[key]), g.paperNote, phone, sheet) : paper(PAPERS[g.paper], phone, sheet)}` : ''}
 </div>
 <div class="text">
 ${g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${keep(tables(b.html))}`).join('\n')}

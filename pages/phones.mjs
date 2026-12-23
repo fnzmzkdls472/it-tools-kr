@@ -68,6 +68,7 @@ export const PHONES = [
     line: '가게를 닫을 때 금고의 돈을 세고, 매출과 맞는지 맞춰 그림으로 보냅니다.',
     input: '지폐와 동전 수, 매출',
     output: '모자란 돈, 하루와 한 달 매출',
+    excel: 'daily',
     page: () => import('./phone/build.mjs').then(m => m.closingPage()),
   },
 ];

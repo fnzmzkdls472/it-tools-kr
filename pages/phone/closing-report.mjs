@@ -56,7 +56,7 @@ export function closingReport(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-balance-the-till', '시재 점검표 빈 양식과 시재가 안 맞을 때 볼 것'], ['/phone/staff-schedule', '알바 근무표'], ['/phone/expense-report', '영수증을 모으는 지출결의서'], ['/excel/ledger', '매출 매입 장부 엑셀'], ['/calc/vat', '이번에 낼 부가세 어림하기'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것']]),
+      beside([['/guide/how-to-balance-the-till', '시재 점검표 빈 양식과 시재가 안 맞을 때 볼 것'], ['/excel/daily-sales', '컴퓨터에서 쓰는 일일 매출 마감표 엑셀'], ['/phone/staff-schedule', '알바 근무표'], ['/phone/expense-report', '영수증을 모으는 지출결의서'], ['/excel/ledger', '매출 매입 장부 엑셀'], ['/calc/vat', '이번에 낼 부가세 어림하기'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것']]),
     ],
   }, made);
 }
