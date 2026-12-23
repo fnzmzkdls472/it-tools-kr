@@ -1,0 +1,26 @@
+/* 부가세 어림 쪽에만 쓰는 모양. 나머지는 calc.css 에 있다 */
+.vat .field{padding-top:16px}
+.vat .field label{display:block;font-weight:700;font-size:17px;line-height:1.4}
+.vat .field small{color:var(--sub);font-size:15px}
+.vat .help{margin-top:4px;color:var(--sub);font-size:15px;line-height:1.5}
+.vat .field .cell{display:block;margin-top:8px}
+.vat .ask input::placeholder{color:#6f6126;opacity:1;font-size:18px;font-weight:400}
+.vat .field .say{text-align:right;color:var(--sub)}
+.vat .field .say.bad{text-align:left;color:var(--red)}
+.vat #s-job-say{text-align:left}
+.vat .say:not(:empty){padding-top:6px}
+.vat select{width:100%;min-height:52px;padding:6px 44px 6px 14px;border:0;border-radius:0;background:transparent;color:inherit;font-family:inherit;font-size:18px;font-weight:700;line-height:1.4;-webkit-appearance:none;appearance:none}
+.vat .pull::before{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;margin-top:-8px;border:solid var(--blue);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);pointer-events:none}
+.vat .ask .faq{margin-top:16px}
+.vat .ask .faq .help,.vat .ask .faq .say:empty{padding:0}
+.vat .ask .faq .say{max-width:none}
+.vat .ask .faq details{padding:0}
+.vat .ask .faq details[open]{padding-bottom:16px}
+.vat .ask .faq details[open] .field:first-of-type{padding-top:0}
+.vat .wait{border-top:2px solid var(--blue)}
+.vat .why p+p{margin-top:8px}
+.vat .few+.why{border-top:1px solid var(--line)}
+.vat .few{grid-template-columns:minmax(5.5em,1fr) auto} /* 금액이 한 줄에 다 들어가게 먼저 자리를 주고, 좁으면 이름이 줄을 바꾼다 */
+.vat .few dt{line-height:1.4;overflow-wrap:anywhere}
+#example .calc{margin-top:14px}
+#example .few{border-top:0}

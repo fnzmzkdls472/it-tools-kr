@@ -43,9 +43,9 @@
 .calc .faq{margin-top:0;font-size:15px;line-height:1.55}
 .calc .faq details{padding:0 var(--side)}
 .calc .faq summary{min-height:48px;padding:8px 0}
-.calc .faq label{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;font-size:16px;cursor:pointer}
-.calc .faq input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--blue)}
-.calc .faq p{padding:0 0 14px}
+.calc details>label{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700;font-size:16px;cursor:pointer}
+.calc details>label input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--blue)}
+.calc details>p{padding:0 0 14px}
 
 /* 내 금액을 적은 뒤에 나오는 것 */
 .wait{padding:14px 16px;background:var(--desk);color:var(--sub);font-size:16px;line-height:1.6}

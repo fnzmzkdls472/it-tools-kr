@@ -2,5 +2,6 @@
 // { path, name: 목록에 보일 이름, page: 쪽을 만드는 함수 }
 // page 는 () => import('./calc/이름.mjs').then(m => m.page()) 처럼 그때 불러온다. 까닭은 phones.mjs 에 있다.
 export const CALCS = [
+  { path: '/calc/vat', name: '이번에 낼 부가세 어림하기', page: () => import('./calc/vat.mjs').then(m => m.page()) },
   { path: '/calc/withholding', name: '프리랜서 3.3%, 2.2% 계산기', page: () => import('./calc/withholding.mjs').then(m => m.page()) },
 ];

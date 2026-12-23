@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { openPage } from './open.js';
 import { won } from './shared.js';
 import { pay } from './withholding-calc.js';
 import { page } from './withholding.mjs';
@@ -10,64 +11,20 @@ beforeAll(async () => {
   html = await page();
 });
 
-// 손님이 여는 쪽 그대로를 연다. day 는 한국의 오늘. share 를 주면 공유창이 있는 휴대폰(touch 가 false 면 공유창이 있는 컴퓨터), copies 가 false 면 복사가 막힌 곳이다
-// restored 에는 뒤로 가기로 다시 열 때 브라우저가 되살려 둔 것을 적는다. 쪽의 스크립트보다 먼저 돈다
-function open(day, { share, touch = Boolean(share), copies = true, restored = '' } = {}) {
-  const console = new VirtualConsole();
-  const noise = [];
-  for (const kind of ['log', 'info', 'warn', 'error', 'jsdomError']) {
-    console.on(kind, message => noise.push(String(message)));
-  }
-  const clipboard = [];
-  const at = html.lastIndexOf('<script>');
-  const { window } = new JSDOM(`${html.slice(0, at)}<script>${restored}</script>${html.slice(at)}`, {
-    url: 'https://too-liz.com/calc/withholding',
-    runScripts: 'dangerously',
-    pretendToBeVisual: true, // 이것이 없으면 늘 안 보이는 쪽(document.hidden)이 된다
-    virtualConsole: console,
-    beforeParse(w) {
-      w.Date.now = () => Date.parse(`${day}T12:00:00+09:00`);
-      w.matchMedia = query => ({ matches: query === `(pointer: ${touch ? 'coarse' : 'fine'})` });
-      w.navigator.share = share;
-      w.navigator.clipboard = { writeText: async text => (copies ? clipboard.push(text) : Promise.reject(new Error('막힘'))) };
-      w.document.execCommand = () => copies;
-    },
-  });
-  const $ = id => window.document.getElementById(id);
-  const fire = (node, type) => node.dispatchEvent(new window.Event(type, { bubbles: true }));
+// 금액과 날짜와 메모를 적는 법을 더한다
+function open(day, options) {
+  const p = openPage(html, '/calc/withholding', day, options);
   return {
-    window,
-    clipboard,
-    noise,
-    $,
-    say: id => $(id).textContent,
-    // 화면에 보이는지. 감춘 칸 안에 있어도 보이지 않는 것이다
-    seen: id => !$(id).closest('[hidden]'),
-    money(text) {
-      $('amount').focus();
-      $('amount').value = text;
-      fire($('amount'), 'input');
-    },
-    leave: () => $('amount').blur(),
-    enter(id) {
-      $(id).focus();
-      $(id).dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter' }));
-    },
+    ...p,
+    money: text => p.write('amount', text),
+    leave: () => p.$('amount').blur(),
     pick(value) {
-      $('day').value = value;
-      fire($('day'), 'input');
-    },
-    check(id, on = true) {
-      $(id).checked = on;
-      fire($(id), 'change');
+      p.$('day').value = value;
+      p.fire(p.$('day'), 'input');
     },
     memo(text) {
-      $('memo').value = text;
-      fire($('memo'), 'input');
-    },
-    press: async (id) => {
-      $(id).click();
-      await new Promise(resolve => setTimeout(resolve));
+      p.$('memo').value = text;
+      p.fire(p.$('memo'), 'input');
     },
   };
 }

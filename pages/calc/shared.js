@@ -6,6 +6,9 @@ import { copy } from '../phone/core/send.js';
 export const $ = id => document.getElementById(id);
 export const won = n => `${comma(n)}원`;
 
+// '4,800만 원보다', '1월 25일까지', '1.3%를', '126)에' 의 사이에서 줄이 갈라지지 않게 싼다
+export const keepWords = html => html.replace(/\d+년 \d+월|\d+월 \d+일[가-힣]*|[\d,]+만 [\d,]*원[가-힣]*|[\d.]+%[가-힣]*|[\d가-힣.]+\)[가-힣]+/g, '<span class="keep">$&</span>');
+
 // 한국의 오늘. 휴대폰이 다른 나라 시간이어도 한국 날짜가 나온다. 한국은 늘 세계 표준시보다 9시간 빠르다
 export const today = (now = Date.now()) => new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
 
@@ -22,7 +25,7 @@ export function readAmount(text) {
 // 뒤로 가기로 다시 열면 금액은 예시로 돌아가는데, 전에 고른 것은 브라우저가 말없이 되살린다. 크롬은 pageshow 바로 앞, 사파리는 스크립트보다 먼저다
 // 칸에 autocomplete="off" 를 적어 막지 않는다. 사파리는 그렇게 적은 칸을 다른 쪽에 잠깐 다녀와도 비워서, 남아 있는 금액과 어긋난다
 export function keepChoices(inputs) {
-  let seen = inputs.map(({ defaultValue: value, defaultChecked: checked }) => ({ value, checked }));
+  let seen = inputs.map(({ defaultValue: value = '', defaultChecked: checked }) => ({ value, checked })); // 목록에는 처음 값이 따로 없다. 첫 줄(빈 값)로 둔다
   const back = () => inputs.forEach((input, i) => Object.assign(input, seen[i]));
   back();
   window.addEventListener('pageshow', back);
@@ -83,10 +86,11 @@ export function closeOnEnter(input) {
 }
 
 // 금액 칸. 처음 적혀 있는 금액은 예시다. 누르면 비우고, 아무것도 적지 않고 나가면 되돌린다(첫 화면의 부가세 칸과 같다)
-// say 는 칸 아래의 한 줄이다. 못 읽었으면 그렇다고 알리고, 글자로 적었으면 얼마로 읽었는지 보여 준다
+// 빈칸으로 시작하는 칸도 있다. 그 칸에는 0 을 적을 수 있다
+// say 는 칸 아래의 한 줄이다. 못 읽었으면 그렇다고 알리고, 글자로 적었으면 얼마로 읽었는지 보여 준다. 늘 다르게 보여 주려면 tell 에 적는다
 // 돌려주는 함수는 { amount: 적은 금액이나 예시, own: 손님이 적은 금액인지, bad: 못 쓰는 금액인지 } 를 준다
-export function moneyField(input, say, limit, change) {
-  const example = input.value;
+export function moneyField(input, say, limit, change, tell = (n, letters) => letters ? `${won(n)}으로 읽었습니다.` : '') {
+  const example = input.defaultValue;
   let typed = false;
 
   input.addEventListener('focus', () => {
@@ -116,7 +120,8 @@ export function moneyField(input, say, limit, change) {
   // 답은 적는 동안 이미 나와 있으니 나갈 때 다시 그리지 않는다. 칸 아래의 한 줄이 사라지면 누르려던 단추가 비켜난다
   input.addEventListener('blur', () => {
     const n = readAmount(input.value);
-    if (n > 0 && n < limit) {
+    const zero = n === 0 && !example && input.value.trim() !== '';
+    if (zero || (n > 0 && n < limit)) {
       input.value = comma(n);
     }
     else if (n === 0) {
@@ -136,9 +141,9 @@ export function moneyField(input, say, limit, change) {
     const letters = n > 0 && /[^\d,]/.test(input.value);
     say.textContent = Number.isNaN(n)
       ? '금액만 적어 주세요. 예: 500,000'
-      : bad ? `${limit / 1e8}억 원보다 적은 금액을 적어 주세요.` : letters ? `${won(n)}으로 읽었습니다.` : '';
+      : bad ? `${limit / 1e8}억 원보다 적은 금액을 적어 주세요.` : tell(n, letters);
     say.classList.toggle('bad', bad);
-    return { amount: n || readAmount(example), own: n > 0 && !bad, bad };
+    return { amount: n || readAmount(example), own: !bad && (n > 0 || (!example && input.value.trim() !== '')), bad };
   };
 }
 
