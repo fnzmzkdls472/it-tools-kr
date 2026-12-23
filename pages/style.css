@@ -142,7 +142,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .calc dd{white-space:nowrap;text-align:right;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
 .calc dt:last-of-type,.calc dd:last-of-type{border-bottom:0}
 .links{display:grid;margin-top:22px;border-top:1px solid var(--line)}
-.links a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:8px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600}
+.links a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:8px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:600;text-wrap:pretty}
 .links a:hover{color:var(--blue)}
 .links a::after{content:"›";font-size:22px;color:var(--blue);line-height:1}
 .fold .links{margin-top:0;border-top:0}
