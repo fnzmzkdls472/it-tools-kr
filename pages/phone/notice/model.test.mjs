@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import { weekday } from '../core/day.js';
+import { COLORS, FONTS, SIZES } from './looks.js';
+import { ICONS } from './icons.js';
+import { GROUPS, LOOK, MANY, MAX, WHATS, clean, empty, fresh, holidayOf, isOff, lastDay, lookOf, message, posterOf, rowsOf, titleOf, weekWord, weeksOf, wifiText } from './model.js';
+
+const TODAY = '2026-12-23';
+const make = (what, more = {}, data = empty()) => ({ id: 'a', what, wrote: 1, look: lookOf(what, data), ...fresh(what, TODAY, data), ...more });
+const show = (note, more = {}) => posterOf(note, { shop: '보기카페', foot: true, ...more });
+const strip = note => show(note).main.days.map(({ n, week, say, gap }) => gap ?? `${n}${week}${say}`).join(' ');
+
+describe('고를 것들', () => {
+  it('모두 한 번씩 고르는 화면에 있고, 그림과 모양이 진짜로 있다', () => {
+    expect(GROUPS.flatMap(([, keys]) => keys).sort()).toEqual(Object.keys(WHATS).sort());
+    for (const { icon, sign, look = {} } of Object.values(WHATS)) {
+      expect([icon, sign].filter(Boolean).length).toBeGreaterThan(0);
+      expect([icon, sign].filter(Boolean).every(name => name in ICONS)).toBe(true);
+      expect([(look.color ?? 'cream') in COLORS, (look.font ?? 'jua') in FONTS, (look.size ?? 'square') in SIZES]).toEqual([true, true, true]);
+    }
+  });
+
+  it('채워 둔 말은 적을 수 있는 길이 안이다', () => {
+    for (const { title = '', text } of Object.values(WHATS)) {
+      expect([title.length <= MAX.title, text.length <= MAX.text]).toEqual([true, true]);
+    }
+  });
+
+  it('처음 만들 때 오류 없이 채워지고, 그대로 저장했다 읽어도 같다', () => {
+    for (const what of Object.keys(WHATS)) {
+      const note = make(what);
+      expect(clean({ ...empty(), notes: [note] }).notes).toEqual([note]);
+      expect(show(note).title).not.toBe('');
+      expect(message(note, '보기카페')).toContain('[보기카페]');
+    }
+  });
+});
+
+describe('휴무 달력', () => {
+  const january = more => make('month', { month: '2027-01', weekly: [1], flips: [], says: [], ...more });
+
+  it('20일부터는 다음 달 것을 만든다', () => {
+    expect([fresh('month', '2026-12-19', empty()).month, fresh('month', '2026-12-20', empty()).month]).toEqual(['2026-12', '2027-01']);
+  });
+
+  it('쉬는 요일에서 누른 날만 거꾸로다', () => {
+    const note = january({ flips: ['2027-01-01', '2027-01-25'] });
+    expect(['2027-01-01', '2027-01-04', '2027-01-05', '2027-01-25'].map(day => isOff(note, day))).toEqual([true, true, false, false]);
+    expect(show(note).lead).toBe('매주 월요일, 1일(금) 쉽니다. 25일(월)은 엽니다.');
+  });
+
+  it('쉬는 날이 없거나 너무 많을 때의 말', () => {
+    expect(show(january({ weekly: [] })).lead).toBe('쉬는 날 없이 엽니다.');
+    expect(show(january({ weekly: [], flips: ['2027-01-14'] })).lead).toBe('14일(목) 쉽니다.');
+    expect(show(january({ weekly: [0, 1] })).lead).toBe('매주 월, 일요일 쉽니다.');
+    expect(show(january({ flips: ['05', '06', '07', '08', '12', '13'].map(d => `2027-01-${d}`) })).lead).toBe('색칠한 날은 쉽니다.');
+  });
+
+  it('달력의 칸: 앞뒤는 비고, 시간이 다른 날은 여는 날에만 적힌다', () => {
+    const rows = weeksOf(january({ says: [{ day: '2027-01-24', say: '18시까지' }, { day: '2027-01-04', say: '15시까지' }] }));
+    expect([rows.length, rows.every(row => row.length === 7), rows.flat().filter(Boolean).length]).toEqual([6, true, 31]);
+    expect(rows[0].map(one => one?.n ?? 0)).toEqual([0, 0, 0, 0, 0, 1, 2]);
+    expect([rows[4][0].say, rows[1][1].say, rows[1][1].off]).toEqual(['18시까지', '', true]);
+    expect([rows[0][5].tone, rows[0][6].tone, rows[1][0].tone, rows[1][2].tone]).toEqual(['sun', 'sat', 'sun', '']); // 1일은 새해라 빨갛다
+  });
+
+  it('달마다 날 수가 맞다', () => {
+    expect(['2027-01', '2027-02', '2027-04', '2027-12', '2028-02'].map(lastDay)).toEqual([31, 28, 30, 31, 29]);
+  });
+
+  it('글로 복사하면 쉬는 날과 여는 날과 시간이 다른 날이 줄마다 있다', () => {
+    expect(message(january({ flips: ['2027-01-14', '2027-01-25'], says: [{ day: '2027-01-24', say: '18시까지' }] }), '보기카페')).toBe([
+      '[보기카페] 1월 휴무 안내', '쉬는 날: 매주 월요일, 14일(목)', '문을 여는 날: 25일(월)', '시간이 다른 날: 24일(일) 18시까지', '이용에 참고해 주세요.',
+    ].join('\n'));
+    expect(message(january({ weekly: [], text: '' }), '')).toBe('1월 휴무 안내\n쉬는 날 없이 엽니다.');
+  });
+});
+
+describe('며칠 쉬기', () => {
+  it('명절은 이어진 빨간 날까지 채워진다', () => {
+    expect([holidayOf('새해 첫날', TODAY), holidayOf('설날', TODAY), holidayOf('추석', TODAY), holidayOf('성탄절', TODAY)]).toEqual([
+      { from: '2027-01-01', to: '2027-01-01' }, { from: '2027-02-06', to: '2027-02-09' }, { from: '2027-09-14', to: '2027-09-16' }, { from: '2026-12-25', to: '2026-12-25' },
+    ]);
+    expect(holidayOf('설날', '2027-02-08')).toBe(null); // 지났고, 다음 해 것은 아직 모른다
+    expect(fresh('seol', '2027-03-02', empty())).toMatchObject({ from: '2027-03-03', to: '2027-03-03' });
+  });
+
+  it('쉬는 날들과 다시 여는 날을 적는다', () => {
+    const seol = make('seol', { at: '10:00' });
+    expect([show(seol).lead, show(seol).more]).toEqual(['2월 6일(토) ~ 2월 9일(화)', '2월 10일(수) 오전 10시부터 문을 엽니다']);
+    expect(strip(seol)).toBe('6토휴무 7일휴무 8월휴무 9화휴무 10수영업');
+    expect(message(seol, '')).toBe('설날 휴무 안내\n2월 6일(토) ~ 2월 9일(화).\n2월 10일(수) 오전 10시부터 문을 엽니다.\n새해 복 많이 받으시고, 가족과 함께 따뜻한 설 보내세요.');
+  });
+
+  it('하루, 달을 넘길 때, 엿새가 넘을 때', () => {
+    expect(show(make('stop', { from: '2027-01-14', to: '2027-01-14' })).lead).toBe('1월 14일(목) 하루 쉽니다');
+    expect(strip(make('stop', { from: '2027-01-30', to: '2027-02-01' }))).toBe('30토휴무 31일휴무 2/1월휴무 2화영업');
+    expect(strip(make('stop', { from: '2027-01-28', to: '2027-01-31' }))).toBe('28목휴무 29금휴무 30토휴무 31일휴무 2/1월영업');
+    expect(strip(make('summer', { from: '2027-07-26', to: '2027-07-30' }))).toBe('26월휴무 27화휴무 28수휴무 29목휴무 30금휴무 31토영업');
+    expect(strip(make('summer', { from: '2027-07-26', to: '2027-08-01' }))).toBe('26월휴무 7일 동안 8/1일휴무 2월영업');
+    expect(strip(make('summer', { from: '2027-07-26', to: '2027-08-08' }))).toBe('26월휴무 14일 동안 8/8일휴무 9월영업');
+  });
+
+  it('언제 열지 모르면 날짜를 지어내지 않는다', () => {
+    const note = make('works', { from: '2027-01-05', to: '' });
+    expect([show(note).lead, show(note).more, show(note).main]).toEqual(['1월 5일(화)부터 당분간 쉽니다', '다시 여는 날은 정해지는 대로 알려 드리겠습니다', null]);
+  });
+
+  it('여는 시각을 말로', () => {
+    const more = at => show(make('stop', { from: '2027-01-14', to: '2027-01-14', at })).more;
+    expect(['', '00:30', '05:00', '09:00', '12:00', '12:30', '18:00'].map(more).map(str => str.replace('1월 15일(금)', '').replace('부터 문을 엽니다', '').trim())).toEqual(['', '밤 12시 30분', '새벽 5시', '오전 9시', '낮 12시', '낮 12시 30분', '오후 6시']);
+  });
+});
+
+describe('영업시간', () => {
+  const open = more => make('hours', { lines: [{ days: [2, 3, 4], from: '11:00', to: '21:00' }, { days: [5, 6, 0], from: '11:00', to: '00:00' }], ...more });
+
+  it('요일을 짧은 말로', () => {
+    expect([[1, 2, 3, 4, 5, 6, 0], [1, 2, 3, 4, 5], [6, 0], [2, 3, 4, 5], [5, 6, 0], [1, 3, 5], [1, 2], [0]].map(weekWord)).toEqual(['매일', '평일', '주말', '화 ~ 금', '금 ~ 일', '월, 수, 금', '월, 화', '일요일']);
+  });
+
+  it('고르지 않은 요일은 쉬는 날로 나온다', () => {
+    expect(rowsOf(open({ rest: ['15:00', '16:30'], last: '20:30' }))).toEqual([['화 ~ 목', '11:00 ~ 21:00'], ['금 ~ 일', '11:00 ~ 24:00'], ['월요일', '쉽니다', 'off'], ['브레이크타임', '15:00 ~ 16:30'], ['마지막 주문', '20:30']]);
+    expect(rowsOf(open({ way: 'ko', last: '20:30' })).map(([, value]) => value)).toEqual(['오전 11시 ~ 오후 9시', '오전 11시 ~ 밤 12시', '쉽니다', '오후 8시 30분']);
+  });
+
+  it('하루 종일 여는 가게와 새벽까지 여는 가게', () => {
+    expect(rowsOf(open({ lines: [{ days: [0, 1, 2, 3, 4, 5, 6], from: '00:00', to: '00:00' }] }))).toEqual([['매일', '24시간']]);
+    expect(rowsOf(open({ lines: [{ days: [0, 1, 2, 3, 4, 5, 6], from: '18:00', to: '02:00' }], way: 'ko' }))).toEqual([['매일', '오후 6시 ~ 새벽 2시']]);
+  });
+
+  it('쉬는 요일을 아는 가게면 그 요일을 빼고 시작하고, 전에 만든 것이 있으면 이어 쓴다', () => {
+    expect(fresh('hours', TODAY, { ...empty(), weekly: [1] }).lines.map(({ days }) => days)).toEqual([[2, 3, 4, 5], [6, 0]]);
+    expect(fresh('hours', TODAY, { ...empty(), weekly: [6, 0] }).lines.map(({ days }) => days)).toEqual([[1, 2, 3, 4, 5]]);
+    const last = open({ last: '20:30' });
+    expect(fresh('hours', TODAY, { ...empty(), notes: [last] })).toMatchObject({ lines: last.lines, last: '20:30' });
+  });
+});
+
+describe('CCTV 와 와이파이', () => {
+  it('안내판에 법에서 적으라고 한 것이 모두 있다', () => {
+    const note = make('cctv', { tel: '02-123-4567' });
+    expect(rowsOf(note)).toEqual([['설치 목적', '범죄 예방, 시설 안전'], ['설치 장소', '매장 안'], ['촬영 범위', '매장 안 전체, 계산대, 출입문'], ['촬영 시간', '24시간'], ['관리책임자 연락처', '02-123-4567']]);
+    expect([show(note).title, show(note).lead, note.look.size]).toEqual(['CCTV 촬영 중', '범죄 예방, 시설 안전을 위해 촬영하고 있습니다', 'a4']);
+  });
+
+  it('카메라가 읽는 글: 뜻이 있는 글자 앞에는 \\ 가 붙는다', () => {
+    expect(wifiText({ ssid: 'bogi_cafe_5G', pass: 'coffee1234' })).toBe('WIFI:T:WPA;S:bogi_cafe_5G;P:coffee1234;;');
+    expect(wifiText({ ssid: '카페;"보기"', pass: 'a:b,c\\d1' })).toBe('WIFI:T:WPA;S:카페\\;\\"보기\\";P:a\\:b\\,c\\\\d1;;');
+    expect(wifiText({ ssid: '손님용', pass: '' })).toBe('WIFI:T:nopass;S:손님용;;');
+  });
+
+  it('비밀번호가 없으면 없다고 적고, QR 을 빼면 표만 나온다', () => {
+    const note = make('wifi', { ssid: '손님용' });
+    expect(show(note).main).toMatchObject({ type: 'qr', rows: [['이름', '손님용'], ['비밀번호', '없음']] });
+    expect(show({ ...note, qr: false }).main.type).toBe('table');
+  });
+});
+
+describe('제목과 모양', () => {
+  it('비워 둔 제목은 정해 둔 것이 나온다', () => {
+    expect([titleOf(make('month', { month: '2027-03' })), titleOf(make('seol')), titleOf(make('stop', { title: '하루 쉬어 갑니다' })), titleOf(make('free', { text: '글' }))]).toEqual(['3월 휴무 안내', '설날 휴무 안내', '하루 쉬어 갑니다', '안내']);
+  });
+
+  it('명절은 정해 둔 모양으로, 다른 것은 마지막에 쓴 모양으로 시작한다', () => {
+    const data = { ...empty(), look: { color: 'pink', font: 'plain', size: 'tall' } };
+    expect([lookOf('stop', data), lookOf('seol', data)]).toEqual([{ color: 'pink', font: 'plain', size: 'square' }, { color: 'red', font: 'batang', size: 'square' }]);
+    expect(lookOf('seol', { ...data, notes: [make('seol', { look: { color: 'gray', font: 'black', size: 'a4' } })] })).toEqual({ color: 'gray', font: 'black', size: 'a4' });
+  });
+
+  it('작은 글씨는 뺄 수 있다', () => {
+    expect([show(make('stop')).foot, show(make('stop'), { foot: false }).foot]).toEqual(['안내문 만들기 too-liz.com', '']);
+  });
+});
+
+describe('망가진 자료', () => {
+  it('모르는 것은 빼고 나머지는 맞는 꼴로 고친다', () => {
+    const { notes, ...rest } = clean({ shop: '가'.repeat(99), foot: 0, look: { color: 'x' }, weekly: [9, 1, '2'], notes: [null, { what: 'toString' }, { what: 'month', month: '2027-13', weekly: 'x', flips: ['x', '2027-01-02', '2027-01-02'], says: [{ day: '2027-01-02', say: 3 }, 'x'] }, { what: 'off' }, { what: 'stop', from: '2027-01-09', to: '2027-01-02', at: '25:00' }, { what: 'hours' }, { what: 'cctv', why: ['화재 예방', '구경'], tel: 7 }, { what: 'wifi', ssid: 'a'.repeat(99) }] });
+    expect(rest).toEqual({ shop: '가'.repeat(MAX.shop), foot: true, look: LOOK, weekly: [1] });
+    expect(notes.map(({ what }) => what)).toEqual(['month', 'stop', 'hours', 'cctv', 'wifi']);
+    expect(notes[0]).toMatchObject({ month: '2027-01', weekly: [], flips: ['2027-01-02'], says: [{ day: '2027-01-02', say: '' }], title: '', text: '' });
+    expect(notes[1]).toMatchObject({ from: '2027-01-09', to: '2027-01-09', at: '' });
+    expect(notes[2]).toMatchObject({ lines: [{ days: [], from: '', to: '' }], rest: ['', ''], last: '', way: '24' });
+    expect(notes[3]).toMatchObject({ why: ['화재 예방'], tel: '' });
+    expect([notes[4].ssid.length, notes[4].qr]).toEqual([MAX.ssid, true]);
+    notes.forEach(note => expect(() => [show(note), message(note, '')]).not.toThrow());
+  });
+
+  it('너무 많으면 옛것부터 빠진다', () => {
+    const { notes } = clean({ notes: Array.from({ length: MANY.notes + 3 }, (_, i) => ({ what: 'free', id: String(i) })) });
+    expect([notes.length, notes[0].id]).toEqual([MANY.notes, '3']);
+  });
+});
+
+describe('쪽에 적은 문구', () => {
+  it('날짜와 요일이 2027년 달력과 맞다', async () => {
+    const { shopNotice } = await import('../shop-notice.mjs');
+    const html = shopNotice({ script: '', css: '' });
+    const words = html.slice(html.indexOf('휴무 안내 문구</h2>'), html.indexOf('자주 묻는 것'));
+    let month = '';
+    const all = [...words.matchAll(/(?:(\d+)월 )?(\d+)일\(([일월화수목금토])\)/g)];
+    expect(all.length).toBeGreaterThan(9);
+    for (const [str, m, d, week] of all) {
+      month = m ?? month; // 달이 없으면 앞에 적은 달이다
+      expect([str, weekday(`2027-${month.padStart(2, '0')}-${d.padStart(2, '0')}`)]).toEqual([str, week]);
+    }
+  });
+});

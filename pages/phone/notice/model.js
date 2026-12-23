@@ -8,7 +8,7 @@ import { COLORS, FONTS, SIZES } from './looks.js';
 export { newId };
 
 export const MAX = { shop: 20, title: 24, text: 200, say: 10, where: 40, tel: 20, ssid: 32, pass: 63 };
-export const MANY = { notes: 40, says: 10, lines: 4 };
+export const MANY = { notes: 200, says: 10, lines: 4 };
 export const WHY = ['범죄 예방', '화재 예방', '시설 안전']; // 개인정보 보호법 제25조 제1항에서 가게에 맞는 것
 
 // ---- 붙일 것들. kind 는 적는 칸과 그림의 꼴이고, 나머지는 처음에 채워 둘 말이다
@@ -124,13 +124,19 @@ const FIELDS = {
   },
   // lines 요일마다 여닫는 시각, rest 쉬는 시간 [부터, 까지], last 마지막 주문, way 시각을 적는 법
   open: {
-    first: (today, { weekly }) => ({ lines: [line([1, 2, 3, 4, 5].filter(day => !weekly.includes(day)), '11:00', '21:00'), line([6, 0].filter(day => !weekly.includes(day)), '11:00', '21:00')], rest: ['', ''], last: '', way: '24' }),
-    clean: x => ({
-      lines: list(x.lines).slice(0, MANY.lines).map(one => line(weeks(one?.days), time(one?.from), time(one?.to))),
-      rest: [time(x.rest?.[0]), time(x.rest?.[1])],
-      last: time(x.last),
-      way: x.way === 'ko' ? 'ko' : '24',
-    }),
+    first(today, { weekly }) {
+      const open = [[1, 2, 3, 4, 5], [6, 0]].map(days => days.filter(day => !weekly.includes(day))).filter(days => days.length);
+      return { lines: (open.length ? open : [[]]).map(days => line(days, '11:00', '21:00')), rest: ['', ''], last: '', way: '24' };
+    },
+    clean(x) {
+      const lines = list(x.lines).slice(0, MANY.lines).map(one => line(weeks(one?.days), time(one?.from), time(one?.to)));
+      return {
+        lines: lines.length ? lines : [line([], '', '')],
+        rest: [time(x.rest?.[0]), time(x.rest?.[1])],
+        last: time(x.last),
+        way: x.way === 'ko' ? 'ko' : '24',
+      };
+    },
   },
   // why 목적, where 장소, range 범위, hours 시간, tel 관리책임자의 연락처
   cctv: {
@@ -234,15 +240,16 @@ export function weeksOf(note) {
   return rows;
 }
 
-// 며칠을 나란히: 쉬는 날들과 다시 여는 날. 여섯 칸이 넘으면 가운데를 줄인다
+// 며칠을 나란히: 쉬는 날들과 다시 여는 날. 여섯 칸이 넘으면 가운데를 줄인다. 달이 바뀐 첫 칸에는 달도 적는다
 function stripOf({ from, to }) {
-  const days = [from];
-  while (days[days.length - 1] < to) {
-    days.push(moveDay(days[days.length - 1], 1));
-  }
-  const cell = (day, off) => ({ n: parts(day)[2] === 1 && day !== from ? `${parts(day)[1]}/1` : String(parts(day)[2]), week: weekday(day), tone: isRed(day) ? 'sun' : weekday(day) === '토' ? 'sat' : '', off, say: off ? '휴무' : '영업' });
-  const shown = days.length > 5 ? [cell(from, true), { gap: `${days.length}일 동안` }, cell(to, true)] : days.map(day => cell(day, true));
-  return [...shown, cell(moveDay(to, 1), false)];
+  const count = (Date.parse(to) - Date.parse(from)) / 864e5 + 1;
+  const open = moveDay(to, 1);
+  const days = count > 5 ? [from, to, open] : Array.from({ length: count + 1 }, (_, i) => moveDay(from, i));
+  const cells = days.map((day, i) => {
+    const [, m, d] = parts(day);
+    return { n: i && m !== parts(days[i - 1])[1] ? `${m}/${d}` : String(d), week: weekday(day), tone: isRed(day) ? 'sun' : weekday(day) === '토' ? 'sat' : '', off: day !== open, say: day !== open ? '휴무' : '영업' };
+  });
+  return count > 5 ? [cells[0], { gap: `${count}일 동안` }, ...cells.slice(1)] : cells;
 }
 
 // 그림(draw.js)에 넣을 것

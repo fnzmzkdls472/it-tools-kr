@@ -1,0 +1,122 @@
+// 안내문 그림. 무엇을 얼마나 길게 적어도 잘리거나 겹치거나 빠지는 글이 없는지
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { fakeCanvas } from '../core/fake-canvas.mjs';
+import { WIDE, brush } from './brush.js';
+import { poster } from './draw.js';
+import { COLORS, FONTS, SIZES } from './looks.js';
+import { MANY, MAX, MONDAY, WHATS, WHY, clean, empty, fresh, lookOf, posterOf } from './model.js';
+import { qr } from './qr.js';
+
+beforeAll(() => vi.stubGlobal('Path2D', class {}));
+
+// 글만 모으는 가짜 캔버스. 그림을 그리는 일은 모두 받아 주되 하지 않는다
+function look(note, { shop = '보기카페', foot = true, size = 'square', color = 'cream', font = 'jua' } = {}) {
+  const fake = fakeCanvas();
+  const icons = [];
+  const ctx = new Proxy(fake, { get: (it, key) => (key === 'stroke' ? path => path && icons.push(path) : key in it ? it[key] : () => {}) });
+  poster(brush(ctx, 1, FONTS[font].faces), COLORS[color], SIZES[size], posterOf(note, { shop, foot }));
+  const texts = fake.drawn.map(({ str, x, y, max, width, size, align }) => {
+    const wide = Math.min(width, max ?? width);
+    const left = align === 'left' ? x : x - wide / 2;
+    return { str, left, right: left + wide, top: y - size * 0.8, bottom: y + size * 0.1, size, pressed: width > (max ?? width) + 0.5 };
+  });
+  return { texts, icons, all: texts.map(({ str }) => str).join(' ').replaceAll('\u00A0', ' '), solid: texts.map(({ str }) => str).join('').replace(/\s/g, '') };
+}
+const make = (what, more = {}) => ({ id: 'a', what, wrote: 1, look: lookOf(what, empty()), ...fresh(what, '2026-12-23', empty()), ...more });
+const outside = ({ texts }, size) => texts.filter(({ left, right, top, bottom }) => left < 20 || right > WIDE - 20 || top < 20 || bottom > SIZES[size].high - 20).map(({ str }) => str);
+const crossed = ({ texts }) => texts.flatMap((a, i) => texts.slice(i + 1).filter(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).map(b => `${a.str} × ${b.str}`));
+
+const word = (n, base = '가나다라마바사 아자차카 타파하') => base.repeat(20).slice(0, n).trim();
+const long = {
+  month: { month: '2027-05', weekly: [1], flips: ['2027-05-04', '2027-05-11'], says: Array.from({ length: MANY.says }, (_, i) => ({ day: `2027-05-${20 + i}`, say: '오전11시30분까지'.slice(0, MAX.say) })) },
+  off: { from: '2027-12-29', to: '2028-01-02', at: '10:30' },
+  open: { lines: MONDAY.slice(0, 4).map(day => ({ days: [day], from: '11:30', to: '22:30' })), rest: ['15:30', '16:30'], last: '21:30', way: 'ko' },
+  cctv: { why: WHY, where: word(MAX.where), range: word(MAX.where), hours: word(MAX.where), tel: '02-123-4567, 02-7654-32' },
+  wifi: { ssid: 'W'.repeat(MAX.ssid), pass: 'M'.repeat(MAX.pass) },
+  etc: {},
+};
+const full = what => make(what, { ...long[WHATS[what].kind], title: word(MAX.title), text: word(MAX.text) });
+const kinds = Object.keys(WHATS);
+const each = ['month', 'stop', 'hours', 'cctv', 'wifi', 'free']; // 꼴마다 하나씩
+const sizes = Object.keys(SIZES);
+
+describe('안내문 그림', () => {
+  it('채워 둔 그대로 만들면 어느 크기에서나 글이 모두 들어가고 겹치지 않는다', () => {
+    for (const what of kinds) {
+      for (const size of sizes) {
+        const it = look(make(what), { size });
+        expect([what, size, outside(it, size), crossed(it)]).toEqual([what, size, [], []]);
+        expect(Math.min(...it.texts.map(({ size }) => size))).toBeGreaterThanOrEqual(20);
+      }
+    }
+  });
+
+  it('칸마다 끝까지 적어도 잘리거나 겹치지 않는다', () => {
+    expect(each.map(what => WHATS[what].kind)).toEqual([...new Set(kinds.map(what => WHATS[what].kind))]);
+    for (const what of each) {
+      for (const size of sizes) {
+        const it = look(full(what), { size, shop: word(MAX.shop) });
+        expect([what, size, outside(it, size), crossed(it)]).toEqual([what, size, [], []]);
+      }
+    }
+  });
+
+  it('적은 말이 하나도 빠지지 않는다', () => {
+    for (const what of each) {
+      const { solid } = look(full(what), { shop: word(MAX.shop) });
+      for (const str of [word(MAX.shop), word(MAX.title), word(MAX.text)]) {
+        expect([what, solid.includes(str.replace(/\s/g, ''))]).toEqual([what, true]);
+      }
+    }
+  });
+
+  it('색과 글씨마다 그려진다', () => {
+    Object.keys(COLORS).forEach(color => expect(look(make('seol'), { color }).all).toContain('설날 휴무 안내'));
+    Object.keys(FONTS).forEach(font => expect(look(make('hours'), { font }).all).toContain('영업시간 안내'));
+  });
+});
+
+describe('안내문마다 다른 것', () => {
+  it('달력에는 그 달의 날이 모두 있고, 쉬는 날에는 휴무라고 적힌다', () => {
+    const { texts } = look(make('month', { month: '2027-01', weekly: [1], flips: ['2027-01-14'], says: [{ day: '2027-01-24', say: '18시까지' }] }));
+    const words = texts.map(({ str }) => str);
+    expect(Array.from({ length: 31 }, (_, i) => String(i + 1)).filter(n => !words.includes(n))).toEqual([]);
+    expect([words.filter(str => str === '휴무').length, words.filter(str => str === '18시까지').length]).toEqual([5, 1]);
+  });
+
+  it('며칠 쉬는지와 언제 여는지가 나란히 있다', () => {
+    const { all } = look(make('seol', { at: '10:00' }));
+    expect(all).toContain('2월 6일(토) ~ 2월 9일(화) 토 6 휴무 일 7 휴무 월 8 휴무 화 9 휴무 수 10 영업 2월 10일(수) 오전 10시부터 문을 엽니다');
+    expect(look(make('summer', { from: '2027-11-27', to: '2027-12-12' })).all).toContain('토 27 휴무 16일 동안 일 12/12 휴무 월 13 영업');
+  });
+
+  it('와이파이 비밀번호는 63자여도 한 글자도 빠지지 않고 옆으로 눌리지도 않는다', () => {
+    const pass = 'aB3$'.repeat(16).slice(0, MAX.pass);
+    const { texts, solid } = look(make('wifi', { ssid: 'bogi_cafe_5G', pass }));
+    expect(solid).toContain(pass);
+    expect(texts.filter(({ str, pressed }) => pressed && pass.includes(str))).toEqual([]);
+  });
+
+  it('자리가 모자라면 그림을 빼고 글을 크게 둔다', () => {
+    expect([look(make('hours')).icons.length, look(make('stop')).icons.length, look(full('hours')).icons.length]).toEqual([1, 1, 0]);
+    expect(look(make('mourn')).icons.length).toBe(0); // 가족상에는 넣지 않는다
+  });
+
+  it('작은 글씨를 빼면 어디에도 없다', () => {
+    expect([look(make('stop')).all.includes('too-liz.com'), look(make('stop'), { foot: false }).all.includes('too-liz.com')]).toEqual([true, false]);
+  });
+
+  it('파일로 읽은 이상한 것도 그린다', () => {
+    const { notes } = clean({ notes: kinds.map(what => ({ what })) });
+    notes.forEach(note => sizes.forEach(size => expect(() => look(note, { size, shop: '' })).not.toThrow()));
+  });
+});
+
+describe('QR 그림', () => {
+  it('네모 셋이 제자리에 있고, 길어도 만들어진다', () => {
+    const { size, dark } = qr('WIFI:T:WPA;S:bogi_cafe_5G;P:coffee1234;;');
+    const corner = (row, col) => Array.from({ length: 7 }, (_, i) => dark(row, col + i)).every(Boolean);
+    expect([corner(0, 0), corner(0, size - 7), corner(size - 7, 0), corner(size - 7, size - 7)]).toEqual([true, true, true, false]);
+    expect(qr(`WIFI:T:WPA;S:${'가'.repeat(MAX.ssid)};P:${'\\"'.repeat(MAX.pass)};;`).size).toBeLessThan(80);
+  });
+});

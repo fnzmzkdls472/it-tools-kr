@@ -11,9 +11,15 @@ export function brush(ctx, k, faces) {
     const [name, weight] = faces[face];
     return `${weight} ${size * k}px ${name ? `"${name}",` : ''}${SYSTEM}`;
   };
+  // 알맞은 크기를 찾느라 같은 글을 수없이 잰다. 한 번 잰 것을 크기에 맞춰 늘려 쓴다
+  const wides = {};
   const measure = (str, size, face = 'body') => {
-    ctx.font = font(size, face);
-    return ctx.measureText(str).width / k;
+    const known = wides[face] ??= new Map();
+    if (!known.has(str)) {
+      ctx.font = font(100, face);
+      known.set(str, ctx.measureText(str).width / k / 100);
+    }
+    return known.get(str) * size;
   };
 
   // 글꼴마다 글자가 놓이는 높이가 달라서, 글자 하나를 재서 한가운데에 오게 한다. 돌려주는 값은 글자 크기의 몇 배를 내려야 하는지

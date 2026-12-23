@@ -341,7 +341,7 @@ const PARTS = {
           return true;
         }
         if (pass.input.value && pass.input.value.length < 8) {
-          pass.say('와이파이 비밀번호는 8자가 넘습니다. 빠진 글자가 있는지 보세요.', true);
+          pass.say('와이파이 비밀번호는 8자부터입니다. 빠진 글자가 있는지 보세요.', true);
           return true;
         }
         return false;

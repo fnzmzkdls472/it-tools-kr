@@ -146,7 +146,7 @@ const MAIN = {
         const ink = off ? c.markInk : tone ? c[tone] : c.cardInk;
         b.box(x, y, wide, h, off ? { fill: c.mark, round: 24, line: c.dress === 'inner' || c.dress === 'moon' ? c.accent : undefined, thick: 4 } : { fill: c.card, round: 24, line: c.line, thick: 3 });
         b.text(week, mid, y + h * 0.2, { size: wide * 0.2, face: 'bold', color: ink });
-        b.text(n, mid, y + h * 0.5, { size: wide * (n.length > 2 ? 0.38 : 0.5), face: 'head', color: ink });
+        b.text(n, mid, y + h * 0.5, { size: Math.min(wide * 0.5, (wide - 24) / b.measure(n, 1, 'head')), face: 'head', color: ink });
         b.text(say, mid, y + h * 0.81, { size: wide * 0.2, face: 'bold', color: ink });
       }),
     };
