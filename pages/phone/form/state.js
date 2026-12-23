@@ -1,7 +1,7 @@
 // 지금 연 양식과, 이 휴대폰에 적어 둔 서류. 화면들은 모두 여기를 거쳐 읽고 고친다.
 import { today } from '../core/day.js';
 import { refresh, toast } from '../core/ui.js';
-import { calc } from './calc.js';
+import { calc, matches } from './calc.js';
 import { read } from './check.js';
 import { blank, clean, copy, mine, missing, sign, signed, unsign } from './doc.js';
 import { fill, titleOn } from './look.js';
@@ -129,6 +129,17 @@ export function addSign(id, name, drawing) {
 
 // 서명을 지운다. 지금 판과 지금의 우리 정보를 다시 따른다
 export const dropSign = id => store(id, now.form.v, unsign(formOf(now.keep.docs.get(id)), whole(id)));
+
+// ---- 손님에게 건넨 서류. 적어 두어서, 창을 닫았다 열어도 직원이 받을 때까지는 그 서류만 보인다
+// { id, depth, done }. depth 는 건넬 때의 화면이 몇 째였는지, done 은 손님이 다 적었는지
+export const held = () => now.keep.rest.guest;
+export const hold = some => now.keep.set('guest', some && { ...held(), ...some });
+
+// 손님이 서명할 칸 가운데 아직 비어 있는 것
+export function unsigned(id) {
+  const all = allOf(id);
+  return now.form.ask.filter(({ guest }) => guest).flatMap(({ fields }) => fields).filter(({ name, type, when }) => type === 'sign' && matches(when, all) && !all[name]);
+}
 
 // 보내거나(saved 면 휴대폰에 저장한) 날을 적어 둔다. 여러 장을 보내다가 돌아와도 어디까지 보냈는지 목록에 보인다. 내용을 고치면 사라진다
 export function setSent(id, saved) {

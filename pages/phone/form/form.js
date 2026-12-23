@@ -60,7 +60,7 @@ export function build(def) {
     const used = [...(i ? [] : entitles(def.title)), ...group.fields.flatMap(uses)];
     const own = me.filter(field => field.type === 'pick' && used.includes(field.name) && !rules.includes(field));
     rules.push(...own);
-    return { ...group, fields: group.fields.map(add), rules: own };
+    return { ...group, fields: group.fields.map(field => add(group.guest ? { once: true, ...field } : field)), rules: own }; // 본떠 쓸 때 손님이 적은 것이 다른 손님의 서류로 따라가지 않게 한다
   });
   const fields = [...me, ...ask.flatMap(group => group.fields)];
   const example = Object.fromEntries(Object.entries(def.example).map(([name, value]) => {

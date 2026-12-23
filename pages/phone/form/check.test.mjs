@@ -68,6 +68,8 @@ describe('틀린 정의', () => {
     ['조건의 말이 없음', [{ name: '방법', type: 'pick', options: ['현금'] }, { name: '값', type: 'money', when: { 방법: '카드' } }], [], {}, '\'방법\' 의 options 에 \'카드\' 가 없습니다'],
     ['글 칸을 말로 가름', [{ name: '이름', type: 'text' }, { name: '값', type: 'money', when: { 이름: '떡' } }], [], {}, 'true(적었을 때)나 false'],
     ['줄 표 안의 서명', [{ ...ROWS, cols: [{ name: '서명', type: 'sign' }] }], [], {}, 'cols 에는 rows, serial, sign'],
+    ['손님이 적는 묶음의 줄 표', [], [LINES], { ask: [{ title: '손님', guest: true, fields: [ROWS] }] }, '손님 > 떡: 손님이 적는 묶음(guest) 에는 rows, serial, photo'],
+    ['읽을 글의 없는 칸', [], [], { ask: [{ title: '약속', say: ['{이름} 님은'], fields: [{ name: '메모', type: 'text' }] }] }, '약속 의 say {이름}: \'이름\' 라는 칸이 없습니다'],
     ['사진으로 채우는 값 목록', [{ ...ROWS, cols: [{ name: '사진', type: 'photo' }, { name: '이름', type: 'text' }], known: [['사진'], ['가']] }], [LINES], {}, 'known 의 첫 줄에 적은 \'사진\' 는 cols 에서 글이나 숫자를 적는 칸이 아닙니다'],
     ['값 목록의 없는 칸', [{ ...ROWS, known: [['품목'], ['떡국떡']] }], [LINES], {}, 'known 의 첫 줄에 적은 \'품목\''],
     ['그리지 않은 줄 표', [ROWS], [], {}, '그리는 lines 가 없습니다'],

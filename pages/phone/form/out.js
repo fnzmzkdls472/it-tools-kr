@@ -13,6 +13,7 @@ import { ask } from './us.js';
 import { remove } from './write.js';
 
 let made = {}; // 마지막으로 그린 종이. 크게 보고 돌아왔을 때 다시 그리지 않는다
+export const drawn = id => Boolean(made.key?.startsWith(`${id} `)); // 그것이 이 서류의 종이인지
 
 // key 는 무엇을 그린 것인지. 내용이 바뀌면 key 도 달라야 한다. urls 에 그림 주소가 한 장씩 쌓이고, 다 되면 ready 가 { pngs, pdf } 를 준다
 function make(key, form, values) {

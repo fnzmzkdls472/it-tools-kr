@@ -7,7 +7,7 @@ import { inOrder } from './home.js';
 import { openKeep } from './keep.js';
 import { askFor, withJosa } from './parts.js';
 import { sign } from './sign.js';
-import { addSign, allOf, asks, begin, change, dropSign, formOf, isSigned, lacks, nameOf, now, rowOf, setSent, setUs, snapshot, whole } from './state.js';
+import { addSign, allOf, asks, begin, change, dropSign, formOf, held, hold, isSigned, lacks, nameOf, now, rowOf, setSent, setUs, snapshot, unsigned, whole } from './state.js';
 import { tiny } from './tiny.mjs';
 
 const first = tiny([
@@ -66,6 +66,39 @@ describe('적기', () => {
     expect(whole('a')).toMatchObject({ 고객: '' }); // 시작할 때의 빈 서류
     undo();
     expect(whole('a')).toMatchObject({ 고객: '박보기' });
+  });
+});
+
+describe('손님이 적는 묶음', () => {
+  const 나이 = { name: '나이', type: 'pick', options: ['어른', '아이'] };
+  const 서명 = [{ name: '회원 서명', type: 'sign' }, { name: '보호자 서명', type: 'sign', when: { 나이: '아이' } }];
+
+  it('본떠 써도 앞 손님이 적은 것은 따라가지 않는다. once: false 인 칸만 따라간다', () => {
+    publish({ ...first, ask: [...first.ask, { title: '손님', guest: true, fields: [나이, { name: '사는 곳', type: 'text', once: false }] }] });
+    begin('a');
+    put('a', { '고객': '박보기', '값': 10000, '나이': '아이', '사는 곳': '보기동' });
+    begin('b', 'a');
+    expect(whole('b')).toMatchObject({ '고객': '박보기', '값': 10000, '나이': '', '사는 곳': '보기동' });
+  });
+
+  it('보이는 서명 칸 가운데 비어 있는 것만 받는다. 직원이 받을 서명은 묻지 않는다', () => {
+    publish({ ...first, ask: [...first.ask, { title: '손님', guest: true, fields: [나이, ...서명] }] });
+    begin('a');
+    const names = () => unsigned('a').map(({ name }) => name);
+    put('a', { 고객: '박보기', 나이: '어른' });
+    expect(names()).toEqual(['회원 서명']);
+    put('a', { 나이: '아이' });
+    expect(names()).toEqual(['회원 서명', '보호자 서명']);
+    addSign('a', '회원 서명', DRAWING);
+    expect(names()).toEqual(['보호자 서명']);
+  });
+
+  it('건넨 서류를 적어 두었다가, 받으면 지운다', () => {
+    hold({ id: 'a', depth: 1, done: false });
+    hold({ done: true });
+    expect(held()).toEqual({ id: 'a', depth: 1, done: true });
+    hold();
+    expect(held()).toBe(undefined);
   });
 });
 

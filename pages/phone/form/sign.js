@@ -1,9 +1,10 @@
 // 손가락 서명. 화면을 넓게 쓰고, 쓰는 동안 화면이 손가락을 따라 움직이지 않는다.
 import { drawing, pad, tooSmall } from '../core/ink.js';
 import { back, button, h, hush, replace } from '../core/ui.js';
+import { signedByGuest } from './guest.js';
 import { fill, titleOn } from './look.js';
 import { gone, mine, plain, screen } from './parts.js';
-import { addSign, allOf, formOf, isSigned, now, whole } from './state.js';
+import { addSign, allOf, formOf, held, isSigned, now, whole } from './state.js';
 
 // 적는 화면에 있는 서명 칸. 서명이 있으면 작게 보이고, 없으면 서류로 가는 단추를 둔다. 무엇에 서명하는지 보고 나서 서명하게, 서명은 서류 화면에서만 받는다
 export function signRow(field, receive) {
@@ -58,7 +59,7 @@ export function sign({ id, name }) {
       return;
     }
     addSign(id, name, made);
-    replace('thanks', { id });
+    held() ? signedByGuest() : replace('thanks', { id });
   });
   function ready() {
     const empty = !board.read();

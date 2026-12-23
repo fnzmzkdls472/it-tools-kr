@@ -138,6 +138,7 @@ export function checkPaper({ wrong, bad, values, find, condition }, form) {
     return;
   }
   form.fields.filter(({ say }) => say).forEach(({ name, say }) => words(`${name} 의 say`, say, map));
+  form.ask.forEach(({ title, say = [] }) => say.forEach(text => words(`${title} 의 say`, text, map)));
   Object.entries({ title: form.title ?? '', file: form.file }).forEach(([where, value]) => (Array.isArray(value) ? value : [[value]]).forEach(([text, when]) => {
     words(where, text, map);
     condition(where, when, map);

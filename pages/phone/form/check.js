@@ -65,7 +65,7 @@ function checkShape(note, fields, place) {
 }
 
 // 칸의 뜻: 이름이 겹치지 않는지, 조건과 셈에 쓴 칸이 있는지. 위에서 아래로 셈하므로 map 에는 위에 있는 칸만 들어 있다
-// kind: 'me' 우리 정보, 'ask' 서류, 'cols' 줄 표 안
+// kind: 'me' 우리 정보, 'ask' 서류, 'guest' 서류에서 손님이 적는 묶음, 'cols' 줄 표 안
 function checkFields(note, fields, map, place, kind) {
   const { bad, find, condition } = note;
   const names = new Set();
@@ -77,7 +77,7 @@ function checkFields(note, fields, map, place, kind) {
     }
     names.add(name);
     if (NOT_IN[kind].includes(type)) {
-      bad(where, `${kind} 에는 ${NOT_IN[kind].join(', ')} 를 넣을 수 없습니다`);
+      bad(where, `${kind === 'guest' ? '손님이 적는 묶음(guest)' : kind} 에는 ${NOT_IN[kind].join(', ')} 를 넣을 수 없습니다`);
     }
     if (kind === 'me' && start === 'last') {
       bad(where, 'me 에는 start: \'last\' 를 쓸 수 없습니다');
@@ -230,7 +230,7 @@ export function check(def) {
   }
   const map = {};
   checkFields(note, def.me ?? [], map, ['me'], 'me');
-  def.ask.forEach(({ title, fields }) => checkFields(note, fields, map, [title], 'ask'));
+  def.ask.forEach(({ title, fields, guest }) => checkFields(note, fields, map, [title], guest ? 'guest' : 'ask'));
   if (def.kind && !def.ask.some(({ fields }) => fields.some(({ name, type }) => name === def.kind && type === 'pick'))) {
     bad('kind', '서류마다 고르는 칸(ask 의 pick)의 이름을 적습니다');
   }

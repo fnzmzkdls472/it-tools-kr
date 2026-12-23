@@ -2,12 +2,13 @@
 import { today } from '../core/day.js';
 import { button, go, h, refresh, start } from '../core/ui.js';
 import { backup } from './backup.js';
+import { before, guarded, guest, read } from './guest.js';
 import { home } from './home.js';
 import { line } from './line.js';
 import { empty, sheet, zoom } from './out.js';
 import { plain, screen } from './parts.js';
 import { sign, thanks } from './sign.js';
-import { asks, forget, newId, now } from './state.js';
+import { asks, forget, hold, newId, now } from './state.js';
 import { company } from './us.js';
 import { write } from './write.js';
 
@@ -40,23 +41,23 @@ export function run({ key, paths, ...options }) {
   if (own && at?.screen && (!paths[at.screen] || asks(at.params.id))) { // 종이에서 다른 화면으로 갔거나 우리 정보를 적던 중이면 주소만 제자리로 돌려, 새로 고쳐도 그 화면이 나오게 한다
     history.replaceState(at, '', now.url);
   }
-  start({
-    root,
-    first: 'home',
-    screens: {
-      home,
-      write: writing(opened(write)),
-      line: writing(opened(line)),
-      sign: writing(opened(sign)),
-      thanks: opened(thanks),
-      sheet: opened(sheet),
-      zoom,
-      empty: writing(empty),
-      company: writing(company),
-      backup,
-    },
-    paths,
-  });
+  const screens = {
+    home,
+    write: writing(opened(write)),
+    line: writing(opened(line)),
+    before: writing(opened(before)),
+    guest: opened(guest),
+    read: opened(read),
+    sign: writing(opened(sign)),
+    thanks: opened(thanks),
+    sheet: opened(sheet),
+    zoom,
+    empty: writing(empty),
+    company: writing(company),
+    backup,
+  };
+  now.closed && hold();
+  start({ root, first: 'home', screens: guarded(screens), paths });
   if (key) { // start 가 지운 열쇠를 되돌려 놓는다. 홈 화면에 추가한 것은 저장하는 곳이 따로라서 주소에 열쇠가 있어야 열린다
     history.replaceState(history.state, '', `#${key}`);
   }

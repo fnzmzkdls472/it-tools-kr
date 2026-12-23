@@ -50,7 +50,7 @@ export const TOP = {
   example: [v => isThing(v) && Object.values(v).every(one => !Array.isArray(one?.[0]) || sheet[0](one)), `{ 칸: 값 }. 줄 표의 값은 ${sheet[1]}`],
 };
 export const COPIES = { names: words, down: mm, swap: [v => isThing(v) && Object.entries(v).flat().every(isColor), '{ \'#바꿀 색\': \'#바뀐 색\' }'] };
-export const GROUP = { title: word, fields: things };
+export const GROUP = { title: word, say: words, guest: yes, fields: things };
 export const PAGE = { draw: things, again: word, when };
 
 // ---- 적는 칸
@@ -78,7 +78,7 @@ export const TYPES = {
   seal: typed(),
 };
 export const NEEDS = { pick: ['options'], many: ['options'], rows: ['cols'] };
-export const NOT_IN = { me: ['rows', 'serial', 'photo', 'sign'], cols: ['rows', 'serial', 'sign', 'image', 'seal'], ask: [] }; // 거기에는 넣지 못하는 칸
+export const NOT_IN = { me: ['rows', 'serial', 'photo', 'sign'], cols: ['rows', 'serial', 'sign', 'image', 'seal'], ask: [], guest: ['rows', 'serial', 'photo', 'image', 'seal'] }; // 거기에는 넣지 못하는 칸
 
 const sums = [v => listOf(one => isText(one) || Number.isFinite(one))(v), '[칸 이름이나 수, …]'];
 const won = oneOf('버림', '반올림');

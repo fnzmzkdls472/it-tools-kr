@@ -1,6 +1,7 @@
 /* 양식 화면에만 있는 모양. 색과 칸과 단추는 월말 거래명세서와 같다 */
 @import "../phone.css";
 @import "../ink.css";
+@import "../guest.css";
 
 .screen [hidden]{display:none}
 .screen>h1{font-size:27px;letter-spacing:-.03em;outline:0}
