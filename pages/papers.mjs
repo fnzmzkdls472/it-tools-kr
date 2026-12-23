@@ -1,6 +1,10 @@
-// 인쇄해서 손으로 적는 빈 양식(PDF). scripts/blank-forms.mjs 로 만든다. wide: 가로로 뽑는 양식
+// 인쇄해서 손으로 적는 빈 양식(PDF). scripts/blank-forms.mjs 로 만든다. wide: 가로로 뽑는 양식. 한 글에 여러 양식을 둘 때는 note 를 글(guide)의 paperNote 에 적는다
 export const PAPERS = {
   schedule: { name: '근무표 빈 양식, 주간과 2027년 월간', note: 'A4 가로 열네 쪽입니다. 첫 쪽은 주간이고, 다음 열두 쪽은 요일과 공휴일을 찍은 2027년 1월부터 12월까지입니다. 마지막 쪽은 아무 달에나 쓰는 월간입니다. 필요한 쪽만 인쇄하세요.', file: 'staff-schedule-blank.pdf', img: 'staff-schedule-form.png', alt: '2027년 1월 근무표 빈 양식. 날짜와 요일이 찍혀 있고, 이름 열두 줄과 근무 시간을 적는 칸이 있다', wide: true },
+  rice: { name: '떡집 주문서', file: 'order-rice-cake-blank.pdf', img: 'order-rice-cake-form.png', alt: '떡집 주문서 빈 양식. 찾는 날과 시각, 손님, 품목 여섯 줄, 부탁한 말, 합계와 남은 돈을 적는 칸이 있고, 오른쪽에 손님에게 떼어 줄 쪽지가 붙어 있다' },
+  cake: { name: '케이크 주문서', file: 'order-cake-blank.pdf', img: 'order-cake-form.png', alt: '케이크 주문서 빈 양식. 종류와 맛, 크기, 케이크에 쓸 글, 색과 그림, 초의 수, 뺄 것을 적는 칸이 있고, 오른쪽에 손님에게 떼어 줄 쪽지가 붙어 있다' },
+  flower: { name: '꽃집 주문서', file: 'order-flower-blank.pdf', img: 'order-flower-form.png', alt: '꽃 주문서 빈 양식. 주문한 분과 받는 분, 배달할 곳, 꽃의 종류와 색, 리본에 쓸 글과 보내는 이름을 적는 칸이 있고, 오른쪽에 손님에게 떼어 줄 쪽지가 붙어 있다' },
+  day: { name: '하루치 예약 장부', file: 'order-day-blank.pdf', img: 'order-day-form.png', alt: '하루치 예약 장부 빈 양식. 시각, 손님과 전화, 품목과 수량, 부탁한 말, 남은 돈, 드림을 적는 줄이 있다' },
   delivery: { name: '거래명세서 빈 양식', note: 'A4 한 장에 두 부가 나옵니다. 위와 아래에 똑같이 적고, 잘라서 한 부씩 가지세요.', file: 'delivery-statement-blank.pdf', img: 'delivery-statement-form.png', alt: '거래명세서 빈 양식. 위쪽 절반은 받는 곳 보관용, 아래쪽 절반은 보내는 곳 보관용이다' },
   quote: { name: '견적서 빈 양식', note: 'A4 한 장입니다. 유효 기간, 돈을 받는 날, 따로 받는 비용을 적는 칸이 있습니다.', file: 'quote-form-blank.pdf', img: 'quote-form.png', alt: '견적서 빈 양식. 품목 열다섯 줄과 합계, 돈을 받는 날, 따로 받는 비용, 입금 계좌를 적는 칸이 있다' },
   work: { name: '작업확인서 빈 양식', note: 'A4 한 장입니다. 추가 작업과 남은 돈, 고객 서명을 적는 칸이 있습니다.', file: 'work-report-blank.pdf', img: 'work-report-form.png', alt: '작업확인서 빈 양식. 처음 견적, 추가 작업, 미리 받은 돈, 남은 돈, 사진 장수, 고객 서명을 적는 칸이 있다' },

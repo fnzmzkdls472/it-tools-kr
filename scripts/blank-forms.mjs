@@ -5,6 +5,9 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
+import { SITE } from '../pages/config.mjs';
+import { GUIDES } from '../pages/guides.mjs';
+import { PAPERS } from '../pages/papers.mjs';
 import { HOLIDAYS } from '../pages/phone/core/holidays.js';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
@@ -14,6 +17,7 @@ const face = async (name, weight) => `@font-face{font-family:P;font-weight:${wei
 const CSS = `
 @page{size:A4;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
+a{color:inherit;text-decoration:none}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font:400 9.6pt/1.25 P;color:#1a1a1a}
 .page{width:210mm;height:297mm;padding:12mm 13mm;overflow:hidden;position:relative}
@@ -235,7 +239,115 @@ ${Array.from({ length: 11 }, () => `<tr style="height:11.4mm"><td></td>${'<td></
 </table>${news(12)}`) + Array.from({ length: 12 }, (_, i) => month(i + 1)).join('') + month(0);
 }
 
+// 예약 주문서: 한 장에 주문 두 건. 왼쪽은 가게에 두고, 오른쪽은 떼어서 손님에게 준다
+const pick = (...list) => list.map(word => `<span style="margin-right:4.2mm;white-space:nowrap"><i class="box"></i>${word}</span>`).join('');
+const low = (mm, text = '') => `<td class="hint" style="height:${mm}mm;vertical-align:bottom;padding-bottom:.8mm;font-size:7.8pt">${text}</td>`;
+const when = '<b style="font-size:11.5pt;white-space:nowrap">&emsp;&emsp;&ensp;월&emsp;&emsp;&ensp;일&emsp;&emsp;요일</b>';
+const at = `<span style="white-space:nowrap">${pick('오전', '오후').replace(/4\.2mm/g, '2mm')}&emsp;&emsp;시&emsp;&emsp;분</span>`;
+const person = (word, mm) => `<tr style="height:${mm}mm"><th>${word}</th><td class="r hint" style="font-size:7.8pt">이름</td><th>전화</th><td></td></tr>`;
+function money(word = '합계') {
+  return `<table>${cols([17, 26, 17, 27, 17, 26])}
+<tr style="height:9.4mm"><th>${word}</th><td class="r hint">원</td><th>받은 돈</th><td class="r hint">원</td><th style="font-size:10pt">남은 돈</th><td class="r hint">원</td></tr>
+<tr style="height:6.2mm"><th style="font-size:8pt">돈 받은 방법</th><td colspan="5">${pick('현금', '카드', '계좌이체')}</td></tr></table>`;
+}
+
+function slip(title, body, stub, last = '찾으러 오실 때 보여 주세요.') {
+  const half = `<section style="height:134.4mm;display:flex;justify-content:space-between">
+<div style="width:130mm">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;height:9mm;padding-bottom:1.4mm"><h1 style="font-size:17pt;letter-spacing:.2em;text-indent:0;white-space:nowrap">${title}</h1><span style="color:#444;font-size:8.6pt;white-space:nowrap">주문한 날&emsp;&emsp;월&emsp;&emsp;일&emsp;&emsp;받은 사람&emsp;&emsp;&emsp;&emsp;&emsp;</span></div>
+${body}</div>
+<i style="width:0;border-left:.25mm dashed #9a9a9a"></i>
+<div class="red" style="width:46mm">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;height:9mm;padding-bottom:1.4mm"><b style="font-size:12.5pt;color:var(--c)">주문 확인</b><span style="color:var(--c);font-weight:700;font-size:8.6pt">손님용</span></div>
+<table>${cols([14.5, 31.5])}
+<tr style="height:11.4mm"><th>${stub}</th><td class="r" style="white-space:nowrap">월&emsp;&emsp;&ensp;일&emsp;&emsp;요일</td></tr>
+<tr style="height:8.4mm"><th>시각</th><td><span style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:7.2pt;line-height:1.3">오전<br>오후</span><span>시&emsp;&emsp;&ensp;분</span></span></td></tr>
+<tr style="height:8.4mm"><th>이름</th><td class="r hint">님</td></tr>
+<tr style="height:43mm"><th>주문<br>내용</th><td></td></tr>
+<tr style="height:7.8mm"><th>합계</th><td class="r hint">원</td></tr>
+<tr style="height:7.8mm"><th>받은 돈</th><td class="r hint">원</td></tr>
+<tr style="height:9.4mm"><th>남은 돈</th><td class="r hint">원</td></tr>
+<tr style="height:21mm"><th>가게</th>${low(21, '이름과 전화, 또는 도장')}</tr>
+</table>
+<p style="margin-top:1.4mm;font-size:7.8pt;color:#444;text-align:center">${last}</p>
+</div></section>`;
+  return `<div class="page" style="padding-top:9mm">${half}
+<div style="height:8mm;display:flex;align-items:center;gap:3mm;color:#8a8a8a;font-size:7.6pt"><i style="flex:1;border-top:.25mm dashed #9a9a9a"></i>자르는 곳<i style="flex:1;border-top:.25mm dashed #9a9a9a"></i></div>
+${half}
+<p class="foot" style="bottom:5mm">too-liz.com</p></div>`;
+}
+
+function riceCake() {
+  return slip('주문서', `<table>${cols([20, 47, 13, 50])}
+<tr style="height:11.4mm"><th style="font-size:10.5pt">찾는 날</th><td colspan="3"><span style="display:flex;justify-content:space-between;align-items:center">${when}${at}</span></td></tr>
+${person('손님', 8.4)}
+<tr style="height:8.4mm"><th>받는 방법</th><td colspan="3">${pick('찾아가심', '배달')}</td></tr>
+<tr style="height:8.4mm"><th>배달할 곳</th><td colspan="3"></td></tr>
+</table><div class="gap"></div>
+<table>${cols([44, 16, 26, 19, 25])}
+<tr style="height:5.6mm"><th>품목</th><th>수량</th><th>단위</th><th>하나 값</th><th>금액</th></tr>
+${Array.from({ length: 6 }, () => '<tr style="height:7.4mm"><td></td><td></td><td class="c hint" style="letter-spacing:.02em">되&ensp; 말&ensp; kg&ensp; 개</td><td></td><td></td></tr>').join('')}
+</table><div class="gap"></div>
+<table>${cols([20, 110])}
+<tr style="height:15.4mm"><th>부탁한 말</th><td style="vertical-align:top;padding-top:1.4mm">${pick('썰어서', '통째로', '낱개 포장', '고물 따로')}</td></tr>
+</table><div class="gap"></div>${money()}`, '찾는 날');
+}
+
+function cake() {
+  return slip('케이크 주문서', `<table>${cols([20, 47, 13, 50])}
+<tr style="height:11.4mm"><th style="font-size:10.5pt">찾는 날</th><td colspan="3"><span style="display:flex;justify-content:space-between;align-items:center">${when}${at}</span></td></tr>
+${person('손님', 8.4)}
+<tr style="height:8.4mm"><th>받는 방법</th><td colspan="3">${pick('찾아가심', '배달')}<span class="hint">배달할 곳</span></td></tr>
+</table><div class="gap"></div>
+<table>${cols([20, 110])}
+<tr><th>종류와 맛</th>${low(8.4)}</tr>
+<tr style="height:7.6mm"><th>크기</th><td>${pick('도시락', '1호', '2호', '3호', '')}</td></tr>
+<tr><th>쓸 글</th>${low(14, '띄어쓰기와 부호까지 그대로 적고, 손님에게 읽어 드리세요')}</tr>
+<tr><th>색과 그림</th>${low(29, '참고 사진은 문자로 받아 두세요')}</tr>
+<tr style="height:7.6mm"><th>초</th><td>긴 초&emsp;&emsp;&ensp;개&emsp;짧은 초&emsp;&emsp;&ensp;개&emsp;숫자 초&emsp;&emsp;&emsp;&emsp;${pick('폭죽')}</td></tr>
+<tr><th>뺄 것</th>${low(8, '알레르기가 있거나 못 드시는 재료')}</tr>
+</table><div class="gap"></div>${money()}`, '찾는 날');
+}
+
+function flower() {
+  return slip('꽃 주문서', `<table>${cols([20, 47, 13, 50])}
+<tr style="height:11.4mm"><th style="font-size:10.5pt">받는 날</th><td colspan="3"><span style="display:flex;justify-content:space-between;align-items:center">${when}${at}</span></td></tr>
+${person('주문한 분', 8)}
+<tr style="height:7.4mm"><th>받는 방법</th><td colspan="3">${pick('찾아가심', '배달')}</td></tr>
+${person('받는 분', 8)}
+<tr style="height:10.6mm"><th>배달할 곳</th><td colspan="3"></td></tr>
+</table><div class="gap"></div>
+<table>${cols([20, 110])}
+<tr style="height:7.6mm"><th>종류</th><td style="font-size:9pt">${pick('꽃다발', '바구니', '화분', '축하 화환', '근조 화환').replace(/4\.2mm/g, '2.4mm')}</td></tr>
+<tr><th>꽃과 색</th>${low(13, '넣을 꽃, 분위기, 빼 달라는 꽃')}</tr>
+<tr><th>쓸 글</th>${low(12.4, '리본이나 카드에 쓸 말')}</tr>
+<tr><th>보내는 이름</th>${low(9.6, '회사와 직함까지')}</tr>
+<tr style="height:7.2mm"><th>보내는 분</th><td>${pick('받는 분께 알려도 됨', '알리지 않기')}</td></tr>
+<tr style="height:7.6mm"><th>배달 마침</th><td class="hint">&emsp;&emsp;&ensp;시&emsp;&emsp;&ensp;분&emsp;&emsp;받은 사람</td></tr>
+</table><div class="gap"></div>${money()}`, '받는 날', '바꿀 것이 있으면 전화해 주세요.');
+}
+
+// 하루치 예약 장부: 그날 주문을 시각 순서로 옮겨 적고, 만들 것을 더한다
+function dayList() {
+  return `<div class="page">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:3.4mm"><h1 style="font-size:21pt;letter-spacing:.16em;text-indent:0">예약 장부</h1><b style="font-size:12.5pt">&emsp;&emsp;&emsp;월&emsp;&emsp;&emsp;일&emsp;&emsp;&emsp;요일</b><span style="color:#444">가게 ${line(34)}</span></div>
+<table>${cols([20, 42, 62, 28, 22, 10])}
+<tr style="height:6.6mm"><th>시각</th><th>손님과 전화</th><th>품목과 수량</th><th>부탁한 말</th><th>남은 돈</th><th>드림</th></tr>
+${Array.from({ length: 18 }, () => '<tr style="height:11.2mm"><td></td><td></td><td></td><td></td><td></td><td class="c"><i class="box" style="margin:0"></i></td></tr>').join('')}
+</table>
+<div class="gap" style="height:3.4mm"></div>
+<table>${cols([20, ...Array.from({ length: 4 }, () => [27, 14]).flat()])}
+<tr style="height:6.4mm"><th rowspan="5" style="font-size:10pt">만들 것</th>${'<th>품목</th><th>수량</th>'.repeat(4)}</tr>
+${Array.from({ length: 4 }, () => `<tr style="height:8mm">${'<td></td>'.repeat(8)}</tr>`).join('')}
+</table>
+<p class="foot">too-liz.com</p></div>`;
+}
+
 const FORMS = [
+  ['order-rice-cake-blank.pdf', '떡집 주문서 빈 양식', riceCake()],
+  ['order-cake-blank.pdf', '케이크 주문서 빈 양식', cake()],
+  ['order-flower-blank.pdf', '꽃집 주문서 빈 양식', flower()],
+  ['order-day-blank.pdf', '하루치 예약 장부 빈 양식', dayList()],
   ['delivery-statement-blank.pdf', '거래명세서 빈 양식, 한 장에 두 부', delivery()],
   ['quote-form-blank.pdf', '견적서 빈 양식', quote()],
   ['work-report-blank.pdf', '작업확인서 빈 양식', work()],
@@ -244,16 +356,20 @@ const FORMS = [
   ['staff-schedule-blank.pdf', `근무표 빈 양식, 주간과 ${YEAR}년 월간`, schedule()],
 ];
 
+// 파일만 전해 받은 사람이 맨 아래 주소를 누르면 그 양식이 있는 안내 글이 열린다
+const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(key => PAPERS[key]?.file === name)).slug}`;
+
 const css = CSS + (await face('Regular', 400)) + (await face('Bold', 700));
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] === process.argv[3])) {
   const page = await browser.newPage();
-  await page.setContent(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`);
+  await page.setContent(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body.replaceAll('>too-liz.com</p>', `><a href="${guideOf(name)}">too-liz.com</a></p>`)}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : [794, 1123, 0]; // 근무표는 둘째 쪽인 1월을 보여 준다
+  // 근무표는 둘째 쪽인 1월을, 주문서는 위쪽 절반만 보여 준다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : name.startsWith('order') ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();

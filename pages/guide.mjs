@@ -21,6 +21,12 @@ function paper(p, phone, excel) {
   return `<div class="paper${p.wide ? ' wide' : ''}"><a href="${file}" tabindex="-1" aria-hidden="true"><img src="${asset(`img/${p.img}`)}" width="${width}" height="${height}" alt="${esc(p.alt)}"></a><div><b>${esc(p.name)}</b><p>${esc(p.note)}</p><div class="acts"><a class="btn line" href="${file}">PDF로 받기</a>${phone ? `<a class="btn on-phone" href="${phone.path}">휴대폰에서 바로 만들기</a>` : ''}${excel ? `<a class="btn on-pc" href="${excel}">엑셀로 받기</a>` : ''}</div></div></div>`;
 }
 
+// 빈 양식이 여럿일 때는 작은 그림을 나란히 놓는다. 그림을 누르면 PDF 가 열린다
+function papers(list, note, phone) {
+  return `<div class="slips">${list.map(p => `<a href="${asset(`files/${p.file}`)}"><img src="${asset(`img/${p.img}`)}" width="794" height="555" alt="${esc(p.alt)}"><b>${esc(p.name)}</b><span>PDF로 받기</span></a>`).join('')}</div>
+<p class="slip-note">${esc(note)}</p>${phone ? `\n<div class="next on-phone" style="margin-top:18px"><a class="btn" href="${phone.path}">휴대폰에서 바로 만들기</a></div>` : ''}`;
+}
+
 export function guide(g) {
   const path = guidePath(g);
   const phone = PHONES.find(p => p.path === g.phone);
@@ -42,7 +48,7 @@ export function guide(g) {
 <div class="head">
 <h1>${esc(g.h1)}</h1>
 <p class="lead">${keep(esc(g.lead))}</p>
-${g.paper ? `${kakao(path)}\n${paper(PAPERS[g.paper], phone, g.next.href.startsWith('/excel/') && g.next.href)}` : ''}
+${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper.map(key => PAPERS[key]), g.paperNote, phone) : paper(PAPERS[g.paper], phone, g.next.href.startsWith('/excel/') && g.next.href)}` : ''}
 </div>
 <div class="text">
 ${g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${keep(tables(b.html))}`).join('\n')}
@@ -57,8 +63,8 @@ ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내
 
 export function guideList() {
   return shell({
-    title: '거래명세서, 견적서, 부가세 안내 글 | too-liz',
-    desc: '거래명세서, 견적서, 납품확인서, 작업확인서, 지출결의서 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
+    title: '거래명세서, 견적서, 주문서, 부가세 안내 글 | too-liz',
+    desc: '거래명세서, 견적서, 주문서, 근무표, 납품확인서, 작업확인서, 지출결의서 쓰는 법과 전월 미수금, 부가세 1원 차이, 재고 최소 수량을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">
