@@ -5,7 +5,7 @@
 //   say:<번호>:<때>-<누구>  주고받은 말 하나. 누구는 guest(보낸 이)나 us(저희)
 //   file:<번호>:<이름표>    사진이나 파일. 이름표가 g 로 시작하면 보낸 이의 것, u 로 시작하면 저희 것
 //   bell:<번호>:<때>       운영자에게 메일로 알릴 것. bell.js 가 알리고 지운다
-//   door:<섞은 열쇠>        알림 메일에 든 열쇠로 열 수 있는 신청의 번호
+//   door:<섞은 열쇠>        신청 하나만 여는 열쇠. 알림 메일에 든 것은 운영자의 것이고, desk 가 붙은 것은 그 일을 맡은 AI 대화의 것이다
 //   open:<번호>           운영자가 보고 AI 도구에 넣어도 된다고 한 신청. 본 파일(seen)과 가린 파일(hidden)의 이름표가 있다
 //   gone:<번호>           보낸 이가 지운 신청의 번호. 이미 읽어 간 것도 지우라고 알린다
 // <번호>는 보낸 이의 열쇠를 섞은 값이다. 번호만 보고는 열쇠를 알 수 없다.
@@ -13,7 +13,8 @@
 // 누가 무엇을 할 수 있나:
 //   guest(x-key)   자기 신청을 보내고, 주고받은 말을 보고, 저희가 올린 파일을 받고, 모두 지운다. 보낸 양식은 다시 내려받지 못한다
 //   owner(x-door)  운영자. 신청 하나를 다 보고, 사진에 남은 손님 정보를 가리고, AI 도구에 넣어도 되는지 정한다
-//   desk(x-desk)   AI 도구. 운영자가 보고 넘긴 것만 읽고 답을 적는다. 답 받을 번호나 메일 주소는 보지 못한다
+//   desk(x-desk)   AI 도구. 운영자가 보고 넘긴 것만 읽고 답을 적는다. 답 받을 번호나 메일 주소는 보지 못한다.
+//                  한 분의 일을 맡은 대화에는 그 신청 하나만 여는 열쇠(x-door)를 준다. 한 분의 파일에 이상한 것이 있어도 다른 신청에는 닿지 못한다
 import { AGREED, DAYS, FILE_DAYS, MAX_FILES, MAX_SAY, MAX_SIZE, WANTS, contactOf, fits, isDoor, isKey, newDoor, numberOf, veil } from './rules.js';
 
 // AI 도구가 쓰는 열쇠를 섞은 값. 열쇠는 저장소에 두지 않는다. 잃어버리면 새로 만들어 이 값만 바꾼다
@@ -41,6 +42,13 @@ export async function makeDoor(store, id, days) {
   return door;
 }
 
+// 신청 하나의 일만 맡는 AI 대화의 열쇠
+async function makePass(store, id) {
+  const pass = newDoor();
+  await store.put(await doorOf(pass), JSON.stringify({ id, desk: true }), KEEP);
+  return pass;
+}
+
 async function whoIs(request, store, desk) {
   const [key, door, tool] = ['x-key', 'x-door', 'x-desk'].map(name => request.headers.get(name));
   if (tool) {
@@ -53,7 +61,11 @@ async function whoIs(request, store, desk) {
   }
   if (door) {
     const one = isDoor(door) && await store.get(await doorOf(door), 'json');
-    return one ? { side: 'owner', id: one.id } : null;
+    if (!one?.desk) {
+      return one ? { side: 'owner', id: one.id } : null;
+    }
+    const open = await store.get(`open:${one.id}`, 'json');
+    return open ? { side: 'desk', id: one.id, open, pass: true } : { side: 'list', pass: true };
   }
   return isKey(key) ? { side: 'guest', id: await idOf(key), key } : null;
 }
@@ -282,7 +294,7 @@ export async function serve(request, store, path = [], desk = DESK) {
     return no(404, 'path');
   }
   if (side === 'list') { // 신청을 고르지 않았거나, 고른 것이 아직 넘어오지 않았다
-    return at === 'GET list' ? listAll(store) : no(403, 'later');
+    return at === 'GET list' && !who.pass ? listAll(store) : no(403, 'later');
   }
   if (what === 'f' && tag) {
     switch (at) {
@@ -300,6 +312,7 @@ export async function serve(request, store, path = [], desk = DESK) {
     case 'POST ': return newAsk(request, store, who);
     case 'POST say': return newSay(request, store, who);
     case 'POST open': return side === 'owner' ? release(request, store, who) : no(405, 'method');
+    case 'POST pass': return side === 'desk' && !who.pass ? json(200, { pass: await makePass(store, who.id) }) : no(405, 'method');
     case 'POST door': return side === 'desk' ? json(200, { door: await makeDoor(store, who.id, 3) }) : no(405, 'method');
     case 'DELETE ': return side === 'owner' ? no(405, 'method') : erase(store, who);
     default: return no(404, 'path');

@@ -13,7 +13,7 @@ function fakeStore() {
     data,
     async put(name, value, { expirationTtl, expiration, metadata } = {}) {
       const days = Math.round((expirationTtl ?? expiration - Date.now() / 1000) / 86400);
-      expect(days).toBe(name.startsWith('door:') ? 3 : name.startsWith('file:') && name.split(':')[2].startsWith('g') ? FILE_DAYS : DAYS);
+      expect(days).toBe(name.startsWith('door:') ? (JSON.parse(value).desk ? DAYS : 3) : name.startsWith('file:') && name.split(':')[2].startsWith('g') ? FILE_DAYS : DAYS);
       data.set(name, { value: typeof value === 'string' ? value : Buffer.from(await new Response(value).arrayBuffer()), metadata: metadata ?? null });
     },
     async get(name, how) {
@@ -359,6 +359,43 @@ describe('운영자와 AI 도구', () => {
     expect((await call('POST', 'open', { body: { seen: [tag], hidden: [] } })).status).toBe(405);
     expect((await call('POST', 'open', { as: await owner(), body: { seen: ['../x'], hidden: [] } })).status).toBe(400);
     expect((await call('POST', 'door', {})).status).toBe(405);
+  });
+
+  it('한 분의 일을 맡은 대화는 그 신청만 읽고 답한다', async () => {
+    const { tag, body: { number } } = await send();
+    const mine = key;
+    expect((await call('POST', 'pass', { as: await owner() })).status).toBe(405);
+    expect((await call('POST', 'pass')).status).toBe(405);
+    expect((await call('POST', 'pass', { as: await desk() })).status).toBe(403); // 넘기기 전에는 만들지 못한다
+    await release([tag]);
+    const { body: { pass } } = await call('POST', 'pass', { as: await desk() });
+    const as = { 'x-door': pass };
+    expect([...store.data].filter(([name, { value }]) => `${name}${value}`.includes(pass))).toEqual([]);
+    const { body } = await call('GET', '', { as });
+    expect(body).toMatchObject({ number, contact: { to: '010-****-5678' }, open: { seen: [tag] } });
+    expect(JSON.stringify(body)).not.toContain(mine);
+    expect(body).not.toHaveProperty('left');
+    expect((await call('GET', `f/${tag}`, { as })).body).toEqual(Buffer.from(photo));
+    expect((await call('POST', 'say', { as, body: { say: '만들어 드릴 수 있습니다' } })).status).toBe(200);
+    expect(isDoor((await call('POST', 'door', { as })).body.door)).toBe(true);
+    // 목록을 보거나, 열쇠를 더 만들거나, 운영자가 할 일을 하지는 못한다
+    expect((await call('GET', 'list', { as })).status).toBe(404); // 신청이 골라져 있으면 목록이라는 자리가 없다
+    expect((await call('POST', 'pass', { as })).status).toBe(405);
+    expect((await call('POST', 'open', { as, body: { seen: [], hidden: [] } })).status).toBe(405);
+    expect((await call('PUT', `f/${tag}`, { as, body: photo, head: { 'content-type': 'image/jpeg', 'x-name': 'a.jpg' } })).status).toBe(400);
+    expect((await call('DELETE', `f/${tag}`, { as })).status).toBe(405);
+    // 다른 분의 신청을 골라 보내도 제 것만 보인다
+    key = newKey();
+    const other = await send();
+    await release([other.tag]);
+    expect((await call('GET', '', { as: { ...as, 'x-ask': await idOf(key) } })).body.number).toBe(number);
+    expect((await call('GET', `f/${other.tag}`, { as })).status).toBe(404);
+    // 보낸 분이 지우면 아무것도 열리지 않는다
+    key = mine;
+    await call('DELETE', '');
+    for (const [method, path] of [['GET', ''], ['GET', 'list'], ['GET', `f/${tag}`], ['POST', 'say'], ['POST', 'door'], ['POST', 'pass']]) {
+      expect((await call(method, path, { as, ...(method === 'POST' ? { body: { say: '가' } } : {}) })).status).toBe(403);
+    }
   });
 
   it('AI 도구가 만든 주소로 운영자가 그 신청만 연다', async () => {
