@@ -21,10 +21,10 @@ export function stack(top) {
   };
 }
 
-// 줄을 나눠 적은 글. { height, draw(붓, x, y), rows 한 줄씩 나눈 것 }
-export function writing(p, text, width, { size, bold = false, ...style }) {
+// 줄을 나눠 적은 글. { height, draw(붓, x, y), rows 한 줄씩 나눈 것 }. lines: 몇 줄까지. 넘치면 끝을 줄인다
+export function writing(p, text, width, { size, bold = false, lines = 99, ...style }) {
   const height = step(size);
-  const rows = text.split('\n').flatMap(part => p.fit(part, width, { size, min: size, bold, lines: 99 }).lines).map(line => ({
+  const rows = text.split('\n').flatMap(part => p.fit(part, width, { size, min: size, bold, lines }).lines).map(line => ({
     height,
     draw: (brush, x, y) => brush.text(line, x, y, width, height, { size, min: size, bold, pad: 0, color: INK, ...style }),
   }));

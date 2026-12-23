@@ -1,6 +1,7 @@
 /* 맡은 물건 접수증 화면에만 있는 모양. 품목 칸과 적은 것을 보는 모양은 예약 주문서와 같다 */
 @import "../phone.css";
 @import "../item.css";
+@import "../photos.css";
 
 /* 목록: 번호, 이름과 맡은 것, 다음 일 */
 .group{display:flex;align-items:baseline;gap:7px}
@@ -24,19 +25,6 @@
 .trades label{flex-basis:calc(50% - 4px)}
 .trades .label{flex-basis:auto}
 .item .job-of{grid-column:1/-1;border-bottom:1px solid var(--gold)}
-.photo-box{padding:12px;border-bottom:1px solid var(--line)}
-.photo-box .acts{margin-top:0}
-.photo-box .hint{font-size:15px;line-height:1.45;color:var(--sub)}
-.photo-box .hint:not(:empty){margin-top:8px}
-.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.shots:empty{display:none}
-.shots img,.shots p{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);background:var(--wash)}
-.shots p{display:grid;place-items:center;padding:8px;font-size:15px;color:var(--sub);text-align:center}
-.shots figure button{width:100%;min-height:44px;color:var(--red);font-size:15px;text-align:center}
-.photo-box .shots:not(:empty)+.acts{margin-top:10px}
-.screen>.shots{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
-.screen>.shots img{aspect-ratio:1}
-.album img{display:block;width:100%;height:auto;margin-top:12px;border:1px solid var(--line)}
 .unseen{color:var(--red)}
 .screen details>.block{margin-top:4px}
 @media (max-width:339px){.act{flex-basis:62px}.tag{font-size:17px}.item .qty button{flex-basis:40px}}

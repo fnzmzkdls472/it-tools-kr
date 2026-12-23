@@ -58,7 +58,7 @@ function encode(canvas, type, quality) {
 // 화면이 한 번 그려질 때까지 기다린다. 그림을 만드는 동안 화면이 멈춘 듯 보이지 않게, 쪽마다 쉰다
 const painted = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)));
 
-// plan(붓) 은 쪽마다 그리는 함수의 목록을 돌려준다. onPage(그림, 쪽, 모두 몇 쪽) 은 한 쪽을 그릴 때마다 부른다
+// plan(붓) 은 쪽마다 그리는 함수의 목록을 돌려준다. 사진이 든 쪽은 그릴 때 사진을 열고, 다 그렸다는 약속을 준다. onPage(그림, 쪽, 모두 몇 쪽) 은 한 쪽을 그릴 때마다 부른다
 // 아이폰은 캔버스 메모리가 작아서, 캔버스 하나로 한 쪽씩 그리고 파일로 바꾼다
 export async function print(plan, onPage, sheet = A4) {
   const canvas = document.createElement('canvas');
@@ -75,7 +75,7 @@ export async function print(plan, onPage, sheet = A4) {
   for (const draw of pages) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, ...size);
-    draw();
+    await draw(); // 사진을 여는 쪽도 있다
     links.push(brush.links.splice(0));
     const png = new Blob([encode(canvas, 'image/png')], { type: 'image/png' });
     pngs.push(png);

@@ -15,9 +15,11 @@ import { expenseReport } from './expense-report.mjs';
 import { open } from './open.mjs';
 import { orderForm } from './order-form.mjs';
 import { quote } from './quote.mjs';
+import { riskAssessment } from './risk-assessment.mjs';
 import { shopNotice } from './shop-notice.mjs';
 import { staffSchedule } from './staff-schedule.mjs';
 import { statement } from './statement.mjs';
+import { tbmLog } from './tbm-log.mjs';
 import { vehicleLog } from './vehicle-log.mjs';
 import { workReport } from './work-report.mjs';
 
@@ -78,6 +80,14 @@ export async function drivePage() {
 export async function consentPage() {
   return consentForm({ script: await bundle('consent/app.js'), css: await bundle('consent/consent.css') });
 }
+// 안전 서류 두 쪽은 도구 하나를 함께 쓴다. 첫 화면만 다르다
+const safety = async () => ({ script: await bundle('safety/app.js'), css: await bundle('safety/safety.css') });
+export async function tbmPage() {
+  return tbmLog(await safety());
+}
+export async function riskPage() {
+  return riskAssessment(await safety());
+}
 // 빈 양식 모음(/forms). 양식마다 가게 이름을 찍는 화면이 들어 있다
 export async function blanksPage() {
   return blanks({ script: await bundle('papers/app.js'), css: await bundle('papers/papers.css') });
@@ -111,6 +121,8 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
   const notice = await noticePage();
   const drive = await drivePage();
   const consent = await consentPage();
+  const tbm = await tbmPage();
+  const risk = await riskPage();
   return [
     ['phone/monthly-statement.html', html],
     ['phone/monthly-statement/sheet.html', html],
@@ -136,6 +148,10 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/vehicle-log/sheet.html', drive],
     ['phone/consent-form.html', consent],
     ['phone/consent-form/sheet.html', consent],
+    ['phone/tbm-log.html', tbm],
+    ['phone/tbm-log/sheet.html', tbm],
+    ['phone/risk-assessment.html', risk],
+    ['phone/risk-assessment/sheet.html', risk],
     ['forms.html', await blanksPage()],
     ['f.html', await openPage()],
     ...(selling ? [['custom/phone.html', await samplePage()], ['custom/sign.html', await signPage()]] : []),

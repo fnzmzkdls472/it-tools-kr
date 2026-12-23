@@ -2,6 +2,7 @@
 // 한 쪽에 들어가면 글자를 조금 줄여서라도 한 쪽에 담고, 안 되면 다음 쪽으로 잇는다
 import { full } from '../core/day.js';
 import { drawSign, unpack } from '../core/ink.js';
+import { marks } from '../core/marks.js';
 import { A4 } from '../core/paper.js';
 import { BLUE, INK, LINE, SUB, WASH, step } from '../core/stack.js';
 import { clockText } from '../core/time.js';
@@ -15,7 +16,6 @@ const END = A4.h - 17; // 내용이 내려올 수 있는 끝. 그 아래는 가�
 const SIZES = [11, 10.75, 10.5, 10.25, 10, 9.75, 9.5, 9.25, 9]; // 한 쪽에 담을 때 해 볼 글자 크기(pt)
 const HAND = [0.62, 0.5]; // 빈 종이에서 손으로 적을 줄의 높이. 글자 크기에 곱한다(mm). 앞의 것으로 한 쪽에 담기지 않으면 뒤의 것을 해 본다
 const SPLIT = 10.5; // 한 쪽에 담지 못할 때의 크기
-const BOX = 3.3; // 네모의 크기(mm)
 const NAME = 27; // 적는 칸의 이름 너비
 
 // ---- 글. key 면 밑줄을 긋는다
@@ -38,43 +38,6 @@ function cut(p, text, width, size) {
     some = `${some.slice(0, -2)}…`;
   }
   return some;
-}
-
-// 네모 하나. on 이면 표시한다
-function tick({ box, ctx, k }, x, y, on) {
-  box(x, y, BOX, BOX, { line: on ? BLUE : SUB, thick: 0.25 });
-  if (!on) {
-    return;
-  }
-  ctx.save();
-  Object.assign(ctx, { strokeStyle: BLUE, lineWidth: 0.75 * k, lineCap: 'round', lineJoin: 'round' });
-  ctx.beginPath();
-  [[0.5, 1.6], [1.4, 2.7], [3.3, -0.2]].forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo']((x + a) * k, (y + b) * k));
-  ctx.stroke();
-  ctx.restore();
-}
-
-// 네모와 글을 늘어놓고, 넘치면 줄을 바꾼다. ways: [[글, 표시했는지], …]
-function marks(p, ways, width, size) {
-  const high = step(size) + 0.6;
-  let [x, row] = [0, 0];
-  const spots = ways.map(([text, on]) => {
-    const wide = BOX + 1.3 + p.measure(text, size, Boolean(on)) + 0.3;
-    if (x && x + wide > width) {
-      [x, row] = [0, row + 1];
-    }
-    const spot = { text, on, x, y: row * high, wide };
-    x += wide + 4.5;
-    return spot;
-  });
-  return {
-    height: (row + 1) * high,
-    width: Math.max(...spots.map(spot => spot.x + spot.wide)),
-    draw: (brush, left, top) => spots.forEach(({ text, on, x, y, wide }) => {
-      tick(brush, left + x, top + y + (high - BOX) / 2, on);
-      brush.text(text, left + x + BOX + 1.3, top + y, wide, high, { size, min: size, bold: Boolean(on), color: on === false ? SUB : INK, pad: 0 });
-    }),
-  };
 }
 
 // p 는 글자 너비를 재는 데만 쓴다. form 은 가게 이름까지 든 동의서(model.js 의 frozen), doc 은 받은 것이나 null

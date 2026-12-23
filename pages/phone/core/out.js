@@ -10,22 +10,32 @@ const ruler = width => paper(document.createElement('canvas').getContext('2d'), 
 const LONG = 1400; // 이보다 긴 그림(mm)은 그리지 못하는 휴대폰이 있다. 그때는 A4 로 나눈 그림을 보낸다
 let made = {}; // 마지막으로 만든 그림. 크게 보고 돌아왔을 때 다시 만들지 않는다
 
-// width 짜리 그림을 그린다. ready 는 { pngs, pdf } 를 준다. pdf 는 A4 로 나눈 것이 있을 때만 있다
+// width 짜리 그림을 그린다. ready 는 { pngs, pdf } 를 준다. pdf 는 A4 로 나눈 것이 있을 때만 있다. 눕힌 A4 는 plan 이 sheet 로 알려 준다
+// 여러 쪽이면 plan 이 few 로 화면에 몇 쪽만 보일지 알려 준다(다 보이면 휴대폰이 버거워한다). 몇 쪽째 그리는지는 view.count 에 나온다
 export function papers(key, width, plan, alt) {
   if (made.key !== key) {
     made.urls?.forEach(url => URL.revokeObjectURL(url));
-    const now = made = { key, urls: [] };
-    const show = (png) => {
-      if (made === now) {
+    const now = made = { key, urls: [], said: '' };
+    let few = Number.POSITIVE_INFINITY;
+    const show = (png, number, all) => {
+      if (made !== now) {
+        return;
+      }
+      if (number <= few) {
         now.urls.push(URL.createObjectURL(png));
         now.onPage?.(now.urls[now.urls.length - 1]);
+      }
+      if (all > few) {
+        now.said = number < all ? `모두 ${all}쪽입니다. ${number}쪽까지 그렸습니다.` : `모두 ${all}쪽입니다. 앞의 ${few}쪽만 보입니다.`;
+        now.onCount?.(now.said);
       }
     };
     now.ready = (async () => {
       const one = await plan(ruler(width)); // 사진을 먼저 열어야 하는 그림도 있다
+      few = one.few ?? few;
       const sheets = brush => one.pages.map(draw => () => draw(brush));
       if (one.pages && one.height > LONG) {
-        return print(sheets, show);
+        return print(sheets, show, one.sheet);
       }
       const { pngs } = await print(brush => [() => one.draw(brush)], show, { w: width, h: one.height });
       return { pngs, pdf: one.pages && (await print(sheets)).pdf };
@@ -36,13 +46,15 @@ export function papers(key, width, plan, alt) {
   }
   const now = made;
   const wait = h('p', '그림을 그리고 있습니다');
-  const view = Object.assign(h('div.papers.sheet', wait), { ready: now.ready });
+  const count = h('p.small', { role: 'status' }, now.said);
+  const view = Object.assign(h('div.papers.sheet', wait), { ready: now.ready, count });
   const add = (src) => {
     wait.remove();
     view.append(button('button', h('img', { src, alt }), () => go('zoom')));
   };
   now.urls.forEach(add);
   now.onPage = add;
+  now.onCount = text => (count.textContent = text);
   now.ready.catch(() => view.replaceChildren(h('p', '그림을 그리지 못했습니다. 다른 창을 닫고 다시 해 보세요.', button('button.btn', '다시 그리기', refresh))));
   return view;
 }

@@ -1,0 +1,14 @@
+/* 사진을 찍거나 골라 넣는 칸과 넣은 사진들. 접수증과 안전회의 일지가 함께 쓴다 */
+.photo-box{padding:12px;border-bottom:1px solid var(--line)}
+.photo-box .acts{margin-top:0}
+.photo-box .hint{font-size:15px;line-height:1.45;color:var(--sub)}
+.photo-box .hint:not(:empty){margin-top:8px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shots:empty{display:none}
+.shots img,.shots p{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);background:var(--wash)}
+.shots p{display:grid;place-items:center;padding:8px;font-size:15px;color:var(--sub);text-align:center}
+.shots figure button{width:100%;min-height:44px;color:var(--red);font-size:15px;text-align:center}
+.photo-box .shots:not(:empty)+.acts{margin-top:10px}
+.screen>.shots{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.screen>.shots img{aspect-ratio:1}
+.album img{display:block;width:100%;height:auto;margin-top:12px;border:1px solid var(--line)}

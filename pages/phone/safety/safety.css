@@ -1,0 +1,92 @@
+/* 안전 서류(TBM 일지, 위험성평가표) 화면에만 있는 모양 */
+@import "../phone.css";
+@import "../ink.css";
+@import "../photos.css";
+.sheet img{aspect-ratio:auto}
+.gap{margin:14px 0}
+
+/* 눌러서 넣고 빼는 줄. 왼쪽 네모에 표시가 들어간다 */
+.toggles button{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:0 12px;width:100%;min-height:54px;padding:9px 12px;border-top:1px solid var(--line);line-height:1.4}
+.toggles button:first-child{border-top:0}
+.toggles button::before{content:"";grid-row:1/3;width:26px;height:26px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold)}
+.toggles b{font-weight:600;font-size:17px}
+.toggles b:only-child{grid-row:1/3}
+.toggles small{grid-column:2;font-size:15px;color:var(--sub)}
+.toggles [aria-pressed=true]{background:var(--wash)}
+.toggles [aria-pressed=true]::before{background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M6 13.5l5 5L20.500 8' fill='none' stroke='%23fff' stroke-width='3.200'/%3E%3C/svg%3E");box-shadow:none}
+.toggles [aria-pressed=true] b{font-weight:800}
+.field+.toggles,.field+div>.toggles,.known+.toggles{border-top:0}
+
+/* 오늘 조심할 것: 번호, 위험, 빼기 / 막는 방법 */
+.risk{display:grid;grid-template-columns:36px minmax(0,1fr) 56px;border-bottom:1px solid var(--line)}
+.risk>b{grid-row:1/3;display:grid;place-items:center;background:var(--wash);color:var(--blue);border-right:1px solid var(--line)}
+.risk textarea{width:100%;min-height:52px;border:0;border-radius:0;padding:13px 10px;resize:none;overflow:hidden;background:var(--yellow);font-size:17px;font-weight:600;line-height:1.45;letter-spacing:inherit;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
+.risk textarea:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.risk ::placeholder{color:#6f6126;font-weight:400;opacity:1}
+.risk textarea:last-child{grid-column:2/4;border-top:1px solid var(--gold);font-weight:400}
+.risk button{color:var(--red);font-size:15px;text-align:center}
+.wrongs{padding:8px 12px;color:var(--red);font-size:16px;font-weight:600;line-height:1.5}
+.wrongs:empty{display:none}
+.screen details>.block{margin-top:4px}
+.block>.add:first-child,.block>.wrongs:empty+.add{border-top:0}
+
+/* 모인 사람: 누르면 왔음과 빠짐이 바뀐다 */
+.head-count{padding:10px 12px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.5}
+.crowd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;border-bottom:1px solid var(--line)}
+.crowd:empty{display:none}
+.crowd button{display:grid;place-content:center;min-height:58px;padding:6px 4px;box-shadow:inset 0 0 0 1px var(--line);background:var(--desk);color:var(--sub);font-size:16px;line-height:1.3;text-align:center;overflow-wrap:anywhere}
+.crowd small{font-size:14px;font-weight:400}
+.crowd [aria-pressed=true]{background:var(--yellow);box-shadow:inset 0 0 0 3px var(--blue);color:var(--ink);font-weight:800}
+.crowd .cut small{color:var(--red)}
+
+/* 차례로 서명하기 */
+.told{margin:0 0 16px;padding:0;list-style:none;counter-reset:n;border-top:1px solid var(--line)}
+.told li{counter-increment:n;padding:9px 2px 9px 30px;border-bottom:1px solid var(--line);position:relative;line-height:1.45}
+.told li::before{content:counter(n);position:absolute;left:4px;top:9px;color:var(--blue);font-weight:800}
+.told b{display:block;font-size:17px}
+.told small{font-size:15px;color:var(--sub)}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.names button{display:grid;align-content:center;justify-items:center;gap:2px;min-height:92px;padding:8px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);text-align:center;overflow-wrap:anywhere}
+.names b{font-size:18px;line-height:1.3}
+.names small{font-size:15px;color:#6f6126}
+.names .signed{background:var(--paper);box-shadow:inset 0 0 0 2px var(--blue)}
+.names .ink{height:44px}
+.signing .signer{font-size:22px;line-height:1.3}
+
+/* 회의 목록: 날짜, 할 일과 시각 */
+.meeting{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:0 10px;position:relative;width:100%;min-height:66px;padding:8px 26px 8px 4px;border-top:1px solid var(--line);line-height:1.35}
+.meeting::after{content:"›";position:absolute;right:8px;top:50%;margin-top:-13px;font-size:24px;line-height:1;color:var(--blue)}
+.meeting b,.meeting small{display:block}
+.meeting small{font-size:15px;color:var(--sub)}
+.meeting .doing b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:17px;overflow-wrap:anywhere}
+.meeting .minus{color:var(--red)}
+.meeting .done{color:var(--blue)}
+.at{text-align:center}
+.at b{font-size:19px;font-weight:800;line-height:1.2}
+.at.sun b,.at.sun small{color:var(--red)}
+.at.sat b,.at.sat small{color:var(--blue)}
+
+/* 위험 하나: 누르면 고치고, 아래에서 상·중·하를 바로 고른다 */
+.danger+.danger{border-top:2px solid var(--blue)}
+.danger .entry{padding-block:10px}
+.entry small.minus{color:var(--red)}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 10px 10px}
+.grades button{min-height:48px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-size:18px;font-weight:600;text-align:center}
+.grades [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--blue);font-weight:800}
+.grades .high[aria-pressed=true]{background:#fbe3e1;color:var(--red);box-shadow:inset 0 0 0 3px var(--red)}
+.grades .low[aria-pressed=true]{background:var(--wash)}
+.means dl{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 6px;font-size:16px;line-height:1.5}
+.means dt{font-weight:800;color:var(--blue)}
+.means .high{color:var(--red)}
+.means{margin-bottom:12px}
+.todo{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.todo li{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:52px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.5}
+.todo p{flex:1 1 200px}
+.todo button{min-width:48px;text-align:right}
+.trades label{flex-basis:calc(50% - 4px)}
+.trades .label{flex-basis:auto}
+.empty{padding:14px 12px;color:var(--sub)}
+.dock .plain{display:block;width:100%;margin:6px 0 -6px;text-align:center}
+
+@media (max-width:339px){.crowd{grid-template-columns:repeat(2,minmax(0,1fr))}.meeting{grid-template-columns:38px minmax(0,1fr);gap:0 8px}}
+@media (max-width:300px){.names{grid-template-columns:minmax(0,1fr)}.risk{grid-template-columns:30px minmax(0,1fr) 48px}}

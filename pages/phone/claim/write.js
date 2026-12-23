@@ -4,10 +4,11 @@ import { drafter } from '../core/draft.js';
 import { HOLIDAYS } from '../core/holidays.js';
 import { beforeWriting } from '../core/local.js';
 import { comma, read } from '../core/money.js';
+import { photoField } from '../core/photos.js';
 import { back, button, choice, dayField, field, form, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
 import { BIG, MANY, MAX, amount, bill, dayWord, doubt, isMobile, knownItems, knownPeople, newTicket, nextNo, phoneText, sameNo, slipName, tradeOf, usualGaps } from './model.js';
 import { gone, mine, moveOut, screen, shopChoice, tell, won } from './parts.js';
-import { addPhoto, isBlocked, srcOf } from './photos.js';
+import { box } from './photos.js';
 import { putTicket, store, ticketOf } from './state.js';
 
 const CHIPS = 8; // 눌러서 넣는 것을 한 번에 몇 개까지 보일지
@@ -176,53 +177,16 @@ export function write({ id, like }) {
     f.look = key;
     update();
   });
-  const shots = h('div.shots');
-  const photoNote = h('p.hint', { role: 'status' });
-  let busy = false;
-  // 고른 사진을 하나씩 줄여 넣는다. 다 넣을 때까지는 또 고르지 못한다
-  async function takePhotos(files) {
-    const room = MANY.photos - f.photos.length;
-    let words = files.length > room ? `${MANY.photos}장까지 넣을 수 있습니다. 앞에서부터 ${room}장만 넣었습니다.` : '';
-    busy = true;
-    paintPhotos();
-    for (const file of files.slice(0, room)) {
-      try {
-        f.photos = [...f.photos, await addPhoto(file)];
-        draft.keep();
-      }
-      catch (error) {
-        words = error.message;
-      }
-    }
-    busy = false;
-    await paintPhotos();
-    photoNote.textContent = words || (isBlocked() ? '이 브라우저는 사진을 보관하지 못합니다. 창을 닫기 전에 그림으로 보내거나 저장하세요.' : '');
-  }
-  const picker = (text, props) => {
-    const input = h('input', { type: 'file', accept: 'image/*', ...props });
-    input.addEventListener('change', () => {
-      const files = [...input.files];
-      input.value = ''; // 같은 사진을 다시 골라도 알아차리게
-      files.length && takePhotos(files);
-    });
-    return h('label.btn.line', input, text);
-  };
-  const picks = h('div.acts', picker('사진 찍기', { capture: 'environment' }), picker('앨범에서 고르기', { multiple: true }));
-  async function paintPhotos() {
-    picks.hidden = busy || f.photos.length >= MANY.photos;
-    photoNote.textContent = busy ? '사진을 줄이고 있습니다.' : '';
-    const ids = f.photos;
-    const list = await Promise.all(ids.map(srcOf));
-    if (ids === f.photos) {
-      shots.replaceChildren(...ids.map((photo, i) => h('figure',
-        list[i] ? h('img', { src: list[i], alt: `사진 ${i + 1}` }) : h('p', '이 휴대폰에 없는 사진'),
-        button('button', '빼기', () => {
-          f.photos = f.photos.filter(one => one !== photo);
-          draft.keep();
-          paintPhotos();
-        }, { 'aria-label': `사진 ${i + 1} 빼기` }))));
-    }
-  }
+  const photos = photoField({
+    box,
+    most: MANY.photos,
+    list: () => f.photos,
+    put(ids) {
+      f.photos = ids;
+      draft.keep();
+    },
+    lost: '이 브라우저는 사진을 보관하지 못합니다. 창을 닫기 전에 그림으로 보내거나 저장하세요.',
+  });
 
   // ---- 손님
   const people = h('div.known');
@@ -415,7 +379,7 @@ export function write({ id, like }) {
       h('h2', '맡은 것'),
       h('div.block', rows, chips, itemNote, add),
       h('h2', '흠 살펴보기'),
-      h('div.block', lookRow, flaw, h('div.photo-box', shots, picks, photoNote), worth),
+      h('div.block', lookRow, flaw, photos, worth),
       h('h2', '손님'),
       h('div.block', name, phone, people),
       h('h2', '찾는 날과 돈'),
@@ -433,7 +397,6 @@ export function write({ id, like }) {
     update();
   });
   paintItems();
-  paintPhotos();
   sayDue();
   sayNo();
   update();
