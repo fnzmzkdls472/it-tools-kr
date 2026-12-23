@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
+import { HOLIDAYS } from '../pages/phone/core/holidays.js';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
 const face = async (name, weight) => `@font-face{font-family:P;font-weight:${weight};src:url(data:font/woff2;base64,${(await readFile(join(process.argv[2], `Pretendard-${name}.woff2`))).toString('base64')})}`;
@@ -17,6 +18,11 @@ html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font:400 9.6pt/1.25 P;color:#1a1a1a}
 .page{width:210mm;height:297mm;padding:12mm 13mm;overflow:hidden;position:relative}
 .page+.page{break-before:page}
+@page wide{size:A4 landscape}
+.wide{page:wide;width:297mm;height:210mm;padding:11mm 12mm 0}
+.wide h1{font-size:19pt;letter-spacing:.06em;text-indent:0;text-align:left}
+.wide .top{display:flex;align-items:flex-end;justify-content:space-between;height:11mm;margin-bottom:3mm}
+.wide .off{background:#e9e9ec;color:#a8322a}.wide .sat{background:#f3f4f7}
 :root{--c:#1b4c9e;--w:#eaf0fa}
 .red{--c:#a8322a;--w:#fbeeed}
 h1{font-size:21pt;font-weight:700;letter-spacing:.32em;text-indent:.32em;text-align:center;color:var(--c);line-height:1.1}
@@ -193,12 +199,49 @@ ${Array.from({ length: 16 }, (_, i) => `<tr style="height:8mm"><td class="c">${i
 <p class="foot">too-liz.com</p></div>`;
 }
 
+// 근무표: 첫 쪽은 주간, 그다음은 요일과 공휴일을 찍은 열두 달, 마지막은 날짜만 찍은 월간. 해가 바뀌면 YEAR 를 고쳐 다시 만든다
+const YEAR = 2027;
+const NAMES = '일월화수목금토';
+const line = mm => `<i style="display:inline-block;width:${mm}mm;border-bottom:.25mm solid #444"></i>`;
+const wide = (title, shop, body) => `<div class="page wide"><div class="top"><h1>${title}</h1><span style="color:#444">${shop}</span></div>${body}<p class="foot" style="left:12mm;right:12mm;bottom:5mm">too-liz.com</p></div>`;
+// 칸에 적을 말과 그 시간을 먼저 정하는 자리
+function legend(n, word) {
+  return `<table style="margin-bottom:3mm">${cols([27, ...Array.from({ length: n }, () => 246 / n)])}
+<tr style="height:7mm"><th>${word}</th>${'<td></td>'.repeat(n)}</tr>
+<tr style="height:7mm"><th>시작~끝, 쉬는 시간</th>${'<td></td>'.repeat(n)}</tr></table>`;
+}
+const news = (mm, more = '') => `<table style="margin-top:3mm">${cols([27, 246])}<tr style="height:${mm}mm"><th>알릴 말</th><td>${more}</td></tr></table>`;
+
+function month(n) {
+  const days = n ? new Date(YEAR, n, 0).getDate() : 31;
+  const list = Array.from({ length: days }, (_, i) => {
+    const at = n ? new Date(YEAR, n - 1, i + 1).getDay() : -1;
+    const name = n && HOLIDAYS[`${YEAR}-${String(n).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`];
+    return { date: i + 1, at, name, look: at === 0 || name ? ' class="off"' : at === 6 ? ' class="sat"' : '' };
+  });
+  const named = list.filter(day => day.name).map(day => `${day.date}일(${NAMES[day.at]}) ${day.name}`).join(', ');
+  return wide(n ? `${YEAR}년 ${n}월 근무표` : `${line(20)}년 ${line(12)}월 근무표`, `가게 ${line(48)}`, `${legend(6, '칸에 적을 말')}
+<table>${cols([27, ...list.map(() => 232 / days), 14])}
+<tr style="height:6mm"><th rowspan="2">이름</th>${list.map(day => `<th${day.look}>${day.date}</th>`).join('')}<th rowspan="2" style="font-size:8pt">시간</th></tr>
+<tr style="height:6mm">${list.map(day => `<th${day.look}>${NAMES[day.at] ?? ''}</th>`).join('')}</tr>
+${Array.from({ length: 12 }, () => `<tr style="height:10.3mm"><td></td>${list.map(day => `<td${day.look}></td>`).join('')}<td></td></tr>`).join('')}
+</table>${news(12, named ? `<span class="hint">${named}</span>` : '')}`);
+}
+function schedule() {
+  return wide('근무표', `가게 ${line(48)}`, `<p style="margin:-1mm 0 3mm;font-size:11pt">${line(12)} 월 ${line(12)} 일부터 ${line(12)} 월 ${line(12)} 일까지</p>${legend(4, '근무 이름')}
+<table>${cols([27, ...Array.from({ length: 7 }, () => 32.5), 18.5])}
+<tr style="height:9mm"><th>이름</th>${[...'월화수목금토일'].map(day => `<th${{ 토: ' class="sat"', 일: ' class="off"' }[day] ?? ''}>${day}</th>`).join('')}<th>주 시간</th></tr>
+${Array.from({ length: 11 }, () => `<tr style="height:11.4mm"><td></td>${'<td></td>'.repeat(5)}<td class="sat"></td><td class="off"></td><td></td></tr>`).join('')}
+</table>${news(12)}`) + Array.from({ length: 12 }, (_, i) => month(i + 1)).join('') + month(0);
+}
+
 const FORMS = [
   ['delivery-statement-blank.pdf', '거래명세서 빈 양식, 한 장에 두 부', delivery()],
   ['quote-form-blank.pdf', '견적서 빈 양식', quote()],
   ['work-report-blank.pdf', '작업확인서 빈 양식', work()],
   ['expense-report-blank.pdf', '지출결의서 빈 양식과 영수증 붙이는 종이', expense()],
   ['delivery-receipt-blank.pdf', '납품확인서, 인수증, 물품수령증 빈 양식', ['납품확인서', '인수증', '물품수령증'].map(receipt).join('')],
+  ['staff-schedule-blank.pdf', `근무표 빈 양식, 주간과 ${YEAR}년 월간`, schedule()],
 ];
 
 const css = CSS + (await face('Regular', 400)) + (await face('Bold', 700));
@@ -207,10 +250,12 @@ for (const [name, title, body] of FORMS.filter(f => !process.argv[3] || f[0] ===
   const page = await browser.newPage();
   await page.setContent(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
-  await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+  // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
+  await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  await page.setViewport({ width: 794, height: 1123 });
-  await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot());
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : [794, 1123, 0]; // 근무표는 둘째 쪽인 1월을 보여 준다
+  await page.setViewport({ width, height });
+  await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();
   console.log(name);
 }
