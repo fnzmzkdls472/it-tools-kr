@@ -28,14 +28,17 @@ const things = [listOf(isThing), '[{ … }, { … }]'];
 const sheet = [listOf(row => Array.isArray(row), 2), '[[칸 이름, …], [값, …], …]'];
 const image = v => /^data:image\/(png|jpeg);base64,[\w+/=]+$/.test(v);
 
+// 고르는 대로 달라지는 글. 맨 뒤의 글에는 when 이 없어야 어느 때나 하나는 맞는다
+const either = [v => isText(v) || (Array.isArray(v) && v.length > 1 && v.every((one, i) => Array.isArray(one) && isText(one[0]) && (i === v.length - 1 ? one.length === 1 : one.length === 2 && when[0](one[1])))), '글, 또는 [[글, when], …, [글]]'];
+
 export const TOP = {
   name: word,
   v: count,
   size: [v => (numbers(2)(v) && v.every(side => side >= 20 && side <= 600)) || (isText(v) && Boolean(SHEETS[v.replace(/ 가로$/, '')])), 'A4, A5, B5, \'A4 가로\', [너비, 높이]. 너비와 높이는 20부터 600까지'],
   copies: [isThing, '{ names, down, swap }'],
   kind: word,
-  title: word,
-  file: word,
+  title: either,
+  file: either,
   list: [v => Array.isArray(v) && v.length === 3 && v.every(isWords), '[날짜, 받는 곳, 금액] 으로 보일 글 셋. 없으면 \'\''],
   sort: words,
   me: things,

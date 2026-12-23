@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import receipt from '../forms/delivery-receipt.js';
 import quote from '../forms/quote.js';
 import rice from '../forms/rice-cake.js';
 import work from '../forms/work-report.js';
@@ -12,9 +13,9 @@ const samples = await Promise.all(readdirSync(new URL('./samples/', import.meta.
 const copy = def => JSON.parse(JSON.stringify(def));
 
 describe('맞는 정의', () => {
-  it('세 양식과 본보기 여섯은 고칠 곳이 없고, 종이에 빠진 칸도 없다', () => {
+  it('네 양식과 본보기 여섯은 고칠 곳이 없고, 종이에 빠진 칸도 없다', () => {
     expect(samples).toHaveLength(6);
-    for (const def of [quote, rice, work, ...samples]) {
+    for (const def of [quote, receipt, rice, work, ...samples]) {
       expect(check(def), def.name).toEqual([]);
       expect(unprinted(read(def)), def.name).toEqual([]);
       expect(check(copy(def)), def.name).toEqual([]); // 잠갔다가 열어도 같다
@@ -91,6 +92,9 @@ describe('틀린 정의', () => {
     ['없는 종이', [], [], { size: 'A3' }, 'size 의 값이 틀렸습니다'],
     ['종이 밖의 둘째 벌', [], [text('가')], { copies: { names: ['가', '나'], down: 200 } }, '종이(210x97mm) 밖으로'],
     ['되풀이할 표가 없는 장', [ROWS], [LINES], { pages: [{ draw: [LINES] }, { again: '떡', draw: [text('시험')] }] }, 'again 에 적은 \'떡\' 표를'],
+    ['언제나 맞는 제목이 없음', [KIND], [], { title: [['가', { 꼴: '가' }], ['나', { 꼴: '나' }]] }, 'title 의 값이 틀렸습니다. 맞는 값: 글, 또는 [[글, when], …, [글]]'],
+    ['제목에 없는 칸', [KIND], [], { title: [['가', { 꼴: '가' }], ['{제목}']] }, 'title {제목}: \'제목\' 라는 칸이 없습니다'],
+    ['파일 이름을 가르는 말이 없음', [KIND], [], { file: [['가', { 꼴: '다' }], ['나']] }, 'file: \'꼴\' 의 options 에 \'다\' 가 없습니다'],
     ['서류를 고르는 칸이 아님', [{ name: '이름', type: 'text' }], [], { kind: '이름' }, 'kind: 서류마다 고르는 칸(ask 의 pick)'],
     ['날짜가 아닌 칸으로 줄 세움', [{ name: '이름', type: 'text' }], [], { sort: ['이름'] }, 'sort: 서류의 날짜(date) 칸 하나, 그다음에 시각(time) 칸의'],
     ['우리 정보의 날짜로 줄 세움', [], [], { me: [{ name: '연 날', type: 'date' }], sort: ['연 날'] }, 'sort: 서류의 날짜(date) 칸 하나'],

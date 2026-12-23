@@ -3,7 +3,7 @@ import { fileName, isIPhone, save, send } from '../core/send.js';
 import { back, button, go, h, refresh, replace, toast } from '../core/ui.js';
 import { matches } from './calc.js';
 import { clean } from './doc.js';
-import { fill, titleOn } from './look.js';
+import { fileOn, titleOn } from './look.js';
 import { paint } from './paint.js';
 import { gone, home, link, screen, titleOf, whereSaved, withJosa } from './parts.js';
 import { loadImage } from './photo.js';
@@ -169,7 +169,7 @@ export function sheet(params) {
     h('p.small', '그림을 누르면 크게 보입니다. 보내기 전에 확인하세요.'),
     picture,
     !now.closed && form.me.length > 0 && !(doc && isSigned(doc)) && h('div.more', link('우리 정보', empty.length ? `비어 있는 칸: ${empty.join(', ')}` : '서류마다 들어가는 것을 고칩니다', () => go('company'))),
-    !must && sender(picture, fileName(fill(form.file, form.map, all)) || name, (result) => {
+    !must && sender(picture, fileName(fileOn(form, all)) || name, (result) => {
       setSent(id, result !== 'sent');
       return h('div.after', button('button', '목록으로', home), button('button', '이 서류 지우기', () => remove(id)));
     }));

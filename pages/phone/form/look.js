@@ -1,6 +1,7 @@
 // 적은 값을 보일 글로 바꾼다. 글 속의 {칸 이름:보이는 꼴} 자리에 값을 넣는다. 쓰는 법은 definition.md 의 '글 속의 칸'.
 import { parts, weekday } from '../core/day.js';
 import { comma } from '../core/money.js';
+import { matches } from './calc.js';
 
 // {이름} {이름:꼴} {이름=말:켬끔} {이름|비었을 때}
 export const SLOT = /\{([^{}:=|]+)(?:=([^{}:|]+))?(?::([^{}|]*))?(?:\|([^{}]*))?\}/g;
@@ -81,5 +82,10 @@ export function fill(text, fields, all) {
   return text.replace(SLOT, (_, name, word, look, empty = '') => show(fields[name], all[name], word, look) || empty);
 }
 
+// title 과 file 은 글 하나이거나 [[글, when], …, [글]] 이다. 목록이면 처음으로 맞는 글을 쓴다
+const which = (words, all) => (Array.isArray(words) ? words.find(([, when]) => matches(when, all))[0] : words);
+
 // 종이에 찍히는 제목. 고르거나 고쳐 쓰는 양식은 정의의 title 에 적은 대로, 아니면 양식의 이름이다
-export const titleOn = (form, all) => fill(form.title ?? form.name, form.map, all).trim() || form.name;
+export const titleOn = (form, all) => fill(which(form.title ?? form.name, all), form.map, all).trim() || form.name;
+// 보낼 파일의 이름. 확장자는 보낼 때 붙인다
+export const fileOn = (form, all) => fill(which(form.file, all), form.map, all);

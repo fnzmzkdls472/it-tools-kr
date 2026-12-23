@@ -97,6 +97,18 @@ describe('한 양식으로 쓰는 두 서류', () => {
     expect(['a', 'b'].map(nameOf)).toEqual(['견적서', '거래명세서']);
     expect(whole('b')).toMatchObject({ 서류: '거래명세서', 고객: '박보기', 값: 10000 });
   });
+
+  it('우리 정보에서 고르는 제목은 서류마다 남고, 그 서류의 이름이 된다', () => {
+    const 제목 = { name: '제목', type: 'pick', options: ['납품확인서', '인수증'], start: '납품확인서', must: true };
+    publish({ ...first, title: '{제목}', me: [...first.me, 제목], example: { ...first.example, 제목: '인수증' } });
+    expect(now.form.ask[0].rules.map(({ name }) => name)).toContain('제목');
+    begin('a');
+    put('a', { 고객: '박보기', 값: 10000 });
+    setUs('제목', '인수증');
+    begin('b');
+    put('b', { 고객: '박보기', 값: 10000 });
+    expect(['a', 'b'].map(nameOf)).toEqual(['납품확인서', '인수증']);
+  });
 });
 
 describe('서명한 뒤', () => {
@@ -124,6 +136,8 @@ describe('서명한 뒤', () => {
     expect(titleShown()).toBe('납품확인서');
     setUs('제목', '인수증');
     expect(titleShown()).toBe('인수증');
+    publish({ ...first, title: [['영수증', { 고객: true }], ['{제목}']], me: [...first.me, { name: '제목', type: 'text' }] });
+    expect(titleShown()).toBe('영수증');
   });
 
   it('양식이 새 판이 되어도 서명한 판으로 보이고, 서명을 지우면 새 판을 따른다', () => {

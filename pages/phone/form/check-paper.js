@@ -127,8 +127,10 @@ export function checkPaper({ wrong, bad, values, find, condition }, form) {
     return;
   }
   form.fields.filter(({ say }) => say).forEach(({ name, say }) => words(`${name} 의 say`, say, map));
-  words('title', form.title ?? '', map);
-  words('file', form.file, map);
+  Object.entries({ title: form.title ?? '', file: form.file }).forEach(([where, value]) => (Array.isArray(value) ? value : [[value]]).forEach(([text, when]) => {
+    words(where, text, map);
+    condition(where, when, map);
+  }));
   form.list.forEach(text => words('list', text, map));
   pages.forEach((page, i) => {
     condition(`${i + 1}장`, page.when, map);

@@ -1,9 +1,6 @@
 // 견적서 쪽: 검색으로 온 사람이 읽을 글과, 도구가 들어갈 자리
-import { BUSINESS } from '../config.mjs';
-import { asset, crumbLd, faq, faqLd, shell } from '../lib.mjs';
-
-const PATH = '/phone/quote';
-const NAME = '휴대폰으로 만드는 견적서';
+import { asset } from '../lib.mjs';
+import { able, asked, beside, formPage, onePhone, order, ourForm } from './page.mjs';
 
 const steps = [
   '<b>받는 곳</b>과 <b>품목, 단가, 수량</b>을 적습니다. 한 번 쓴 품목은 다음부터 눌러서 고릅니다.',
@@ -27,8 +24,8 @@ const does = [
 const not = [
   '세금계산서는 발행하지 않습니다. 홈택스 같은 곳에서 따로 발행해야 합니다.',
   '한 달 치를 모아 한 장으로 만들지는 못합니다. 그럴 때는 <a href="/phone/monthly-statement">월말 거래명세서</a>를 쓰세요.',
-  '여러 사람이 함께 쓸 수 없습니다. 적은 내용은 적은 휴대폰에만 있습니다.',
-  '휴대폰을 바꿀 때 저절로 옮겨지지 않습니다. 파일로 보관해서 새 휴대폰에서 불러와야 합니다.',
+  '물건을 받은 상태나 사진을 남기는 칸은 없습니다. 그럴 때는 <a href="/phone/delivery-receipt">휴대폰 납품확인서</a>를 쓰세요.',
+  ...onePhone,
 ];
 
 const questions = [
@@ -40,62 +37,36 @@ const questions = [
   ['값을 고쳐 다시 보내려면 어떻게 하나요?', '그 견적서를 열어 \'고치기\'를 누르세요. 번호는 그대로 있고, 날짜와 유효 기간은 새로 적으면 됩니다. 메모에 "12월 22일에 보낸 견적을 대신합니다."라고 적으면 어느 값이 마지막인지 서로 알 수 있습니다.'],
   ['적은 내용은 어디에 남나요?', '이 휴대폰의 브라우저 안에만 남습니다. 거래처 이름과 금액, 도장은 저희에게 오지 않습니다. 인터넷 기록을 지우면 함께 지워질 수 있고, 아이폰 사파리에 적은 것은 일주일 넘게 열지 않으면 지워질 수 있습니다. \'적은 서류 보관하기\'를 눌러 파일로 남겨 두세요. 휴대폰을 바꿀 때도 그 파일로 옮깁니다.'],
   ['컴퓨터에서도 되나요?', '네. 컴퓨터에서 같은 주소를 열면 됩니다. 엑셀이 편하시면 <a href="/excel/quote">견적서와 거래명세서 엑셀</a>을 받으세요. 계산하는 방법이 같습니다.'],
-  ...(BUSINESS ? [['쓰던 우리 회사 양식으로도 되나요?', '네. 쓰던 종이 양식을 사진으로 보내 주시면 같은 모양으로 나오게 만들어 드립니다. 이것은 돈을 받고 하는 일입니다. <a href="/custom">맞춤 제작</a>에서 값을 보세요.']] : []),
+  ...ourForm,
 ];
 
 // 완성된 종이. 정의의 예시를 make.mjs 로 뽑은 것이라, 종이를 고치면 다시 뽑는다
 const picture = (file, name, alt) => `<figure><a class="shot" href="${asset(`img/${file}`)}"><img src="${asset(`img/${file}`)}" width="827" height="1170" loading="lazy" alt="${alt}"></a><figcaption><b>${name}</b></figcaption></figure>`;
 
-// script: 묶은 자바스크립트, css: form.css
-export function quote({ script, css }) {
-  // 적은 것이 있는 사람에게 처음 온 사람의 화면이 잠깐 비치지 않게, 그리기 전에 가린다
-  const early = 'try{var c=document.documentElement.classList,s=history.state||{};/^[1-9]/.test(localStorage.getItem("too-liz.form.quote"))&&c.add("used");s.depth&&s.screen!="home"&&s.screen!="sheet"&&c.add("inner")}catch(e){}';
-  return shell({
-    title: '휴대폰 견적서 만들기, 가입 없이 쓰는 무료 양식 | too-liz',
-    desc: '품목과 단가만 적으면 부가세와 합계가 적힌 견적서가 그림이나 PDF로 나옵니다. 도장을 넣고, 일이 정해지면 거래명세서로 바꿉니다.',
-    path: PATH,
-    og: 'phone-quote',
-    jsonld: [crumbLd(NAME, PATH), faqLd(questions)],
-    script,
-    body: `<section class="hero first"><div class="wrap">
-<h1>휴대폰으로 만드는 <span class="cell">견적서</span></h1>
-<p class="lead">품목과 단가만 적으면 부가세와 합계가 맞춰집니다. 그 자리에서 보내고, 일이 정해지면 거래명세서로 바꾸세요.</p>
-<button class="btn" type="button" data-start>바로 시작하기</button>
-<p class="small">무료입니다. 가입도 앱 설치도 없습니다.</p>
-</div></section>
-<div id="app"><noscript><p class="wrap">이 도구는 자바스크립트를 켜야 쓸 수 있습니다.</p></noscript></div>
-<div class="about">
-<section class="sec desk"><div class="wrap">
-<h2>쓰는 순서</h2>
-<ol class="steps">${steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
-</div></section>
-<section class="sec"><div class="wrap">
-<h2>견적서가 거래명세서로 바뀝니다</h2>
+const turning = `<h2>견적서가 거래명세서로 바뀝니다</h2>
 <p>적은 품목이 그대로 넘어가서, 납품할 때 다시 적지 않습니다. 그림을 누르면 크게 보입니다.</p>
 <div class="pics" style="grid-template-columns:1fr 1fr;gap:14px">
 ${picture('phone-quote.png', '견적서', '사무실 도배 견적서. 벽지 10롤, 도배 인건비 2명, 기존 벽지 제거까지 세 줄과 합계 1,100,000원, 유효 기간 2027년 1월 15일까지, 계약금 300,000원이 적혀 있다')}
 ${picture('phone-statement.png', '거래명세서', '같은 품목으로 만든 거래명세서. 줄마다 공급가액과 부가세가 나뉘어 있고, 이번 입금 300,000원을 뺀 내실 금액 800,000원과 받은 사람의 서명이 있다')}
-</div>
-</div></section>
-<section class="sec desk"><div class="wrap">
-<h2>되는 일</h2>
-<ul class="ticks">${does.map(s => `<li>${s}</li>`).join('')}</ul>
-<h3 style="margin-top:38px">안 되는 일</h3>
-<ul class="ticks no">${not.map(s => `<li>${s}</li>`).join('')}</ul>
-</div></section>
-<section class="sec"><div class="wrap">
-<h2>자주 묻는 것</h2>
-${faq(questions)}
-</div></section>
-<section class="sec desk"><div class="wrap">
-${BUSINESS
-  ? `<h2>우리 회사 양식으로 쓰기</h2>
-<p>쓰던 종이 양식을 사진으로 보내 주시면, 같은 모양으로 나오는 휴대폰 서류를 만들어 드립니다.</p>
-<div class="links" style="grid-template-columns:1fr"><a href="/custom/phone">본보기 눌러 보기</a><a href="/custom">값과 순서 보기</a></div>`
-  : `<h2>함께 쓰면 좋은 것</h2>
-<div class="links" style="grid-template-columns:1fr"><a href="/guide/how-to-write-quote">견적서 쓰는 법</a><a href="/phone/work-report">휴대폰 작업확인서</a><a href="/phone/monthly-statement">휴대폰 월말 거래명세서</a></div>`}
-</div></section>
-</div>`,
-  })
-    .replace('</head>', () => `<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="견적서">\n<style>${css}</style>\n<script>${early}</script>\n</head>`);
+</div>`;
+
+// script: 묶은 자바스크립트, css: form.css
+export function quote(made) {
+  return formPage({
+    path: '/phone/quote',
+    key: 'quote',
+    app: '견적서',
+    title: '휴대폰 견적서 만들기, 가입 없이 쓰는 무료 양식 | too-liz',
+    desc: '품목과 단가만 적으면 부가세와 합계가 적힌 견적서가 그림이나 PDF로 나옵니다. 도장을 넣고, 일이 정해지면 거래명세서로 바꿉니다.',
+    og: 'phone-quote',
+    lead: '품목과 단가만 적으면 부가세와 합계가 맞춰집니다. 그 자리에서 보내고, 일이 정해지면 거래명세서로 바꾸세요.',
+    questions,
+    sections: [
+      order(steps),
+      turning,
+      able(does, not),
+      asked(questions),
+      beside([['/guide/how-to-write-quote', '견적서 쓰는 법'], ['/phone/work-report', '휴대폰 작업확인서'], ['/phone/monthly-statement', '휴대폰 월말 거래명세서']]),
+    ],
+  }, made);
 }

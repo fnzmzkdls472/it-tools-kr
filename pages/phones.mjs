@@ -29,4 +29,12 @@ export const PHONES = [
     output: '작업확인서 그림과 PDF',
     page: () => import('./phone/build.mjs').then(m => m.reportPage()),
   },
+  {
+    path: '/phone/delivery-receipt',
+    name: '납품확인서와 인수증',
+    line: '내려놓은 물건과 받은 상태를 적고, 받은 분의 서명을 받아 바로 보냅니다.',
+    input: '받는 곳, 물건, 사진, 서명',
+    output: '납품확인서 그림과 PDF',
+    page: () => import('./phone/build.mjs').then(m => m.receiptPage()),
+  },
 ];

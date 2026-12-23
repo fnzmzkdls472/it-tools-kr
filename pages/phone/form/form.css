@@ -63,6 +63,7 @@ fieldset section:first-child>h2{margin-top:0}
 .signs .ink path{stroke-width:1.8;vector-effect:non-scaling-stroke}
 .signing{position:fixed;inset:var(--bar) 0 0;z-index:4;overflow:auto;display:flex;flex-direction:column;gap:10px;max-width:calc(560px + 2*var(--pad));margin:0 auto;padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom));background:var(--paper);-webkit-user-select:none;user-select:none}
 .signing p{margin:0;font-size:16px;line-height:1.5}
+.what p{white-space:pre-line}
 .signing .acts{margin:0}
 .signing .acts .btn{grid-column:auto}
 .board{position:relative;flex:1;min-height:110px;max-height:340px;border:2px solid var(--blue);background:var(--yellow)}

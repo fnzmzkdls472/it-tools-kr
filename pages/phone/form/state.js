@@ -4,7 +4,7 @@ import { refresh, toast } from '../core/ui.js';
 import { calc } from './calc.js';
 import { read } from './check.js';
 import { blank, clean, copy, mine, missing, sign, signed, unsign } from './doc.js';
-import { fill } from './look.js';
+import { fill, titleOn } from './look.js';
 
 export const now = {
   def: null, // 양식의 정의
@@ -70,10 +70,11 @@ export function whole(id) {
 // 셈한 값까지 모두
 export const allOf = id => calc(formOf(now.keep.docs.get(id)), { ...us(), ...whole(id) });
 
-// 서류의 이름. 한 양식으로 여러 서류를 쓰면(kind) 고른 말이 이름이다
+// 서류의 이름. 한 양식으로 여러 서류를 쓰면(kind) 고른 말이, 아니면 종이에 찍히는 제목이 이름이다
 export function nameOf(id) {
-  const { kind, name } = formOf(now.keep.docs.get(id));
-  return allOf(id)[kind] || name;
+  const form = formOf(now.keep.docs.get(id));
+  const all = allOf(id);
+  return all[form.kind] || titleOn(form, all);
 }
 
 // 목록에 보일 [날짜, 이름, 금액]. 사진을 꺼내지 않아도 된다
