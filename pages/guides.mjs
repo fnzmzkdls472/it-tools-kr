@@ -23,12 +23,16 @@ import quote from './guide/how-to-write-quote.mjs';
 import work from './guide/work-completion-report.mjs';
 import stock from './guide/minimum-stock-level.mjs';
 import january from './guide/january-2027-changes.mjs';
+import risk from './guide/risk-assessment-for-small-business.mjs';
+import tbm from './guide/tbm-log-for-small-sites.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
 // date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다
 export const GUIDES = [
   { ...january, date: '2026-12-23', files: ['ledger'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
+  { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
+  { ...tbm, date: '2026-12-24', files: [], paper: ['tbm', 'lesson'], og: 'safety' },
   { ...schedule, date: '2026-12-23', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
   { ...rise, date: '2026-12-24', files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다

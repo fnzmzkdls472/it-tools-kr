@@ -33,6 +33,10 @@ const CALLED = {
   hotel: { permit: '영업 등록번호' },
   expense: { name: '회사 이름' },
   car: { name: '상호' },
+  risk: { name: '사업장 이름' },
+  rule: { name: '사업장 이름', owner: '대표' },
+  tbm: { name: '사업장 이름' },
+  lesson: { name: '사업장 이름' },
 };
 export const labelOf = (paper, key) => CALLED[paper]?.[key] ?? FIELDS[key].label;
 
