@@ -24,6 +24,7 @@ export const won = n => Math.round(n).toLocaleString('ko-KR');
 // 맞춤 제작을 알리는 글. 첫 화면, 안내 글, 휴대폰 서류에서 함께 쓴다. 열리지 않았으면 비어 있다
 export const OWN = BUSINESS ? `쓰던 종이 양식을 사진으로 보내 주시면, 칸만 적어 쓰는 휴대폰 서류로 만들어 드립니다. 모양은 되도록 그대로 둡니다. 하나에 <b>${won(PRICE)}원</b>이고 한 번만 내십니다.` : '';
 
+// 글자를 크게 키워 메뉴가 세 줄이 되면 화면을 많이 가리므로, 그때는 따라다니지 않게 한다(머리 바로 뒤의 짧은 코드).
 // 좁은 화면에서도 한 줄에 들어가야 한다. 넷이 되면 계산기는 넓은 화면에만 둔다
 const NAV = [
   ...(PHONES.length ? [['/#phone', '휴대폰 서류', 'phone']] : []),
@@ -81,6 +82,7 @@ ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replac
 <a class="skip" href="#main">본문으로 가기</a>
 <header class="top"><div class="wrap"><a class="brand" href="/" aria-label="too-liz 첫 화면"><i></i>too-liz</a>
 <nav aria-label="주 메뉴"${NAV.length > 3 ? ' class="four"' : ''}>${NAV.map(([h, t, k]) => `<a href="${h}"${k === current ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></div></header>
+<script>{const t=document.querySelector('.top');if(t.offsetHeight>130)t.style.position='static'}</script>
 <main id="main">
 ${body}
 </main>

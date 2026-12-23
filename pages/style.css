@@ -28,7 +28,7 @@ button,input{font:inherit;color:inherit}
 .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;min-height:44px;white-space:nowrap}
 .brand i{flex:none;width:20px;height:16px;background:var(--yellow);border:2px solid var(--blue);position:relative}
 .brand i::after{content:"";position:absolute;right:-5px;bottom:-5px;width:6px;height:6px;background:var(--blue);border:1px solid #fff}
-.top nav{display:flex;gap:4px}
+.top nav{display:flex;flex-wrap:wrap;gap:0 4px}
 .top nav a{display:flex;align-items:center;min-height:44px;padding:0 9px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:600;white-space:nowrap}
 .top nav a:hover,.top nav a[aria-current]{color:var(--blue)}
 @media (max-width:479px){.top nav a{padding:0 7px}.top nav.four a:last-child{display:none}}
@@ -101,14 +101,14 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .rows{margin-top:28px;border-top:2px solid var(--blue);counter-reset:n}
 .rows>li{counter-increment:n;border-bottom:1px solid var(--line);display:grid;grid-template-columns:38px minmax(0,1fr);background:var(--paper)}
 .rows>li::before{content:counter(n);background:var(--wash);color:var(--blue);font-weight:700;font-size:14px;display:flex;justify-content:center;padding-top:25px;border-right:1px solid var(--line)}
-.rows .row{display:grid;gap:14px;padding:20px 0 22px 16px;color:inherit;text-decoration:none;min-width:0}
+.rows .row{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:20px 0 22px 16px;color:inherit;text-decoration:none;min-width:0}
 .rows h3{color:var(--ink)}
 .rows .price{margin:0;color:var(--ink);font-size:22px}
 .rows .price b{font-weight:800;letter-spacing:-.01em}
 .rows a.row:hover h3{color:var(--blue);text-decoration:underline;text-decoration-thickness:2px}
 .rows .take{display:inline-block;margin-top:10px;color:var(--blue);font-weight:700;font-size:16px;text-decoration:underline;text-underline-offset:4px}
 .rows p{color:var(--sub);font-size:16px;line-height:1.6;margin-top:5px}
-.io{display:grid;grid-template-columns:auto 1fr;gap:0;font-size:15px;line-height:1.5;border:1px solid var(--line);width:100%}
+.io{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0;font-size:15px;line-height:1.5;border:1px solid var(--line);width:100%}
 .io dt{padding:7px 10px;font-weight:600;font-size:13.5px;display:flex;align-items:center;white-space:nowrap}
 .io dd{padding:7px 10px;font-weight:600}
 .io .in{background:var(--yellow)}
@@ -243,7 +243,8 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
   .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:56px;align-items:start}
   .two>div+div{margin-top:0}
 }
-@media (max-width:300px){.top{position:static}.rows .row,.io{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:339px){.io dt{white-space:normal}.io dd{overflow-wrap:anywhere}}
+@media (max-width:300px){.top{position:static}.io{grid-template-columns:minmax(0,1fr)}}
 /* 휴대폰과 컴퓨터에서 다르게 권한다 */
 .on-pc{display:none}
 @media (hover:hover) and (pointer:fine){.send,.on-phone{display:none}.on-pc{display:grid}}

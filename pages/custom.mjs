@@ -80,7 +80,7 @@ const FAQ = [
 
 const price = ([, n, from]) => `${won(n)}원${from}`;
 // 줄 번호는 세 표를 이어서 붙인다. 물어보실 때 '4번이요' 하고 말하실 수 있다.
-const rows = (list, before) => `<ul class="rows" style="counter-reset:n ${before}">${list.map(x => `<li><div class="row"><div><h3>${esc(x[0])}</h3><p>${esc(x[3])}</p></div><p class="price num"><b>${price(x)}</b></p></div></li>`).join('')}</ul>`;
+const rows = (list, before) => `<ul class="rows" style="counter-reset:n ${before}">${list.map(x => `<li><div class="row"><div><h3>${esc(x[0])}</h3><p>${esc(x[3])}</p></div><p class="price num"><b>${price(x).replace('원부', '원<wbr>부')}</b></p></div></li>`).join('')}</ul>`;
 const ask = label => `<a class="btn" href="${mailto('쓰던 양식을 보냅니다', TEMPLATE)}">${label}</a>`;
 const sample = SAMPLE ? `<a class="btn line" href="${SAMPLE}">휴대폰 서류 눌러 보기</a>` : '';
 
