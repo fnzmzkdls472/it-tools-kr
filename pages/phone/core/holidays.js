@@ -1,5 +1,7 @@
 // 빨간 날. 「관공서의 공휴일에 관한 규정」(2026년 5월 1일 시행) 제2조와 제3조로 셈했다. 일요일은 넣지 않는다.
 // 선거일과 임시공휴일은 정해지면 더하고, 다음 해 것은 그해 달력이 나오면 더한다. 음력 날짜는 Intl 의 dangi 달력으로 확인했다
+import { weekday } from './day.js';
+
 export const HOLIDAYS = {
   '2026-12-25': '성탄절',
   '2027-01-01': '새해 첫날',
@@ -27,3 +29,5 @@ export const HOLIDAYS = {
   '2027-12-25': '성탄절',
   '2027-12-27': '대체공휴일',
 };
+
+export const isRed = day => day in HOLIDAYS || weekday(day) === '일';

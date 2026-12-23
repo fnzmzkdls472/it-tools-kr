@@ -57,7 +57,7 @@ ${f.also ? `<p class="tip">${f.also}</p>\n` : ''}${f.papers ? `<div class="paper
 
 <section class="sec desk"><div class="wrap">
 <h2>이렇게 나옵니다</h2>
-<p>예시가 든 파일의 화면입니다. ${f.made || '이름과 금액'}은 지어낸 것입니다. 그림을 누르면 따로 열립니다. 거기서 확대해서 보세요.</p>
+<p>예시가 든 파일의 화면입니다. ${f.made || '이름과 금액은'} 지어낸 것입니다. 그림을 누르면 따로 열립니다. 거기서 확대해서 보세요.</p>
 <div class="pics">${f.pics.map(picture).join('')}</div>
 </div></section>
 

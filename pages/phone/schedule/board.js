@@ -1,8 +1,8 @@
 // 한 주의 근무표. 칸을 고르고 아래의 단추를 누르면 채워지고, 다음 칸으로 넘어간다
-import { korean, moveDay, weekday } from '../core/day.js';
-import { HOLIDAYS } from '../core/holidays.js';
+import { dateText, korean, moveDay, weekday } from '../core/day.js';
+import { HOLIDAYS, isRed } from '../core/holidays.js';
 import { button, go, h, jump, refresh } from '../core/ui.js';
-import { TINTS, dateText, isRed } from './draw.js';
+import { TINTS } from './draw.js';
 import { OFF, clearWeek, copyWeek, hoursText, isUsed, lastWeek, markOf, put, read, timeText, week, weekName } from './model.js';
 import { alarm, comeBack, link, mine, moveOut, tell } from './parts.js';
 import { edit, now, setWeek, store, thisWeek, weekWord } from './state.js';

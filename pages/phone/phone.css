@@ -123,7 +123,8 @@ html{scroll-behavior:auto}
 .day{position:relative;flex:1;display:grid;place-items:center;font-size:18px}
 .day b{font-weight:600;line-height:1.35;text-align:center}
 .day span{white-space:nowrap}
-.field .day input[type=date]{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.day b small{color:var(--sub);font-size:15px;font-weight:400}
+.field .day input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
 .field label small{color:var(--sub);font-weight:400;font-size:14px}
 .field select{background:linear-gradient(45deg,transparent 50%,var(--blue) 50%) calc(100% - 20px) 50%/8px 8px no-repeat,linear-gradient(-45deg,transparent 50%,var(--blue) 50%) calc(100% - 13px) 50%/8px 8px no-repeat;padding-right:36px;text-overflow:ellipsis}
 

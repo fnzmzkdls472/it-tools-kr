@@ -1,6 +1,9 @@
 // 월말 거래명세서의 자료와 계산. 화면과 명세서는 여기서 나온 숫자만 쓴다. 엑셀판(월말 거래명세서.xlsx)과 같은 답이 나온다.
 import { date, isDay, parts } from '../core/day.js';
+import { newId } from '../core/id.js';
 import { round, tax } from '../core/money.js';
+
+export { newId };
 
 // 고르지 않았을 때의 계산 방법. 엑셀판과 같다: 부가세 별도, 세액의 원 미만은 반올림, 그달 1일부터 말일까지
 const RULES = { vat: 'out', up: true, close: 0 };
@@ -23,9 +26,6 @@ export function empty() {
 
 export const isPaid = row => 'got' in row;
 
-// 줄과 거래처에 붙는 번호. 한꺼번에 여러 줄을 만들어도 겹치지 않게 하나씩 올라가는 수를 넣는다
-let made = 0;
-export const newId = () => [Date.now(), made++, Math.floor(Math.random() * 1e6)].map(n => n.toString(36)).join('-');
 export const newCustomer = name => ({ id: newId(), name, owner: '', number: '', address: '', trade: '', goods: '', phone: '', first: 0, sent: {} });
 
 // ---- 기간. 날짜는 '2026-12-01', 달은 '2026-12' 로 적는다

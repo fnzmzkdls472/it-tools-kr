@@ -28,8 +28,6 @@
 .names textarea{overflow:auto}
 .names{grid-template-columns:62px minmax(0,1fr)}
 .unit{align-self:center;padding-right:12px;font-weight:600}
-.day b small{color:var(--sub);font-size:15px;font-weight:400}
-.field .day input[type=time]{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
 .screen form>div>.block+.block{margin-top:12px}
 .none{padding:16px 12px;color:var(--sub);font-size:16px}
 .autosave{margin:0 0 14px}

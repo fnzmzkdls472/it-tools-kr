@@ -1,7 +1,7 @@
 // 근무표 그림. 휴대폰에서 읽을 그림(너비 140mm)으로 자리를 잡고, 종이에 뽑을 때는 통째로 키운다.
 // 칸마다 글을 몇 줄로 적을지 먼저 정하고 그 높이만큼 표를 키운다. 그래서 사람이 많아도 이름이 잘리지 않는다
-import { parts, weekday } from '../core/day.js';
-import { HOLIDAYS } from '../core/holidays.js';
+import { dateText, weekday } from '../core/day.js';
+import { isRed } from '../core/holidays.js';
 import { A4 } from '../core/paper.js';
 import { hoursText, read, timeText, week, weekName } from './model.js';
 
@@ -20,13 +20,7 @@ export const TINTS = ['#FFF0A1', '#CFE3FF', '#D2F0CF', '#FFD9DE', '#E4DAF8', '#F
 const FOOT = 'too-liz.com에서 만든 근무표입니다';
 const PAGE = 'https://too-liz.com/phone/staff-schedule';
 
-export const isRed = day => day in HOLIDAYS || weekday(day) === '일';
 const tone = day => (isRed(day) ? RED : weekday(day) === '토' ? BLUE : INK);
-// 달의 첫날만 '1/1' 처럼 달까지 적는다
-export function dateText(day) {
-  const [, m, d] = parts(day);
-  return d === 1 ? `${m}/${d}` : `${d}`;
-}
 
 // ---- 칸 하나는 줄들의 묶음이다. 줄은 { text, size, bold, color }
 const tall = lines => lines.reduce((sum, { size }) => sum + size * PT * LEAD, 0);

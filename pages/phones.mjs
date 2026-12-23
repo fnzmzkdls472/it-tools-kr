@@ -54,4 +54,12 @@ export const PHONES = [
     excel: 'schedule',
     page: () => import('./phone/build.mjs').then(m => m.schedulePage()),
   },
+  {
+    path: '/phone/order-form',
+    name: '예약 주문서',
+    line: '떡집, 케이크, 꽃집 주문을 찾는 날 순서로 모으고, 손님에게 확인 그림을 보냅니다.',
+    input: '찾는 날, 품목, 손님, 받은 돈',
+    output: '주문 확인, 그날 만들 것',
+    page: () => import('./phone/build.mjs').then(m => m.orderPage()),
+  },
 ];

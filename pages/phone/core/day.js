@@ -38,5 +38,11 @@ export function korean(day) {
   return `${m}월 ${d}일`;
 }
 
+// 달력의 칸에 적을 날. 달의 첫날만 '1/1' 처럼 달까지 적는다
+export function dateText(day) {
+  const [, m, d] = parts(day);
+  return d === 1 ? `${m}/${d}` : `${d}`;
+}
+
 // '2026년 12월 22일'
 export const full = day => `${parts(day)[0]}년 ${korean(day)}`;

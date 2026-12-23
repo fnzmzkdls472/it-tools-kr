@@ -1,10 +1,13 @@
 // 근무표의 자료와 셈. 화면과 그림은 여기서 나온 것만 쓴다.
 import { date, isDay, moveDay, parts } from '../core/day.js';
+import { newId } from '../core/id.js';
+import { isTime } from '../core/time.js';
+
+export { isTime, newId };
 
 export const MAX = { shop: 20, name: 10, shift: 6, note: 150 };
 export const MANY = { people: 30, shifts: 8 };
 export const OFF = 'off';
-const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const OWN = /^(\d\d:\d\d)-(\d\d:\d\d)(?:\/(\d{1,3}))?$/; // 그날만 다른 시간. '10:00-14:30/30' 은 쉬는 시간이 30분이다
 const DAY = 1440;
 
@@ -16,9 +19,6 @@ const DAY = 1440;
 export function empty() {
   return { shop: '', first: 1, hours: false, foot: true, people: [], shifts: [], days: {}, notes: {}, sent: {} };
 }
-
-let made = 0;
-export const newId = () => [Date.now(), made++, Math.floor(Math.random() * 1e6)].map(n => n.toString(36)).join('-');
 
 // ---- 주. first 는 한 주가 시작하는 요일(0 일요일, 1 월요일)
 const dayOfWeek = day => new Date(`${day}T00:00:00Z`).getUTCDay();
@@ -33,7 +33,6 @@ export function weekName(from) {
 }
 
 // ---- 시간
-export const isTime = text => TIME.test(text);
 function at(text) {
   const [h, m] = text.split(':').map(Number);
   return h * 60 + m;
