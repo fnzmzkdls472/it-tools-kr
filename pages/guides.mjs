@@ -40,6 +40,7 @@ import lookup from './guide/vlookup-na-error.mjs';
 import loops from './guide/excel-circular-reference.mjs';
 import slow from './guide/excel-file-slow-or-large.mjs';
 import links from './guide/excel-break-links.mjs';
+import mask from './guide/mask-names-in-excel.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
@@ -59,6 +60,7 @@ export const GUIDES = [
   { ...loops, date: '2026-12-24', files: [], og: 'excel-check' },
   { ...slow, date: '2026-12-24', files: [], og: 'excel-check' },
   { ...links, date: '2026-12-24', files: [], og: 'excel-check' },
+  { ...mask, date: '2026-12-24', files: [], og: 'excel-mask' }, // 엑셀 속 이름·전화번호 가리기(/excel/mask)로 이어지는 글
   { ...gyms, date: '2026-12-24', files: [], paper: ['rates', 'kids'], og: 'gym-price' },
   { ...join, date: '2026-12-23', changed: '2026-12-24', files: [], paper: ['join', 'pt', 'refund', 'rates'], og: 'signup' }, // 새해에 등록이 몰리는 철이라 위에 둔다
   { ...enroll, date: '2026-12-23', changed: '2026-12-24', files: [], paper: ['dojang', 'academy'], og: 'signup' },

@@ -116,6 +116,12 @@ form.addEventListener('submit', async (event) => {
     tell('빨간 칸을 봐 주세요.', true);
     return;
   }
+  const bare = pick.bare();
+  if (bare) {
+    wrong('files', bare).scrollIntoView({ block: 'center' });
+    tell('1번의 엑셀을 봐 주세요.', true);
+    return;
+  }
   sending = true;
   go.setAttribute('aria-disabled', 'true');
   const files = [...pick.files];

@@ -75,6 +75,8 @@ ${BUSINESS
 <div>${BUSINESS
 ? '<h2>고치는 일도 합니다</h2><p>식이 너무 얽혀 있거나 시간이 없으면 보내 주세요. 틀린 곳을 고치고, 적을 칸만 남기고 잠가 드립니다.</p><div class="go"><a class="btn" href="/custom/excel">엑셀 맡기는 값 보기</a></div>'
 : ''}
+<h3 style="margin-top:38px">남에게 보내실 거면</h3>
+<div class="links" style="grid-template-columns:1fr"><a href="/excel/mask">엑셀 속 이름과 전화번호 가리기</a></div>
 <h3 style="margin-top:38px">새로 시작하실 거면</h3>
 <div class="links" style="grid-template-columns:1fr">${FILES.map(f => `<a href="${f.path}">${esc(f.name)} 엑셀</a>`).join('')}</div></div>
 </div></section>

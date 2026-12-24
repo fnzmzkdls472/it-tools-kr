@@ -40,7 +40,7 @@ async function open() {
     location.hash.length > 1 ? tell('주소가 잘렸습니다', '받으신 주소를 처음부터 끝까지 그대로 눌러 주세요.') : without();
     return;
   }
-  if (!root.querySelector('.says')) {
+  if (!root.querySelector('.talk')) {
     tell('신청 확인', '불러오고 있습니다.');
   }
   try {
@@ -89,7 +89,7 @@ function sayView(key, { at, by, say, files, link }) {
 }
 
 function draw(key, ask) {
-  const list = h('ol.says', ask.says.map(say => sayView(key, say)));
+  const list = h('ol.talk', ask.says.map(say => sayView(key, say)));
   const wait = h('p.tip', '답을 쓰고 있습니다. 늦어도 3영업일 안에 여기에 올리고 알려 드립니다. 영업일은 토요일, 일요일, 공휴일을 뺀 날입니다.');
   const waiting = () => {
     wait.hidden = list.lastElementChild?.classList.contains('us') ?? false;
@@ -126,6 +126,11 @@ function more(key, list, waiting) {
       }
       if (!say && !files.length) {
         said.textContent = '하실 말씀이나 사진을 넣어 주세요.';
+        return;
+      }
+      const bare = pick.bare();
+      if (bare) {
+        said.textContent = bare;
         return;
       }
       busy = true;

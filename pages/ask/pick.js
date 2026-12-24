@@ -1,4 +1,5 @@
 // 사진이나 파일을 고르는 칸. 사진은 줄이고 다시 그려서, 찍은 곳(위치) 같은 정보가 남지 않는다.
+import { cover as coverExcel, isExcel, look } from '../mask/cover.js';
 import { button, h } from '../phone/core/ui.js';
 import { loadImage } from '../phone/form/photo.js';
 import { hide } from './mask.js';
@@ -32,6 +33,7 @@ async function shrink(file) {
   }
 }
 
+const OLD = '손님 이름이나 번호가 들어 있으면, 엑셀에서 .xlsx로 저장해 다시 골라 주세요. 그러면 여기서 가릴 수 있습니다.';
 const mb = size => size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))}KB` : `${(size / 1024 / 1024).toFixed(1)}MB`;
 
 // 고른 파일 하나를 보낼 모양으로 바꾼다. 못 보내는 것이면 까닭(글)을 돌려준다
@@ -76,19 +78,34 @@ export function picker({ onchange = () => {} } = {}) {
         draw();
         onchange();
       }, { 'aria-label': `${one.name} 빼기` });
-      const cover = one.photo && button('button', '가리기', () => conceal(one), { 'aria-label': `${one.name} 에서 이름이나 번호 가리기` });
-      return h('li', see, h('span.name', one.name, h('small', one.hidden ? '가렸습니다' : mb(one.blob.size))), h('span.do', cover, drop));
+      const cover = (one.photo || one.job) && button('button', '가리기', () => conceal(one), { 'aria-label': `${one.name} 에서 이름이나 번호 가리기` });
+      return h('li', see, h('span.name', one.name, h('small', one.hidden ? '가렸습니다' : mb(one.blob.size))), h('span.do', cover, drop),
+        one.told?.text && h(one.told.sure ? 'p.x-told.x-sure' : 'p.x-told', { role: 'status' }, one.told.text));
     }));
   }
 
-  // 손님 이름이나 번호를 칠해서 가린다. 가린 사진이 먼저 것을 대신한다
+  // 손님 이름이나 번호를 가린다. 사진은 칠하고, 엑셀은 지어낸 것으로 바꾼다. 가린 것이 먼저 것을 대신한다
   async function conceal(one) {
-    const made = await hide(one.blob).catch(() => null);
+    const made = await (one.photo ? hide(one.blob) : coverExcel(one.name, one.job)).catch(() => null);
     if (made) {
       URL.revokeObjectURL(one.url);
-      Object.assign(one, { blob: made, url: undefined, tag: newTag(), sent: undefined, hidden: true });
+      Object.assign(one, { blob: made, name: made.name ?? one.name, url: undefined, tag: newTag(), sent: undefined, hidden: true, told: undefined }, one.job && { job: look(made) });
+      hint.textContent = '';
       draw();
+      onchange();
     }
+  }
+
+  // 엑셀은 고르자마자 살펴서, 이름이나 번호가 들어 있으면 알린다
+  async function examine(one) {
+    if (!isExcel(one.name)) {
+      one.told = /\.(?:xlsb?|csv)$/i.test(one.name) ? { sure: false, text: OLD } : undefined;
+      return;
+    }
+    one.job = look(one.blob);
+    const { told } = one.job;
+    one.told = await told;
+    files.includes(one) && draw();
   }
 
   async function add(event) {
@@ -112,6 +129,7 @@ export function picker({ onchange = () => {} } = {}) {
       }
       else {
         files.push(one);
+        examine(one);
         draw();
       }
     }
@@ -134,6 +152,17 @@ export function picker({ onchange = () => {} } = {}) {
     box,
     files,
     busy: () => busy > 0,
+    // 가리지 않은 채 보내려는 것이 있으면 한 번 알린다. 다시 누르면 보낸다
+    bare() {
+      const seen = files.filter(one => one.told?.sure && !one.warned);
+      if (seen.length) {
+        seen.forEach(one => one.warned = true);
+        return '가리지 않은 엑셀이 있습니다. 가리기를 눌러 주세요. 손님 것이 아니면 보내기를 한 번 더 누르세요.';
+      }
+      const slow = files.filter(one => one.job && !one.hidden && !one.told && !one.waited); // 큰 파일이라 아직 살펴보는 중이다
+      slow.forEach(one => one.waited = true);
+      return slow.length ? '엑셀에 이름이나 번호가 있는지 아직 보고 있습니다. 조금 뒤에 다시 눌러 주세요.' : '';
+    },
     clear() {
       files.splice(0).forEach(one => URL.revokeObjectURL(one.url));
       hint.textContent = '';

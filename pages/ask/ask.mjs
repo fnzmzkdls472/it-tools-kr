@@ -24,7 +24,7 @@ const TEMPLATE = `양식 사진이나 파일을 붙이고, 아는 것만 적어 
 
 3. 양식을 AI 도구(미국 회사 Anthropic)에 넣는 데 동의하시나요? (예: 동의합니다)
 
-손님 이름, 전화번호, 주소, 주민등록번호는 가려 주세요. 엑셀 파일이면 지어낸 것으로 바꿔 주세요. 3번 설명: too-liz.com/custom#ai
+손님 이름, 전화번호, 주소, 주민등록번호는 가려 주세요. 엑셀 파일은 too-liz.com/excel/mask 에서 지어낸 것으로 바꿀 수 있습니다. 3번 설명: too-liz.com/custom#ai
 `;
 export const byMail = label => `<a href="${mailto('쓰던 양식을 보냅니다', TEMPLATE)}">${label}</a>`;
 
@@ -34,7 +34,7 @@ export async function askForm({ want = 'any' } = {}) {
   const html = `<div id="ask-before" class="tip" hidden></div>
 <form class="askform" id="ask-form" novalidate hidden>
 <div class="q" data-box="files"><h3>1. 양식 사진이나 파일</h3>
-<p>적지 않은 빈 양식이 가장 좋습니다. 적힌 종이면 사진을 고른 뒤 <b>가리기</b>를 눌러 손님 이름, 전화번호, 주소, 주민등록번호를 문질러 가려 주세요.</p>
+<p>적지 않은 빈 양식이 가장 좋습니다. 적힌 종이면 사진을 고른 뒤 <b>가리기</b>를 눌러 손님 이름, 전화번호, 주소, 주민등록번호를 문질러 가려 주세요. 엑셀(.xlsx)은 이름과 번호가 든 칸을 찾아 지어낸 것으로 바꿔 드립니다.</p>
 <div id="ask-files"></div><p class="why" role="alert"></p></div>
 <div class="q"><fieldset class="pick"><legend>2. 무엇으로 받고 싶으세요?</legend><div>${Object.entries(WANTS).map(([key, name]) => `<label><input type="radio" name="want" value="${key}"${key === want ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset></div>
 <div class="q"><label class="h" for="ask-say">3. 하고 싶은 말 <small>안 적으셔도 됩니다</small></label>

@@ -2,14 +2,14 @@
 // 그림은 진짜 도구의 결과 화면이다(지어낸 장부). 안내 글은 lib.mjs 보다 먼저 읽힐 때가 있어서 그림 주소는 guide.mjs 가 붙인다
 import { BUSINESS, EXCEL_PRICE } from '../config.mjs';
 
-// cut: 아래쪽이 잘린 그림. 끝을 흐리게 한다
-export function probe({ name, height, cut, alt }, text) {
+// cut: 아래쪽이 잘린 그림. 끝을 흐리게 한다. title 부터는 검사 말고 다른 도구(가리기)로 갈 때 적는다
+export function probe({ name, height, cut, alt, title = '어느 칸인지 찾아 드립니다', href = '/excel/check', button = '엑셀 파일 검사하기', note = '지어낸 장부를 검사한 화면입니다.' }, text) {
   return `<div class="probe">
-<div><p><b>어느 칸인지 찾아 드립니다</b></p>
+<div><p><b>${title}</b></p>
 <p>${text}</p>
 <p>무료입니다. 파일은 인터넷으로 보내지지 않고, 쓰시는 휴대폰이나 컴퓨터 안에서만 읽습니다.</p>
-<p class="go"><a class="btn" href="/excel/check">엑셀 파일 검사하기</a></p></div>
-<figure><img${cut ? ' class="cut"' : ''} src="img/xl-found-${name}.webp" width="380" height="${height}" alt="${alt}"><figcaption>지어낸 장부를 검사한 화면입니다.</figcaption></figure>
+<p class="go"><a class="btn" href="${href}">${button}</a></p></div>
+<figure><img${cut ? ' class="cut"' : ''} src="img/xl-found-${name}.webp" width="380" height="${height}" alt="${alt}"><figcaption>${note}</figcaption></figure>
 </div>`;
 }
 

@@ -117,6 +117,10 @@ export function evaluator(book, trace) {
       });
       return all;
     };
+    const size = (arg, empty) => { // 몇 글자. 적지 않으면 empty, 음수면 엑셀도 오류다
+      const n = arg ? Math.trunc(number(get(arg))) : empty ?? unknown();
+      return n < 0 ? unknown() : n;
+    };
     const truth = (arg) => {
       const v = get(arg);
       return typeof v === 'string' || v === null ? unknown() : v !== false && v !== 0;
@@ -162,6 +166,39 @@ export function evaluator(book, trace) {
       NOT: ([x]) => number(get(x)) === 0,
       IFERROR: ([x]) => get(x), // 오류인지 확실하지 않으면 모르는 것으로 둔다
       VLOOKUP: lookup,
+      // 글자를 자르고 붙이는 함수. 엑셀은 이모지 하나를 두 글자로 센다: 글의 길이가 그대로 그 수다
+      LEN: ([x]) => words(get(x)).length,
+      LEFT: ([x, n]) => words(get(x)).slice(0, size(n, 1)),
+      RIGHT: ([x, n]) => {
+        const [text, many] = [words(get(x)), size(n, 1)];
+        return many ? text.slice(-many) : '';
+      },
+      MID: ([x, from, n]) => {
+        const start = size(from) || unknown();
+        return words(get(x)).slice(start - 1, start - 1 + size(n));
+      },
+      REPLACE: ([x, from, n, put]) => {
+        const [text, start] = [words(get(x)), size(from) || unknown()];
+        return text.slice(0, start - 1) + words(get(put)) + text.slice(start - 1 + size(n));
+      },
+      SUBSTITUTE: ([x, old, put, nth]) => {
+        const [text, from, to] = [words(get(x)), words(get(old)), words(get(put))];
+        if (!from) {
+          return text;
+        }
+        const cut = text.split(from);
+        const n = nth ? size(nth) || unknown() : 0;
+        return !n ? cut.join(to) : n >= cut.length ? text : cut.slice(0, n).join(from) + to + cut.slice(n).join(from);
+      },
+      FIND: ([some, x, from]) => {
+        const [what, text, start] = [words(get(some)), words(get(x)), from ? size(from) || unknown() : 1];
+        const at = text.indexOf(what, start - 1);
+        return at < 0 ? unknown() : at + 1;
+      },
+      REPT: ([x, n]) => words(get(x)).repeat(Math.min(size(n), 32767)),
+      TRIM: ([x]) => words(get(x)).split(' ').filter(Boolean).join(' '),
+      CONCATENATE: list => list.map(x => words(get(x))).join(''),
+      CONCAT: list => list.map(x => words(get(x))).join(''),
     };
 
     function one1() {

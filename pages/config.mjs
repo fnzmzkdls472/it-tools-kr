@@ -53,6 +53,7 @@ export const CHANGED = {
   '/excel/annual-leave': '2026-12-24',
   '/excel/stock': '2026-12-23',
   '/excel/check': '2026-12-24',
+  '/excel/mask': '2026-12-24',
   '/excel/schedule': '2026-12-23',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-23',

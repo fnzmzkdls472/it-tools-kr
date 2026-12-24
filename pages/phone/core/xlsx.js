@@ -12,7 +12,7 @@ const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
   }
   return c;
 });
-function crc(bytes) {
+export function crc(bytes) {
   let c = ~0;
   for (const byte of bytes) {
     c = CRC[(c ^ byte) & 255] ^ (c >>> 8);
@@ -20,7 +20,7 @@ function crc(bytes) {
   return ~c >>> 0;
 }
 // [숫자, 몇 바이트] 들을 작은 자리부터 적는다
-const binary = (...list) => Uint8Array.from(list.flatMap(([n, size]) => Array.from({ length: size }, (_, i) => (n >>> (8 * i)) & 255)));
+export const binary = (...list) => Uint8Array.from(list.flatMap(([n, size]) => Array.from({ length: size }, (_, i) => (n >>> (8 * i)) & 255)));
 
 // files: [[이름, 글], …]
 export function zip(files, now) {

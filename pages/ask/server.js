@@ -226,9 +226,12 @@ async function read(store, { side, id, open }) {
   }));
   const { number, at, want, contact, agreed, key } = ask;
   const more = { contact: { by: contact.by, to: veil(contact) } };
+  const { keys: files } = side === 'guest' ? { keys: [] } : await store.list({ prefix: `file:${id}:g` });
+  const tags = list => list.map(f => f.name.split(':').at(-1));
+  // 엑셀을 가리면 파일 이름에 든 이름도 바뀐다. 가린 것은 바뀐 이름으로 준다
+  const renamed = new Map(files.filter(f => f.metadata?.hidden).map(f => [tags([f])[0], f.metadata.name]));
+  says.forEach(s => s.files?.forEach(f => Object.assign(f, { name: renamed.get(f.tag) ?? f.name })));
   if (side === 'owner') { // 답을 알리는 문자에 신청 확인 화면의 주소를 적어야 해서 열쇠도 본다
-    const { keys: files } = await store.list({ prefix: `file:${id}:g` });
-    const tags = list => list.map(f => f.name.split(':').at(-1));
     Object.assign(more, { contact, agreed, key, left: tags(files), hidden: tags(files.filter(f => f.metadata?.hidden)), open: await store.get(`open:${id}`, 'json') });
   }
   if (side === 'desk') {

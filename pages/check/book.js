@@ -10,7 +10,7 @@ export function plain(text) {
   return text.includes('&') ? text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (all, hex, ten, name) => name ? SIGNS[name] ?? all : String.fromCodePoint(hex ? Number.parseInt(hex, 16) : Number(ten))) : text;
 }
 // 엑셀은 글자 안의 줄바꿈 같은 것을 _x000D_ 로 적기도 한다
-const words = text => plain(text).replace(/_x([0-9A-F]{4})_/gi, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+export const words = text => plain(text).replace(/_x([0-9A-F]{4})_/gi, (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
 
 export function attrs(text) {
   const all = {};

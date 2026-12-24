@@ -140,7 +140,7 @@ export function inflate(from, size) {
   return to;
 }
 
-// ---- 묶음의 차례표. 이름 → { name, size: 푼 크기, packed: 담긴 크기, read() }
+// ---- 묶음의 차례표. 이름 → { name, size: 푼 크기, packed: 담긴 크기, method: 0 이면 줄이지 않고 담은 것, crc, part(): 담긴 그대로, read(): 푼 것 }
 export function openZip(bytes) {
   let end = bytes.length - 22;
   while (end >= 0 && u32(bytes, end) !== 0x06054B50) {
@@ -157,7 +157,7 @@ export function openZip(bytes) {
   const files = new Map();
   const letters = new TextDecoder();
   for (let i = 0; i < count && u32(bytes, at) === 0x02014B50; i++) {
-    const method = u16(bytes, at + 10);
+    const [method, crc] = [u16(bytes, at + 10), u32(bytes, at + 16)];
     let [packed, size, from] = [u32(bytes, at + 20), u32(bytes, at + 24), u32(bytes, at + 42)];
     const [name, extra, note] = [28, 30, 32].map(n => u16(bytes, at + n));
     const title = letters.decode(bytes.subarray(at + 46, at + 46 + name)).replaceAll('\\', '/').replace(/^\/+/, '');
@@ -176,16 +176,11 @@ export function openZip(bytes) {
     }
     at += 46 + name + extra + note;
     if (!title.endsWith('/')) {
-      files.set(title.toLowerCase(), {
-        name: title,
-        size,
-        packed,
-        read: () => {
-          const start = from + 30 + u16(bytes, from + 26) + u16(bytes, from + 28);
-          const part = bytes.subarray(start, start + packed);
-          return method ? inflate(part, size) : part;
-        },
-      });
+      const part = () => {
+        const start = from + 30 + u16(bytes, from + 26) + u16(bytes, from + 28);
+        return bytes.subarray(start, start + packed);
+      };
+      files.set(title.toLowerCase(), { name: title, size, packed, method, crc, part, read: () => method ? inflate(part(), size) : part() });
     }
   }
   return files;

@@ -17,6 +17,7 @@ export function openPage(html, path, day, { share, touch = Boolean(share), copie
     pretendToBeVisual: true, // 이것이 없으면 늘 안 보이는 쪽(document.hidden)이 된다
     virtualConsole: console,
     beforeParse(w) {
+      Object.assign(w, { TextDecoder, TextEncoder }); // 브라우저에는 다 있는데 jsdom 에는 없다
       w.Date.now = () => Date.parse(`${day}T12:00:00+09:00`);
       w.matchMedia = query => ({ matches: query === `(pointer: ${touch ? 'coarse' : 'fine'})` });
       w.navigator.share = share;

@@ -5,9 +5,9 @@ import { answer } from './answer.js';
 import { own } from './make.mjs';
 
 describe('우리가 나눠 주는 엑셀', () => {
-  it.each(own('sample'))('%s 에서는 틀린 곳이 나오지 않는다', async (_, open) => {
+  it.each(own('sample'))('%s 에서는 틀린 곳이 나오지 않는다', async (name, open) => {
     const { cards, formulas } = await answer(open());
     expect(cards.filter(x => x.rank > 1).map(x => x.title)).toEqual([]);
-    expect(formulas).toBeGreaterThan(1000); // 읽기는 다 읽었다
+    expect(formulas).toBeGreaterThan(name.startsWith('mask') ? 3 : 1000); // 읽기는 다 읽었다. 가리기의 본보기는 이름표라서 식이 넷뿐이다
   }, 30000);
 });

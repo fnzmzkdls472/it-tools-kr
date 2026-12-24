@@ -112,6 +112,9 @@ ${phones()}
 <h3 style="margin-top:44px">쓰던 엑셀이 틀리나요?</h3>
 <p style="margin-top:8px">합계가 안 맞거나 #N/A가 뜨는 파일을 고르면 어느 칸이 왜 틀렸는지 찾아 드립니다. 파일은 어디로도 올라가지 않습니다.</p>
 <div class="go"><a class="btn line" href="/excel/check">엑셀 파일 검사하기</a></div>
+<h3 style="margin-top:44px">엑셀을 남에게 보내야 하나요?</h3>
+<p style="margin-top:8px">고객 명단이나 장부에서 이름, 전화번호, 주소가 든 칸을 찾아 지어낸 것이나 별표로 바꿔 드립니다. 이것도 휴대폰이나 컴퓨터 안에서만 합니다.</p>
+<div class="go"><a class="btn line" href="/excel/mask">이름과 번호 가리기</a></div>
 </div></section>
 
 <section class="sec desk" id="forms"><div class="wrap">

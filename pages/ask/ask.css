@@ -1,3 +1,4 @@
+@import "../mask/panel.css";
 /* 신청 칸(/custom#ask)과 신청 확인 화면(/ask). 색과 단추는 style.css 의 것을 쓴다 */
 .askform{border:2px solid var(--blue);background:var(--paper)}
 .askform [hidden],.thread [hidden],.askform+.tip[hidden]{display:none!important}
@@ -78,16 +79,16 @@ label.btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;curso
 .thread>.btn{margin-top:22px}
 .thread .links{grid-template-columns:1fr}
 .thread .links small{margin-left:auto;font-weight:400;color:var(--sub)}
-.says{display:grid;gap:14px;margin-top:26px}
-.says>li{border:1px solid var(--line);padding:14px 16px 16px;min-width:0}
-.says>.us{border:2px solid var(--blue)}
-.says .by{display:flex;justify-content:space-between;gap:10px;font-size:15px}
-.says .us .by b{color:var(--blue)}
-.says small{color:var(--sub)}
-.says .words{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif}
-.says .names{margin-top:8px;display:grid;gap:4px;font-size:15.5px;overflow-wrap:anywhere}
-.says .names li::before{content:"";display:inline-block;width:12px;height:10px;margin-right:9px;background:var(--yellow);box-shadow:inset 0 0 0 1.5px var(--gold)}
-.says .btn{width:100%;margin-top:12px}
+.talk{display:grid;gap:14px;margin-top:26px}
+.talk>li{border:1px solid var(--line);padding:14px 16px 16px;min-width:0}
+.talk>.us{border:2px solid var(--blue)}
+.talk .by{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.talk .us .by b{color:var(--blue)}
+.talk small{color:var(--sub)}
+.talk .words{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif}
+.talk .names{margin-top:8px;display:grid;gap:4px;font-size:15.5px;overflow-wrap:anywhere}
+.talk .names li::before{content:"";display:inline-block;width:12px;height:10px;margin-right:9px;background:var(--yellow);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.talk .btn{width:100%;margin-top:12px}
 .ours-file{margin-top:14px}
 .thread .askform{margin-top:34px}
 .tail{margin-top:30px}
@@ -112,4 +113,7 @@ label.btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;curso
 .sent-file .by{overflow-wrap:anywhere}
 .sent-file .shot{margin-top:8px}
 .sent-file .acts{grid-template-columns:1fr 1fr}
+.sent-file .acts .btn{margin-top:0}
+.sent-file .acts>:first-child:nth-last-child(3){grid-column:1/-1}
+.sent-file .said,.todo .said{margin-top:10px}
 .quote{margin-top:10px;background:var(--wash);padding:12px 14px;font-size:16px}

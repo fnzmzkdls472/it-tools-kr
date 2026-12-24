@@ -2,13 +2,14 @@
 // 여기서 하는 일: 사진에 남은 손님 정보를 가리고, AI 도구에 넣어도 되는지 정하고, 답이 올라가면 보낸 분께 문자나 메일로 알린다
 import { button, h } from '../phone/core/ui.js';
 import { copy, save } from '../phone/core/send.js';
+import { cover as coverExcel, look as examine, isExcel } from '../mask/cover.js';
 import { hide } from './mask.js';
 import { recordOf } from './record.js';
 import { DAYS, WANTS, isPhoto } from './rules.js';
 import { Refused, dropFile, readAsk, readFile, release, sendFile, sendSay } from './send.js';
 
 const root = document.getElementById('desk');
-const AGAIN = '보내 주신 파일에 손님 정보가 남아 있어서 지웠습니다. 손님 이름, 전화번호, 주소, 주민등록번호를 지우거나 지어낸 것으로 바꿔서 여기에 다시 보내 주세요. 칸의 자리와 줄 수가 같으면 만들 수 있습니다.';
+const AGAIN = '보내 주신 파일에 손님 정보가 남아 있어서 지웠습니다. 손님 이름, 전화번호, 주소, 주민등록번호를 지우거나 지어낸 것으로 바꿔서 여기에 다시 보내 주세요. 칸의 자리와 줄 수가 같으면 만들 수 있습니다. 사진과 엑셀(.xlsx)은 여기서 고르신 뒤에 가리기를 누르시면 됩니다.';
 
 const two = n => String(n).padStart(2, '0');
 const timeOf = at => (d => `${d.getMonth() + 1}월 ${d.getDate()}일 ${two(d.getHours())}:${two(d.getMinutes())}`)(new Date(at));
@@ -17,7 +18,10 @@ const tell = (title, ...kids) => root.replaceChildren(h('h1', title), ...kids.fi
 let me; // 이 신청을 여는 열쇠
 let ask; // 불러온 신청
 let left; // 남아 있는 파일의 이름표
-let hidden; // 가린 사진의 이름표
+let hidden; // 가린 파일의 이름표
+const bare = new Map(); // 여러 사람을 모아 적은 엑셀인데 아직 가리지 않은 것: 이름표 → 파일 이름
+const reading = new Set(); // 아직 살펴보지 못한 엑셀의 이름표
+let calm = () => {}; // 가리고 나면 '아직 가리지 않은 엑셀이 있습니다'를 지운다
 const got = new Map(); // 받은 파일. 화면을 다시 그릴 때 또 받지 않는다
 
 async function open() {
@@ -30,7 +34,7 @@ async function open() {
   tell('신청 열기', '불러오고 있습니다.');
   try {
     ask = await readAsk(me);
-    got.clear();
+    [got, bare, reading].forEach(x => x.clear());
     left = new Set(ask.left);
     hidden = new Set(ask.hidden);
     draw();
@@ -72,10 +76,12 @@ function take(tag) {
   return got.get(tag);
 }
 
-// 보낸 파일 하나. 사진은 바로 보이고, 가리거나 지울 수 있다
+// 보낸 파일 하나. 사진은 바로 보이고, 엑셀은 무엇이 들어 있는지 알려 준다. 둘 다 가리거나 지울 수 있다
 function fileView(file) {
-  const { tag, name, type } = file;
+  const { tag, type } = file;
+  let { name } = file;
   const photo = isPhoto(type);
+  const excel = !photo && isExcel(name);
   const said = h('p.said', { role: 'status' });
   const place = h('div', h('p.fine', '불러오는 중'));
   const box = h('div.sent-file', h('p.by', h('b', name), h('small', hidden.has(tag) ? '가렸습니다' : '')), place, said);
@@ -83,26 +89,41 @@ function fileView(file) {
     place.replaceChildren(h('p.fine', '지운 파일입니다.'));
     return box;
   }
-  let blob;
+  let blob, job;
   const acts = h('div.acts');
+  const told = h('p.x-told', { role: 'status' });
+  // 엑셀은 받자마자 살펴서, 이름이나 번호가 들어 있으면 알린다
+  async function read() {
+    job = examine(blob);
+    const { sure, text } = await job.told;
+    told.textContent = hidden.has(tag) ? '' : text;
+    told.className = sure ? 'x-told x-sure' : 'x-told';
+    sure && !hidden.has(tag) && !ask.open?.seen.includes(tag) ? bare.set(tag, name) : bare.delete(tag);
+    reading.delete(tag);
+  }
   function show() {
     const url = photo && URL.createObjectURL(blob);
-    place.replaceChildren(...[photo && h('a.shot', { href: url, target: '_blank' }, h('img', { src: url, alt: name })), acts].filter(Boolean));
+    place.replaceChildren(...[photo && h('a.shot', { href: url, target: '_blank' }, h('img', { src: url, alt: name })), excel && told, acts].filter(Boolean));
   }
   const cover = button('button.btn.line', '가리기', doing(() => cover, said, async () => {
-    const made = await hide(blob);
+    const made = await (photo ? hide(blob) : coverExcel(name, job));
     if (made) {
       said.textContent = '바꾸고 있습니다.';
-      await sendFile(me, { tag, name, type: 'image/jpeg', blob: made });
+      name = made.name ?? name;
+      await sendFile(me, { tag, name, type: photo ? 'image/jpeg' : made.type, blob: made });
       blob = made;
       got.set(tag, Promise.resolve(made));
       hidden.add(tag);
+      bare.delete(tag);
+      calm();
+      box.querySelector('b').textContent = name;
       box.querySelector('small').textContent = '가렸습니다';
       if (ask.open) { // 이미 넘긴 뒤에 더 가렸으면, 가린 것만 읽게 다시 적는다
         await release(me, { seen: ask.open.seen, hidden: [...hidden] });
       }
-      said.textContent = '가린 사진으로 바꿨습니다. 먼저 것은 없어졌습니다.';
+      said.textContent = `가린 ${photo ? '사진으로' : '파일로'} 바꿨습니다. 먼저 것은 없어졌습니다.`;
       show();
+      excel && await read();
     }
   }));
   const look = button('button.btn.line', '열어 보기', () => save([new File([blob], name, { type })]));
@@ -115,11 +136,14 @@ function fileView(file) {
     h('p', '이 파일을 지우고, 보낸 분께 아래처럼 적을까요?'),
     h('p.quote', AGAIN),
     h('div.acts', button('button.btn.line', '그만두기', show), sure)));
-  acts.append(photo ? cover : look, drop);
+  acts.append(...[(photo || excel) && cover, !photo && look, drop].filter(Boolean));
+  excel && reading.add(tag);
   take(tag).then((file) => {
     blob = file;
     show();
+    excel && read();
   }).catch(() => {
+    reading.delete(tag);
     place.replaceChildren(h('p.fine', '불러오지 못했습니다. 이 화면을 새로 고쳐 주세요.'));
   });
   return box;
@@ -170,7 +194,23 @@ function keeping() {
 // 아직 넘기지 않았거나, 넘긴 뒤에 새 파일이 왔다
 function passing(fresh) {
   const said = h('p.said', { role: 'status' });
+  let [warned, waited] = [false, false];
+  calm = () => {
+    warned = false;
+    said.textContent = '';
+  };
   const go = button('button.btn', '다 봤습니다', doing(() => go, said, async () => {
+    if (reading.size && !waited) {
+      waited = true;
+      said.textContent = '엑셀에 이름이나 번호가 있는지 아직 보고 있습니다. 조금 뒤에 다시 눌러 주세요.';
+      return;
+    }
+    const still = [...bare].filter(([tag]) => left.has(tag)).map(([, name]) => name);
+    if (still.length && !warned) {
+      warned = true;
+      said.textContent = `아직 가리지 않은 엑셀이 있습니다: ${still.join(', ')}. 위에서 가리기를 눌러 주세요. 손님 것이 아니면 한 번 더 누르세요.`;
+      return;
+    }
     const seen = [...left];
     const { at } = await release(me, { seen, hidden: [...hidden] });
     ask.open = { at, seen, hidden: [...hidden] };
@@ -179,7 +219,7 @@ function passing(fresh) {
   }));
   return h('div.todo',
     h('h2', fresh ? '새로 온 파일을 봐 주세요' : '먼저 봐 주세요'),
-    h('p', '그 가게 손님의 이름, 전화번호, 주소, 주민등록번호가 적혀 있으면 가리기를 누르고 문질러 주세요. 가게 이름과 가게 번호는 그대로 두셔도 됩니다. 다 보시면 아래를 누르세요. 그때부터 AI 도구가 읽을 수 있습니다.'),
+    h('p', '그 가게 손님의 이름, 전화번호, 주소, 주민등록번호가 적혀 있으면 가리기를 눌러 주세요. 사진은 문지르고, 엑셀은 찾아 놓은 것을 보고 바꾸면 됩니다. 가게 이름과 가게 번호는 그대로 두셔도 됩니다. 다 보시면 아래를 누르세요. 그때부터 AI 도구가 읽을 수 있습니다.'),
     go, said);
 }
 
@@ -191,7 +231,7 @@ function draw() {
     `${timeOf(at)}에 왔습니다. 받고 싶은 것은 ${WANTS[want]}, 답 받을 곳은 ${contact.to}입니다.`,
     answered && telling(),
     !answered && passed && !waiting && h('div.todo', h('h2', '넘겼습니다'), h('p', 'Claude와의 대화에 "신청 왔어"라고 적어 주세요. 답을 써서 보여 드립니다.')),
-    h('ol.says', says.map(sayView)),
+    h('ol.talk', says.map(sayView)),
     (!passed || waiting) && passing(Boolean(passed)),
     says.some(s => s.by === 'us') && keeping());
   // 볼 것이 위에 있고 단추가 아래에 있다. 처음 온 분께 무엇을 할지 위에서 한 줄로 알린다

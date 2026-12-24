@@ -1,6 +1,7 @@
 // 사진에서 가릴 곳을 손가락으로 칠한다. 칠한 채로 다시 그려 저장하므로 가린 글자는 사진에 남지 않는다.
 import { button, h } from '../phone/core/ui.js';
 import { loadImage } from '../phone/form/photo.js';
+import { full } from './full.js';
 
 const THICK = 26; // 붓의 굵기(화면의 점). 손가락으로 한 줄을 덮을 만하다
 const QUALITY = 0.85;
@@ -16,16 +17,11 @@ export async function hide(blob) {
   let finger = null; // 칠하고 있는 손가락. 손바닥이 함께 닿아도 처음 것만 따른다
 
   let close;
-  const answer = new Promise((resolve) => {
-    close = resolve;
-  });
-
   const undo = button('button.btn.line', '한 번 되돌리기', () => {
     strokes.pop();
     draw();
   });
   const done = button('button.btn', '다 가렸습니다', () => canvas.toBlob(made => close(made?.size ? made : null), 'image/jpeg', QUALITY));
-  const stop = button('button.quit', '그만두기', () => close(null));
 
   function paint({ thick, points }) {
     ctx.lineWidth = thick;
@@ -48,12 +44,6 @@ export async function hide(blob) {
     const scale = canvas.width / box.width;
     return { scale, at: [(clientX - box.left) * scale, (clientY - box.top) * scale] };
   }
-
-  const title = h('h2', { tabIndex: -1 }, '가릴 곳을 문지르세요');
-  const view = h('div.mask', { 'role': 'dialog', 'aria-modal': 'true', 'aria-label': '사진에서 가릴 곳 칠하기' },
-    h('div.mask-top', title, stop),
-    h('div.mask-see', canvas),
-    h('div.acts', undo, done));
 
   canvas.addEventListener('pointerdown', (event) => {
     if (finger !== null || event.button > 0) {
@@ -83,22 +73,14 @@ export async function hide(blob) {
   };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => canvas.addEventListener(name, lift));
 
-  const before = document.activeElement;
-  const html = document.documentElement;
-  const onKey = event => event.key === 'Escape' && close(null);
-  document.addEventListener('keydown', onKey);
   draw();
-  html.classList.add('masking');
-  document.body.append(view);
-  title.focus();
   try {
-    return await answer;
+    return await full((shut) => {
+      close = shut;
+      return { title: '가릴 곳을 문지르세요', label: '사진에서 가릴 곳 칠하기', see: h('div.mask-see', canvas), acts: h('div.acts', undo, done) };
+    });
   }
   finally {
-    document.removeEventListener('keydown', onKey);
-    html.classList.remove('masking');
-    view.remove();
     canvas.width = canvas.height = 0; // 아이폰은 캔버스 메모리가 작다
-    before?.focus?.({ preventScroll: true });
   }
 }

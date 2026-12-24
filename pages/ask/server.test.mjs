@@ -343,6 +343,17 @@ describe('운영자와 AI 도구', () => {
     expect((await call('GET', `f/${tag}`, { as })).status).toBe(425);
   });
 
+  it('가린 엑셀은 파일 이름도 바뀐 것으로 준다. 먼저 이름에 손님 이름이 들어 있을 수 있다', async () => {
+    const { tag } = await send();
+    const nameOf = ({ body }) => body.says.flatMap(s => s.files ?? []).map(f => f.name);
+    const before = nameOf(await call('GET', ''));
+    const name = '김가나 명단 가림.xlsx';
+    expect((await call('PUT', `f/${tag}`, { as: await owner(), body: photo, head: { 'content-type': 'image/jpeg', 'x-name': encodeURIComponent(name) } })).status).toBe(200);
+    await release([tag], [tag]);
+    expect([await call('GET', '', { as: await owner() }), await call('GET', '', { as: await desk() })].map(nameOf)).toEqual([[name], [name]]);
+    expect(nameOf(await call('GET', ''))).toEqual(before); // 보낸 이에게는 보낸 그대로 보인다
+  });
+
   it('운영자가 보고 넘긴 파일은 보낸 이도 바꾸지 못한다', async () => {
     const { tag } = await send();
     const again = () => call('PUT', `f/${tag}`, { body: photo, head: { 'content-type': 'image/jpeg', 'x-name': 'a.jpg' } });

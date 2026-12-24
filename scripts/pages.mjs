@@ -13,6 +13,7 @@ import { GUIDES } from '../pages/guides.mjs';
 import { home } from '../pages/home.mjs';
 import { excel } from '../pages/excel.mjs';
 import { excelCheck } from '../pages/excel-check.mjs';
+import { excelMask } from '../pages/excel-mask.mjs';
 import { guide, guideList, guidePath } from '../pages/guide.mjs';
 import { notFound } from '../pages/other.mjs';
 import { esc, whoScript } from '../pages/lib.mjs';
@@ -103,6 +104,7 @@ export async function pages() {
   const phone = await import('../pages/phone/build.mjs');
   list.push(['forms.html', await phone.blanksPage()]);
   list.push(['excel/check.html', await excelCheck()]);
+  list.push(['excel/mask.html', await excelMask()]);
   list.push(['f.html', await phone.openPage()]); // 맞춤 제작한 양식을 여는 쪽. 번호가 달라도 이것 하나다. 새로 맡지 않을 때에도 손님 양식은 열려야 한다
   if (BUSINESS) {
     const { custom } = await import('../pages/custom.mjs');
@@ -130,7 +132,7 @@ export async function buildPages(toolRoutes = []) {
   }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
-  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), '/excel/check', ...CALCS.map(f => f.path), '/forms', ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/sign', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
+  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), '/excel/check', '/excel/mask', ...CALCS.map(f => f.path), '/forms', ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/sign', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
   if (GUIDES.length) {
@@ -150,6 +152,7 @@ export async function buildPages(toolRoutes = []) {
     ...(PHONES.length ? ['/phone /#phone 301', '/phone/ /#phone 301'] : []),
     '/forms/ /forms 200',
     '/excel/check/ /excel/check 200',
+    '/excel/mask/ /excel/mask 200',
     ...(GUIDES.length ? ['/guide/ /guide 200', ...GUIDES.map(g => `${guidePath(g)}/ ${guidePath(g)} 200`)] : []),
     ...CALCS.map(f => `${f.path}/ ${f.path} 200`),
     ...PHONES.map(f => `${f.path}/* ${f.path} 200`), // 도구 안에서 화면을 옮긴 주소로 바로 들어와도 열리게
@@ -174,6 +177,11 @@ export async function buildPages(toolRoutes = []) {
   if (broken.length) { // 빠뜨린 값이 글자로 찍힌 채 올라가지 않게 여기서 멈춘다
     throw new Error(`빠진 값이 글자로 나온 쪽: ${broken.join(', ')}`);
   }
+  // 검색 엔진에 주는 묻고 답하기는 태그를 읽지 않는 글이다. &lsquo; 같은 것이 그대로 나가면 안 된다
+  const coded = list.filter(([, html]) => html.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g)?.some(ld => /&(?:\w+|#\d+);/.test(ld))).map(([path]) => path);
+  if (coded.length) {
+    throw new Error(`묻고 답하기에 태그용 글자가 남은 쪽: ${coded.join(', ')}`);
+  }
   const shown = plain.map(([, html]) => html).join('');
   const drawn = list.map(([, html]) => html).join('').match(/[가-힣]/g); // 스크립트가 나중에 보여 주는 글
   const missing = [...new Set([...shown, ...drawn, ...Object.values(BUSINESS ?? {}).join('')])].filter(c => c > '~' && c.trim() && !known.has(c));
@@ -187,7 +195,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (process.argv.includes('--chars')) {
     const sources = (await readdir(join(root, 'pages'), { recursive: true })).filter(name => /\.m?js$|\.json$/.test(name) && !/\.test\.mjs$/.test(name));
     // 휴대폰 서류와 맞춤 제작에만 나오는 글자는 따로 담는다(--chars more). 그래야 첫 화면과 안내 글이 가볍다
-    const later = name => /^(?:phone[\\/]|ask[\\/]|check[\\/]|excel-check\.mjs|custom(?:-excel)?\.mjs|terms\.mjs)/.test(name);
+    const later = name => /^(?:phone[\\/]|ask[\\/]|check[\\/]|mask[\\/]|excel-(?:check|mask)\.mjs|custom(?:-excel)?\.mjs|terms\.mjs)/.test(name);
     const read = async names => new Set((await Promise.all(names.map(name => readFile(join(root, 'pages', name), 'utf-8')))).join(''));
     const first = await read(sources.filter(name => !later(name)));
     const more = [...await read(sources.filter(later))].filter(c => !first.has(c) && c > '~');
