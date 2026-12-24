@@ -1,0 +1,87 @@
+/* 택배 주문 모으기에만 있는 모양. 색과 칸과 단추는 다른 휴대폰 서류와 같다 */
+@import "../phone.css";
+@import "../item.css";
+@import "../../rescue/shown.css";
+
+/* 받은 글과 붙여 넣는 칸 */
+.p-raw{padding:12px;background:#f8fafd;font-size:16px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+.p-box{display:block;width:100%;min-height:128px;padding:12px;border:2px solid var(--gold);border-radius:0;background:var(--yellow);font-size:17px;line-height:1.5;color:var(--ink);resize:vertical;outline:0}
+.p-box:focus{border-color:var(--blue)}
+.p-box::placeholder{color:#6f6126;opacity:1}
+.p-down{margin:14px 0;text-align:center;color:var(--blue);font-weight:700}
+.p-down::after{content:"";display:block;width:12px;height:12px;margin:6px auto 0;border-right:3px solid;border-bottom:3px solid;transform:rotate(45deg)}
+.p-letter{margin:0 0 16px;border:1px solid var(--line)}
+.p-letter summary{padding:0 10px}
+
+/* 읽은 주문 하나 */
+.p-cards{display:grid;gap:12px}
+.p-cards .block+.block{margin-top:0}
+.p-card .facts dt:last-of-type,.p-card .facts dd:last-of-type{border-bottom:0}
+.p-red{font-style:normal;font-weight:700;color:var(--red)}
+.p-why{padding:8px 12px;border-top:1px solid var(--line);background:#fdeeec;color:var(--red);font-size:15.5px;line-height:1.5}
+.p-why li+li{margin-top:4px}
+
+/* 목록 */
+.p-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:46px;padding:8px 12px;background:var(--wash);color:var(--blue);font-size:16px;line-height:1.4}
+.p-head em{font-style:normal;font-weight:700}
+.p-head small{grid-column:1/-1;font-size:15px;color:var(--ink)}
+.p-look{border-color:var(--red)}
+.p-look .p-head{background:#fdeeec;color:var(--red)}
+.p-line{position:relative;display:grid;gap:1px;width:100%;min-height:62px;padding:9px 28px 9px 12px;border-top:1px solid var(--line);line-height:1.4}
+.p-line b{font-size:17px}
+.p-line>span{font-size:16px}
+.p-line small{display:-webkit-box;overflow:hidden;font-size:15px;color:var(--sub);-webkit-box-orient:vertical;-webkit-line-clamp:2}
+button.p-line::after{content:"›";position:absolute;right:8px;top:50%;margin-top:-13px;font-size:24px;line-height:1;color:var(--blue)}
+.p-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:3px}
+.p-tags:empty{display:none}
+.p-tags em{padding:1px 7px;background:var(--wash);color:var(--blue);font-style:normal;font-size:14px;font-weight:700}
+.p-tags .p-red{background:#fdeeec;color:var(--red)}
+.p-tags .p-track{background:none;padding-inline:0;font-variant-numeric:tabular-nums}
+.p-none{padding:16px 12px;color:var(--sub);font-size:16px}
+.p-rest{width:100%;min-height:52px;border-top:1px solid var(--line);color:var(--blue);font-weight:700;text-align:center}
+.p-day{margin-top:16px}
+.p-pack summary{padding:0 12px}
+.p-pack .four{border-top:1px solid var(--line)}
+.p-pack .four dt,.p-pack .four dd{min-width:0;overflow-wrap:anywhere}
+
+/* 주문 하나 */
+.p-why-list li{line-height:1.55}
+.p-why-list li+li{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.p-solved{color:var(--sub);text-decoration:line-through}
+.p-solved .p-cures{display:none}
+.p-cures{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.screen .p-cures button{flex:0 1 auto;min-width:0;min-height:44px;margin:0;padding:6px 12px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);color:var(--ink);font-size:16px;font-weight:600;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
+.screen .p-cures .p-wide{flex-basis:100%;text-align:left}
+.p-wide b,.p-wide small{display:block}
+.p-wide small{font-size:15px;font-weight:400}
+.p-items .item .qty{grid-column:1/-1}
+.p-items .qty button{flex:0 0 56px}
+.p-items .known{grid-column:1/-1;border-top:1px solid var(--gold);border-bottom:0}
+.p-items .p-also{grid-column:1/-1}
+.p-items .p-also input{font-size:16px;font-weight:400}
+.p-items .add{color:var(--blue);text-align:center}
+.p-items .item:last-of-type{border-bottom:0}
+.p-about{margin-top:24px;border-top:1px solid var(--line)}
+
+/* 붙여 넣은 다음 */
+.p-asks{margin:16px 0}
+.p-twins{margin-top:14px;font-size:16px;line-height:1.55}
+.p-rest-lines{color:var(--sub);font-size:15px}
+.screen .p-rest-lines li{margin-top:4px;padding-left:10px;border-left:2px solid var(--line);overflow-wrap:anywhere}
+
+/* 보내기 */
+.p-choose .check{display:flex;margin:0}
+.p-choose .check+.check{border-top:1px solid var(--line)}
+.p-choose .check input{inset:0;width:100%;height:100%}
+.p-choose .check>span{display:block;min-height:48px;padding:10px 4px 10px 38px;text-align:left;box-shadow:none;font-weight:400;line-height:1.45}
+.p-choose .check>span::before{content:"";position:absolute;left:4px;top:13px;width:20px;height:20px;border:2px solid var(--blue);background:var(--paper)}
+.p-choose .check input:checked+span{box-shadow:none;color:var(--ink);font-weight:400}
+.p-choose .check input:checked+span::before{background:var(--blue);box-shadow:inset 0 0 0 3px var(--paper)}
+.p-choose .check .mine{display:inline;min-height:0;padding:0;background:none;box-shadow:none;font-size:inherit;font-weight:inherit;text-align:inherit}
+.p-choose small{color:var(--sub);font-size:15px}
+.p-tell{margin-top:14px}
+.p-tell .p-line{border-top:0}
+.p-tell .acts{margin:0;padding:0 12px 12px}
+.screen .v-book{margin-top:0}
+.screen .small+.block,.screen div:empty+.block{margin-top:10px}
+.p-found:not(:empty){margin-top:16px}

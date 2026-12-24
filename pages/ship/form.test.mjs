@@ -70,6 +70,25 @@ describe('빈 양식', () => {
   });
 });
 
+describe('주문마다 다른 보내는 분', () => {
+  const FROM = { name: '박넷', phone: '010-0000-0004' };
+  const lines = () => ordersOf(read(ORDERS)).lines.map((x, i) => i === 2 ? { ...x, from: FROM } : x);
+  const senders = form => fill(form, parcels(lines()), { today: '2026-12-24' }).slice(form.above.length).map(x => form.columns.flatMap(({ title }, i) => title.startsWith('보내는 분') ? [x[i]] : []));
+
+  it('그 주문에만 그분을 적고, 나머지는 늘 적던 것을 적는다. 번호의 모양은 양식을 따른다', () => {
+    expect(senders(formOf(read(YESTERDAY)))).toEqual([['귤나라', '0100000000'], ['박넷', '01000000004']]);
+    const dashed = YESTERDAY.map((x, i) => i ? x.map(v => v === '0100000000' ? '010-000-0000' : v) : x);
+    expect(senders(formOf(read(dashed)))[1]).toEqual(['박넷', '010-0000-0004']);
+  });
+
+  it('기본 칸에는 달라고 할 때만 보내는 분의 칸이 있다', () => {
+    const names = how => basicForm(how).columns.map(x => x.name).filter(x => x.startsWith('보내는분'));
+    expect(names()).toEqual([]);
+    expect(names({ from: true })).toEqual(['보내는분성명', '보내는분전화번호', '보내는분주소']);
+    expect(senders(basicForm({ from: true }))).toEqual([['', '', ''], ['박넷', '010-0000-0004', '']]);
+  });
+});
+
 describe('기본 칸', () => {
   it('양식이 없어도 받는 분과 물건이 다 들어간다', () => {
     const form = basicForm();

@@ -33,7 +33,7 @@ const DAY = [
   [/^\d{4}\/\d\d\/\d\d$/, '/'],
   [/^20\d\d[01]\d[0-3]\d$/, ''],
 ];
-const FROM = { name: '보내는 분 이름', phone: '보내는 분 전화', zip: '보내는 분 우편번호', addr: '보내는 분 주소' };
+export const FROM = { name: '보내는 분 이름', phone: '보내는 분 전화', zip: '보내는 분 우편번호', addr: '보내는 분 주소' };
 const MORE = { other: '보내는 분 둘째 전화', detail: '보내는 분 상세주소' };
 const titleOf = ({ name, what, who, part }) => who === 'from' ? MORE[part] ?? FROM[what] ?? name : name;
 
@@ -97,27 +97,34 @@ export function formOf({ name, above, head, columns, rows }, { file = '', type =
   return { file, type, csv, sheet: name || 'Sheet1', above: head < 0 ? [] : above, columns: list, together: has.boxes || !has.qty };
 }
 
+const sender = [['보내는분성명', FROM.name], ['보내는분전화번호', FROM.phone], ['보내는분주소', FROM.addr]];
 const basic = [['받는분성명', 'name'], ['받는분전화번호', 'phone'], ['받는분기타연락처', 'phone2'], ['받는분우편번호', 'zip'], ['받는분주소', 'address'], ['품목명', 'items'], ['박스수량', 'fixed', '1'], ['배송메세지', 'note'], ['고객주문번호', 'id']];
-// 양식이 없을 때 쓰는 기본 칸
-export function basicForm() {
+// 양식이 없을 때 쓰는 기본 칸. from 이면 보내는 분의 칸도 둔다
+export function basicForm({ from = false } = {}) {
+  const more = from ? sender : [];
   return {
     file: '',
     type: 'xlsx',
     sheet: '택배',
-    above: [basic.map(([name]) => name)],
-    columns: basic.map(([name, source, value = '']) => ({ name, title: name, source, value, number: source === 'fixed' })),
+    above: [[...basic, ...more].map(([name]) => name)],
+    columns: [...basic.map(([name, source, value = '']) => ({ name, title: name, source, value, number: source === 'fixed' })), ...more.map(([name, title]) => ({ name, title, source: 'fixed', value: '' }))],
     together: true,
     basic: true,
   };
 }
 
+// 늘 같은 칸이라도, 주문에 보내는 분이 따로 적혀 있으면 그분을 적는다
+function fixed({ from }, { title, value }) {
+  const own = title === FROM.name ? from?.name : title === FROM.phone ? from?.phone : '';
+  return !own ? value : title === FROM.phone && /^\d+$/.test(value) ? digits(own) : own;
+}
 const list = (box, one) => box.items.map(one).filter(Boolean);
-function text(box, { source, value, bare, shape }, { shorts, today }) {
+function text(box, { title, source, value, bare, shape }, { shorts, today }) {
   const many = box.items.length > 1;
   const counted = one => x => one(x) && (many ? `${one(x)} - ${x.qty}개` : one(x));
   const phone = some => bare ? digits(some) : some;
   switch (source) {
-    case 'fixed': return value;
+    case 'fixed': return fixed(box, { title, value });
     case 'name': return unpicture(box.name);
     case 'phone': return phone(box.phone);
     case 'phone2': return phone(box.phone2);

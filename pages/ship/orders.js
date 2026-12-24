@@ -29,7 +29,7 @@ export function ordersOf({ columns, rows }, file = 0) {
   const [full, plain, base, detail, old] = ['full', '', 'base', 'detail', 'old'].map(addr);
   const zips = some('zip', mine);
   const notes = some('note', x => x.who !== 'from');
-  const [items, options, extras, qtys, ids, orders, codes, statuses, tracks, couriers, ways, pays, claims, days] = ['item', 'option', 'extra', 'qty', 'line', 'order', 'code', 'status', 'track', 'courier', 'way', 'pay', 'claim', 'when'].map(x => some(x));
+  const [items, options, extras, qtys, boxes, ids, orders, codes, statuses, tracks, couriers, ways, pays, claims, days] = ['item', 'option', 'extra', 'qty', 'boxes', 'line', 'order', 'code', 'status', 'track', 'courier', 'way', 'pay', 'claim', 'when'].map(x => some(x));
 
   const all = rows.filter(({ cells }) => !cells.some(x => TOTAL.test(tidy(x)))).map(({ at, cells }) => {
     const text = i => tidy(cells[i]);
@@ -56,7 +56,7 @@ export function ordersOf({ columns, rows }, file = 0) {
       item: item || option,
       option: !item || !option || NONE.test(option) || option === item || item.endsWith(option) ? '' : option,
       extra: extras.map(text).filter(x => x && !NONE.test(x)).join(', '),
-      qty: count(qtys.length ? cells[qtys[0]] : 1),
+      qty: count([...qtys, ...boxes].slice(0, 1).map(i => cells[i])[0] ?? 1), // 수량 칸 없이 박스수량만 적은 명단은 그것이 몇 개인지다
       code: first(codes),
       buyer: first(buyers),
       status: statuses.map(text).filter(Boolean).join(' '),
@@ -104,11 +104,13 @@ export function goods(x, shorts = {}) {
   return [short || (x.option ? `${x.item} (${x.option})` : x.item), x.extra].filter(Boolean).join(' + ');
 }
 
+// 보내는 분이 주문마다 따로 있으면(from) 보내는 분까지 같아야 한 상자다
+const boxKey = ({ from, ...x }) => from ? [personKey(x), nameKey(from.name), phoneKey(from.phone)].join('|') : personKey(x);
 // 같은 분, 같은 전화, 같은 주소로 갈 것을 한 상자로 묶는다. together 가 아니면 주문 한 줄이 한 상자다
 export function parcels(lines, { together = true } = {}) {
   const boxes = new Map();
   lines.forEach((x, i) => {
-    const key = together && x.name && x.address ? personKey(x) : `${i}`;
+    const key = together && x.name && x.address ? boxKey(x) : `${i}`;
     boxes.has(key) || boxes.set(key, []);
     boxes.get(key).push(x);
   });
@@ -123,6 +125,7 @@ export function parcels(lines, { together = true } = {}) {
     const pick = name => list.map(x => x[name]).find(Boolean) ?? '';
     return {
       lines: list,
+      from: one.from,
       name: one.name,
       phone: pick('phone'),
       phone2: list.flatMap(x => [x.phone2, x.phone]).find(x => x && x !== pick('phone')) ?? '',

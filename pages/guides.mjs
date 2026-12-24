@@ -46,6 +46,7 @@ import unsaved from './guide/recover-unsaved-excel-file.mjs';
 import garbled from './guide/csv-korean-garbled.mjs';
 import tracking from './guide/match-tracking-numbers-in-excel.mjs';
 import parcels from './guide/order-file-to-courier-form.mjs';
+import asking from './guide/order-text-for-parcels.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
@@ -59,6 +60,7 @@ export const GUIDES = [
   { ...schedule, date: '2026-12-23', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
   { ...rise, date: '2026-12-24', files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다
+  { ...asking, date: '2026-12-24', files: [], og: 'parcel-orders' }, // 설 선물 주문을 받을 때 쓰는 글. 해마다 11월에 season 과 closed 의 날짜를 그 해의 설날에 맞춘다
   { ...parcels, date: '2026-12-24', files: [], og: 'excel-orders' }, // 온라인에서 파는 가게를 위한 글 둘. 주문 옮기기(/excel/orders)와 송장번호 붙이기(/excel/tracking)로 이어진다
   { ...tracking, date: '2026-12-24', files: [], og: 'excel-tracking' },
   { ...broken, date: '2026-12-24', files: [], og: 'excel-repair' }, // 안 열리는 파일 살리기(/excel/repair)와 CSV 바꾸기(/excel/csv)로 이어지는 글 셋. 엑셀과 윈도우의 메뉴 이름이 바뀌었는지 해마다 본다

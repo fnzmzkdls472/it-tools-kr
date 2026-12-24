@@ -16,6 +16,7 @@ import { expenseReport } from './expense-report.mjs';
 import { fireCheck } from './fire-check.mjs';
 import { open } from './open.mjs';
 import { orderForm } from './order-form.mjs';
+import { parcelOrders } from './parcel-orders.mjs';
 import { quote } from './quote.mjs';
 import { riskAssessment } from './risk-assessment.mjs';
 import { shopNotice } from './shop-notice.mjs';
@@ -85,6 +86,9 @@ export async function consentPage() {
 export async function checkPage() {
   return checklist({ script: await bundle('checklist/app.js'), css: await bundle('checklist/checklist.css') });
 }
+export async function parcelPage() {
+  return parcelOrders({ script: await bundle('parcel/app.js'), css: await bundle('parcel/parcel.css') });
+}
 export async function firePage() {
   return fireCheck({ script: await bundle('fire/app.js'), css: await bundle('fire/fire.css') });
 }
@@ -133,6 +137,7 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
   const risk = await riskPage();
   const check = await checkPage();
   const fire = await firePage();
+  const parcel = await parcelPage();
   return [
     ['phone/monthly-statement.html', html],
     ['phone/monthly-statement/sheet.html', html],
@@ -166,6 +171,8 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/checklist/sheet.html', check],
     ['phone/fire-check.html', fire],
     ['phone/fire-check/sheet.html', fire],
+    ['phone/parcel-orders.html', parcel],
+    ['phone/parcel-orders/sheet.html', parcel],
     ['forms.html', await blanksPage()],
     ['f.html', await openPage()],
     ...(selling ? [['custom/phone.html', await samplePage()], ['custom/sign.html', await signPage()]] : []),

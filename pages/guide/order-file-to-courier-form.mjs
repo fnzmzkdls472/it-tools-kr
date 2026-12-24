@@ -114,6 +114,7 @@ ${LINES.map(([name, , zip, , , , all, sent]) => `<tr><td class="keep">${name}</t
   ],
   faq: [
     ['주문 파일에 비밀번호가 걸려 있어요', '엑셀에서 비밀번호를 적고 연 다음 복사해서 붙여 넣으면 됩니다. <a href="/excel/orders">주문 파일을 택배사 양식으로</a>에서는 비밀번호만 적으면 바로 읽습니다.'],
+    ['카톡이나 문자로 받은 주문도 함께 보내요', '받은 글을 <a href="/phone/parcel-orders">카톡 주문을 택배 엑셀로</a>에 붙여 넣으면 같은 양식의 파일로 나옵니다. 손님에게 먼저 보내 두는 <a href="/guide/order-text-for-parcels">택배 주문 양식 문구</a>도 있습니다.'],
     ['송장번호가 나온 다음에는요?', '번호를 주문마다 제 줄에 붙여 쇼핑몰에 올리면 됩니다. <a href="/guide/match-tracking-numbers-in-excel">송장번호를 주문 엑셀에 붙이는 식</a>을 따로 적었습니다.'],
     asked[0],
     ...BUSINESS ? [['공급처마다 나누는 것까지 되나요?', `주문을 붙여 넣으면 공급처별 발주서와 하루 정산까지 나오는 엑셀을 만들어 드립니다. 서로 이어지는 시트는 ${LINKED_PRICE.toLocaleString('ko-KR')}원부터이고 부가세가 들어 있습니다. <a href="/custom/excel">엑셀 예시와 값</a>을 먼저 보세요.`]] : [],

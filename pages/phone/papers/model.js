@@ -57,6 +57,7 @@ const ELSEWHERE = {
   'too-liz.statement': ({ me }) => ({ name: me.name, tel: me.phone, addr: me.address, owner: me.owner, bizno: me.number }),
   'too-liz.claim': ({ shop }) => ({ name: shop.name, tel: shop.phone, addr: shop.place }),
   'too-liz.order': ({ shop }) => ({ name: shop.name, tel: shop.phone }),
+  'too-liz.parcel': ({ shop }) => ({ name: shop.name, tel: shop.phone, addr: shop.address }),
   'too-liz.consent': ({ shop, tel }) => ({ name: shop, tel }),
   'too-liz.vehicle': ({ name, no }) => ({ name, bizno: no }),
   'too-liz.notice': ({ shop }) => ({ name: shop }),

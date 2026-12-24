@@ -52,6 +52,15 @@ export const PHONES = [
     page: () => import('./phone/build.mjs').then(m => m.orderPage()),
   },
   {
+    path: '/phone/parcel-orders',
+    name: '택배 주문 모으기',
+    part: '가게에서 날마다 쓰는 것',
+    line: '카톡과 문자로 받은 주문 글을 붙여 넣으면 택배사 양식의 엑셀로 옮겨 줍니다.',
+    input: '받은 주문 글, 택배사 양식',
+    output: '택배 엑셀, 송장번호 알림 글',
+    page: () => import('./phone/build.mjs').then(m => m.parcelPage()),
+  },
+  {
     path: '/phone/claim-ticket',
     name: '세탁·수리 접수증',
     part: '가게에서 날마다 쓰는 것',

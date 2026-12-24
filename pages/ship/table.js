@@ -102,9 +102,9 @@ const TESTS = {
   addr: x => /[가-힣]/.test(x),
   zip: x => /^\d{3}-?\d{2,3}$|^\d{4}$/.test(x),
 };
-// 이름은 그럴듯한데 든 것이 딴판인 칸은 쓰지 않는다
-function trust({ what }, rows, c) {
-  const test = TESTS[what];
+// 이름은 그럴듯한데 든 것이 딴판인 칸은 쓰지 않는다. 보내는 분의 칸은 늘 적던 대로 옮길 뿐이라 잘못 적은 번호가 들어 있어도 그 칸이다
+function trust({ what, who }, rows, c) {
+  const test = who === 'from' ? undefined : TESTS[what];
   const list = test ? rows.slice(0, SOME).map(x => tidy(x[c])).filter(Boolean) : [];
   return !list.length || list.filter(test).length / list.length > 0.4;
 }

@@ -8,6 +8,7 @@ const FIX = [
 const SELL = [
   ['/excel/orders', '주문 파일을 택배사 양식으로'],
   ['/excel/tracking', '송장번호를 주문 파일에 붙이기'],
+  ['/phone/parcel-orders', '카톡 주문 글을 택배 엑셀로'],
 ];
 
 const links = (list, wide) => `<div class="links"${wide ? '' : ' style="grid-template-columns:1fr"'}>${list.map(([path, name]) => `<a href="${path}">${name}</a>`).join('')}</div>`;

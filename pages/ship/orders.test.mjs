@@ -23,6 +23,12 @@ describe('주문 줄', () => {
     expect(lines[1]).toMatchObject({ name: '이두리', phone: '010-0000-2222', address: '부산 연제구 중앙대로 1001', qty: 1 });
   });
 
+  it('손님이 적어 보낸 명단에 수량 대신 박스 수만 있으면 그것을 개수로 읽는다', () => {
+    const of = (name, ...more) => linesOf([['홍길동', '010-0000-1111', '서울 중구 세종대로 110', '귤', 3, ...more.map(x => x[1])]], ['성함', '핸드폰', '주소', '상품', name, ...more.map(x => x[0])]).lines[0].qty;
+    expect(['박스', '상자', '박스수', '박스수량', '개수', '몇 박스'].map(name => of(name))).toEqual([3, 3, 3, 3, 3, 3]);
+    expect(of('박스수량', ['수량', 7])).toBe(7);
+  });
+
   it('뜻 없는 옵션은 버리고, 덤은 따로 둔다', () => {
     const head = [...HEAD, '사은품'];
     const { lines } = linesOf([[...line('1', HONG, '귤', { option: '단일상품' }), '없음'], [...line('2', HONG, '귤 5kg', { option: '귤 5kg' }), '손편지']], head);
@@ -73,6 +79,13 @@ describe('한 상자로 묶기', () => {
     const blank = ['홍길동', '010-0000-1111', '', '', '', ''];
     expect(boxesOf([line('1', blank, '감귤'), line('2', blank, '감귤')])).toHaveLength(2);
     expect(boxesOf([line('1', HONG, '감귤'), line('2', HONG, '감귤')], { together: false })).toHaveLength(2);
+  });
+
+  it('보내는 분이 주문마다 적혀 있으면 보내는 분까지 같아야 한 상자다', () => {
+    const { lines } = linesOf([line('1', HONG, '귤'), line('2', HONG, '배'), line('3', HONG, '감'), line('4', HONG, '밤')]);
+    const from = [{ name: '이두리', phone: '010-0000-2222' }, { name: ' 이두리', phone: '01000002222' }, { name: '이두리', phone: '010-0000-3333' }];
+    const boxes = parcels(lines.map((x, i) => from[i] ? { ...x, from: from[i] } : x));
+    expect(boxes.map(x => [x.items.map(({ item }) => item), x.from?.phone])).toEqual([[['귤', '배'], '010-0000-2222'], [['감'], '010-0000-3333'], [['밤'], undefined]]);
   });
 
   it('배송 메시지가 다르면 나란히 적는다', () => {
