@@ -42,7 +42,8 @@
 .spots p.rest{color:var(--sub);font-size:15px;text-decoration:none}
 .cures{margin-top:14px}
 .cures ul,ul.cures{display:grid;gap:5px;margin-top:4px;padding-left:1.15em;list-style:disc;font-size:16px;line-height:1.6;overflow-wrap:anywhere}
-.swap{margin-top:14px;padding:13px 14px 14px;background:var(--wash)}
+.swap{margin-top:8px;padding:13px 14px 14px;background:var(--wash)}
+.swap+ul{margin-top:12px}
 .swap p{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px;margin-top:7px;font-size:15px;line-height:1.55}
 .swap p.fill{display:block;color:var(--sub)}
 .swap p>span{color:var(--sub);font-size:14px;font-weight:600;padding-top:1px}
@@ -51,7 +52,8 @@
 .swap .new code{font-weight:700}
 .swap mark{background:var(--yellow);color:inherit}
 .swap .btn{margin-top:12px;min-height:46px;padding:8px 18px;font-size:16px}
-.read{font-weight:700}
+.hit .read{color:var(--sub);font-size:16px}
+.read a{font-weight:700}
 .parts{display:grid;gap:12px;margin-top:14px}
 .parts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;font-size:16px;line-height:1.5}
 .parts b{font-variant-numeric:tabular-nums}
@@ -66,6 +68,7 @@
 /* 무엇을 찾는지 */
 .finds{display:grid;gap:26px;margin-top:28px}
 .finds h3{font-size:19px}
+.finds a{display:inline-flex;align-items:center;min-height:44px;font-size:16px;font-weight:600}
 .finds p{margin-top:5px;color:var(--sub);font-size:16.5px;line-height:1.65}
 @media (min-width:700px){.spots .far{flex-basis:0}.finds{grid-template-columns:1fr 1fr;gap:32px 44px}}
 @media (min-width:900px){.drop{padding:52px 28px 38px;margin-top:6px}.finds{grid-template-columns:repeat(3,1fr)}#result{padding-top:60px}}

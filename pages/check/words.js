@@ -34,7 +34,7 @@ const WHY = {
     const wants = Array.from(new Set(group.places.map(x => q(cut(space(x.want))))));
     return ['표에 없는 말입니다', [`표에서 ${wants.slice(0, 5).join(', ')}${wants.length > 5 ? ` 등 ${wants.length}가지` : ''} 항목을 찾지 못했습니다.`], ['표에 그 항목을 넣거나, 적은 말을 표와 똑같이 고치세요.', '표에 없을 수도 있는 말이면 아래 식으로 바꾸세요. 그때는 빈칸으로 보입니다.']];
   },
-  words: (p, t) => ['셈하는 칸에 글자가 들어 있습니다', [p.text.trim() ? `${t(p.other)} 칸에 ${josa(q(cut(space(p.text))), '이라고', '라고')} 적혀 있습니다. 엑셀은 글자를 더하거나 곱하지 못합니다.` : `${t(p.other)} 칸은 비어 보이지만 띄어쓰기가 들어 있습니다. 엑셀은 글자로 봅니다.`], [p.text.trim() ? `그 칸에 숫자만 남기세요. 단위를 보이고 싶으면 셀 서식 > 표시 형식 > 사용자 지정에 #,##0"${/^[\d,.\s-]+([가-힣a-z㎏㎡]{1,4})\s*$/i.exec(p.text)?.[1] ?? '개'}" 처럼 적으면 됩니다.` : '그 칸을 고르고 Delete를 누르세요.']],
+  words: (p, t) => ['계산하는 칸에 글자가 들어 있습니다', [p.text.trim() ? `${t(p.other)} 칸에 ${josa(q(cut(space(p.text))), '이라고', '라고')} 적혀 있습니다. 엑셀은 글자를 더하거나 곱하지 못합니다.` : `${t(p.other)} 칸은 비어 보이지만 띄어쓰기가 들어 있습니다. 엑셀은 글자로 봅니다.`], [p.text.trim() ? `그 칸에 숫자만 남기세요. 단위를 보이고 싶으면 셀 서식 > 표시 형식 > 사용자 지정에 #,##0"${/^[\d,.\s-]+([가-힣a-z㎏㎡]{1,4})\s*$/i.exec(p.text)?.[1] ?? '개'}" 처럼 적으면 됩니다.` : '그 칸을 고르고 Delete를 누르세요.']],
   zero: (p, t) => ['0이나 빈칸으로 나누고 있습니다', [p.other ? `나누는 ${t(p.other)} 칸이 ${p.empty ? '비어 있습니다' : '0입니다'}.` : '나누는 값이 0입니다.'], ['아직 적지 않은 줄이면 아래 식으로 바꾸세요. 숫자를 적을 때까지 빈칸으로 보입니다.']],
   average: () => ['평균을 낼 숫자가 없습니다', ['숫자가 하나도 없는 범위의 평균입니다. 아직 적지 않은 달이나 줄에서 자주 나옵니다.'], ['아래 식으로 바꾸면 숫자를 적을 때까지 빈칸으로 보입니다.']],
   indirect: () => ['글자로 만든 주소가 맞지 않습니다', ['INDIRECT가 가리키는 시트나 칸이 없습니다. 시트 이름을 바꾸거나 지우면 이렇게 됩니다.'], ['식이 만드는 이름과 시트 이름이 똑같은지 보세요. 시트 이름에 띄어쓰기가 있으면 작은따옴표로 감싸야 합니다.']],
@@ -44,9 +44,9 @@ const WHY = {
   name: p => ['없는 이름을 쓰고 있습니다', [`식에 ${josa(p.name, '이라고', '라고')} 적혀 있는데, 이 파일에는 그런 이름이 없습니다.`], ['글자를 적으려던 것이면 "큰따옴표"로 감싸세요.', '자리에 붙인 이름이었다면 수식 > 이름 관리자에서 다시 만드세요.']],
   late: p => ['지금 엑셀에 없는 함수일 수 있습니다', [`${p.name}( ) 함수는 ${p.year === 365 ? '마이크로소프트 365에서만 됩니다' : `엑셀 ${p.year}부터 있습니다`}. 그보다 전 엑셀에서 열면 이 오류가 납니다.`], [{ XLOOKUP: 'VLOOKUP이나 INDEX와 MATCH로 바꾸면 옛 엑셀에서도 됩니다.', IFS: 'IF 안에 IF를 넣어 바꾸면 옛 엑셀에서도 됩니다.', TEXTJOIN: '& 로 이어 붙이면 옛 엑셀에서도 됩니다.', CONCAT: 'CONCATENATE나 & 로 바꾸면 옛 엑셀에서도 됩니다.' }[p.name] ?? '새 엑셀에서 열거나, 옛 엑셀에도 있는 함수로 바꿔야 합니다.']],
   spill: () => ['결과를 펼칠 자리가 막혀 있습니다', ['이 식은 여러 칸에 걸쳐 결과를 냅니다. 그 자리에 다른 글자가 있거나 셀이 합쳐져 있습니다.'], ['식의 아래와 오른쪽 칸을 비우고, 합친 셀이 있으면 푸세요.']],
-  num: () => ['셈할 수 없는 수가 들어갔습니다', ['너무 큰 수가 나왔거나, 음수의 제곱근처럼 셈할 수 없는 때입니다. DATEDIF는 앞 날짜가 뒤 날짜보다 늦어도 이 오류가 납니다.'], ['식이 보는 칸의 숫자와 날짜를 다시 보세요.']],
+  num: () => ['계산할 수 없는 수가 들어갔습니다', ['너무 큰 수가 나왔거나, 음수의 제곱근처럼 계산할 수 없는 때입니다. DATEDIF는 앞 날짜가 뒤 날짜보다 늦어도 이 오류가 납니다.'], ['식이 보는 칸의 숫자와 날짜를 다시 보세요.']],
   null: () => ['범위 사이에 쉼표가 없습니다', ['두 범위 사이에 쉼표 대신 띄어쓰기가 들어 있습니다. 엑셀은 두 범위가 겹치는 칸을 찾다가 이 오류를 냅니다.'], ['띄어쓰기를 쉼표(,)로 바꾸세요.']],
-  calc: () => ['셈할 것이 하나도 없습니다', ['FILTER처럼 골라내는 식에서 맞는 줄이 하나도 없을 때 자주 나옵니다.'], ['FILTER의 셋째 자리에 "없음"처럼 대신 보일 말을 적으세요.']],
+  calc: () => ['계산할 것이 하나도 없습니다', ['FILTER처럼 골라내는 식에서 맞는 줄이 하나도 없을 때 자주 나옵니다.'], ['FILTER의 셋째 자리에 "없음"처럼 대신 보일 말을 적으세요.']],
   na: () => ['찾는 말이 표에 없습니다', ['식이 찾는 말과 똑같은 것이 표에 없습니다.'], ['표와 찾는 말을 똑같이 적으세요.']],
   book: () => ['다른 파일에서 온 오류입니다', ['이 식은 다른 엑셀 파일의 칸을 봅니다. 그 파일의 그 칸이 오류입니다.'], ['이어진 파일을 열어서 고친 뒤, 이 파일을 다시 여세요.']],
   other: () => ['여기에서 오류가 시작되었습니다', ['이 칸이 보는 칸들에는 같은 오류가 없습니다. 이 식 자체를 다시 보아야 합니다.'], ['수식 > 수식 계산을 누르면 식이 어디에서 틀리는지 한 단계씩 볼 수 있습니다.']],
@@ -57,6 +57,54 @@ const flat = formula => formula.replace(/"(?:[^"]|"")*"|\s*\n\s*/g, x => x[0] ==
 
 // 여러 칸에서 같은 식이면 첫 칸의 식만 보이고 나머지는 채우게 한다
 const swapOf = (p, to = p.better, more = {}) => to && to !== p.formula ? { at: p.at, from: flat(p.formula), to: flat(to), ...more } : undefined;
+
+// 더 읽을 글. 오류는 까닭마다 다르다. 여기의 주소가 정말 있는지는 pages/check/guides.test.mjs 가 본다
+const TOTAL = '/guide/excel-total-is-wrong';
+const ERRORS = '/guide/excel-error-meanings';
+const LOOKUP = '/guide/vlookup-na-error';
+const LOOPS = '/guide/excel-circular-reference';
+const SLOW = '/guide/excel-file-slow-or-large';
+const LINKS = '/guide/excel-break-links';
+const to = (href, text) => ({ href, text });
+const READ = {
+  loop: to(LOOPS, '순환 참조 찾는 법과 없애는 법'),
+  calm: to(LOOPS, '순환 참조 찾는 법과 없애는 법'),
+  short: to(`${TOTAL}#range`, '합계가 안 맞을 때 찾아볼 곳'),
+  twice: to(`${TOTAL}#twice`, '소계까지 더해서 두 번 들어갔을 때'),
+  text: to(`${TOTAL}#text`, '숫자가 글자로 들어 있을 때'),
+  hidden: to(`${TOTAL}#hidden`, '보이는 줄만 더하는 식'),
+  typed: to(`${TOTAL}#typed`, '식이 있던 칸에 숫자가 적혔을 때'),
+  manual: to(`${TOTAL}#manual`, '숫자를 고쳐도 합계가 그대로일 때'),
+  slides: to(`${LOOKUP}#slide`, '아래로 채우면서 범위가 밀릴 때'),
+  near: to(`${LOOKUP}#wrong`, '#N/A는 없는데 값이 틀릴 때'),
+  doubles: to(`${LOOKUP}#wrong`, '#N/A는 없는데 값이 틀릴 때'),
+  astext: to(`${LOOKUP}#number`, '하나는 숫자, 하나는 글자일 때'),
+  links: to(LINKS, '엑셀 연결 끊기가 안 될 때'),
+  blanks: to(`${SLOW}#blank`, '쓰지 않는 빈 줄 지우기'),
+  objects: to(`${SLOW}#shape`, '안 보이는 도형 지우기'),
+  rules: to(`${SLOW}#rule`, '조건부 서식 합치기'),
+  pivots: to(`${SLOW}#pivot`, '피벗 테이블의 원본 빼기'),
+  slow: to(`${SLOW}#formula`, '무거운 식 바꾸기'),
+  always: to(`${SLOW}#formula`, '무거운 식 바꾸기'),
+};
+const READ_WHY = {
+  gone: to(`${ERRORS}#ref`, '#REF!: 식이 보던 칸을 지웠을 때'),
+  narrow: to(`${ERRORS}#ref`, '#REF!가 나오는 까닭'),
+  blank: to(`${LOOKUP}#blank`, '아직 적지 않은 줄에서 #N/A가 나올 때'),
+  type: to(`${LOOKUP}#number`, '하나는 숫자, 하나는 글자일 때'),
+  space: to(`${LOOKUP}#space`, '띄어쓰기가 달라서 #N/A가 나올 때'),
+  alike: to(`${LOOKUP}#none`, '표에 없어서 #N/A가 나올 때'),
+  none: to(`${LOOKUP}#none`, '표에 없어서 #N/A가 나올 때'),
+  na: to(LOOKUP, 'VLOOKUP이 #N/A로 나올 때'),
+  outside: to(`${LOOKUP}#slide`, '찾는 범위가 표를 다 덮지 않을 때'),
+  words: to(`${ERRORS}#value`, '#VALUE!: 숫자 자리에 글자가 있을 때'),
+  zero: to(`${ERRORS}#zero`, '#DIV/0!: 0이나 빈칸으로 나눌 때'),
+  average: to(`${ERRORS}#zero`, '#DIV/0!: 0이나 빈칸으로 나눌 때'),
+  function: to(`${ERRORS}#name`, '#NAME?: 엑셀이 모르는 이름일 때'),
+  name: to(`${ERRORS}#name`, '#NAME?: 엑셀이 모르는 이름일 때'),
+  late: to(`${ERRORS}#name`, '#NAME?: 엑셀이 모르는 이름일 때'),
+  book: to(LINKS, '다른 파일과의 연결 찾기'),
+};
 
 export function words(report) {
   const names = report.sheets;
@@ -73,7 +121,7 @@ export function words(report) {
       return {
         title: itself ? '식이 자기 자신을 보고 있습니다(순환 참조)' : '식들이 서로를 보며 돌고 있습니다(순환 참조)',
         lines: [
-          itself ? `${t(p)} 칸의 식이 보는 범위에 그 칸이 들어 있습니다. 엑셀은 이런 식을 셈하지 못하고 0이나 예전 값을 보입니다.` : `${p.way.map((x, i) => near && i ? x.at : t(x)).join(' → ')} → 다시 ${near ? p.way[0].at : t(p.way[0])} 차례로 서로를 봅니다. 엑셀은 이런 식을 셈하지 못하고 0이나 예전 값을 보입니다.`,
+          itself ? `${t(p)} 칸의 식이 보는 범위에 그 칸이 들어 있습니다. 엑셀은 이런 식을 계산하지 못하고 0이나 예전 값을 보입니다.` : `${p.way.map((x, i) => near && i ? x.at : t(x)).join(' → ')} → 다시 ${near ? p.way[0].at : t(p.way[0])} 차례로 서로를 봅니다. 엑셀은 이런 식을 계산하지 못하고 0이나 예전 값을 보입니다.`,
           f.on ? '이 파일은 ‘반복 계산’이 켜져 있어서 경고가 나오지 않습니다. 일부러 켠 것이 아니면 값이 틀릴 수 있습니다.' : '',
         ],
         swap: swapOf(p),
@@ -87,7 +135,7 @@ export function words(report) {
     }),
     calm: f => ({
       title: '서로를 보는 식이 있습니다',
-      lines: ['지금은 셈이 되어 있습니다. 하지만 조건이 바뀌면 순환 참조 경고가 나오거나 값이 틀릴 수 있습니다.', f.on ? '‘반복 계산’이 켜져 있습니다. 일부러 그렇게 만든 파일이면 그대로 두세요.' : ''],
+      lines: ['지금은 계산이 되어 있습니다. 하지만 조건이 바뀌면 순환 참조 경고가 나오거나 값이 틀릴 수 있습니다.', f.on ? '‘반복 계산’이 켜져 있습니다. 일부러 그렇게 만든 파일이면 그대로 두세요.' : ''],
       ...spots(f.places, x => x.formula),
       fix: ['일부러 만든 것이 아니면 한 칸의 식을 바꿔서 서로를 보지 않게 하세요.'],
     }),
@@ -97,6 +145,7 @@ export function words(report) {
       const same = group.places.every(x => x.why === p.why);
       return {
         title: `${group.code} ${title}`,
+        link: READ_WHY[group.why] ?? to(ERRORS, '엑셀 오류 표시의 뜻과 고치는 법'),
         lines: [...lines, group.follow ? `이 오류 때문에 다른 칸 ${comma(group.follow)}곳도 오류가 되었습니다. 여기를 고치면 함께 사라집니다.` : ''],
         swap: group.wide ? swapOf(group.wide, group.wide.better, { fill: '넣은 뒤 아래 칸들도 다시 채우세요.' }) : same ? swapOf(p, p.better, group.places.length > 1 ? { fill: '같은 오류가 난 다른 칸도 이 모양으로 바꾸세요.' } : {}) : undefined,
         ...spots(group.places, x => x.want === undefined ? x.formula : q(cut(space(x.want)))),
@@ -110,7 +159,7 @@ export function words(report) {
         title: `숫자처럼 보이지만 글자인 칸이 ${comma(f.count)}곳 있습니다`,
         lines: [
           '엑셀은 글자로 적힌 숫자를 더하지 않고 건너뜁니다.',
-          most ? `그래서 ${t(most)} 합계에서 ${comma(most.less)}만큼 빠져 있습니다.${most.right === undefined ? '' : ` 넣어서 더하면 ${comma(most.right)}입니다.`}` : `그래서 ${t(f.places[0].by)} 칸의 셈에서 빠져 있습니다.`,
+          most ? `그래서 ${t(most)} 합계에서 ${comma(most.less)}만큼 빠져 있습니다.${most.right === undefined ? '' : ` 넣어서 더하면 ${comma(most.right)}입니다.`}` : `그래서 ${t(f.places[0].by)} 칸의 계산에서 빠져 있습니다.`,
         ],
         ...spots(f.places, x => q(space(x.shown))),
         fix: [
@@ -152,7 +201,7 @@ export function words(report) {
         lines: [`${t(p)} 칸은 ${comma(p.total)}인데, 화면에 보이는 숫자를 직접 더하면 ${comma(p.seen)}입니다. 표시 형식 때문에 안 보이는 소수점이 들어 있습니다.`],
         swap: p.from ? swapOf(p.from, p.from.better, { fill: '같은 열의 다른 칸도 이 모양으로 바꾸세요.' }) : undefined,
         ...spots(f.places, x => `보이는 합 ${comma(x.seen)}, 적힌 합 ${comma(x.total)}`),
-        fix: ['곱하거나 나누는 식을 ROUND로 감싸면 안 보이는 소수점이 없어집니다. 버림은 ROUNDDOWN입니다.', '거래처와 금액을 맞추는 서류면 어느 쪽으로 셈하는지 먼저 물어보세요.'],
+        fix: ['곱하거나 나누는 식을 ROUND로 감싸면 안 보이는 소수점이 없어집니다. 버림은 ROUNDDOWN입니다.', '거래처와 금액을 맞추는 서류면 어느 쪽으로 계산하는지 먼저 물어보세요.'],
         link: { href: '/guide/vat-one-won-difference', text: '부가세가 1원씩 안 맞을 때' },
       };
     },
@@ -223,7 +272,7 @@ export function words(report) {
     askew: (f) => {
       const [p] = f.places;
       return {
-        title: `조건을 보는 줄과 셈하는 줄이 어긋났습니다${f.count > 1 ? ` (${comma(f.count)}곳)` : ''}`,
+        title: `조건을 보는 줄과 계산하는 줄이 어긋났습니다${f.count > 1 ? ` (${comma(f.count)}곳)` : ''}`,
         lines: [`${p.name}의 두 범위가 ${p.one}, ${p.two}입니다. 시작하는 줄이 달라서 다른 줄의 숫자를 더합니다.`],
         swap: swapOf(p, p.better, f.count > 1 ? { fill: '아래 칸들도 이 식으로 다시 채우세요.' } : {}),
         ...spots(f.places, x => x.formula),
@@ -240,10 +289,10 @@ export function words(report) {
       };
     },
     astext: f => ({
-      title: `식이 셈되지 않고 글자로 들어 있습니다${f.count > 1 ? ` (${comma(f.count)}곳)` : ''}`,
+      title: `식이 계산되지 않고 글자로 들어 있습니다${f.count > 1 ? ` (${comma(f.count)}곳)` : ''}`,
       lines: ['칸의 표시 형식이 ‘텍스트’일 때 식을 적으면 이렇게 됩니다. 값 대신 식이 그대로 보입니다.'],
       ...spots(f.places, x => x.shown),
-      fix: ['칸을 고르고 홈 탭의 표시 형식을 ‘일반’으로 바꾸세요.', '그 칸에서 F2를 누르고 Enter를 누르면 셈이 됩니다.'],
+      fix: ['칸을 고르고 홈 탭의 표시 형식을 ‘일반’으로 바꾸세요.', '그 칸에서 F2를 누르고 Enter를 누르면 계산이 됩니다.'],
     }),
     spelling: f => ({
       title: '같은 이름이 조금씩 다르게 적혀 있습니다',
@@ -282,7 +331,7 @@ export function words(report) {
       };
     },
     pivots: f => ({ title: `피벗 테이블 ${comma(f.count)}개의 원본이 다른 곳에 있습니다`, lines: ['원본 파일이 없으면 ‘새로 고침’을 해도 값이 바뀌지 않습니다.'], fix: ['피벗 테이블을 고르고 피벗 테이블 분석 > 데이터 원본 변경에서 원본을 다시 정하세요.'] }),
-    manual: () => ({ title: '계산이 ‘수동’으로 되어 있습니다', lines: ['숫자를 고쳐도 합계가 바뀌지 않습니다. F9를 눌러야 셈합니다.', '엑셀은 처음 연 파일의 설정을 따라갑니다. 이 파일을 먼저 열면 뒤에 여는 파일도 수동이 됩니다.'], fix: ['수식 > 계산 옵션 > 자동을 고르고 저장하세요.'] }),
+    manual: () => ({ title: '계산이 ‘수동’으로 되어 있습니다', lines: ['숫자를 고쳐도 합계가 바뀌지 않습니다. F9를 눌러야 계산합니다.', '엑셀은 처음 연 파일의 설정을 따라갑니다. 이 파일을 먼저 열면 뒤에 여는 파일도 수동이 됩니다.'], fix: ['수식 > 계산 옵션 > 자동을 고르고 저장하세요.'] }),
     asshown: () => ({ title: '‘표시된 정밀도 설정’이 켜져 있습니다', lines: ['화면에 보이는 자리까지만 남기고 뒤의 숫자를 버리는 설정입니다. 표시 형식을 바꾸는 것만으로 값이 잘립니다.'], fix: ['일부러 켠 것이 아니면 파일 > 옵션 > 고급에서 끄세요. 이미 잘린 숫자는 돌아오지 않습니다.'] }),
     showing: f => ({ title: '값 대신 식이 보이게 되어 있습니다', lines: [`${whose(f.places)} 시트에 ‘수식 표시’가 켜져 있습니다.`], fix: ['수식 > 수식 표시를 한 번 더 누르면 값이 보입니다. Ctrl+` 를 눌러도 됩니다.'] }),
     blanks: (f) => {
@@ -304,14 +353,14 @@ export function words(report) {
       fix: ['홈 > 조건부 서식 > 규칙 관리에서 ‘현재 워크시트’를 고르고, 같은 규칙은 하나만 남긴 뒤 적용 대상을 전체로 넓히세요.'],
     }),
     slow: f => ({
-      title: '셈이 오래 걸리는 식이 있습니다',
-      lines: [`한 번 다시 셈할 때마다 칸을 ${f.total >= 1e8 ? `${comma(Math.round(f.total / 1e8))}억` : `${comma(Math.round(f.total / 1e4))}만`} 번쯤 읽습니다.`],
+      title: '계산이 오래 걸리는 식이 있습니다',
+      lines: [`한 번 다시 계산할 때마다 칸을 ${f.total >= 1e8 ? `${comma(Math.round(f.total / 1e8))}억` : `${comma(Math.round(f.total / 1e4))}만`} 번쯤 읽습니다.`],
       ...spots(f.places, x => `${x.formula} (${comma(x.many)}칸)`),
       fix: ['A:A처럼 열 전체를 적은 SUMPRODUCT는 A2:A3000처럼 쓰는 줄까지만 적으세요.', '한 줄에서 VLOOKUP을 여러 번 쓰면, 몇 번째 줄인지 MATCH로 한 번만 찾고 INDEX로 가져오세요.'],
     }),
     always: f => ({
-      title: `아무 칸이나 고쳐도 다시 셈하는 식이 ${comma(f.total)}칸 있습니다`,
-      lines: ['OFFSET, INDIRECT, TODAY, NOW, RAND 같은 함수는 상관없는 칸을 고쳐도 다시 셈합니다. 많으면 적을 때마다 멈칫거립니다.'],
+      title: `아무 칸이나 고쳐도 다시 계산하는 식이 ${comma(f.total)}칸 있습니다`,
+      lines: ['OFFSET, INDIRECT, TODAY, NOW, RAND 같은 함수는 상관없는 칸을 고쳐도 다시 계산합니다. 많으면 적을 때마다 멈칫거립니다.'],
       ...spots(f.places, x => `${x.formula}${x.many > 1 ? ` (${comma(x.many)}칸)` : ''}`),
       fix: ['TODAY()는 한 칸에만 적고, 다른 칸은 그 칸을 보게 하세요.', 'OFFSET과 INDIRECT는 INDEX로 바꿀 수 있는 때가 많습니다.'],
     }),
@@ -325,7 +374,7 @@ export function words(report) {
 
   const cards = report.found.filter(f => SAY[f.id]).flatMap((f) => {
     const all = SAY[f.id](f);
-    return (Array.isArray(all) ? all : [all]).map(card => ({ id: f.id, rank: f.rank, places: [], more: 0, fix: [], ...card, lines: card.lines.filter(Boolean) }));
+    return (Array.isArray(all) ? all : [all]).map(card => ({ id: f.id, rank: f.rank, places: [], more: 0, fix: [], link: READ[f.id], ...card, lines: card.lines.filter(Boolean) }));
   });
   return cards;
 }

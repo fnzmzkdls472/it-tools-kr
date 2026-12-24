@@ -87,9 +87,10 @@ export function start(code) {
     h('h4', card.title),
     card.lines.map(x => h('p', x)),
     spots(card),
-    card.fix.length > 0 && h('div.cures', h('h5', '고치는 법'), h('ul', card.fix.map(x => h('li', x)))),
-    card.swap && swap(card.swap),
-    card.link && h('p.read', h('a', { href: card.link.href }, card.link.text)));
+    (card.swap || card.fix.length > 0) && h('div.cures', h('h5', '고치는 법'),
+      card.swap && swap(card.swap),
+      card.fix.length > 0 && h('ul', card.fix.map(x => h('li', x)))),
+    card.link && h('p.read', '자세히: ', h('a', { href: card.link.href, target: '_blank' }, card.link.text))); // 같은 창에서 열면 검사 결과가 사라진다
 
   // ---- 결과 전체
   const again = () => {
@@ -128,7 +129,7 @@ export function start(code) {
       h('p.name', short(name)),
       title,
       h('p.looked', one.seen, !one.formulas && ' 식이 하나도 없는 파일입니다. 값만 붙여 넣은 파일이면 틀린 곳을 찾기 어렵습니다.'),
-      one.waiting && h('p.tip', '엑셀이 아직 셈하지 않은 파일이라서 식만 보고 값은 보지 못했습니다. 엑셀에서 열어 저장한 뒤 다시 고르시면 값까지 봅니다.'),
+      one.waiting && h('p.tip', '엑셀이 아직 계산하지 않은 파일이라서 식만 보고 값은 보지 못했습니다. 엑셀에서 열어 저장한 뒤 다시 고르시면 값까지 봅니다.'),
       !found && h('p', '식이 깨진 곳, 합계에서 빠진 줄, 글자로 들어간 숫자는 없습니다. 단가를 잘못 적었거나 처음부터 식을 다르게 짠 것은 여기서 알 수 없습니다.'),
       found > 0 && h('p.how', '파란 주소를 누르면 복사됩니다. 엑셀 왼쪽 위의 이름 상자(칸 주소가 보이는 자리)에 붙여 넣고 Enter를 누르면 그 칸으로 갑니다.'),
       groups, large, before,

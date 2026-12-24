@@ -126,9 +126,28 @@ function readStyles(xml) {
   return { list, count: list.length, named: Number(attrs(/<cellStyles\b([^>]*)>/.exec(xml)?.[1] ?? '').count ?? 0) };
 }
 
+// 새 엑셀의 오류(#SPILL!, #CALC!)와 칸 안에 넣은 그림은 옛 엑셀을 위해 #VALUE! 로 적혀 있고, 진짜 값은 따로 있다.
+// 칸의 vm 번호 → metadata.xml 의 묶음 → rdrichvalue.xml 의 값 → 그 값의 모양이 _error 이면 errorType 이 오류 번호다
+const CODE = ['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '', '#SPILL!', '#CONNECT!', '#BLOCKED!', '#UNKNOWN!', '#FIELD!', '#CALC!'];
+function readRich(read, near) {
+  const [meta, values, shapes] = ['sheetMetadata', 'rdRichValue', 'rdRichValueStructure'].map(kind => read(near.kind(kind)[0] ?? ''));
+  const types = tags(inner(meta, 'metadataTypes'), 'metadataType').map(([x]) => x.name);
+  const [, future] = tags(meta, 'futureMetadata').find(([x]) => x.name === 'XLRICHVALUE') ?? ['', ''];
+  const at = tags(future, 'bk').map(([, x]) => Number(/:rvb\b[^>]*\bi="(\d+)"/.exec(x)?.[1] ?? -1));
+  const place = tags(shapes, 's').map(([x, body]) => x.t === '_error' ? tags(body, 'k').findIndex(([k]) => k.n === 'errorType') : -1);
+  const real = tags(values, 'rv').map(([x, body]) => {
+    const n = place[Number(x.s)] ?? -1;
+    return n < 0 ? '' : CODE[Number(tags(body, 'v')[n]?.[1])] || '#VALUE!'; // 빈 글자는 오류가 아니다(그림이나 자료 묶음)
+  });
+  return tags(inner(meta, 'valueMetadata'), 'bk').map(([, x]) => {
+    const [rc] = tags(x, 'rc')[0] ?? [];
+    return rc && types[Number(rc.t) - 1] === 'XLRICHVALUE' ? real[at[Number(rc.v)]] : undefined;
+  });
+}
+
 // ---- 시트 하나
 const STEP = 4000; // 칸을 이만큼 읽을 때마다 화면이 쉴 틈을 준다
-async function readSheet(xml, { strings, formulas, keep, rest }) {
+async function readSheet(xml, { strings, formulas, keep, rich, rest }) {
   const at = xml.indexOf('<sheetData');
   const end = xml.indexOf('</sheetData>', at);
   const cells = at < 0 || end < 0 ? '' : xml.slice(at, end);
@@ -213,7 +232,8 @@ async function readSheet(xml, { strings, formulas, keep, rest }) {
       push(TEXT, words(v[1]), style, formula);
     }
     else if (type === 'e') {
-      push(ERROR, plain(v[1]), style, formula);
+      const real = rich[Number(/\bvm="(\d+)"/.exec(head)?.[1] ?? 0) - 1];
+      real === '' ? push(TEXT, '그림', style, formula) : push(ERROR, real ?? plain(v[1]), style, formula);
     }
     else if (type === 'b') {
       push(BOOL, v[1] === '1' || v[1] === 'true', style, formula);
@@ -299,6 +319,7 @@ export async function openBook(bytes, { tell = () => {}, rest = async () => {} }
   const near = relations(read, root);
   const strings = tags(read(near.kind('sharedStrings')[0] ?? ''), 'si').map(([, x]) => words(Array.from(x.replace(/<rPh\b[\s\S]*?<\/rPh>/g, '').matchAll(/<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g), ([, t]) => t ?? '').join('')));
   const styles = readStyles(read(near.kind('styles')[0] ?? ''));
+  const rich = readRich(read, near);
 
   // 같은 모양의 계산식은 한 번만 담는다
   const [formulas, ids] = [[], new Map()];
@@ -316,7 +337,7 @@ export async function openBook(bytes, { tell = () => {}, rest = async () => {} }
     tell(i, list.length, one.name);
     await rest();
     const xml = /chartsheet|dialogsheet|macrosheet/i.test(one.path) ? '' : read(one.path);
-    const sheet = Object.assign(await readSheet(xml, { strings, formulas, keep, rest }), one, { index: i, size: files.get(one.path.toLowerCase())?.packed ?? 0, long: xml.length });
+    const sheet = Object.assign(await readSheet(xml, { strings, formulas, keep, rich, rest }), one, { index: i, size: files.get(one.path.toLowerCase())?.packed ?? 0, long: xml.length });
     readRest(sheet);
     const by = relations(read, one.path);
     sheet.objects = by.kind('drawing').map(path => ({ path, ...readObjects(read(path)) }))[0] ?? { all: 0, pictures: 0, shapes: 0, charts: 0, unseen: 0 };

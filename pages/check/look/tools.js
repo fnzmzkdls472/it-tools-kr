@@ -17,11 +17,13 @@ export function toolbox(book) {
   const isDate = (s, i) => Boolean(book.styles.list[s.style[i]]?.date);
   const typed = (s, i) => s.kind[i] === NUMBER && s.formula[i] < 0; // 사람이 적은 숫자
   // 다른 파일은 저장된 번호([1]단가!B2) 대신 엑셀 화면처럼 파일 이름으로 보인다('[단가표.xlsx]단가'!B2). 따옴표 안의 글은 그대로 둔다
-  const files = text => !book.links.length ? text : text.replace(/"(?:[^"]|"")*"|'\[(\d+)\]((?:[^']|'')*)'!|\[(\d+)\]([^\s!'"(),]*)!/g, (all, a, quoted, b, plain) => {
-    const file = book.links[(a ?? b) - 1]?.file.split(/[/\\]/).pop().replace(/'/g, '\'\'');
-    const sheet = quoted ?? plain;
-    return file ? sheet ? `'[${file}]${sheet}'!` : `'${file}'!` : all;
-  });
+  const files = text => !book.links.length
+    ? text
+    : text.replace(/"(?:[^"]|"")*"|'\[(\d+)\]((?:[^']|'')*)'!|\[(\d+)\]([^\s!'"(),]*)!/g, (all, a, quoted, b, plain) => {
+      const file = book.links[(a ?? b) - 1]?.file.split(/[/\\]/).pop().replace(/'/g, '\'\'');
+      const sheet = quoted ?? plain;
+      return file ? sheet ? `'[${file}]${sheet}'!` : `'${file}'!` : all;
+    });
   const formulaOf = (s, i) => s.formula[i] < 0 ? '' : files(show(book.formulas[s.formula[i]], s.row[i], s.col[i]));
 
   // 화면에 보일 값. 길면 줄인다

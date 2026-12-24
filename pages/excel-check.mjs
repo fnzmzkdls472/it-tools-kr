@@ -1,6 +1,6 @@
 // 엑셀 파일 검사(/excel/check). 파일은 이 쪽 안에서만 읽는다. 검사는 pages/check 폴더에 있다.
 // 여기서 찾은 것이 많으면 엑셀 고치기(/custom/excel)로 이어진다
-import { BUSINESS } from './config.mjs';
+import { BUSINESS, EXCEL_PRICE } from './config.mjs';
 import { FILES } from './files.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell, won } from './lib.mjs';
 import { bundle } from './phone/build.mjs';
@@ -8,12 +8,12 @@ import { bundle } from './phone/build.mjs';
 export const PATH = '/excel/check';
 
 const FINDS = [
-  ['합계가 안 맞을 때', '합계 범위에서 빠진 줄, 글자로 들어간 숫자, 소계까지 두 번 더한 합계, 식 위에 손으로 적은 숫자, 눈에 안 보이는 소수점을 찾습니다.'],
-  ['#N/A, #REF! 가 뜰 때', '오류가 처음 시작된 칸과 까닭을 찾습니다. 그 칸만 고치면 나머지는 함께 사라집니다. #VALUE!, #DIV/0!, #NAME? 도 같습니다.'],
-  ['VLOOKUP이 엉뚱할 때', '$ 가 빠져서 밀린 범위, 비슷한 것을 찾게 된 식, 띄어쓰기만 다른 이름, 표에 두 번 적힌 이름을 찾습니다.'],
-  ['순환 참조라고 나올 때', '식이 어느 칸에서 어느 칸으로 도는지 차례대로 보여 드립니다.'],
-  ['느리거나 용량이 클 때', '빈 줄에 남은 모양, 안 보이는 그림, 잘게 쪼개진 조건부 서식, 오래 걸리는 식을 찾습니다.'],
-  ['연결이 안 끊길 때', '다른 파일과의 연결이 어느 칸, 어느 이름, 어느 조건부 서식에 남아 있는지 찾습니다.'],
+  ['합계가 안 맞을 때', '합계 범위에서 빠진 줄, 글자로 들어간 숫자, 소계까지 두 번 더한 합계, 식 위에 손으로 적은 숫자, 눈에 안 보이는 소수점을 찾습니다.', 'excel-total-is-wrong'],
+  ['#N/A, #REF! 가 뜰 때', '오류가 처음 시작된 칸과 까닭을 찾습니다. 그 칸만 고치면 나머지는 함께 사라집니다. #VALUE!, #DIV/0!, #NAME? 도 같습니다.', 'excel-error-meanings'],
+  ['VLOOKUP이 엉뚱할 때', '$ 가 빠져서 밀린 범위, 비슷한 것을 찾게 된 식, 띄어쓰기만 다른 이름, 표에 두 번 적힌 이름을 찾습니다.', 'vlookup-na-error'],
+  ['순환 참조라고 나올 때', '식이 어느 칸에서 어느 칸으로 도는지 차례대로 보여 드립니다.', 'excel-circular-reference'],
+  ['느리거나 용량이 클 때', '빈 줄에 남은 모양, 안 보이는 그림, 잘게 쪼개진 조건부 서식, 오래 걸리는 식을 찾습니다.', 'excel-file-slow-or-large'],
+  ['연결이 안 끊길 때', '다른 파일과의 연결이 어느 칸, 어느 이름, 어느 조건부 서식에 남아 있는지 찾습니다.', 'excel-break-links'],
 ];
 const NOT = [
   '단가나 세율을 잘못 적은 것. 숫자가 맞는지는 적은 분만 압니다.',
@@ -24,7 +24,7 @@ const NOT = [
 const FAQ = [
   ['파일이 인터넷으로 올라가나요?', '아니요. 파일을 읽고 살피는 일은 모두 이 화면 안에서 합니다. 이 쪽을 연 다음에 인터넷을 끊고 하셔도 됩니다.'],
   ['고르면 제 파일이 바뀌나요?', '아니요. 읽기만 합니다. 어느 칸을 어떻게 고치면 되는지 보여 드리고, 고치는 일은 엑셀에서 직접 하시면 됩니다.'],
-  ['틀렸다고 나온 것이 일부러 한 것이면요?', '그대로 두셔도 됩니다. 이 검사는 앞뒤 칸과 다른 곳, 셈이 안 되는 곳을 알려 줄 뿐 까닭까지는 모릅니다.'],
+  ['틀렸다고 나온 것이 일부러 한 것이면요?', '그대로 두셔도 됩니다. 이 검사는 앞뒤 칸과 다른 곳, 계산이 안 되는 곳을 알려 줄 뿐 까닭까지는 모릅니다.'],
   ['아무것도 안 나왔는데 숫자가 안 맞아요', '숫자를 잘못 적었거나, 모든 줄이 같은 방법으로 틀린 때입니다. 거래처에서 받은 표가 있으면 두 표를 한 줄씩 맞춰 보는 것이 가장 빠릅니다.'],
   ['구글 시트나 한셀에서 만든 것도 되나요?', '구글 시트는 파일 > 다운로드 > Microsoft Excel(.xlsx)로 받아서 고르세요. 한셀은 .xlsx로 저장한 파일을 고르시면 됩니다. 한셀에서 저장한 파일로는 아직 확인해 보지 못했습니다.'],
   ['휴대폰에서도 되나요?', '네. 휴대폰에 저장한 엑셀 파일을 고르면 됩니다. 몇만 줄짜리 큰 파일은 컴퓨터에서 하시는 편이 빠릅니다.'],
@@ -32,7 +32,6 @@ const FAQ = [
 
 export async function excelCheck() {
   const [script, css] = await Promise.all([bundle('../check/app.js'), bundle('../check/check.css')]);
-  const from = BUSINESS ? (await import('./custom.mjs')).EXCEL[0][1] : 0;
   return shell({
     title: '엑셀 오류 찾기, 틀린 칸과 바꿀 식까지 보여 주는 파일 검사 | too-liz',
     desc: '합계가 안 맞거나, #N/A가 뜨거나, 순환 참조라고 나오거나, 파일이 느려졌나요? 엑셀 파일을 고르면 어느 칸에서 시작되었는지 찾아 바꿀 식까지 보여 드립니다. 무료이고, 파일은 어디로도 올라가지 않습니다.',
@@ -61,14 +60,14 @@ export async function excelCheck() {
 <section class="sec" id="result" hidden></section>
 ${BUSINESS
 ? `<template id="fix"><div class="fixit"><h3>직접 고치기 어려우면 맡기세요</h3>
-<p>파일을 보고 되는지와 값을 먼저 알려 드립니다. 물어보시는 데는 돈이 들지 않고, 고친 화면을 보신 뒤에 정하시면 됩니다. 값은 ${won(from)}원부터입니다.</p>
+<p>파일을 보고 되는지와 값을 먼저 알려 드립니다. 물어보시는 데는 돈이 들지 않고, 고친 화면을 보신 뒤에 정하시면 됩니다. 값은 ${won(EXCEL_PRICE)}원부터입니다.</p>
 <p>찾은 것은 신청 칸에 적어 두겠습니다. 파일은 거기서 다시 고르실 때만 보내집니다.</p>
 <a class="btn" href="/custom/excel#ask">이 파일 고쳐 달라고 하기</a></div></template>`
 : ''}
 
 <section class="sec desk"><div class="wrap">
 <h2>이런 것을 찾습니다</h2>
-<div class="finds">${FINDS.map(([name, text]) => `<div><h3>${esc(name)}</h3><p>${esc(text)}</p></div>`).join('')}</div>
+<div class="finds">${FINDS.map(([name, text, slug]) => `<div><h3>${esc(name)}</h3><p>${esc(text)}</p><a href="/guide/${slug}">직접 찾아 고치는 법</a></div>`).join('')}</div>
 </div></section>
 
 <section class="sec"><div class="wrap two">
