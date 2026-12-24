@@ -438,6 +438,11 @@ export const NOT = {
   csv: '글자만 든 파일(CSV)입니다. 식이 없어서 검사할 것이 없습니다. 이 자료를 가져다 쓰는 엑셀 파일을 골라 주세요.',
   big: '파일이 너무 커서 이 화면에서는 다 읽지 못했습니다. 컴퓨터에서 다시 해 보시거나, 시트를 나누어 저장한 뒤 하나씩 골라 주세요.',
   pdf: 'PDF 파일입니다. 여기서는 엑셀 파일만 볼 수 있습니다.',
+  torn: '시트가 사라진 깨진 파일입니다. 남은 것만 보고 괜찮다고 말씀드릴 수 없어서 멈췄습니다. 먼저 살린 다음 그 파일로 다시 해 주세요.',
   other: '엑셀 파일이 아니거나 깨진 파일입니다. 엑셀에서 열리는지 먼저 보세요.',
 };
 export const shut = why => NOT[why] ?? NOT.other;
+// 여기서는 못 읽어도 이 사이트의 다른 쪽(pages/excel-rescue.mjs)이 받아 주는 파일: [주소, 할 말]
+const MADE = ['/excel/repair', '여기서 엑셀 파일로 바꾸기'];
+const ONWARD = { xml: MADE, html: MADE, csv: ['/excel/csv', 'CSV를 엑셀 파일로 바꾸기'], torn: ['/excel/repair', '깨진 파일 살리기'], other: ['/excel/repair', '왜 안 열리는지 보기'] };
+export const onward = why => ONWARD[NOT[why] ? why : 'other'];

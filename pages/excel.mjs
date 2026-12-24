@@ -4,6 +4,7 @@ import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { PAPERS, putName } from './papers.mjs';
 import { BUSINESS } from './config.mjs';
+import { excelTools } from './excel-tools.mjs';
 import { asset, crumbLd, esc, faq, faqLd, kakao, mailto, shell } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
@@ -77,7 +78,7 @@ ${faq(qs)}
 <div>${BUSINESS
   ? '<h2>쓰던 양식이 따로 있나요?</h2><p>쓰던 종이 양식이나 엑셀을 모양은 되도록 그대로 두고, 휴대폰이나 엑셀로 쓰게 만들어 드립니다.</p><div class="go"><a class="btn" href="/custom/excel">엑셀 예시와 값 보기</a><a class="btn line" href="/custom">휴대폰 서류로 맡기기</a></div>'
   : `<h2>틀린 곳이나 필요한 양식이 있나요?</h2><p>쓰다가 틀린 곳을 찾았거나, 있으면 좋겠다 싶은 양식이 있으면 메일로 알려 주세요. 많이 찾는 것부터 만들어 올리겠습니다.</p><div class="go"><a class="btn line" href="${mailto(`${f.name} 엑셀에 대해`, '필요한 양식이나 틀린 곳을 적어 주세요.\n\n')}">메일 쓰기</a></div>`}</div>
-<div><h3>다른 무료 엑셀</h3><div class="links" style="grid-template-columns:1fr">${others.map(o => `<a href="${o.path}">${esc(o.name)}</a>`).join('')}<a href="/excel/check">쓰던 엑셀에서 틀린 칸 찾기</a><a href="/excel/mask">보내기 전에 이름과 번호 가리기</a></div>${read.length ? `<h3 style="margin-top:38px">함께 읽을 글</h3><div class="links" style="grid-template-columns:1fr">${read.map(g => `<a href="/guide/${g.slug}">${esc(g.h1)}</a>`).join('')}</div>` : ''}</div>
+<div><h3>다른 무료 엑셀</h3><div class="links" style="grid-template-columns:1fr">${others.map(o => `<a href="${o.path}">${esc(o.name)}</a>`).join('')}</div><h3 style="margin-top:38px">쓰던 엑셀에 탈이 났을 때</h3>${excelTools()}${read.length ? `<h3 style="margin-top:38px">함께 읽을 글</h3><div class="links" style="grid-template-columns:1fr">${read.map(g => `<a href="/guide/${g.slug}">${esc(g.h1)}</a>`).join('')}</div>` : ''}</div>
 </div></section>`,
   });
 }

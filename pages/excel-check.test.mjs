@@ -70,6 +70,16 @@ describe('신청 칸', () => {
     expect(openPage(form, '/custom/excel', '2026-12-24').$('ask-say').value).toBe('');
   });
 
+  it('검사에서 오신 분께만 설명을 건너뛰고 신청 칸부터 보인다', async () => {
+    const moved = async (restored) => {
+      const p = openPage(form, '/custom/excel#ask', '2026-12-24', { restored: `window.moves = []; Element.prototype.scrollIntoView = function () { moves.push(this.id) }; ${restored}` });
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return Array.from(p.window.moves);
+    };
+    expect(await moved(`sessionStorage.setItem('too-liz.say', ${JSON.stringify(HANDED)})`)).toEqual(['ask-form']);
+    expect(await moved('')).toEqual([]);
+  });
+
   it('너무 길면 적을 수 있는 만큼만 넣는다', () => {
     const p = openPage(form, '/custom/excel', '2026-12-24', { restored: 'sessionStorage.setItem(\'too-liz.say\', \'가\'.repeat(9000))' });
     expect(p.$('ask-say').value).toHaveLength(2000);

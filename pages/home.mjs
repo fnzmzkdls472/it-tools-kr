@@ -5,6 +5,7 @@ import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { COUNT, card } from './blanks.mjs';
 import { BUSINESS, SITE } from './config.mjs';
+import { excelTools } from './excel-tools.mjs';
 import { OWN, asset, esc, faq, faqLd, shell, won } from './lib.mjs';
 
 const D = JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf-8'));
@@ -109,12 +110,9 @@ ${phones()}
 <h2>무료로 받는 엑셀</h2>
 <p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
 <ul class="rows brief">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
-<h3 style="margin-top:44px">쓰던 엑셀이 틀리나요?</h3>
-<p style="margin-top:8px">합계가 안 맞거나 #N/A가 뜨는 파일을 고르면 어느 칸이 왜 틀렸는지 찾아 드립니다. 파일은 어디로도 올라가지 않습니다.</p>
-<div class="go"><a class="btn line" href="/excel/check">엑셀 파일 검사하기</a></div>
-<h3 style="margin-top:44px">엑셀을 남에게 보내야 하나요?</h3>
-<p style="margin-top:8px">고객 명단이나 장부에서 이름, 전화번호, 주소가 든 칸을 찾아 지어낸 것이나 별표로 바꿔 드립니다. 이것도 휴대폰이나 컴퓨터 안에서만 합니다.</p>
-<div class="go"><a class="btn line" href="/excel/mask">이름과 번호 가리기</a></div>
+<h3 style="margin-top:44px">쓰던 엑셀에 탈이 났나요?</h3>
+<p style="margin-top:8px">합계가 안 맞거나, 안 열리거나, 한글이 깨지는 파일을 고르면 그 자리에서 봐 드립니다. 파일은 어디로도 올라가지 않습니다.</p>
+${excelTools('', true)}
 </div></section>
 
 <section class="sec desk" id="forms"><div class="wrap">

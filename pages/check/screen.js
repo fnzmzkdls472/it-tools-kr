@@ -5,7 +5,7 @@ import { button, h } from '../phone/core/ui.js';
 import { dropping } from './drop.js';
 import { marks } from './marks.js';
 import { run } from './run.js';
-import { shut } from './words.js';
+import { onward, shut } from './words.js';
 
 const FEW = 5; // 칸 주소는 이만큼만 먼저 편다
 const RANKS = [[3, '꼭 보세요'], [2, '확인해 보세요'], [1, '알아 두세요']];
@@ -178,7 +178,9 @@ export function start(code) {
         return;
       }
       result.hidden = true;
-      say(error.why === 'net' ? '본보기를 받지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요.' : shut(error.why ?? error.message), true);
+      const why = error.why ?? error.message;
+      const [href, name] = onward(why) ?? [];
+      say(why === 'net' ? '본보기를 받지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요.' : [`${shut(why)} `, ...href ? [h('a', { href }, name)] : []], true);
     }
     drop.classList.remove('busy');
     job = undefined;

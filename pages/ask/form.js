@@ -160,10 +160,11 @@ if (before.length) {
   document.getElementById('ask-before').hidden = false;
 }
 drawWay();
-// 엑셀 파일 검사(/excel/check)에서 오신 분은 거기서 찾은 것이 이미 적혀 있다. 한 번만 쓰고 지운다
+// 엑셀 도구(/excel/check, /excel/repair, /excel/csv)에서 오신 분은 거기서 본 것이 이미 적혀 있다. 한 번만 쓰고 지운다
+let handed;
 try {
   const { say } = form.elements;
-  const handed = sessionStorage.getItem(HANDED);
+  handed = sessionStorage.getItem(HANDED);
   sessionStorage.removeItem(HANDED);
   if (handed && !say.value) {
     say.value = handed.slice(0, MAX_SAY);
@@ -174,3 +175,12 @@ catch {
 }
 form.hidden = false;
 document.getElementById('ask-off').hidden = true;
+// 무엇을 맡길지 이미 정하고 오신 분께는 설명을 건너뛰고 신청 칸부터 보인다. 열리면서 #ask 로 가는 것이 끝난 뒤에 한다
+if (handed) {
+  const { say } = form.elements;
+  if (say.scrollHeight > say.clientHeight) { // 미리 적은 글이 다 보이게
+    say.style.height = `${Math.min(say.scrollHeight + 4, 360)}px`;
+  }
+  const there = () => setTimeout(() => form.scrollIntoView?.({ behavior: 'instant', block: 'start' }), 60);
+  document.readyState === 'complete' ? there() : addEventListener('load', there, { once: true });
+}

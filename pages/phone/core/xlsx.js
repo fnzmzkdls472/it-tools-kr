@@ -12,8 +12,9 @@ const CRC = Uint32Array.from({ length: 256 }, (_, n) => {
   }
   return c;
 });
-export function crc(bytes) {
-  let c = ~0;
+// before: 앞의 토막까지 센 것. 나누어 셀 때 쓴다
+export function crc(bytes, before = 0) {
+  let c = ~before;
   for (const byte of bytes) {
     c = CRC[(c ^ byte) & 255] ^ (c >>> 8);
   }

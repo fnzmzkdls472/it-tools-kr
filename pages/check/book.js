@@ -25,7 +25,9 @@ export function tags(xml, name) {
 }
 const inner = (xml, name) => new RegExp(`<${name}\\b[^>]*?(?:/>|>([\\s\\S]*?)</${name}>)`).exec(xml)?.[1] ?? '';
 
-// 글로 푼다. <x:row> 처럼 앞에 이름을 붙여 적는 프로그램이 있어서 그것을 뗀다
+// <x:row> 처럼 앞에 이름을 붙여 적는 프로그램이 있다. 엑셀의 조각과 파일 목록에 붙은 것을 찾는다
+export const OWN = /xmlns:(\w+)="http:\/\/(?:(?:schemas\.openxmlformats\.org|purl\.oclc\.org\/ooxml)\/spreadsheetml\/(?:2006\/)?main|schemas\.openxmlformats\.org\/package\/2006\/(?:content-types|relationships))"/;
+// 글로 푼다. 앞에 붙은 이름은 뗀다
 function reader(files) {
   const letters = { 8: new TextDecoder(), 16: new TextDecoder('utf-16le') };
   return (path) => {
@@ -35,13 +37,13 @@ function reader(files) {
     }
     const bytes = file.read();
     const text = letters[bytes[0] === 0xFF && bytes[1] === 0xFE ? 16 : 8].decode(bytes);
-    const prefix = /xmlns:(\w+)="http:\/\/(?:schemas\.openxmlformats\.org|purl\.oclc\.org\/ooxml)\/spreadsheetml\/(?:2006\/)?main"/.exec(text.slice(0, 3000))?.[1];
+    const prefix = OWN.exec(text.slice(0, 3000))?.[1];
     return prefix ? text.replaceAll(`<${prefix}:`, '<').replaceAll(`</${prefix}:`, '</') : text;
   };
 }
 
 // 'xl/worksheets/sheet1.xml' 옆의 '../tables/table1.xml' 이 어디인지
-function beside(path, target) {
+export function beside(path, target) {
   if (target.startsWith('/')) {
     return target.slice(1);
   }
@@ -71,7 +73,7 @@ function relations(read, path) {
 export class Shut extends Error {}
 const shut = why => new Shut(why);
 
-function refuse(bytes) {
+export function refuse(bytes) {
   if (bytes.length < 100) {
     return shut('empty');
   }
@@ -218,7 +220,7 @@ async function readSheet(xml, { strings, formulas, keep, rich, rest }) {
     if (type === 'inlineStr') {
       push(TEXT, words(Array.from(body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g), ([, t]) => t).join('')), style, formula);
     }
-    else if (!v) {
+    else if (!v || (type !== 'str' && !v[1].trim())) { // 파이썬 같은 프로그램은 계산하지 않은 식에 빈 <v></v> 를 적는다
       if (f) {
         push(type === 'str' ? TEXT : EMPTY, '', style, formula);
         sheet.waiting += type === 'str' ? 0 : 1; // 한 번도 계산하지 않고 저장한 파일
@@ -334,7 +336,10 @@ export async function openBook(bytes, { tell = () => {}, rest = async () => {} }
     return ids.get(one.key);
   };
 
-  const list = tags(inner(top, 'sheets'), 'sheet').map(([x]) => ({ name: x.name ?? '', state: x.state ?? 'visible', path: near.of(x.id) })).filter(x => x.path);
+  const list = tags(inner(top, 'sheets'), 'sheet').map(([x]) => ({ name: x.name ?? '', state: x.state ?? 'visible', path: near.of(x.id) }));
+  if (!list.length || list.some(x => !files.has(x.path.toLowerCase()))) { // 못 본 시트가 있는데 다 본 것처럼 말하면 안 된다
+    throw shut('torn');
+  }
   const [sheets, tables] = [[], []];
   for (const [i, one] of list.entries()) {
     tell(i, list.length, one.name);

@@ -1,5 +1,6 @@
 // 엑셀 속 이름·전화번호 가리기(/excel/mask). 파일은 이 쪽 안에서만 읽고 바꾼다. 하는 일은 pages/mask 폴더에 있다
 import { BUSINESS } from './config.mjs';
+import { excelTools } from './excel-tools.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell } from './lib.mjs';
 import { bundle } from './phone/build.mjs';
 
@@ -26,7 +27,8 @@ const NOT = [
   '그림 속의 글자. 그림은 통째로 회색 칸으로 바꾸거나 그대로 두거나 둘 중 하나입니다.',
   '별명, 사연, 특이한 직업처럼 사람만 알아보는 말. 비고 칸은 직접 읽고 고르셔야 합니다.',
   '매크로(VBA) 안에 적힌 이름과 파일 안에 넣은 다른 파일',
-  '비밀번호가 걸린 파일과 옛 형식(.xls), CSV 파일. 엑셀에서 .xlsx로 저장한 뒤 고르시면 됩니다.',
+  '비밀번호가 걸린 파일과 옛 형식(.xls) 파일. 엑셀에서 .xlsx로 저장한 뒤 고르시면 됩니다.',
+  'CSV와 안 열리는 파일. 아래의 다른 도구에서 엑셀 파일로 만든 뒤 고르시면 됩니다.',
 ];
 const FAQ = [
   ['파일이 인터넷으로 올라가나요?', '아니요. 파일을 읽고 바꾸는 일은 모두 이 화면 안에서 합니다. 이 쪽을 연 다음에 인터넷을 끊고 하셔도 됩니다.'],
@@ -88,8 +90,8 @@ ${BUSINESS
 <section class="sec desk"><div class="wrap two">
 <div><h2>못 하는 것</h2><ul class="ticks no">${NOT.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
 <div><h2>식으로 직접 가리려면</h2><p>칸 몇 개만 가리면 될 때는 식이 더 빠릅니다. 이름 가운데 별표, 전화번호 가운데 네 자리, 주민등록번호 뒷자리를 가리는 식을 적어 두었습니다.</p><div class="go"><a class="btn line" href="/guide/mask-names-in-excel">가리는 식 보기</a></div>
-<h3 style="margin-top:38px">엑셀이 틀리거나 느리면</h3>
-<div class="links" style="grid-template-columns:1fr"><a href="/excel/check">엑셀 파일 검사</a></div></div>
+<h3 style="margin-top:38px">다른 엑셀 도구</h3>
+${excelTools(PATH)}</div>
 </div></section>
 
 <section class="sec"><div class="wrap">

@@ -1,8 +1,7 @@
 // 엑셀 파일 안의 글(XML)을 읽고 한 군데씩 바꿔 적는다. 바뀌지 않은 것은 한 글자도 건드리지 않는다
-import { plain, words } from '../check/book.js';
+import { OWN, plain, words } from '../check/book.js';
 
 const letters = { 8: new TextDecoder(), 16: new TextDecoder('utf-16le') };
-const MAIN = /xmlns:(\w+)="http:\/\/(?:schemas\.openxmlformats\.org|purl\.oclc\.org\/ooxml)\/spreadsheetml\/(?:2006\/)?main"/;
 
 // 조각 하나를 글로 푼다. <x:row> 처럼 앞에 이름을 붙여 적는 프로그램이 있어서 그것을 뗀다
 export function open(file) {
@@ -11,7 +10,7 @@ export function open(file) {
   const text = letters[wide ? 16 : 8].decode(bytes).replace(/^\uFEFF/, '');
   const xml = wide ? text.replace(/(<\?xml\b[^>]*encoding=["'])[^"']*/, '$1UTF-8') : text;
   const root = /<(?![?!])[^>]*>/.exec(xml.slice(0, 5000))?.[0] ?? '';
-  const prefix = MAIN.exec(root)?.[1];
+  const prefix = OWN.exec(root)?.[1];
   return prefix && root.startsWith(`<${prefix}:`) && !/\sxmlns=/.test(root)
     ? xml.replaceAll(`<${prefix}:`, '<').replaceAll(`</${prefix}:`, '</').replace(`xmlns:${prefix}=`, 'xmlns=')
     : xml;

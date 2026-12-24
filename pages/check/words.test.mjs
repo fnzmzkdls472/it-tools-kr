@@ -5,7 +5,7 @@ import { Shut } from './book.js';
 import { inspect } from './inspect.js';
 import { cards, make, open, times } from './make.mjs';
 import { marks } from './marks.js';
-import { NOT, bytes, shut, sizes, summary, words } from './words.js';
+import { NOT, bytes, onward, shut, sizes, summary, words } from './words.js';
 
 describe('검사 쪽의 본보기', () => {
   it(' 여섯 가지가 나오고, 바꿀 식까지 말한다', async () => {
@@ -93,5 +93,11 @@ describe('열지 못한 파일', () => {
     expect(reason(new RangeError('x'))).toBe('big');
     expect(reason(new TypeError('x'))).toBe('other');
     expect(shut('처음 보는 까닭')).toBe(NOT.other);
+  });
+
+  it('여기서 못 읽는 파일을 받아 주는 쪽으로 이어 준다', () => {
+    expect(['html', 'xml', 'torn', 'other', '처음 보는 까닭'].map(why => onward(why)[0])).toEqual(Array(5).fill('/excel/repair'));
+    expect(onward('csv')[0]).toBe('/excel/csv');
+    expect(['password', 'drm', 'xls', 'pdf', 'big'].map(onward)).toEqual(Array(5).fill(undefined));
   });
 });

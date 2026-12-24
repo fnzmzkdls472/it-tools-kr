@@ -41,6 +41,9 @@ import loops from './guide/excel-circular-reference.mjs';
 import slow from './guide/excel-file-slow-or-large.mjs';
 import links from './guide/excel-break-links.mjs';
 import mask from './guide/mask-names-in-excel.mjs';
+import broken from './guide/excel-file-does-not-open.mjs';
+import unsaved from './guide/recover-unsaved-excel-file.mjs';
+import garbled from './guide/csv-korean-garbled.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
@@ -54,6 +57,9 @@ export const GUIDES = [
   { ...schedule, date: '2026-12-23', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
   { ...rise, date: '2026-12-24', files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다
+  { ...broken, date: '2026-12-24', files: [], og: 'excel-repair' }, // 안 열리는 파일 살리기(/excel/repair)와 CSV 바꾸기(/excel/csv)로 이어지는 글 셋. 엑셀과 윈도우의 메뉴 이름이 바뀌었는지 해마다 본다
+  { ...garbled, date: '2026-12-24', files: [], og: 'excel-csv' },
+  { ...unsaved, date: '2026-12-24', files: [], og: 'excel-repair' },
   { ...total, date: '2026-12-24', files: [], og: 'excel-check' }, // 여기부터 여섯은 엑셀 파일 검사(/excel/check)로 이어지는 글. 엑셀의 메뉴 이름이 바뀌었는지 해마다 본다
   { ...errors, date: '2026-12-24', files: [], og: 'excel-check' },
   { ...lookup, date: '2026-12-24', files: [], og: 'excel-check' },

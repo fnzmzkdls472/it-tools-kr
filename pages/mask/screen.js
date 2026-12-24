@@ -1,6 +1,6 @@
 // 파일을 고르고, 무엇을 가릴지 정하고, 가린 파일을 받는 화면
 import { dropping } from '../check/drop.js';
-import { shut } from '../check/words.js';
+import { onward, shut } from '../check/words.js';
 import { josa } from '../phone/core/josa.js';
 import { canShare, isIPhone, save, send } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
@@ -8,7 +8,7 @@ import { fileOf } from './file.js';
 import { panel } from './panel.js';
 import { hire } from './run.js';
 
-const CSV = '글자만 든 파일(CSV)입니다. 엑셀에서 연 뒤 다른 이름으로 저장 > Excel 통합 문서(*.xlsx)로 저장하고 다시 골라 주세요.';
+const CSV = '글자만 든 파일(CSV)입니다. 엑셀 파일로 바꾼 다음 다시 골라 주세요.';
 const $ = id => document.getElementById(id);
 const comma = n => n.toLocaleString('ko-KR');
 const short = name => name.length > 34 ? `${name.slice(0, 22)}…${name.slice(-10)}` : name;
@@ -144,7 +144,8 @@ export function start(code) {
       job = undefined;
       result.hidden = true;
       const why = error.why ?? error.message;
-      say(why === 'net' ? '본보기를 받지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요.' : why === 'csv' ? CSV : shut(why), true);
+      const [href, text] = onward(why) ?? [];
+      say(why === 'net' ? '본보기를 받지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요.' : [`${why === 'csv' ? CSV : shut(why)} `, ...href ? [h('a', { href }, text)] : []], true);
     }
     drop.classList.remove('busy');
   };

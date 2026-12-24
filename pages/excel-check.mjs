@@ -1,6 +1,7 @@
 // 엑셀 파일 검사(/excel/check). 파일은 이 쪽 안에서만 읽는다. 검사는 pages/check 폴더에 있다.
 // 여기서 찾은 것이 많으면 엑셀 고치기(/custom/excel)로 이어진다
 import { BUSINESS, EXCEL_PRICE } from './config.mjs';
+import { excelTools } from './excel-tools.mjs';
 import { FILES } from './files.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell, won } from './lib.mjs';
 import { bundle } from './phone/build.mjs';
@@ -19,7 +20,7 @@ const NOT = [
   '단가나 세율을 잘못 적은 것. 숫자가 맞는지는 적은 분만 압니다.',
   '모든 줄이 똑같이 잘못된 식. 서로 다르지 않으면 틀렸다는 것을 알 수 없습니다.',
   '매크로(VBA)가 하는 일',
-  '옛 형식(.xls) 파일. 엑셀에서 .xlsx로 저장한 뒤 고르시면 됩니다.',
+  '옛 형식(.xls) 파일. 엑셀에서 .xlsx로 저장한 뒤 고르시면 됩니다. 안 열리는 파일과 CSV는 아래의 다른 도구에서 봐 드립니다.',
 ];
 const FAQ = [
   ['파일이 인터넷으로 올라가나요?', '아니요. 파일을 읽고 살피는 일은 모두 이 화면 안에서 합니다. 이 쪽을 연 다음에 인터넷을 끊고 하셔도 됩니다.'],
@@ -75,8 +76,8 @@ ${BUSINESS
 <div>${BUSINESS
 ? '<h2>고치는 일도 합니다</h2><p>식이 너무 얽혀 있거나 시간이 없으면 보내 주세요. 틀린 곳을 고치고, 적을 칸만 남기고 잠가 드립니다.</p><div class="go"><a class="btn" href="/custom/excel">엑셀 맡기는 값 보기</a></div>'
 : ''}
-<h3 style="margin-top:38px">남에게 보내실 거면</h3>
-<div class="links" style="grid-template-columns:1fr"><a href="/excel/mask">엑셀 속 이름과 전화번호 가리기</a></div>
+<h3 style="margin-top:38px">다른 엑셀 도구</h3>
+${excelTools(PATH)}
 <h3 style="margin-top:38px">새로 시작하실 거면</h3>
 <div class="links" style="grid-template-columns:1fr">${FILES.map(f => `<a href="${f.path}">${esc(f.name)} 엑셀</a>`).join('')}</div></div>
 </div></section>
