@@ -66,7 +66,7 @@ function wordList() {
 }
 
 // 시트 하나의 글을 차례로 준다. batches: 줄 묶음을 차례로 주는 것(여러 시트가 이어서 쓴다)
-async function* sheetXml({ columns, head, top, merges, count }, batches, { look, words }) {
+async function* sheetXml({ columns, head, top, merges, count, calm }, batches, { look, words }) {
   const names = columns.map((_, i) => letter(i));
   const marks = columns.map(({ form, type }) => look.of(form || (type === 'text' || type === 'zero' ? '@' : '')));
   const text = look.of('@');
@@ -93,7 +93,7 @@ async function* sheetXml({ columns, head, top, merges, count }, batches, { look,
   };
   yield [
     `${HEAD}<worksheet xmlns="${MAIN}"><sheetViews><sheetView workbookViewId="0">`,
-    head >= 0 && head < 30 ? `<pane ySplit="${head + 1}" topLeftCell="A${head + 2}" activePane="bottomLeft" state="frozen"/>` : '',
+    head >= 0 && head < 30 && !calm ? `<pane ySplit="${head + 1}" topLeftCell="A${head + 2}" activePane="bottomLeft" state="frozen"/>` : '',
     '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16.5"/>',
     columns.length ? `<cols>${columns.map(({ wide }, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(6, Math.min(50, wide + 2)).toFixed(1)}" customWidth="1"/>`).join('')}</cols>` : '',
     '<sheetData>',
@@ -106,14 +106,14 @@ async function* sheetXml({ columns, head, top, merges, count }, batches, { look,
   }
   yield [
     '</sheetData>',
-    head >= 0 && count > head + 1 && !merges?.length ? `<autoFilter ref="A${head + 1}:${last}"/>` : '',
+    head >= 0 && count > head + 1 && !merges?.length && !calm ? `<autoFilter ref="A${head + 1}:${last}"/>` : '',
     merges?.length ? `<mergeCells count="${merges.length}">${merges.map(([a, b, c, d]) => `<mergeCell ref="${letter(b)}${a + 1}:${letter(d)}${c + 1}"/>`).join('')}</mergeCells>` : '',
     '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>',
     `<ignoredErrors><ignoredError sqref="A1:${last}" numberStoredAsText="1"/></ignoredErrors></worksheet>`,
   ].join('');
 }
 
-// sheets: [{ name, columns: [{ type, form, wide }], head: 제목 줄이 몇 번째인지(-1 이면 없음), title: 제목 줄의 글들, merges, count: 줄 수, batches: 줄 묶음을 차례로 주는 것 }]
+// sheets: [{ name, columns: [{ type, form, wide }], head: 제목 줄이 몇 번째인지(-1 이면 없음), title: 제목 줄의 글들, merges, count: 줄 수, batches: 줄 묶음을 차례로 주는 것, calm: 제목 줄을 붙박거나 거르개를 달지 않을지 }]
 // 줄은 [값, …]이고 값은 글, 숫자, 빈칸이다. 조각들을 차례로 준다
 export async function write(sheets) {
   const [look, words] = [styles(), wordList()];
@@ -136,7 +136,7 @@ export async function write(sheets) {
   };
   const paths = all.map((_, i) => `xl/worksheets/sheet${i + 1}.xml`);
   const quoted = name => esc(`'${name.replaceAll('\'', '\'\'')}'`);
-  const filters = all.map(({ head, count, columns, merges }, i) => head >= 0 && count > head + 1 && !merges?.length ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${quoted(names[i])}!$A$${head + 1}:$${letter(columns.length - 1)}$${count}</definedName>` : '').join('');
+  const filters = all.map(({ head, count, columns, merges, calm }, i) => head >= 0 && count > head + 1 && !merges?.length && !calm ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${quoted(names[i])}!$A$${head + 1}:$${letter(columns.length - 1)}$${count}</definedName>` : '').join('');
   put('[Content_Types].xml', contents('', false).write([
     ['xl/workbook.xml', 'xl/workbook.xml', 'workbook'],
     ['xl/styles.xml', 'xl/styles.xml', 'styleSheet'],

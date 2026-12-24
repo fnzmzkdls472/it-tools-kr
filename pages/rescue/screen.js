@@ -2,17 +2,14 @@
 import { HANDED } from '../ask/rules.js';
 import { dropping } from '../check/drop.js';
 import { josa } from '../phone/core/josa.js';
-import { canShare, isIPhone, save, send } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
-import { TYPE, letter } from '../phone/core/xlsx.js';
+import { letter } from '../phone/core/xlsx.js';
 import { hire } from './run.js';
+import { fileOf, grid, take } from './shown.js';
 import { shownAs } from './view.js';
 import { LETTERS, RAW, TORN, TYPES, comma, daily, letterNote, losses, reasons, rebuild, refusal, sheetNote, short, tableNotes } from './words.js';
 
-const MIME = { xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12', csv: 'text/csv', xlsx: TYPE, xls: 'application/vnd.ms-excel' };
 const $ = id => document.getElementById(id);
-const endOf = name => /\.([a-z0-9]{1,10})$/i.exec(name)?.[1].toLowerCase() ?? '';
-const fileOf = ({ name, parts }) => new File(parts, name, { type: MIME[endOf(name)] ?? 'application/octet-stream' });
 const list = (kind, items) => items.length > 0 && h(`ul.${kind}`, ...items.map(x => h('li', x)));
 
 export function start(code) {
@@ -41,7 +38,7 @@ export function start(code) {
   const other = () => h('p.v-other', button('button', '다른 파일 고르기', again));
   const part = (id, asked) => { // asked: 신청 칸에 미리 적어 둘 글
     const one = $(id)?.content.cloneNode(true) ?? false;
-    one && asked && one.querySelector('a').addEventListener('click', () => {
+    one && asked && one.querySelector('a.btn').addEventListener('click', () => { // 글 안의 무료 도구로 가는 줄은 빼고
       try {
         sessionStorage.setItem(HANDED, asked);
       }
@@ -52,25 +49,7 @@ export function start(code) {
     return one;
   };
 
-  // ---- 파일을 받는 단추들. 만들어 둔 파일을 누른 자리에서 바로 보내야 공유창이 열린다
-  function take(one) {
-    const hint = h('p.v-say', { role: 'status' });
-    const told = (answer) => {
-      hint.textContent = {
-        sent: '보낼 곳을 고르셨으면 다 된 것입니다.',
-        kept: '저장했습니다. 파일 앱에서 볼 수 있습니다.',
-        saved: '내려받았습니다. 다운로드 폴더에 있습니다.',
-        hold: '앱 안에서 열린 화면이라 파일을 받을 수 없습니다. 오른쪽 위 메뉴에서 다른 브라우저로 열어 주세요.',
-      }[answer] ?? '';
-    };
-    const share = canShare([one]);
-    return [
-      h('div.go',
-        share && button('button.btn', '보내기', async () => told(await send([one]))),
-        button(share ? 'button.btn.line' : 'button.btn', isIPhone() ? '파일에 저장' : '내려받기', async () => told(await save([one])))),
-      hint,
-    ];
-  }
+  // ---- 파일을 받는 화면
   function done(title, made, lines, back, more) {
     const one = fileOf(made);
     show(head(title), h('p.v-name', one.name), ...take(one), list('v-last', lines.filter(Boolean)),
@@ -122,7 +101,6 @@ export function start(code) {
     pick(0);
     return [h('div.v-book', place, names.length > 1 && h('div.v-tabs', { 'role': 'group', 'aria-label': '시트 고르기' }, ...tabs)), place];
   }
-  const grid = (heads, lines) => h('div.v-scroll', { 'tabIndex': 0, 'role': 'region', 'aria-label': '파일 앞부분' }, h('table.v-grid', h('thead', h('tr', h('th'), ...heads)), h('tbody', ...lines.map(([n, cells, look]) => h(`tr${look ?? ''}`, h('th', { scope: 'row' }, String(n)), ...cells.map(x => h(/^-?[\d,]+(?:\.\d+)?%?$/.test(x) && !/^0\d/.test(x) ? 'td.v-n' : 'td', x)))))));
 
   // ---- 엑셀 파일
   function book(name, info, worker, source) {

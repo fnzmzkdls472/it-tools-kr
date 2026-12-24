@@ -2,7 +2,7 @@
 // 값이나 약속을 바꾸면 terms.mjs 와 메일 틀도 같이 바꾼다. check.mjs 가 서로 다른 곳을 찾아 준다.
 import { existsSync, readFileSync } from 'node:fs';
 import { askForm } from './ask/ask.mjs';
-import { BUSINESS, EXCEL_PRICE, LINKED_PRICE, MAIL, PRICE } from './config.mjs';
+import { BUSINESS, EXCEL_PRICE, LINKED_PRICE, MAIL, MERGED_PRICE, PRICE } from './config.mjs';
 import { crumbLd, esc, faq, faqLd, mailto, shell, who, won } from './lib.mjs';
 
 // 눌러 보는 본보기 쪽. 그 쪽을 만드는 파일이 있을 때만 단추가 나온다.
@@ -29,7 +29,7 @@ const PHONE = [
 export const EXCEL = [
   ['양식 하나', EXCEL_PRICE, '부터', '견적서, 신청서, 작업 일지처럼 종이 한 장으로 뽑는 양식 하나입니다.'],
   ['서로 이어지는 시트', LINKED_PRICE, '부터', '날마다 적는 장, 뽑는 장, 모아 보는 장이 이어져서 한 번만 적으시면 됩니다. 엑셀에서는 이 장을 시트라고 부릅니다.'],
-  ['파일 합치기, 맞춰 보기', 99000, '부터', '여러 파일을 하나로 합치거나, 우리 장부와 거래처 장부를 견주어 다른 곳을 찾아 주는 파일입니다.'],
+  ['파일 합치기, 맞춰 보기', MERGED_PRICE, '부터', '여러 파일을 하나로 합치거나, 우리 장부와 거래처 장부를 견주어 다른 곳을 찾아 주는 파일입니다.'],
 ];
 const BIG = [
   ['여러 서류나 파일을 서로 잇는 일', 190000, '부터', `한 번 적은 것이 다른 서류에도 들어가게 만드는 일입니다. 양식을 보고 값을 먼저 말씀드립니다. 서로 잇지 않는 휴대폰 서류는 몇 개든 하나에 ${won(PRICE)}원씩입니다.`],

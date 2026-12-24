@@ -5,7 +5,7 @@ import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { COUNT, card } from './blanks.mjs';
 import { BUSINESS, SITE } from './config.mjs';
-import { excelTools } from './excel-tools.mjs';
+import { fixTools, sellTools } from './excel-tools.mjs';
 import { OWN, asset, esc, faq, faqLd, shell, won } from './lib.mjs';
 
 const D = JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf-8'));
@@ -112,7 +112,10 @@ ${phones()}
 <ul class="rows brief">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
 <h3 style="margin-top:44px">쓰던 엑셀에 탈이 났나요?</h3>
 <p style="margin-top:8px">합계가 안 맞거나, 안 열리거나, 한글이 깨지는 파일을 고르면 그 자리에서 봐 드립니다. 파일은 어디로도 올라가지 않습니다.</p>
-${excelTools('', true)}
+${fixTools(true)}
+<h3 style="margin-top:44px">온라인에서 파시나요?</h3>
+<p style="margin-top:8px">쇼핑몰에서 받은 주문 엑셀을 택배사 양식으로 옮기고, 송장번호를 주문마다 다시 붙여 드립니다.</p>
+${sellTools(true)}
 </div></section>
 
 <section class="sec desk" id="forms"><div class="wrap">

@@ -117,7 +117,7 @@ export function start(code) {
       h('ul.cures', one.before.map(x => h('li', x))),
       h('p', '숨긴 시트와 메모, 이름은 파일 > 정보 > 문제 확인 > 문서 검사에서 한꺼번에 지울 수 있습니다. 되돌릴 수 없으니 사본에서 하세요.'));
     const fix = document.getElementById('fix')?.content.cloneNode(true);
-    fix?.querySelector('a').addEventListener('click', () => {
+    fix?.querySelector('a.btn').addEventListener('click', () => {
       try {
         sessionStorage.setItem(HANDED, request(one.cards));
       }

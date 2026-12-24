@@ -1,4 +1,5 @@
 // 파일을 끌어다 놓기. 칸을 조금 벗어나 놓아도 받는다. 받지 않으면 브라우저가 파일을 열어 버린다
+// take(첫 파일, 놓은 파일 모두)
 export function dropping(drop, take) {
   let depth = 0;
   const over = on => drop.classList.toggle('over', on);
@@ -21,7 +22,8 @@ export function dropping(drop, take) {
       event.preventDefault();
       depth = 0;
       over(false);
-      take(event.dataTransfer.files[0]);
+      const all = Array.from(event.dataTransfer.files);
+      take(all[0], all);
     }
   });
 }

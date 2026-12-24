@@ -16,6 +16,7 @@ export const PRICE = 55000;
 export const EXCEL_PRICE = 30000;
 // 한 번 적으면 다른 시트로 이어지는 엑셀의 값(여기서부터, 부가세 포함). 맞춤 제작과 CSV 쪽이 함께 쓴다.
 export const LINKED_PRICE = 55000;
+export const MERGED_PRICE = 99000;
 
 // 따로 둔 가지. 커밋이 언제나 하나뿐이라서, 고치거나 지운 것이 이력에 남지 않는다.
 // 파는 사람 정보(shop.txt)와 맞춤 제작해 준 잠긴 양식(번호.bin)이 들어 있다. 넣고 빼는 것은 scripts/forms-set.mjs 로 한다.
@@ -58,6 +59,8 @@ export const CHANGED = {
   '/excel/mask': '2026-12-24',
   '/excel/repair': '2026-12-24',
   '/excel/csv': '2026-12-24',
+  '/excel/orders': '2026-12-24',
+  '/excel/tracking': '2026-12-24',
   '/excel/schedule': '2026-12-23',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-23',

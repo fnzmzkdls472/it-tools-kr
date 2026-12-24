@@ -18,7 +18,7 @@ function templates() {
 <p>여기서 살린 파일을 보내 주시면 쓰던 양식을 다시 만들어 드립니다. ${won(EXCEL_PRICE)}원부터이고, 되는지와 값을 먼저 알려 드립니다. 손님 이름과 전화번호는 신청 칸에서 가리고 보내시면 됩니다.</p>
 <a class="btn" href="/custom/excel#ask">다시 만들어 달라고 하기</a></div></template>
 <template id="sheet"><div class="fixit"><h3>이런 파일을 날마다 받으시면</h3>
-<p>받은 파일을 붙여 넣기만 하면 송장 양식이나 정산표로 바뀌는 엑셀을 만들어 드립니다. ${won(LINKED_PRICE)}원부터이고, 되는지와 값을 먼저 알려 드립니다.</p>
+<p>쇼핑몰 주문이면 <a href="/excel/orders">택배사 양식으로 옮기기</a>를 써 보세요. 무료입니다. 받은 파일을 붙여 넣으면 정산표나 장부로 바뀌는 엑셀은 ${won(LINKED_PRICE)}원부터 만들어 드립니다. 되는지와 값을 먼저 알려 드립니다.</p>
 <a class="btn" href="/custom/excel#ask">엑셀 만들어 달라고 하기</a></div></template>
 `
   : ''}<template id="elsewhere"><div class="fixit v-calm"><h3>예전에 저장된 것이 남아 있는지 보세요</h3>
@@ -207,7 +207,7 @@ export function excelCsv() {
 
 <section class="sec desk"><div class="wrap${BUSINESS ? ' two' : ''}">
 ${BUSINESS
-? `<div><h2>날마다 받는 파일이라면</h2><p>쇼핑몰마다 다른 주문 파일을 붙여 넣으면 택배 송장 양식이나 하루 정산표로 바뀌는 엑셀을 만들어 드립니다. ${won(LINKED_PRICE)}원부터이고, 물어보시는 데는 돈이 들지 않습니다.</p><div class="go"><a class="btn" href="/custom/excel">엑셀 예시와 값 보기</a></div></div>
+? `<div><h2>날마다 받는 파일이라면</h2><p>쇼핑몰 주문을 <a href="/excel/orders">택배사 양식으로 옮기고</a> <a href="/excel/tracking">송장번호를 붙이는 것</a>은 무료 도구로 하실 수 있습니다. 받은 파일을 붙여 넣으면 하루 정산표나 공급처별 발주서로 바뀌는 엑셀은 ${won(LINKED_PRICE)}원부터 만들어 드립니다. 물어보시는 데는 돈이 들지 않습니다.</p><div class="go"><a class="btn" href="/custom/excel">엑셀 예시와 값 보기</a></div></div>
 `
 : ''}<div><h3>다른 엑셀 도구</h3>${excelTools(CSV)}</div>
 </div></section>

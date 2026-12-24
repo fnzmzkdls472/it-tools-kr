@@ -2,15 +2,12 @@
 import { Shut, openBook } from '../check/book.js';
 import { pack } from '../mask/pack.js';
 import { bare, valueOf } from './columns.js';
-import { lines, scan, signOf } from './csv.js';
-import { BATCH, write } from './grid.js';
-import { stack, tablesOf } from './html.js';
+import { write } from './grid.js';
 import { endOf, isHalf, kindOf } from './kind.js';
-import { nameOf, read, toKorean, unmixAll } from './letters.js';
+import { toKorean } from './letters.js';
 import { mend } from './mend.js';
-import { pagesOf } from './mht.js';
-import { sheetsOfXml } from './oldxml.js';
 import { salvage } from './salvage.js';
+import { sheetsOf } from './sheets.js';
 import { survey, wide } from './table.js';
 import { peek, spoiled } from './view.js';
 
@@ -70,43 +67,6 @@ async function book(bytes, name, base, { tell, rest }) {
 }
 
 // ---- 줄과 칸으로 된 글
-// 한 시트를 이룰 것: { name, each(줄마다 부를 것), batches(고치기) }
-function fromText(text, name) {
-  const { sign, from } = signOf(text);
-  return {
-    name,
-    sign,
-    each: (row) => {
-      let i = 0;
-      scan(text, sign, (cells) => {
-        row(cells, i);
-        i += 1;
-      }, { from });
-    },
-    async* batches(turn, rest) {
-      for (let at = from; at >= 0 && at < text.length;) {
-        const some = [];
-        at = scan(text, sign, cells => some.push(turn(cells)), { from: at, most: BATCH });
-        await rest();
-        yield some;
-      }
-    },
-  };
-}
-function fromRows({ name, rows, merges }) {
-  return {
-    name,
-    merges,
-    each: row => rows.forEach((cells, i) => row(Array.from(cells, x => x ?? ''), i)),
-    async* batches(turn, rest) {
-      for (let i = 0; i < rows.length; i += BATCH) {
-        await rest();
-        yield rows.slice(i, i + BATCH).map(cells => turn(Array.from(cells, x => x ?? '')));
-      }
-    },
-  };
-}
-
 function tableInfo(source) {
   const found = survey(source.each, { sign: source.sign });
   const [view, joined, spoilt] = [[], { count: 0, unsure: 0, lines: [] }, new Map()];
@@ -135,31 +95,8 @@ function tableInfo(source) {
 }
 
 async function table(bytes, name, base, { is, letters }) {
-  let [sheets, title, words, told, cut] = [[], '', '', undefined, false]; // cut: 끝이 잘린 파일인지. undefined 면 마지막 줄을 보고 안다
-  const open = (code) => {
-    if (is === 'mht') {
-      const pages = pagesOf(bytes);
-      const names = Array.from((pages[0] ?? '').matchAll(/<x:Name>([^<]*)<\/x:Name>/g), x => x[1]);
-      const good = pages.map(tablesOf).filter(x => x.tables.length);
-      return { cut: good.some(x => x.cut), sheets: good.map((x, i) => fromRows({ name: names[i] ?? `시트 ${i + 1}`, ...stack(x.tables) })) };
-    }
-    const got = read(bytes, code);
-    let [text, mended] = [got.text, undefined];
-    if (!code && !got.plain) {
-      mended = unmixAll(text);
-      text = mended?.text ?? text;
-    }
-    const about = { code: got.code, called: nameOf(got.code), bom: got.bom, lost: got.lost, mixed: got.mixed, plain: got.plain, mended: mended && { found: mended.found, lost: mended.lost } };
-    if (is === 'xml') {
-      return { about, cut: !/<\/(?:\w+:)?Workbook\s*>/.test(text.slice(-2000)), sheets: sheetsOfXml(text).filter(x => x.rows.length).map(fromRows) };
-    }
-    if (is === 'html') {
-      const page = tablesOf(text);
-      return { about, cut: page.cut, title: page.title, words: page.words, sheets: page.tables.length ? [fromRows({ name: stem(name).slice(0, 28), ...stack(page.tables) })] : [] };
-    }
-    return { about, cut: /[\r\n]\s*$/.test(text) ? false : undefined, sheets: text.trim() ? [fromText(lines(text), stem(name).slice(0, 28))] : [], words: text.slice(0, 300) };
-  };
-  ({ sheets, title = '', words = '', about: told, cut } = open(letters));
+  const open = code => sheetsOf(bytes, is, { name: stem(name), code });
+  let { sheets, title = '', words = '', about: told, cut } = open(letters);
   if (!sheets.length || is === 'json') {
     return { info: { ...base, is: 'shut', why: is === 'html' || is === 'mht' ? 'page' : is === 'json' ? 'json' : 'blank', title, words: words.slice(0, 300) } };
   }
