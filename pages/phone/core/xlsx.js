@@ -23,7 +23,7 @@ function crc(bytes) {
 const binary = (...list) => Uint8Array.from(list.flatMap(([n, size]) => Array.from({ length: size }, (_, i) => (n >>> (8 * i)) & 255)));
 
 // files: [[이름, 글], …]
-function zip(files, now) {
+export function zip(files, now) {
   const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
   const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
   const [parts, list] = [[], []]; // 담은 것과, 맨 뒤에 붙일 차례표

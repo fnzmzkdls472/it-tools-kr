@@ -164,7 +164,8 @@ function tooShort({ book, spot, isDate, at, alike, isTotal, isHead, uses, rewrit
     const key = `${area.sheet}|${area.c1}`;
     near.has(key) ? near.get(key).push(area) : near.set(key, [area]);
   });
-  const nature = (s, i) => s.formula[i] >= 0 ? `f${s.formula[i]}` : isDate(s, i) ? 'd' : s.kind[i];
+  // '3,000원' 처럼 글자로 적힌 숫자도 숫자 줄로 본다. 그래야 머리글('금액')까지 이어지는 줄로 세지 않는다
+  const nature = (s, i) => s.formula[i] >= 0 ? `f${s.formula[i]}` : isDate(s, i) ? 'd' : s.kind[i] === TEXT && readText(s.value[i]) ? NUMBER : s.kind[i];
 
   // 끝 줄 다음부터 같은 모양의 줄이 몇 줄 이어지는지
   const beyond = (area, step) => {

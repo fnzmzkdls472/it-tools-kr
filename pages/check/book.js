@@ -89,7 +89,10 @@ function refuse(bytes) {
     }
     return shut('xls');
   }
-  return shut(/^\W*<(?:!doctype|html|\?xml|table|head|meta|style)/i.test(head) ? 'html' : 'other');
+  if (/urn:schemas-microsoft-com:office:spreadsheet|progid="Excel\.Sheet"/i.test(head)) {
+    return shut('xml');
+  }
+  return shut(/^\W*%PDF-/.test(head) ? 'pdf' : /^\W*<(?:!doctype|html|\?xml|table|head|meta|style)/i.test(head) ? 'html' : 'other');
 }
 
 // ---- 모양: 숫자를 어떻게 보이는지

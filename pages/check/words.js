@@ -16,7 +16,7 @@ const TO_NUMBER = [
 ];
 
 // 오류가 시작된 까닭마다: [제목, 줄들, 고치는 법]
-const WHY = {
+export const WHY = {
   typed: () => ['오류가 값으로 붙어 있습니다', ['식은 없고 오류 글자만 들어 있습니다. 오류가 난 칸을 값으로 붙여 넣으면 이렇게 됩니다.'], ['그 칸을 지우고 맞는 값을 적으세요.']],
   gone: () => ['식이 보던 칸이 지워졌습니다', ['식 안에 #REF! 라고 적힌 자리가 있습니다. 그 자리에 있던 줄이나 열, 시트를 지운 것입니다.'], ['방금 지웠다면 Ctrl+Z로 되돌리는 것이 가장 쉽습니다.', '아니면 #REF! 자리에 보아야 할 칸을 다시 넣으세요. 예전에 저장해 둔 파일이 있으면 그 칸의 식을 보고 맞추면 됩니다.']],
   blank: () => ['찾을 말이 비어 있습니다', ['아직 적지 않은 줄이라서 나온 오류입니다. 적으면 사라지지만, 합계가 이 칸을 보면 합계까지 오류가 됩니다.'], ['아래 식으로 바꾸면 빈 줄에서는 아무것도 보이지 않습니다.']],
@@ -66,7 +66,7 @@ const LOOPS = '/guide/excel-circular-reference';
 const SLOW = '/guide/excel-file-slow-or-large';
 const LINKS = '/guide/excel-break-links';
 const to = (href, text) => ({ href, text });
-const READ = {
+export const READ = {
   loop: to(LOOPS, '순환 참조 찾는 법과 없애는 법'),
   calm: to(LOOPS, '순환 참조 찾는 법과 없애는 법'),
   short: to(`${TOTAL}#range`, '합계가 안 맞을 때 찾아볼 곳'),
@@ -87,7 +87,7 @@ const READ = {
   slow: to(`${SLOW}#formula`, '무거운 식 바꾸기'),
   always: to(`${SLOW}#formula`, '무거운 식 바꾸기'),
 };
-const READ_WHY = {
+export const READ_WHY = {
   gone: to(`${ERRORS}#ref`, '#REF!: 식이 보던 칸을 지웠을 때'),
   narrow: to(`${ERRORS}#ref`, '#REF!가 나오는 까닭'),
   blank: to(`${LOOKUP}#blank`, '아직 적지 않은 줄에서 #N/A가 나올 때'),
@@ -422,7 +422,7 @@ export function before(report) {
 }
 
 // 열지 못한 까닭(book.js 의 Shut)
-const NOT = {
+export const NOT = {
   empty: '비어 있는 파일입니다. 다른 파일을 골라 주세요.',
   password: '비밀번호가 걸린 파일이라 읽을 수 없습니다. 엑셀에서 파일 > 정보 > 통합 문서 보호로 들어가 암호를 지우고 저장한 뒤 다시 골라 주세요.',
   drm: '회사의 문서 보안이 걸린 파일이라 읽을 수 없습니다. 보안을 푼 파일로 다시 해 주세요.',
