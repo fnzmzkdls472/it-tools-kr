@@ -1,0 +1,35 @@
+// 파일을 읽고 모든 검사를 차례로 돌린다. 결과는 찾은 것들의 목록이고, 말은 words.js 가 붙인다
+import { openBook } from './book.js';
+import { errors } from './look/errors.js';
+import { heavy } from './look/heavy.js';
+import { links } from './look/links.js';
+import { lookup } from './look/lookup.js';
+import { loops } from './look/loops.js';
+import { odd } from './look/odd.js';
+import { send } from './look/send.js';
+import { sums } from './look/sums.js';
+import { texts } from './look/texts.js';
+import { toolbox } from './look/tools.js';
+
+const LOOKS = [loops, errors, sums, odd, lookup, texts, links, heavy, send]; // texts 는 sums 뒤에, errors 는 loops 뒤에 와야 한다
+
+// tell(몇 번째, 모두 몇, 시트 이름). rest() 는 화면에 쉴 틈을 준다
+export async function inspect(bytes, { tell = () => {}, rest = async () => {} } = {}) {
+  const book = await openBook(bytes, { tell, rest });
+  const tools = toolbox(book);
+  const found = [];
+  for (const look of LOOKS) {
+    await rest();
+    found.push(...await look(tools, rest));
+  }
+  const cells = book.sheets.reduce((n, s) => n + s.row.length, 0);
+  const formulas = book.sheets.reduce((n, s) => n + s.formula.filter(x => x >= 0).length, 0);
+  return {
+    found: found.sort((a, b) => b.rank - a.rank),
+    sheets: book.sheets.map(s => s.name),
+    cells,
+    formulas,
+    size: book.size,
+    waiting: book.stale || book.sheets.some(s => s.waiting > 0), // 엑셀이 아직 셈하지 않은 파일
+  };
+}
