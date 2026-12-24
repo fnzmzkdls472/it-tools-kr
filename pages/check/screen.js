@@ -159,6 +159,7 @@ export function start(code) {
         throw Object.assign(new Error('csv'), { why: 'csv' });
       }
       const bytes = new Uint8Array(await load());
+      file.value = ''; // 같은 파일을 고쳐서 다시 골라도 되게
       const { done, stop } = run(code, bytes, (i, all, sheet) => {
         job === mine && said.firstChild.replaceWith(`${sheet} 시트를 읽고 있습니다(${i + 1}/${all}). `);
       });

@@ -109,6 +109,9 @@ ${phones()}
 <h2>무료로 받는 엑셀</h2>
 <p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
 <ul class="rows brief">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
+<h3 style="margin-top:44px">쓰던 엑셀이 틀리나요?</h3>
+<p style="margin-top:8px">합계가 안 맞거나 #N/A가 뜨는 파일을 고르면 어느 칸이 왜 틀렸는지 찾아 드립니다. 파일은 어디로도 올라가지 않습니다.</p>
+<div class="go"><a class="btn line" href="/excel/check">엑셀 파일 검사하기</a></div>
 </div></section>
 
 <section class="sec desk" id="forms"><div class="wrap">

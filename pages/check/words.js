@@ -9,6 +9,7 @@ const GROUPS = 10; // 오류가 시작된 까닭은 이만큼까지만 편다. �
 const q = text => `‘${text}’`;
 const space = text => String(text).replace(/^[\s\u00A0]+|[\s\u00A0]+$|[\u00A0\u3000]| {2,}/g, s => '␣'.repeat(s.length));
 const cut = (text, n = 24) => text.length > n ? `${text.slice(0, n - 1)}…` : text;
+const WEB = '웹에서 따라온 띄어쓰기라서 Ctrl+H에 띄어쓰기를 쳐도 찾아지지 않습니다. 칸 안에서 그 띄어쓰기만 골라 복사해 ‘찾을 내용’에 붙여 넣으세요.';
 const TO_NUMBER = [
   '칸을 고르고 데이터 > 텍스트 나누기를 누른 뒤 바로 마침을 누르세요. 한 번에 한 열씩 됩니다.',
   '칸 옆에 느낌표가 보이면 눌러서 ‘숫자로 변환’을 골라도 됩니다.',
@@ -20,7 +21,7 @@ const WHY = {
   gone: () => ['식이 보던 칸이 지워졌습니다', ['식 안에 #REF! 라고 적힌 자리가 있습니다. 그 자리에 있던 줄이나 열, 시트를 지운 것입니다.'], ['방금 지웠다면 Ctrl+Z로 되돌리는 것이 가장 쉽습니다.', '아니면 #REF! 자리에 보아야 할 칸을 다시 넣으세요. 예전에 저장해 둔 파일이 있으면 그 칸의 식을 보고 맞추면 됩니다.']],
   blank: () => ['찾을 말이 비어 있습니다', ['아직 적지 않은 줄이라서 나온 오류입니다. 적으면 사라지지만, 합계가 이 칸을 보면 합계까지 오류가 됩니다.'], ['아래 식으로 바꾸면 빈 줄에서는 아무것도 보이지 않습니다.']],
   type: (p, t) => ['하나는 숫자, 하나는 글자라서 못 찾습니다', [`${p.text === 'table' ? `찾는 값은 숫자 ${p.want}인데, 표의 ${t(p.other)} 칸에는 글자로 적혀 있습니다` : `찾는 값은 글자로 적힌 ${p.want}인데, 표의 ${t(p.other)} 칸에는 숫자로 적혀 있습니다`}. 눈에는 같아도 엑셀은 다른 것으로 봅니다.`], ['한쪽에 맞춰 고치는 것이 가장 좋습니다. 글자로 적힌 쪽을 고르고 데이터 > 텍스트 나누기 > 마침을 누르면 숫자가 됩니다.', '고치기 어려우면 아래 식으로 바꾸세요.']],
-  space: (p, t) => ['띄어쓰기가 달라서 못 찾습니다', [`여기에는 ${q(space(p.want))}, 표의 ${t(p.other)} 칸에는 ${josa(q(space(p.other.shown)), '이라고', '라고')} 적혀 있습니다. ␣ 는 눈에 안 보이는 띄어쓰기입니다.`], ['Ctrl+H(바꾸기)로 필요 없는 띄어쓰기를 지우세요.']],
+  space: (p, t) => ['띄어쓰기가 달라서 못 찾습니다', [`여기에는 ${q(space(p.want))}, 표의 ${t(p.other)} 칸에는 ${josa(q(space(p.other.shown)), '이라고', '라고')} 적혀 있습니다. ␣ 는 눈에 안 보이는 띄어쓰기입니다.`], ['Ctrl+H(바꾸기)로 필요 없는 띄어쓰기를 지우세요.', ...p.web ? [WEB] : []]],
   alike: (p, t) => ['조금 다르게 적혀 있어서 못 찾습니다', [`여기에는 ${q(space(p.want))}, 표의 ${t(p.other)} 칸에는 ${josa(q(space(p.other.shown)), '이라고', '라고')} 적혀 있습니다.`], ['둘 가운데 하나로 똑같이 맞춰 적으세요.']],
   outside: (p, t, group) => {
     const wants = Array.from(new Set(group.places.map(x => q(cut(space(x.want))))));
@@ -68,10 +69,11 @@ export function words(report) {
   const SAY = {
     loop: f => f.places.slice(0, 10).map((p) => {
       const itself = p.many === 1;
+      const near = p.way.every(x => x.sheet === p.way[0].sheet); // 한 시트 안에서 돌면 시트 이름은 한 번만 적는다
       return {
         title: itself ? '식이 자기 자신을 보고 있습니다(순환 참조)' : '식들이 서로를 보며 돌고 있습니다(순환 참조)',
         lines: [
-          itself ? `${t(p)} 칸의 식이 보는 범위에 그 칸이 들어 있습니다. 엑셀은 이런 식을 셈하지 못하고 0이나 예전 값을 보입니다.` : `${p.way.map(t).join(' → ')} → 다시 ${p.at} 차례로 서로를 봅니다. 엑셀은 이런 식을 셈하지 못하고 0이나 예전 값을 보입니다.`,
+          itself ? `${t(p)} 칸의 식이 보는 범위에 그 칸이 들어 있습니다. 엑셀은 이런 식을 셈하지 못하고 0이나 예전 값을 보입니다.` : `${p.way.map((x, i) => near && i ? x.at : t(x)).join(' → ')} → 다시 ${near ? p.way[0].at : t(p.way[0])} 차례로 서로를 봅니다. 엑셀은 이런 식을 셈하지 못하고 0이나 예전 값을 보입니다.`,
           f.on ? '이 파일은 ‘반복 계산’이 켜져 있어서 경고가 나오지 않습니다. 일부러 켠 것이 아니면 값이 틀릴 수 있습니다.' : '',
         ],
         swap: swapOf(p),
@@ -114,6 +116,7 @@ export function words(report) {
         fix: [
           ...units ? ['‘원’이나 ‘개’ 같은 단위는 Ctrl+H(바꾸기)로 먼저 지우세요. 단위를 보이고 싶으면 셀 서식 > 표시 형식 > 사용자 지정에 #,##0"원" 처럼 적으면 됩니다.'] : [],
           ...f.places.some(x => x.space) ? ['␣ 로 보이는 띄어쓰기도 Ctrl+H로 지우세요.'] : [],
+          ...f.places.some(x => x.web) ? [WEB] : [],
           ...TO_NUMBER,
         ],
       };
@@ -247,7 +250,7 @@ export function words(report) {
       lines: [`${f.places[0].kinds.map(x => `${q(x.text)} ${x.many}곳`).join(', ')}으로 나뉘어 있습니다.`, f.places.some(x => x.used) ? '합계나 찾는 식이 보는 열입니다. 엑셀은 띄어쓰기 하나만 달라도 다른 이름으로 봅니다. 그래서 이름마다 모은 합계에서 빠집니다.' : '엑셀은 띄어쓰기 하나만 달라도 다른 이름으로 봅니다. 이름마다 모으면 따로 나뉩니다.'],
       places: f.places.slice(0, MOST).map(p => spot(p, p.kinds.map(x => `${x.text} ${x.many}곳`).join(' / '))),
       more: Math.max(0, f.places.length - MOST),
-      fix: ['Ctrl+H(바꾸기)로 한 가지로 맞추세요. ␣ 는 눈에 안 보이는 띄어쓰기입니다.'],
+      fix: ['Ctrl+H(바꾸기)로 한 가지로 맞추세요. ␣ 는 눈에 안 보이는 띄어쓰기입니다.', ...f.places.some(x => x.web) ? [WEB] : []],
     }),
     dates: f => ({
       title: `날짜가 날짜로 들어 있지 않습니다 (${comma(f.count)}곳)`,

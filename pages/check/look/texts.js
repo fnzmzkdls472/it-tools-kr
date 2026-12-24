@@ -43,7 +43,7 @@ export async function texts(tools, rest) {
         groups.forEach((kinds) => {
           if (kinds.size > 1 && (used || Array.from(kinds.values()).some(x => x.length > 1))) {
             const some = Array.from(kinds.values()).sort((a, b) => b.length - a.length);
-            names.push(spot(sheet, some[1][0], { used, kinds: some.slice(0, 5).map(x => ({ text: marked(s.value[x[0]]), many: x.length, ...spot(sheet, x[0]) })) }));
+            names.push(spot(sheet, some[1][0], { used, web: some.some(x => s.value[x[0]].includes('\u00A0')), kinds: some.slice(0, 5).map(x => ({ text: marked(s.value[x[0]]), many: x.length, ...spot(sheet, x[0]) })) }));
           }
         });
       }

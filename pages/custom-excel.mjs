@@ -54,6 +54,19 @@ const EXAMPLES = [
   },
 ];
 
+// 틀린 엑셀 고치기. 그림의 장부는 엑셀 파일 검사(/excel/check)의 본보기 파일이고, 후 그림은 거기서 나온 여섯 가지를 모두 고친 것이다
+const FIX = {
+  pics: [
+    ['xl-fix-before.png', '#N/A가 합계까지 번진 엑셀 매출 장부', '<b>전</b> #N/A 하나가 합계까지 번졌고, 새로 적은 네 줄은 합계에서 빠져 있습니다.', 'xl-fix-before-small.png'],
+    ['xl-fix-after.png', '합계가 맞게 나오는 엑셀 매출 장부', '<b>후</b> 틀린 곳 여섯 가지를 고쳤습니다. 합계가 2,299,200원으로 맞게 나옵니다.', 'xl-fix-after-small.png'],
+  ],
+  does: [
+    '받은 파일은 그대로 두고 사본을 고칩니다.',
+    '어느 칸이 왜 틀렸고 무엇으로 바꿨는지 목록으로 적어 드립니다.',
+    '식이 다시 지워지지 않게 잠그고, 적을 칸만 남겨 드립니다.',
+  ],
+};
+
 // 값을 빨리 알려 드릴 수 있게, 함께 적어 주시면 좋은 것
 const TELL = [
   '<b>쓰시던 것</b>을 보내 주세요. 종이를 찍은 사진이나 엑셀 파일이면 됩니다.',
@@ -81,7 +94,7 @@ const NOT = [
 ];
 
 const FAQ = [
-  ['쓰던 엑셀을 고치는 일도 되나요?', '네. 계산이 틀리거나 깨진 파일, 칸을 더 넣고 싶은 파일도 보내 주세요. 되는지와 값을 답으로 알려 드립니다.'],
+  ['쓰던 엑셀을 고치는 일도 되나요?', '네. 계산이 틀리거나 깨진 파일, 칸을 더 넣고 싶은 파일도 보내 주세요. 되는지와 값을 답으로 알려 드립니다. 어디가 틀렸는지는 <a href="/excel/check">엑셀 파일 검사</a>에서 먼저 무료로 보실 수 있습니다.'],
   ['매크로를 쓰나요?', '아니요. 계산식만으로 저절로 채워지게 만듭니다. 그래서 파일을 열 때 매크로를 켜라는 말이 나오지 않습니다.'],
   ['한셀이나 구글 시트에서도 되나요?', '컴퓨터의 엑셀 2010 이상에 맞춰 만듭니다. 한셀이나 구글 시트에서 쓰셔야 하면 보내실 때 적어 주세요. 되는지 먼저 알려 드립니다.'],
   ['나중에 제가 고칠 수 있나요?', '네. 계산식이 실수로 지워지지 않게 잠가 두지만 비밀번호는 없습니다. 엑셀의 검토 메뉴에서 시트 보호를 풀면 마음대로 고칠 수 있습니다.'],
@@ -104,6 +117,18 @@ function figure([name, alt, cap, small]) {
 
 const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s => `<li>${s}</li>`).join('')}</ul>`;
 
+function fix() {
+  return `<section class="sec" id="fix"><div class="wrap">
+<h2>틀리거나 느려진 엑셀 고치기</h2>
+<p>합계가 안 맞거나, #N/A가 뜨거나, 열 때마다 한참 걸리는 파일도 보내 주세요. 아래는 보여 드리려고 만든 장부입니다.</p>
+<div class="pics">${FIX.pics.map(figure).join('')}</div>
+${ticks(FIX.does)}
+<p class="tip" style="margin-top:26px">이만한 일이면 <b class="num">${ONE}</b>입니다. 부가세가 들어 있고 한 번만 내십니다.</p>
+<p style="margin-top:22px">어디가 틀렸는지는 먼저 무료로 보실 수 있습니다. 그때는 파일이 보내지지 않습니다.</p>
+<div class="go"><a class="btn line" href="/excel/check">엑셀 파일 검사하기</a></div>
+</div></section>`;
+}
+
 function example(x, i) {
   return `<section class="sec${i % 2 ? '' : ' desk'}" id="ex${i + 1}"><div class="wrap">
 <h2>예시 ${i + 1}. ${x.name}</h2>
@@ -120,8 +145,8 @@ ${ticks(x.does)}
 export async function customExcel() {
   const form = await askForm({ want: 'excel' });
   return shell({
-    title: '엑셀 양식 제작, 종이나 쓰던 파일을 계산되는 엑셀로 | too-liz',
-    desc: `쓰던 종이 양식이나 엑셀을 보내 주시면 모양은 되도록 그대로 두고 계산되는 엑셀로 만들어 드립니다. 예시 세 가지와 값이 있습니다. ${ONE}부터이고, 만든 화면을 먼저 보고 정하시면 됩니다.`,
+    title: '엑셀 양식 제작과 수정, 종이나 쓰던 파일을 계산되는 엑셀로 | too-liz',
+    desc: `쓰던 종이 양식이나 엑셀을 보내 주시면 모양은 되도록 그대로 두고 계산되는 엑셀로 만들어 드립니다. 틀린 엑셀도 고칩니다. 예시와 값이 있습니다. ${ONE}부터이고, 만든 화면을 먼저 보고 정하시면 됩니다.`,
     path: PATH,
     og: 'custom-excel',
     current: 'custom',
@@ -135,6 +160,7 @@ export async function customExcel() {
 <div class="get" style="margin-top:0">
 <div class="links" style="margin-top:0;grid-template-columns:1fr">
 ${EXAMPLES.map((x, i) => `<a href="#ex${i + 1}" style="flex-wrap:wrap"><span>${x.name}</span><b class="num" style="margin-left:auto">${x.price}</b></a>`).join('\n')}
+<a href="#fix" style="flex-wrap:wrap"><span>틀리거나 느려진 엑셀 고치기</span><b class="num" style="margin-left:auto">${ONE}</b></a>
 </div>
 ${ask('양식 보내고 값 물어보기')}
 <p>물어보시는 데는 돈이 들지 않습니다. 만든 화면을 먼저 보시고, 마음에 들 때만 돈을 내시면 됩니다.</p>
@@ -142,6 +168,8 @@ ${ask('양식 보내고 값 물어보기')}
 </div></section>
 
 ${EXAMPLES.map(example).join('\n\n')}
+
+${fix()}
 
 <section class="sec"><div class="wrap two">
 <div><h2>값은 이렇게 정합니다</h2>

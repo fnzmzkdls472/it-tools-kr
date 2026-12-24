@@ -10,6 +10,9 @@ const SIGNS = ['+', '-', '*', '/', '^', '%'];
 
 // 띄어쓰기와 회사 앞뒤의 (주) 를 떼고, 숫자와 글자를 같은 것으로 본 이름
 export const loosely = value => String(value).normalize('NFKC').replace(/\s+|\(주\)|\(유\)|주식회사|유한회사/g, '').toLowerCase();
+// 엑셀의 TRIM 이 하는 일: 보통 띄어쓰기만 앞뒤에서 떼고 가운데는 한 칸으로 줄인다. 웹에서 따라온 띄어쓰기(160번 글자)는 못 뗀다
+const WEB = '\u00A0';
+const trim = text => String(text).replace(/^ +| +$/g, '').replace(/ {2,}/g, ' ').toLowerCase();
 const exactly = (kind, value) => kind === TEXT ? `t:${value.toLowerCase()}` : `n:${value}`;
 
 export async function errors(tools, rest) {
@@ -67,8 +70,14 @@ export async function errors(tools, rest) {
         const how = a !== b ? 'type' : String(want).normalize('NFKC').replace(/\s+/g, '').toLowerCase() === String(there.value[like]).normalize('NFKC').replace(/\s+/g, '').toLowerCase() ? 'space' : 'alike';
         const [first, last] = [args[0][0], args[0][args[0].length - 1]];
         const wrap = (a1, b1) => rewrite(sheet, i, first === last ? [[first, [a1, first, b1]]] : [[first, [a1, first]], [last, [last, b1]]]);
-        const better = how === 'type' ? (a === 'string' ? wrap('VALUE(', ')') : args[0].length === 1 ? wrap('', '&""') : wrap('(', ')&""')) : how === 'space' && want.trim() === there.value[like] ? wrap('TRIM(', ')') : undefined;
-        return { why: how, want, text: a === 'string' ? 'want' : 'table', other: spot(table.sheet, like), better };
+        const better = how === 'type' ? (a === 'string' ? wrap('VALUE(', ')') : args[0].length === 1 ? wrap('', '&""') : wrap('(', ')&""')) : undefined;
+        const other = spot(table.sheet, like);
+        if (how === 'space') {
+          const right = String(there.value[like]).toLowerCase();
+          const clean = trim(want) === right ? wrap('TRIM(', ')') : trim(want.replaceAll(WEB, ' ')) === right ? wrap('TRIM(SUBSTITUTE(', ',UNICHAR(160)," "))') : undefined;
+          return { why: how, want, web: `${want}${right}`.includes(WEB), other, better: clean };
+        }
+        return { why: how, want, text: a === 'string' ? 'want' : 'table', other, better };
       }
       const all = namesIn(across ? { ...table, c1: 1, c2: 16384 } : { ...table, r1: 1, r2: 1048576 }, across);
       if (all.exact.has(key)) {
@@ -95,7 +104,7 @@ export async function errors(tools, rest) {
         const s = book.sheets[area.sheet];
         let hit = -1;
         within(s, area, (k) => {
-          hit = s.kind[k] === TEXT && toNumber(s.value[k]) === undefined ? k : -1;
+          hit = s.kind[k] === TEXT && (toNumber(s.value[k]) === undefined || s.value[k].includes(WEB)) ? k : -1;
           return hit >= 0;
         });
         if (hit >= 0) {
@@ -233,7 +242,7 @@ export async function errors(tools, rest) {
   starts.forEach(({ sheet, i, follow, why, ...more }) => {
     const s = book.sheets[sheet];
     const code = s.value[i];
-    const key = [why, code, sheet, s.formula[i], why === 'typed' || why === 'words' ? '' : more.name ?? ''].join('|');
+    const key = [why, code, sheet, s.formula[i], why === 'typed' || why === 'words' ? '' : why === 'space' ? `${more.web}|${Boolean(more.better)}` : more.name ?? ''].join('|'); // 띄어쓰기는 고치는 법이 같은 것끼리만 묶는다
     groups.has(key) || groups.set(key, { why, code, follow: 0, places: [], ...more });
     const group = groups.get(key);
     group.follow += follow;

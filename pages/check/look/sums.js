@@ -132,7 +132,7 @@ function inText({ book, spot }, skipped) {
       off.set(key, { ...old, less: old.less + n, many: old.many + 1 });
     });
     const s = book.sheets[sheet];
-    return spot(sheet, i, { n, unit, sign, by: spot(users[0].sheet, users[0].i), made: s.formula[i] >= 0, space: s.value[i] !== s.value[i].trim() });
+    return spot(sheet, i, { n, unit, sign, by: spot(users[0].sheet, users[0].i), made: s.formula[i] >= 0, space: s.value[i] !== s.value[i].trim(), web: s.value[i].includes('\u00A0') });
   });
   const totals = Array.from(off.values()).sort((a, b) => Math.abs(b.less) - Math.abs(a.less)).slice(0, 5).map(({ sheet, i, less, many }) => {
     const v = book.sheets[sheet].value[i];

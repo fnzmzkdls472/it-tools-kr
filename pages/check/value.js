@@ -39,7 +39,7 @@ export function evaluator(book, trace) {
 
     const number = (v) => {
       if (typeof v === 'string') {
-        return toNumber(v) ?? unknown();
+        return (v.includes('\u00A0') ? undefined : toNumber(v)) ?? unknown(); // 웹에서 따라온 띄어쓰기가 붙으면 엑셀도 숫자로 쳐 주지 않는다
       }
       return Number(v ?? 0);
     };
