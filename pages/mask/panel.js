@@ -2,25 +2,13 @@
 // 파일에서 온 글은 모두 글자로만 넣는다(태그로 읽지 않는다)
 import { josa } from '../phone/core/josa.js';
 import { button, h } from '../phone/core/ui.js';
+import { LIST, NAMES, many } from './who.js';
 
-const NAMES = { name: '이름', firm: '거래처와 가게 이름', phone: '전화번호', rrn: '주민등록번호', address: '주소', mail: '메일', account: '계좌번호', card: '카드번호', bizno: '사업자등록번호', birth: '생년월일', car: '차량번호', memo: '비밀번호' };
 const MOST = 30; // 더 가릴 말은 이만큼까지
-const LIST = 3; // 서로 다른 것이 이만큼 있으면 여러 사람을 모아 적은 것으로 본다
-const SECRET = ['rrn', 'card']; // 하나만 있어도 가릴 것
 const comma = n => n.toLocaleString('ko-KR');
 const short = (text, size = 26) => text.length > size ? `${text.slice(0, size - 1)}…` : text;
 const listed = (names, most = 3) => `${names.slice(0, most).map(x => short(x, 14)).join(', ')}${names.length > most ? ` 외 ${names.length - most}` : ''}`;
 const bigger = file => file.length > 0;
-const many = x => x.seen.length >= LIST || SECRET.includes(x.kind);
-
-// 한 줄로 알릴 것. names: 들어 있는 것, sure: 여러 사람을 모아 적은 파일이다(가게 것만 적힌 양식이 아니다)
-export function who(info) {
-  return {
-    names: info.groups.length ? Array.from(new Set(info.groups.map(x => NAMES[x.kind]))) : info.mixed.count ? ['전화번호나 메일'] : [],
-    sure: info.groups.some(many) || info.mixed.count >= LIST,
-    done: info.done.length > 0, // 이미 가린 파일이다
-  };
-}
 
 // 여기서 들여다보지 못하는 것. 보내기 전에 알아야 한다
 export function cannot(info) {

@@ -5,8 +5,9 @@ import { shut } from '../check/words.js';
 import { josa } from '../phone/core/josa.js';
 import { button, h } from '../phone/core/ui.js';
 import { fileOf } from './file.js';
-import { panel, who } from './panel.js';
+import { panel } from './panel.js';
 import { hire } from './run.js';
+import { who } from './who.js';
 
 export const isExcel = name => /\.xls[xm]$/i.test(name);
 

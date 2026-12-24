@@ -1,6 +1,6 @@
 // 넘겨받은 맞춤 제작 신청을 읽고 답을 올린다. 받는 곳은 pages/ask/server.js 이다. 운영자가 "다 봤습니다"를 누른 것만 열린다.
 //   node scripts/ask.mjs list                       넘어온 신청과, 보낸 분이 지운 신청
-//   node scripts/ask.mjs get <번호>                  글과 파일을 받는다
+//   node scripts/ask.mjs get <번호> [--as-is]        글과 파일을 받는다. 손님 이름과 번호가 그대로 든 엑셀은 저장하지 않는다
 //   node scripts/ask.mjs say <번호> <글 파일> [--link /f/…#…=단추 글] [파일 …]   답을 올린다. 운영자가 읽어 보고 좋다고 한 뒤에만
 //   node scripts/ask.mjs door <번호>                 운영자가 여실 주소(3일). 보낸 분께 알리는 단추가 거기 있다. AI 도구는 열어 보지 않는다
 //   node scripts/ask.mjs pass <번호>                 그 신청의 일만 맡는 대화에 줄 열쇠. 그 신청만 열린다
@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os';
 import { basename, extname, join } from 'node:path';
 import process from 'node:process';
 import { newTag } from '../pages/ask/rules.js';
+import { session } from '../pages/mask/session.js';
+import { who } from '../pages/mask/who.js';
 
 const { ASK_BASE: BASE = 'https://too-liz.com', ASK_DIR: DIR = join(tmpdir(), 'ask'), ASK_KEYFILE, ASK_PASS } = process.env;
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
@@ -75,25 +77,47 @@ async function take(id, tag, tries = 6) {
   }
 }
 
+// 엑셀에 여러 사람의 이름이나 번호가 그대로 있으면 무엇이 있는지만 돌려준다. 값은 어디에도 찍지 않는다.
+// 신청하신 분께 "손님 이름, 전화번호, 주소, 주민등록번호는 지우고 넣습니다"라고 약속했다(pages/ask/ask.mjs 의 ABROAD)
+async function bare(name, bytes) {
+  if (!/\.xls[xm]$/i.test(name)) {
+    return '';
+  }
+  try {
+    const { names, sure } = who((await session(new Uint8Array(bytes))).info);
+    return sure ? names.join(', ') : '';
+  }
+  catch {
+    return ''; // 엑셀이 아니거나 깨진 파일이다
+  }
+}
+
 async function get() {
   const id = await find();
   const ask = await call('GET', '', { id });
   const to = join(DIR, number);
   await mkdir(to, { recursive: true, mode: 0o700 });
-  await writeFile(join(to, 'ask.json'), JSON.stringify(ask, null, 2), { mode: 0o600 });
   for (const say of ask.says) {
     console.log(`[${say.by === 'us' ? '우리' : '보낸 분'} ${say.at}] ${say.say}`);
-    for (const { tag, name } of say.files.filter(f => f.tag.startsWith('g'))) {
+    for (const sent of say.files.filter(f => f.tag.startsWith('g'))) {
+      const { tag, name } = sent;
       if (!ask.open.seen.includes(tag)) {
         console.log(`  ${name}: 운영자가 아직 보지 않았거나 지웠다`);
         continue;
       }
       const file = `${tag}${(extname(name).match(/^\.[a-z0-9]{1,5}$/i) ?? [''])[0].toLowerCase()}`; // 보낸 분이 지은 이름은 쓰지 않는다
       const bytes = await take(id, tag);
+      const left = !rest.includes('--as-is') && await bare(name, bytes);
+      if (left) {
+        sent.name = file; // 파일 이름에도 손님 이름이 들어 있을 수 있다
+        console.log(`  ${file}: 가리지 않은 것 같아서 저장하지 않았다(${left}). 운영자께 door 주소에서 가리기를 눌러 달라고 한다. 손님 것이 아니라고 하시면 --as-is 를 붙여 다시 받는다`);
+        continue;
+      }
       await writeFile(join(to, file), bytes, { mode: 0o600 });
       console.log(`  ${name} → ${file} ${bytes.length}바이트${ask.open.hidden.includes(tag) ? ' (가림)' : ''}`);
     }
   }
+  await writeFile(join(to, 'ask.json'), JSON.stringify(ask, null, 2), { mode: 0o600 });
   console.log(`받고 싶은 것: ${ask.want}, 답 받을 곳: ${ask.contact.to}, 동의: ${ask.agreed.text} ${ask.agreed.at}\n${to}`);
 }
 
