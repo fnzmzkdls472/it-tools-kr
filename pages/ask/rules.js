@@ -6,6 +6,7 @@ export const AGREED = '2026-12-23'; // 동의를 받는 글(ask.mjs 의 ABROAD)�
 export const MAX_FILES = 5; // 한 번에 보내는 수
 export const MAX_SIZE = 8 * 1024 * 1024; // 하나의 크기
 export const MAX_SAY = 2000; // 글자 수
+export const HANDED = 'too-liz.say'; // 다른 쪽에서 넘겨준, 하고 싶은 말에 미리 적어 둘 글(sessionStorage)
 export const ACCEPT = 'image/*,.pdf,.xlsx,.xls,.xlsm,.csv,.hwp,.hwpx,.doc,.docx';
 
 export const WANTS = { phone: '휴대폰 서류', excel: '엑셀', both: '둘 다', any: '보고 정해 주세요' };

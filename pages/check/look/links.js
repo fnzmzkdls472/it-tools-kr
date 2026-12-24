@@ -1,10 +1,10 @@
 // 다른 파일과의 연결. 어느 파일에, 어느 칸에서 이어져 있는지. '연결 끊기'로 안 끊기는 것은 이름이나 규칙에 숨어 있다
 import { parse } from '../formula.js';
 
-const outside = (text) => {
+function outside(text) {
   const found = parse(text, 1, 1).parts.find(x => x.book);
   return found ? found.book : 0;
-};
+}
 
 export async function links({ book, formulas, spot }, rest) {
   const all = new Map(book.links.map((x, i) => [i + 1, { file: x.file, size: x.size, cells: [], count: 0, others: [] }]));

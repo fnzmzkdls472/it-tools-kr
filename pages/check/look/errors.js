@@ -1,7 +1,7 @@
 // 오류 칸(#N/A, #REF! …)이 어디에서 시작되었는지 찾는다
 // 오류 하나가 그 칸을 보는 칸마다 번지므로, 시작한 칸만 고치면 나머지는 함께 사라진다
 import { EMPTY, ERROR, NUMBER, TEXT, gather, within } from '../book.js';
-import { show } from '../formula.js';
+import { cell } from '../formula.js';
 import { nearest, since } from '../names.js';
 import { toNumber } from '../value.js';
 
@@ -13,7 +13,7 @@ export const loosely = value => String(value).normalize('NFKC').replace(/\s+|\(�
 const exactly = (kind, value) => kind === TEXT ? `t:${value.toLowerCase()}` : `n:${value}`;
 
 export async function errors(tools, rest) {
-  const { book, trace, only, uses, value, spot, at } = tools;
+  const { book, trace, only, uses, value, spot, at, rewrite, words: text } = tools;
   const bad = book.sheets.map(s => gather(s, i => s.kind[i] === ERROR));
   const count = bad.reduce((sum, cols) => sum + Array.from(cols.values()).reduce((n, list) => n + list.length, 0), 0);
   if (!count) {
@@ -48,7 +48,7 @@ export async function errors(tools, rest) {
       const hole = from && from.r1 === from.r2 && from.c1 === from.c2 ? at(from.sheet, from.r1, from.c1) : -2;
       const s = from && book.sheets[from.sheet];
       if (hole === -1 || (hole >= 0 && (s.kind[hole] === EMPTY || s.value[hole] === ''))) {
-        return { why: 'blank' }; // 아직 적지 않은 줄
+        return { why: 'blank', better: rewrite(sheet, i, [], `IF(${text(sheet, i, args[0])}="","",`, ')') }; // 아직 적지 않은 줄
       }
       const want = hole >= 0 && s.kind[hole] !== ERROR ? s.value[hole] : value(sheet, i, args[0]);
       if (typeof want !== 'string' && typeof want !== 'number') {
@@ -65,13 +65,20 @@ export async function errors(tools, rest) {
       if (like !== undefined) {
         const [a, b] = [typeof want, typeof there.value[like]];
         const how = a !== b ? 'type' : String(want).normalize('NFKC').replace(/\s+/g, '').toLowerCase() === String(there.value[like]).normalize('NFKC').replace(/\s+/g, '').toLowerCase() ? 'space' : 'alike';
-        return { why: how, want, text: a === 'string' ? 'want' : 'table', other: spot(table.sheet, like) };
+        const [first, last] = [args[0][0], args[0][args[0].length - 1]];
+        const wrap = (a1, b1) => rewrite(sheet, i, first === last ? [[first, [a1, first, b1]]] : [[first, [a1, first]], [last, [last, b1]]]);
+        const better = how === 'type' ? (a === 'string' ? wrap('VALUE(', ')') : args[0].length === 1 ? wrap('', '&""') : wrap('(', ')&""')) : how === 'space' && want.trim() === there.value[like] ? wrap('TRIM(', ')') : undefined;
+        return { why: how, want, text: a === 'string' ? 'want' : 'table', other: spot(table.sheet, like), better };
       }
       const all = namesIn(across ? { ...table, c1: 1, c2: 16384 } : { ...table, r1: 1, r2: 1048576 }, across);
       if (all.exact.has(key)) {
-        return { why: 'outside', want, other: spot(table.sheet, all.loose.get(loosely(want))), part: show({ parts: [table.part] }, book.sheets[sheet].row[i], book.sheets[sheet].col[i]).slice(1) };
+        const { part } = table;
+        const other = spot(table.sheet, all.loose.get(loosely(want)));
+        const wider = { ...part, ...across ? { c1: Math.min(part.c1, other.col), c2: Math.max(part.c2, other.col) } : { r1: Math.min(part.r1, other.row), r2: Math.max(part.r2, other.row) } };
+        const fixed = part.kind === 'ref' && (across ? part.C1 && part.C2 : part.R1 && part.R2);
+        return { why: 'outside', want, other, part: text(sheet, i, [part]), better: fixed ? rewrite(sheet, i, [[part, wider]]) : undefined };
       }
-      return { why: 'none', want };
+      return { why: 'none', want, better: rewrite(sheet, i, [], 'IFERROR(', ',"")') };
     }
     return undefined;
   };
@@ -110,12 +117,13 @@ export async function errors(tools, rest) {
           const s = book.sheets[area.sheet];
           const k = at(area.sheet, area.r1, area.c1);
           if (k < 0 || s.kind[k] === EMPTY || s.value[k] === 0 || s.value[k] === '') {
-            return { why: 'zero', other: k < 0 ? { sheet: area.sheet, row: area.r1, col: area.c1, shown: '' } : spot(area.sheet, k), empty: k < 0 || s.value[k] === '' };
+            const other = k < 0 ? { sheet: area.sheet, row: area.r1, col: area.c1, at: cell(area.r1, area.c1), shown: '' } : spot(area.sheet, k);
+            return { why: 'zero', other, empty: k < 0 || s.value[k] === '', better: rewrite(sheet, i, [], `IF(${text(sheet, i, [next])}=0,"",`, ')') };
           }
         }
       }
     }
-    return { why: trace.callsOf(one).some(x => x.name.startsWith('AVERAGE')) ? 'average' : 'zero' };
+    return { why: trace.callsOf(one).some(x => x.name.startsWith('AVERAGE')) ? 'average' : 'zero', better: rewrite(sheet, i, [], 'IFERROR(', ',"")') };
   };
 
   // #REF! 라고 적혀 있지는 않은데 결과가 #REF! 인 것
@@ -138,7 +146,8 @@ export async function errors(tools, rest) {
     const s = book.sheets[sheet];
     for (const x of one.parts) {
       if (x.kind === 'call' && since(x.name) === undefined && !trace.nameOf({ ...x, sheet: '' }, sheet)) {
-        return { why: 'function', name: x.name, near: nearest(x.name) };
+        const near = nearest(x.name);
+        return { why: 'function', name: x.name, near, better: near ? rewrite(sheet, i, [[x, near]]) : undefined };
       }
       if (x.kind === 'name' && !x.book && !trace.nameOf(x, sheet)) {
         return { why: 'name', name: x.name };

@@ -69,7 +69,7 @@ export async function heavy({ book, trace, only, formulas, spot }, rest) {
 
   book.styles.named >= 500 && found.push({ id: 'styles', rank: 2, count: book.styles.named, places: [] });
   const broken = book.names.filter(x => /#REF!/.test(x.text) && !/^_xlnm/i.test(x.name));
-  broken.length && found.push({ id: 'names', rank: broken.length >= 50 ? 2 : 1, count: broken.length, places: [], list: broken.slice(0, 30).map(({ name, text, hidden }) => ({ name, text, hidden })) });
+  broken.length && found.push({ id: 'lost', rank: broken.length >= 50 ? 2 : 1, count: broken.length, places: [], list: broken.slice(0, 30).map(({ name, text, hidden }) => ({ name, text, hidden })) });
 
   // 무엇이 자리를 차지하는지
   const sizes = new Map();

@@ -79,10 +79,14 @@ function area(prefix, a, b, cols, rows, row, col) {
     prefix: prefix ?? '',
     one: Boolean(a && !b),
     all: cols ? 'cols' : rows ? 'rows' : '',
-    r1: R1 ? r1 : r1 - row, R1,
-    c1: C1 ? c1 : c1 - col, C1,
-    r2: R2 ? r2 : r2 - row, R2,
-    c2: C2 ? c2 : c2 - col, C2,
+    r1: R1 ? r1 : r1 - row,
+    R1,
+    c1: C1 ? c1 : c1 - col,
+    C1,
+    r2: R2 ? r2 : r2 - row,
+    R2,
+    c2: C2 ? c2 : c2 - col,
+    C2,
   };
 }
 
@@ -150,7 +154,7 @@ export function pin({ parts }, row, col) {
   const fixed = parts.map((x) => {
     return x.kind === 'ref' ? { ...x, ...place(x, row, col), R1: true, C1: true, R2: true, C2: true } : x;
   });
-  return { parts: fixed, key: `{${fixed.map(x => x.kind === 'ref' ? code(x) : x.text).join('')}}` };
+  return { parts: fixed, key: `{${fixed.map(x => x.kind === 'ref' ? code(x) : x.text).join('')}}`, was: { parts, row, col } };
 }
 
 // 사람이 읽는 주소. 'B3', 'B3:D9', 'B:B', '3:5'
@@ -166,7 +170,10 @@ export function span({ r1, c1, r2, c2 }) {
 }
 
 // 그 칸에서 보이는 계산식. 엑셀의 수식 입력줄에 나오는 것과 같게 적는다
-export function show({ parts }, row, col) {
+export function show({ parts, was }, row, col) {
+  if (was) {
+    return `{${show(was, was.row, was.col)}}`; // 배열 수식은 엑셀이 {=…} 로 보여 준다
+  }
   const some = parts.map((x) => {
     if (x.kind === 'call') {
       return x.text.replace(/^(?:_xlfn\.|_xlws\.|_xll\.)+/i, '');
@@ -188,7 +195,7 @@ export function show({ parts }, row, col) {
   return `=${some.join('')}`;
 }
 
-// 함수마다 괄호 안의 조각을 쉼표로 나눈다: [{ name, args: [[조각…], …], at }]
+// 함수마다 괄호 안의 조각을 쉼표로 나눈다: [{ name, args: [[조각…], …], open: 여는 괄호, close: 닫는 괄호 }]
 export function calls({ parts }) {
   const [list, open] = [[], []];
   parts.forEach((x, i) => {
@@ -198,14 +205,15 @@ export function calls({ parts }) {
     if (x.text === '(' || x.text === '{') {
       const name = x.text === '(' && parts[i - 1]?.kind === 'call' ? parts[i - 1].name : '';
       open.forEach(one => one.args[one.args.length - 1].push(x));
-      open.push({ name, args: [[]], at: i });
+      open.push({ name, args: [[]], open: x });
       if (name) {
         list.push(open[open.length - 1]);
       }
       return;
     }
     if (x.text === ')' || x.text === '}') {
-      open.pop();
+      const one = open.pop();
+      one && (one.close = x);
     }
     if (x.text === ',' && x.kind === 'sign' && open.length) {
       open[open.length - 1].args.push([]);

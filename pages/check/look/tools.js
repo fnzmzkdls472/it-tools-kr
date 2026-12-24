@@ -1,6 +1,6 @@
 // 틀린 곳을 찾는 것들이 함께 쓰는 연장
 import { ERROR, NUMBER, TEXT, from } from '../book.js';
-import { cell, show } from '../formula.js';
+import { cell, letters, show } from '../formula.js';
 import { onlyPlace, tracer } from '../trace.js';
 import { evaluator } from '../value.js';
 
@@ -97,5 +97,19 @@ export function toolbox(book) {
   };
   const isError = (s, i) => s.kind[i] === ERROR;
 
-  return { book, trace, evaluate, value, isDate, isError, typed, formulaOf, shown, spot, rowOf, alike, isTotal, isHead, formulas, only, uses, at };
+  // 고친 식을 적는다. swaps 는 조각 → 대신 넣을 조각(들), 글자로 주면 그대로 적는다. 배열 수식은 손대지 않는다
+  const rewrite = (sheet, i, swaps = [], before = '', after = '') => {
+    const s = book.sheets[sheet];
+    const { parts, was } = book.formulas[s.formula[i]];
+    const map = new Map(swaps);
+    const some = parts.flatMap(x => map.has(x) ? map.get(x) : x).map(x => typeof x === 'string' ? { kind: 'sign', text: x } : x);
+    return was ? undefined : `=${before}${show({ parts: some }, s.row[i], s.col[i]).slice(1)}${after}`;
+  };
+  // 그 칸에서 조각이 보이는 대로의 글자. 'A7', '단가표!$A$2:$B$11'
+  const words = (sheet, i, parts) => show({ parts }, book.sheets[sheet].row[i], book.sheets[sheet].col[i]).slice(1).trim();
+
+  return { book, trace, evaluate, value, isDate, isError, typed, formulaOf, shown, spot, rowOf, alike, isTotal, isHead, formulas, only, uses, at, rewrite, words };
 }
+
+// 시트 이름을 붙인 주소. 엑셀의 이름 상자에 붙여 넣으면 그 칸으로 간다
+export const address = (name, row, col) => `${/^[A-Za-z_가-힣][\w가-힣]*$/.test(name) && !/^[A-Z]{1,3}\d+$/i.test(name) ? name : `'${name.replace(/'/g, '\'\'')}'`}!${letters(col)}${row}`;

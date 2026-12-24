@@ -6,7 +6,7 @@ import { ERROR, from } from '../book.js';
 const LOOKS = /^(?:ROWS?|COLUMNS?|AREAS|SHEETS?|CELL|ISFORMULA|FORMULATEXT)$/;
 
 export async function loops(tools, rest) {
-  const { book, trace, spot } = tools;
+  const { book, trace, spot, at, rewrite } = tools;
   const { sheets } = book;
   tools.ring = new Set(); // 고리에 든 칸들. 오류의 까닭을 말할 때 쓴다
 
@@ -182,6 +182,16 @@ export async function loops(tools, rest) {
     }
     return [start];
   };
+  // =SUM(E2:E10) 이 E10 에 있으면 E2:E9 로 줄인 식
+  const without = ({ sheet, row, col }) => {
+    const s = sheets[sheet];
+    const i = at(sheet, row, col);
+    const swaps = trace.uses(sheet, row, col, real(s.formula[i])).filter(x => x.sheet === sheet && x.part.kind === 'ref' && !x.part.all && !x.part.one && row >= x.r1 && row <= x.r2 && col >= x.c1 && col <= x.c2).map(({ part, r1, r2, c1, c2 }) => {
+      const less = row === r2 && r1 < r2 ? { r2: part.r2 - 1 } : row === r1 && r1 < r2 ? { r1: part.r1 + 1 } : col === c2 && c1 < c2 ? { c2: part.c2 - 1 } : col === c1 && c1 < c2 ? { c1: part.c1 + 1 } : undefined;
+      return less && [part, { ...part, ...less }];
+    });
+    return swaps.length && swaps.every(Boolean) ? rewrite(sheet, i, swaps) : undefined;
+  };
   const places = rings.map((ring) => {
     const all = ring.filter(node => node < cells);
     const way = (all.length > 5000 ? all.slice(0, 1) : around(ring)).map((node) => {
@@ -193,7 +203,7 @@ export async function loops(tools, rest) {
       return s.value[i] === 0 || s.value[i] === '' || s.kind[i] === ERROR;
     });
     all.forEach(node => tools.ring.add(`${sheetOf(node)}|${node - base[sheetOf(node)]}`));
-    return { ...way[0], way: way.slice(0, 12), many: all.length, stuck: stuck || book.stale };
+    return { ...way[0], way: way.slice(0, 12), many: all.length, stuck: stuck || book.stale, better: all.length === 1 ? without(way[0]) : undefined };
   });
   // 값이 모두 제대로 나와 있으면 IF 같은 것으로 갈려서 지금은 돌지 않는 고리다
   const [stuck, calm] = [places.filter(x => x.stuck), places.filter(x => !x.stuck)];

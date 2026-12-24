@@ -1,7 +1,7 @@
 // 합계가 안 맞는 까닭: 글자로 적힌 숫자, 합계 자리에 안 들어간 줄, 소계를 두 번 더한 것, 숨은 소수점과 숨긴 줄
 import { NUMBER, TEXT, gather, within } from '../book.js';
 import { ROWS, cell, span } from '../formula.js';
-import { toNumber } from '../value.js';
+import { close, toNumber } from '../value.js';
 
 // 함수마다 숫자를 더하는 자리가 몇 번째인지
 const ADDS = {
@@ -17,9 +17,30 @@ const ADDS = {
 };
 // 줄이 늘면 함께 늘려야 하는 자리가 몇 번째인지
 const GROWS = {
-  SUM: [0, 1, 2, 3, 4, 5], AVERAGE: [0, 1, 2], SUBTOTAL: [1, 2, 3], SUMPRODUCT: [0, 1, 2, 3], SUMIF: [0, 2], SUMIFS: [0, 1, 3, 5, 7], AVERAGEIF: [0, 2], AVERAGEIFS: [0, 1, 3, 5],
-  COUNT: [0], COUNTA: [0], COUNTIF: [0], COUNTIFS: [0, 2, 4, 6], MAX: [0], MIN: [0], LARGE: [0], SMALL: [0], RANK: [1], 'RANK.EQ': [1],
-  VLOOKUP: [1], LOOKUP: [1, 2], XLOOKUP: [1, 2], MATCH: [1], XMATCH: [1], INDEX: [0],
+  'SUM': [0, 1, 2, 3, 4, 5],
+  'AVERAGE': [0, 1, 2],
+  'SUBTOTAL': [1, 2, 3],
+  'SUMPRODUCT': [0, 1, 2, 3],
+  'SUMIF': [0, 2],
+  'SUMIFS': [0, 1, 3, 5, 7],
+  'AVERAGEIF': [0, 2],
+  'AVERAGEIFS': [0, 1, 3, 5],
+  'COUNT': [0],
+  'COUNTA': [0],
+  'COUNTIF': [0],
+  'COUNTIFS': [0, 2, 4, 6],
+  'MAX': [0],
+  'MIN': [0],
+  'LARGE': [0],
+  'SMALL': [0],
+  'RANK': [1],
+  'RANK.EQ': [1],
+  'VLOOKUP': [1],
+  'LOOKUP': [1, 2],
+  'XLOOKUP': [1, 2],
+  'MATCH': [1],
+  'XMATCH': [1],
+  'INDEX': [0],
 };
 const listed = (table, name) => Object.keys(table).includes(name);
 
@@ -73,9 +94,9 @@ async function collect({ trace, only, formulas, isHead, book }, texts, rest) {
       return;
     }
     const key = [area.sheet, area.c1, area.c2, area.r1, area.r2].join('|');
-    areas.has(key) || areas.set(key, { area, users: 0, first: user, names: new Set(), rows: new Set(), running: false });
+    areas.has(key) || areas.set(key, { area, cells: new Set(), first: user, names: new Set(), rows: new Set(), running: false });
     const x = areas.get(key);
-    x.users += 1;
+    x.cells.add(user.sheet * 2 ** 32 + user.i);
     x.last = user;
     x.names.add(user.name);
     x.running ||= area.part.kind === 'ref' && area.part.R1 !== area.part.R2; // B$2:B5 처럼 한 줄씩 늘어나는 누계
@@ -137,7 +158,7 @@ function mixed({ book, spot, isDate, alike }, texts, skipped) {
 }
 
 // ---- 자리가 끝난 뒤로(또는 앞으로) 같은 모양의 줄이 더 있는 것
-function tooShort({ book, spot, isDate, at, alike, isTotal, isHead }, areas) {
+function tooShort({ book, spot, isDate, at, alike, isTotal, isHead, uses, rewrite }, areas) {
   const near = new Map(); // 같은 열에서 시작하는 자리들
   areas.forEach(({ area }) => {
     const key = `${area.sheet}|${area.c1}`;
@@ -167,8 +188,16 @@ function tooShort({ book, spot, isDate, at, alike, isTotal, isHead }, areas) {
     return n ? { n, sum, col } : undefined;
   };
 
-  const places = [];
-  areas.filter(x => !x.running).forEach(({ area, users, first, last, names, rows }) => {
+  // 모자란 줄까지 늘린 식. 같은 줄들을 보는 자리는 함께 늘린다
+  const longer = ({ sheet, i }, area, step, n) => {
+    const swaps = uses(sheet, i, book.formulas[book.sheets[sheet].formula[i]].parts)
+      .filter(({ part, ...x }) => part.kind === 'ref' && !part.all && x.sheet === area.sheet && x.r1 === area.r1 && x.r2 === area.r2)
+      .map(({ part }) => [part, { ...part, ...step > 0 ? { r2: part.r2 + n } : { r1: part.r1 - n } }]);
+    return swaps.length ? rewrite(sheet, i, swaps) : undefined;
+  };
+
+  const found = new Map(); // B2:B15 와 E2:E15 처럼 같은 줄들을 보는 자리는 하나로 묶는다
+  areas.filter(x => !x.running).forEach(({ area, first, last, names, rows, cells }) => {
     const adds = Array.from(names).some(name => listed(ADDS, name));
     [1, -1].forEach((step) => {
       const next = step > 0 ? area.r2 + 1 : area.r1 - 1;
@@ -176,21 +205,27 @@ function tooShort({ book, spot, isDate, at, alike, isTotal, isHead }, areas) {
       const slides = near.get(`${area.sheet}|${area.c1}`).some(o => o !== area && (step > 0 ? o.r1 > area.r1 : o.r2 < area.r2) && o.r1 <= next && o.r2 >= next);
       const over = step > 0 && rows.has(area.r1 - 1); // 묶음 바로 위에 소계를 둔 표. 아래로 이어지는 것은 다음 묶음이다
       const x = next < 1 || slides || over || rows.has(next) || (step < 0 && !adds) ? undefined : beyond(area, step);
-      x && places.push(spot(first.sheet, first.i, {
-        users,
-        last: spot(last.sheet, last.i),
-        there: area.sheet,
-        area: span(area),
-        from: cell(step > 0 ? next : next - x.n + 1, x.col),
-        to: cell(step > 0 ? next + x.n - 1 : next, x.col),
-        more: x.n,
-        sum: adds ? x.sum : 0,
-        up: step < 0,
-        adds,
-      }));
+      if (!x) {
+        return;
+      }
+      const key = [area.sheet, area.r1, area.r2, step].join('|');
+      const old = found.get(key);
+      const all = old?.cells ?? new Set();
+      cells.forEach(k => all.add(k));
+      if (old && (adds ? old.adds && old.more.sum >= x.sum : true)) {
+        return; // 대표로 보일 것은 더하는 식, 그 가운데서도 빠진 금액이 큰 것이다
+      }
+      found.set(key, { area, first, last, adds, cells: all, more: { there: area.sheet, area: span(area), from: cell(step > 0 ? next : next - x.n + 1, x.col), to: cell(step > 0 ? next + x.n - 1 : next, x.col), more: x.n, sum: adds ? x.sum : 0, up: step < 0, adds, better: longer(first, area, step, x.n) } });
     });
   });
-  return places.length ? [{ id: 'short', rank: 3, count: places.length, places: places.sort((a, b) => b.users - a.users) }] : [];
+  const places = Array.from(found.values(), ({ first, last, cells, more }) => spot(first.sheet, first.i, {
+    users: cells.size,
+    cells: [first.sheet * 2 ** 32 + first.i, ...Array.from(cells).filter(k => k !== first.sheet * 2 ** 32 + first.i)].slice(0, 200).map(k => spot(Math.floor(k / 2 ** 32), k % 2 ** 32)),
+    holds: p => cells.has(p.sheet * 2 ** 32 + at(p.sheet, p.row, p.col)),
+    last: spot(last.sheet, last.i),
+    ...more,
+  }));
+  return places.length ? [{ id: 'short', rank: 3, count: places.length, places: places.sort((x, y) => y.users - x.users) }] : [];
 }
 
 // ---- 소계까지 더해서 두 번 들어간 것
@@ -213,7 +248,11 @@ function twice({ book, spot }, totals) {
     if (subs.length) {
       const again = subs.reduce((sum, [a, k]) => sum + (book.sheets[a].kind[k] === NUMBER ? book.sheets[a].value[k] : 0), 0);
       const v = book.sheets[sheet].value[i];
-      places.push(spot(sheet, i, { again, right: typeof v === 'number' ? v - again : undefined, subs: subs.slice(0, 6).map(x => spot(...x)), many: subs.length }));
+      const right = typeof v === 'number' ? v - again : undefined;
+      const all = subs.map(x => spot(...x));
+      // 낱낱의 줄이 모두 소계에 들어 있으면 소계만 더하면 된다
+      const better = right !== undefined && close(right, again) && all.length < 13 && all.every(x => x.sheet === sheet) ? `=SUM(${all.map(x => x.at).join(',')})` : undefined;
+      places.push(spot(sheet, i, { again, right, subs: all.slice(0, 6), many: all.length, better }));
     }
   });
   return places.length ? [{ id: 'twice', rank: 3, count: places.length, places }] : [];
@@ -221,7 +260,7 @@ function twice({ book, spot }, totals) {
 
 // ---- 보이는 숫자를 더한 것과 합계가 다른 것(숨은 소수점), 숨긴 줄까지 더한 것
 const cut = (n, places) => Math.sign(n) * Number(`${Math.round(Number(`${Math.abs(n)}e${places}`))}e${-places}`);
-function unseen({ book, spot, isDate }, totals) {
+function unseen({ book, spot, isDate, rewrite }, totals) {
   const placesOf = (s, i) => book.styles.list[s.style[i]]?.places;
   const veiled = book.sheets.map(s => s.hiddenRows.size ? gather(s, i => s.kind[i] === NUMBER && s.value[i] !== 0 && s.hiddenRows.has(s.row[i]) && !isDate(s, i)) : new Map());
   const [decimals, hidden, seen] = [[], [], new Set()];
@@ -233,7 +272,7 @@ function unseen({ book, spot, isDate }, totals) {
       return;
     }
     seen.add(key);
-    let [shown, real, some, behind] = [0, 0, 0, 0];
+    let [shown, real, some, behind, from] = [0, 0, 0, 0, undefined];
     const lines = new Set();
     adds.forEach((area) => {
       const there = book.sheets[area.sheet];
@@ -243,7 +282,9 @@ function unseen({ book, spot, isDate }, totals) {
           const now = places === undefined || Math.abs(v) > 1e14 || String(v).includes('e') ? v : cut(v, places);
           real += v;
           shown += now;
-          some += Math.abs(now - v) > 1e-6 ? 1 : 0;
+          const cutOff = Math.abs(now - v) > 1e-6;
+          some += cutOff ? 1 : 0;
+          from ??= cutOff && there.formula[k] >= 0 ? { ...spot(area.sheet, k), better: rewrite(area.sheet, k, [], 'ROUND(', `,${places})`) } : undefined;
         }
       });
       veiled[area.sheet].size && within(there, area, (k) => {
@@ -255,10 +296,13 @@ function unseen({ book, spot, isDate }, totals) {
     const total = places === undefined || String(s.value[i]).includes('e') ? s.value[i] : cut(s.value[i], places);
     const matches = Math.abs(real - s.value[i]) <= 1e-6 * Math.max(1, Math.abs(real));
     if (some > 1 && matches && Math.abs(shown - total) > 10 ** -(places ?? 6) / 2) {
-      decimals.push(spot(sheet, i, { seen: cut(shown, Math.max(places ?? 6, 0)), total, some }));
+      decimals.push(spot(sheet, i, { seen: cut(shown, Math.max(places ?? 6, 0)), total, some, from }));
     }
     if (lines.size && name === 'SUM') {
-      hidden.push(spot(sheet, i, { behind, rows: Array.from(lines).slice(0, 8), many: lines.size, left: s.value[i] - behind, filtered: adds.some(a => book.sheets[a.sheet].filtered) }));
+      const { open, close: shut } = book.formulas[s.formula[i]].calls[0];
+      const call = book.formulas[s.formula[i]].parts.find(x => x.kind === 'call');
+      const better = shut ? rewrite(sheet, i, [[call, 'SUBTOTAL'], [open, ['(', '109,']]]) : undefined;
+      hidden.push(spot(sheet, i, { better, behind, rows: Array.from(lines).slice(0, 8), many: lines.size, left: s.value[i] - behind, filtered: adds.some(a => book.sheets[a.sheet].filtered) }));
     }
   });
   return [

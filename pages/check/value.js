@@ -4,9 +4,9 @@ import { EMPTY, ERROR, NUMBER, find, within } from './book.js';
 import { onlyPlace } from './trace.js';
 
 const BIG = 200000; // 이보다 큰 자리는 세지 않는다
-const unknown = () => {
+function unknown() {
   throw new Error('모름');
-};
+}
 
 // '1,234' 나 ' 12.5 ' 같은 글자를 숫자로. 숫자가 아니면 undefined. 엑셀은 이런 글자를 곱하기나 더하기에서는 숫자로 쳐 준다
 const WIDE = /[\uFF10-\uFF19\uFF0C\uFF0E\uFF0D]/g;

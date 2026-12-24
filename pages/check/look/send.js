@@ -3,10 +3,10 @@ import { TEXT } from '../book.js';
 
 // 월과 일이 맞는 것만 센다. 번호는 결과에 담지 않는다
 const RESIDENT = /(?:^|\D)\d{2}(\d{2})(\d{2})\s*-\s*[1-8]\d{6}(?!\d)/;
-const isResident = (text) => {
+function isResident(text) {
   const found = RESIDENT.exec(text);
   return Boolean(found) && Number(found[1]) > 0 && Number(found[1]) < 13 && Number(found[2]) > 0 && Number(found[2]) < 32;
-};
+}
 
 export async function send({ book }, rest) {
   const residents = [];

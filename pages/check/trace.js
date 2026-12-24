@@ -83,11 +83,11 @@ export function tracer(book) {
 }
 
 // 조각들이 자리 하나뿐이면 그 자리(=SUM(B2:B9) 의 B2:B9). 식이 섞여 있으면 undefined
-export const onlyPlace = (trace, sheet, row, col, parts) => {
+export function onlyPlace(trace, sheet, row, col, parts) {
   const some = parts.filter(x => x.kind !== 'space');
   if (some.length !== 1) {
     return undefined;
   }
   const list = trace.uses(sheet, row, col, some);
   return list.length === 1 ? list[0] : undefined;
-};
+}

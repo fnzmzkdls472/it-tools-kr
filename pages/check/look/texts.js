@@ -4,10 +4,10 @@ import { parse } from '../formula.js';
 import { loosely } from './errors.js';
 
 const DATE = /^\s*(?:\d{4}|\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?\s*\.?\s*(?:\([월화수목금토일]\))?\s*$/;
-const isDay = (text) => {
+function isDay(text) {
   const found = DATE.exec(text);
   return Boolean(found) && Number(found[1]) > 0 && Number(found[1]) < 13 && Number(found[2]) > 0 && Number(found[2]) < 32;
-};
+}
 const like8 = n => Number.isInteger(n) && n > 19900000 && n < 20991232 && Math.floor(n / 100) % 100 > 0 && Math.floor(n / 100) % 100 < 13 && n % 100 > 0 && n % 100 < 32;
 
 // 눈에 안 보이는 띄어쓰기를 ␣ 로 보인다
@@ -62,6 +62,6 @@ export async function texts(tools, rest) {
       list.filter(i => typed(s, i) && Math.abs(s.value[i]) >= 1e15 && Number.isInteger(s.value[i])).forEach(i => long.push(spot(sheet, i)));
     }
   }
-  const all = [['astext', 3, asText], ['names', names.some(x => x.used) ? 3 : 2, names.sort((a, b) => b.used - a.used)], ['dates', 2, dates], ['long', 2, long]];
+  const all = [['astext', 3, asText], ['spelling', names.some(x => x.used) ? 3 : 2, names.sort((a, b) => b.used - a.used)], ['dates', 2, dates], ['long', 2, long]];
   return all.filter(([, , places]) => places.length).map(([id, rank, places]) => ({ id, rank, count: places.length, places }));
 }

@@ -2,7 +2,7 @@
 import { h } from '../phone/core/ui.js';
 import { keepLink } from './keep.js';
 import { picker } from './pick.js';
-import { AGREED, contactOf, newKey } from './rules.js';
+import { AGREED, HANDED, MAX_SAY, contactOf, newKey } from './rules.js';
 import { Refused, remember, sendAsk, sendFile, sentBefore } from './send.js';
 
 const form = document.getElementById('ask-form');
@@ -154,5 +154,17 @@ if (before.length) {
   document.getElementById('ask-before').hidden = false;
 }
 drawWay();
+// 엑셀 파일 검사(/excel/check)에서 오신 분은 거기서 찾은 것이 이미 적혀 있다. 한 번만 쓰고 지운다
+try {
+  const { say } = form.elements;
+  const handed = sessionStorage.getItem(HANDED);
+  sessionStorage.removeItem(HANDED);
+  if (handed && !say.value) {
+    say.value = handed.slice(0, MAX_SAY);
+  }
+}
+catch {
+  // 저장이 막힌 브라우저에서는 빈 칸으로 둔다
+}
 form.hidden = false;
 document.getElementById('ask-off').hidden = true;
