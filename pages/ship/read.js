@@ -19,10 +19,10 @@ function counted() {
   };
 }
 
-// 엑셀 화면에 보이는 대로. 날짜는 글로, '0000' 서식의 7 은 '0007' 로
-const shown = (one, look) => look?.date ? dayText(one, one % 1 ? 1 : 0) : look?.zeros && Number.isInteger(one) && one >= 0 ? String(one).padStart(look.zeros, '0') : one;
+// 엑셀 화면에 보이는 대로. 날짜는 글로, '0000' 서식의 7 은 '0007' 로. late: 날짜를 1904년부터 세는 파일. 시각과 몇 백 시간까지의 길이는 어느 쪽이나 같다
+const shown = (one, look, late) => look?.date ? dayText(late && one >= 366 ? one + 1462 : one, one % 1 ? 1 : 0) : look?.zeros && Number.isInteger(one) && one >= 0 ? String(one).padStart(look.zeros, '0') : one;
 
-function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, hiddenCols, merges }, looks) {
+function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, hiddenCols, merges }, looks, late) {
   const [rows, count] = [[], counted()];
   for (let i = 0; i < row.length; i++) {
     const one = value[i];
@@ -31,7 +31,7 @@ function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, hidd
         rows[row[i] - 1] = [];
         count();
       }
-      rows[row[i] - 1][col[i] - 1] = kind[i] === NUMBER ? shown(one, looks[style[i]]) : kind[i] === BOOL ? String(one).toUpperCase() : one;
+      rows[row[i] - 1][col[i] - 1] = kind[i] === NUMBER ? shown(one, looks[style[i]], late) : kind[i] === BOOL ? String(one).toUpperCase() : one;
     }
   }
   const wide = rows.reduce((n, x) => Math.max(n, x?.length ?? 0), 0);
@@ -47,7 +47,7 @@ export async function readFile(bytes, { name = '', password, rest = async () => 
   const kind = kindOf(bytes, name);
   if (kind.is === 'zip') {
     const book = await openBook(bytes, { rest });
-    return { sheets: even(book.sheets.map(x => fromSheet(x, book.styles.list))), paths: book.sheets.map(x => x.path), type: 'xlsx', bytes };
+    return { sheets: even(book.sheets.map(x => fromSheet(x, book.styles.list, book.late))), paths: book.sheets.map(x => x.path), type: 'xlsx', bytes };
   }
   if (kind.is === 'password' || kind.is === 'xls') {
     const files = openOle(bytes);
