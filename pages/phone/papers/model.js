@@ -37,6 +37,8 @@ const CALLED = {
   push: { name: '회사 이름' },
   leave: { name: '회사 이름' },
   leaves: { name: '회사 이름' },
+  payslip: { name: '회사 이름' },
+  payroll: { name: '회사 이름' },
   car: { name: '상호' },
   risk: { name: '사업장 이름' },
   rule: { name: '사업장 이름', owner: '대표' },

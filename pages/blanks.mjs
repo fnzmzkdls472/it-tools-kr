@@ -16,7 +16,7 @@ export const GROUPS = [
   ['orders', '주문과 예약', ['rice', 'cake', 'flower', 'day']],
   ['notices', '붙이거나 나눠 주는 안내문', ['seol', 'closed', 'hours', 'away', 'rise', 'prices', 'tuition', 'rates', 'kids', 'unclaimed']],
   ['money', '마감과 지출', ['shift', 'till', 'month', 'expense']],
-  ['staff', '직원 근무와 휴가', ['schedule', 'dayoff', 'leave', 'leaves', 'push']],
+  ['staff', '직원 근무, 휴가, 급여', ['schedule', 'dayoff', 'leave', 'leaves', 'push', 'payslip', 'payroll']],
   ['checks', '점검표', ['toilet', 'opening', 'unmanned', 'fridge', 'kitchen', 'vending', 'fire', 'facility', 'forklift', 'machines', 'empty']],
   ['safety', '현장 안전', ['tbm', 'risk', 'rule', 'lesson']],
   ['records', 'CCTV와 차량', ['sign', 'policy', 'log', 'car', 'diary']],
@@ -66,7 +66,7 @@ export function blanks({ script, css }) {
   const titles = GROUPS.map(([id, title]) => `<a href="#${id}">${title}</a>`).join('');
   return shell({
     title: `빈 양식 ${COUNT}가지, 가게 이름 넣어서 PDF로 받기 (무료) | too-liz`,
-    desc: '거래명세서, 견적서, 인수증, 회원가입서, 동의서, 주문서, 접수증, 휴무 안내문, 가격표, 근무표, 휴가 신청서, 점검표, 위험성평가표, TBM 일지 빈 양식입니다. 가게 이름과 전화번호를 적으면 양식에 찍혀 PDF로 나옵니다. 가입 없이 무료입니다.',
+    desc: '거래명세서, 견적서, 인수증, 회원가입서, 동의서, 주문서, 접수증, 휴무 안내문, 가격표, 근무표, 휴가 신청서, 임금명세서, 급여대장, 점검표, 위험성평가표, TBM 일지 빈 양식입니다. 가게 이름과 전화번호를 적으면 양식에 찍혀 PDF로 나옵니다. 가입 없이 무료입니다.',
     path,
     og: 'forms',
     jsonld: [

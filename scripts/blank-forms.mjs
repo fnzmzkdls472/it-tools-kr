@@ -21,6 +21,7 @@ import { CLAIM_CSS, laundry, mending, repair, unclaimed } from './blank-claim.mj
 import { own, places, room } from './blank-own.mjs';
 import { FIRE_CSS, facility } from './blank-fire.mjs';
 import { LEAVE_CSS, leaveAll, leaveNotice, leaveOne, leaveRequest } from './blank-leave.mjs';
+import { PAY_CSS, payroll, payslip } from './blank-pay.mjs';
 import { PROOF_CSS, proof } from './blank-proof.mjs';
 import { SAFETY_CSS, lesson, risk, rule, tbm } from './blank-safety.mjs';
 import { SIGNUP_CSS, academy, dojang, gym, pilates, refund } from './blank-signup.mjs';
@@ -774,6 +775,8 @@ const FORMS = [
   ['leave-notice-blank.pdf', '연차 유급휴가 사용 촉진 통지서 빈 양식: 1차, 사용 계획서, 2차, 노무 수령 거부, 주는 법', leaveNotice()],
   ['leave-one-blank.pdf', '연차 사용 대장 빈 양식, 한 사람에 한 장', leaveOne()],
   ['leave-all-blank.pdf', '직원 연차 현황 빈 양식, 모든 직원의 한 해', leaveAll()],
+  ['payslip-blank.pdf', '임금명세서 빈 양식, 한 장짜리와 반 장짜리', payslip()],
+  ['payroll-blank.pdf', '급여대장 빈 양식, 한 달에 여러 사람과 한 사람의 한 해(근로기준법 시행규칙 별지 제17호서식 임금대장)', payroll()],
   ['safety-risk-blank.pdf', '위험성평가표 빈 양식', risk(wide)],
   ['safety-rule-blank.pdf', '위험성평가 실시규정 빈 양식', rule()],
   ['safety-tbm-blank.pdf', '작업 전 안전회의(TBM) 일지 빈 양식, 하루치와 한 달 기록', tbm()],
@@ -781,14 +784,18 @@ const FORMS = [
   ['staff-schedule-blank.pdf', `근무표 빈 양식, 주간과 ${YEAR}년 월간`, schedule()],
 ];
 
-// 파일만 전해 받은 사람이 맨 아래 주소를 누르면 그 양식이 있는 안내 글이 열린다
-const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(key => PAPERS[key]?.file === name)).slug}`;
+// 파일만 전해 받은 사람이 맨 아래 주소를 누르면 그 양식이 있는 안내 글이 열린다. 아직 글이 없는 양식이면 양식 모음에서 그 양식이 열린다
+function linkOf(name) {
+  const key = Object.keys(PAPERS).find(one => PAPERS[one].file === name);
+  const found = GUIDES.find(g => [g.paper].flat().includes(key));
+  return `${SITE}/${found ? `guide/${found.slug}` : `forms#${key}`}`;
+}
 
 const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
-const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${PROOF_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
+const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${PAY_CSS}${PROOF_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
 // 벽에 붙이는 것은 틀의 높이가 정해져 있어, 넘친 글이 테두리나 맨 아래 주소를 덮는다. 덮은 것이 있으면 그 글을 돌려준다
 function covered() {
-  return [...document.querySelectorAll('.sign, .letter, .facility, .proved, .leave, .leave>section')].flatMap((frame) => {
+  return [...document.querySelectorAll('.sign, .letter, .facility, .proved, .leave, .leave>section, .pay, .pay>section')].flatMap((frame) => {
     const foot = frame.querySelector(':scope > .foot');
     const end = foot ? foot.getBoundingClientRect().top : frame.getBoundingClientRect().bottom;
     return [...frame.children].filter(one => one !== foot && one.getBoundingClientRect().bottom > end).map(one => one.textContent.trim().slice(0, 30));
@@ -799,7 +806,7 @@ const measured = {};
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 for (const [name, title, body] of FORMS.filter(f => !only || only === '--own' || f[0] === only)) {
   const page = await browser.newPage();
-  await page.setContent(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body.replaceAll('>too-liz.com</p>', `><a href="${guideOf(name)}">too-liz.com</a></p>`)}</body></html>`);
+  await page.setContent(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>${body.replaceAll('>too-liz.com</p>', `><a href="${linkOf(name)}">too-liz.com</a></p>`)}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
   if (/^(?:consent|signup)/.test(name) && !await page.evaluate(fitConsent)) {
     throw new Error(`${name}: 한 쪽에 담기지 않습니다`);
@@ -821,8 +828,8 @@ for (const [name, title, body] of FORMS.filter(f => !only || only === '--own' ||
   // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
   await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서와 접수증, 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지, 달력처럼 적는 점검표는 가로라서 한 쪽을 다 보인다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary|leave-all|safety-risk|check-(?!vending|fridge|toilet))/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup|leave|safety|check)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 접수증, 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서, 임금명세서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지, 급여대장, 달력처럼 적는 점검표는 가로라서 한 쪽을 다 보인다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary|leave-all|payroll|safety-risk|check-(?!vending|fridge|toilet))/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup|leave|payslip|safety|check)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();
