@@ -108,12 +108,12 @@ function pieceIn(text) {
 }
 // all: 적힌 그대로, main: 이름만, full: 이름에 붙여 적은 말까지('김보기초3', '하늘빌라1동'), more: 괄호 안에 적힌 다른 이름
 export function keysOf(name) {
-  const all = lower(name).replace(COMPANY, ' ').replace(/^\s*\d{1,3}\s*[.)]\s*/, '').replace(/\s*외\s*\d+\s*[명인]\s*$/, ''); // '1. 김보기' 의 차례 번호와 '김보기 외 1명' 의 뒷말
+  const all = lower(name).replace(COMPANY, ' ').replace(/^\s*(?:\d{1,3}\s*[.)]|[\u119E\u110B\u1106])\s*/, '').replace(/\s*외\s*\d+\s*[명인]\s*$/, ''); // '1. 김보기' 의 차례 번호와 '김보기 외 1명' 의 뒷말
   const whole = all.replace(BRACKET, ' ');
   const full = plain(whole.replace(UNIT, ' ')) || plain(whole) || plain(name);
-  const main = personIn(whole.replace(UNIT, ' ')) || pieceIn(whole.replace(UNIT, ' ')) || full;
   const words = wordsOf(whole);
-  const men = words.filter(x => x.length === 3 && isPerson(x) && isSurname(x));
+  const men = words.filter(x => x.length === 3 && isPerson(x) && isSurname(x) && !/[반팀]$/.test(x));
+  const main = personIn(whole.replace(UNIT, ' ')) || pieceIn(whole.replace(UNIT, ' ')) || (men.length === 1 && !words.some(isFirm) ? men[0] : '') || full; // '새벽반 김보기' 에서 성이 있는 세 글자 이름은 하나뿐이다
   const both = words.length > 1 && (men.length === words.length || (words.length === 2 && men.length === 1 && isFirm(words.find(x => x !== men[0])))) ? words : []; // 한 칸에 적은 형제 '김보기, 김하늘' 과 '보기상사 김보기'
   const more = [...both, ...Array.from(all.matchAll(BRACKET)).flatMap(x => others(x[1]))].filter(x => (isPerson(x) || x.length > 3) && !/[반팀]$/.test(x) && x !== main && !isCommon(x));
   return { all: plain(all), main, full, more: Array.from(new Set(more)) };

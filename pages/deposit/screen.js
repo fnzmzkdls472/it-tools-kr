@@ -100,8 +100,7 @@ export function start(code) {
 
   // ---- 넣은 파일들
   const outButton = one => button('button.s-link', '빼기', () => {
-    one.worker?.stop();
-    files = files.filter(x => x !== one);
+    files = files.filter(x => x !== one); // 읽던 것은 다 읽고 스스로 멈춘다. 여기서 멈추면 기다리던 일이 끝나지 않는다
     say('');
     files.length ? draw().scrollIntoView({ block: 'center' }) : reset();
   }, { 'aria-label': `${one.name} 빼기`, 'data-key': `out${one.id}` });
@@ -241,6 +240,7 @@ export function start(code) {
       'onchange': (event) => {
         const picks = { ...one.picks[role], [what]: event.target.value === '' ? -1 : Number(event.target.value) };
         one.picks = { ...one.picks, [role]: picks };
+        one.titles = { ...one.titles, [role]: { ...one.titles?.[role], [what]: '' } };
         one.role = role;
         draw();
       },
@@ -649,7 +649,7 @@ export function start(code) {
       reset();
       return;
     }
-    turn += 1;
+    made.off = true; // 함께 읽던 다른 파일까지 그만두지 않는다
     made.forEach(x => x.worker?.stop());
     files = rest;
     drop.classList.remove('busy');
@@ -691,7 +691,7 @@ export function start(code) {
     say(['읽고 있습니다. ', button('button', '그만두기', () => stop(made))]);
     for (const { name, load: open, password } of list) {
       const got = await open().catch(() => undefined);
-      if (mine !== turn) {
+      if (mine !== turn || made.off) {
         return;
       }
       if (!got) { // 폴더를 함께 끌어다 놓기도 한다. 나머지는 읽는다
@@ -705,7 +705,7 @@ export function start(code) {
     }
     await Promise.all(made.map(one => read(one, [one.password])));
     words.size && await others();
-    if (mine !== turn) {
+    if (mine !== turn || made.off) {
       return;
     }
     drop.classList.remove('busy');
@@ -721,7 +721,11 @@ export function start(code) {
   $('pick').addEventListener('click', pickFile);
   $('try').addEventListener('click', async ({ target: { dataset } }) => {
     const list = JSON.parse(dataset.files).map(([name, url, password]) => ({ name, password, url }));
+    const [mine, had] = [turn, count];
     const got = await Promise.all(list.map(x => fetch(x.url).then(y => y.ok ? y.arrayBuffer() : undefined, () => undefined)));
+    if (mine !== turn || had !== count) { // 받는 동안에 내 파일을 넣으셨다
+      return;
+    }
     if (got.some(x => !x)) {
       say('본보기를 받지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요.', true);
       return;

@@ -52,7 +52,7 @@ function nameIn(text) {
 // 한 줄에 적은 여러 분. '참석자: 김보기, 이하늘 (2명)', '김보기 5만 이하늘 3만', '김보기, 이하늘, 박구름 각 5만원'
 function several(line, only) {
   const whole = line.replace(/\s*\(?(?:총|이상|등)?\s*\d{1,3}\s*[명인]\)?$/, '');
-  const each = whole.match(/[\s,]*(?:각각?|1?인당|한\s?[분명]당)\s*(\S+(?:\s원)?)$/) ?? whole.match(/[\s,]+(\S+?)씩$/);
+  const each = whole.match(/[\s,]*(?:각각?|1?인당|한\s?[분명]당)\s*(\S+(?:\s원)?)$/) ?? (whole.endsWith('씩') ? whole.match(/[\s,]+(\S+?)씩$/) : null);
   const said = each ? whole.slice(0, each.index) : whole;
   const bare = x => tidy(without(without(x, x.match(PHONE)), wonIn(x, true)).replace(MARKS, ' ').replace(/[()]/g, ' '));
   for (const text of [said, said.replace(/^[^:：]{1,14}[:：]\s*/, '')]) {
@@ -90,7 +90,7 @@ function isTalk(line) {
   if (isRole(word) && isOne(first(line.slice(word.length).trim())) && !TALK.test(line.slice(word.length))) {
     return false;
   }
-  return TALK.test(line) || PLACE.test(line) || /(?:^|\s)\S+(?:시|도)\s+\S+(?:구|군|시)(?:\s|$)/.test(line) || /^(?:합계|총합계|총계|소계|누계|계|총|총액|총원|총인원|인원|평균)$/.test(word) || /^총\s?\d/.test(line) || /명단|목록|현황/.test(line) || /^[<[(]?\s*(?:미납|완납|납부|입금|참석|참가|불참)(?:자|하신\s?분)?\s*[>\])]?$/.test(line)
+  return TALK.test(line) || PLACE.test(line) || /(?:^|\s)\S+(?:시|도)\s+\S+(?:구|군|시)(?:\s|$)/.test(line) || /^(?:합계|총합계|총계|소계|누계|계|총|총액|총원|총인원|인원|평균)$/.test(word) || /^총\s?\d|^이상(?:\s*\d+\s*명)?$/.test(line) || /명단|목록|현황/.test(line) || /^[<[(]?\s*(?:미납|완납|납부|입금|참석|참가|불참)(?:자|하신\s?분)?\s*[>\])]?$/.test(line)
     || (onlyChaff(without(line, wonIn(line, true)).replace(CALL, ' ')) && !unitOf(line)) || /^[가-힣a-z\d]+(?:반|팀|조)$/i.test(line) || ['name', 'due', 'phone'].includes(labelOf(word));
 }
 // 단위 없이 적은 수량. '김보기 2', '이하늘 - 1', '박구름(3)', '최나무 x2'. '박구름 초 3' 은 학년이다

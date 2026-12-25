@@ -4,7 +4,7 @@ import { monthLabel } from '../phone/tuition/labels.js';
 import { isMobileish, isPhone, phoneOf } from '../ship/people.js';
 import { dayOf, wonOf } from './bank.js';
 import { countOf } from './count.js';
-import { isCommon, isCompany, isPerson, isSurname, monthsIn, onlyChaff, plain, tidy, unitOf } from './names.js';
+import { isCommon, isCompany, isPerson, isSurname, monthsIn, onlyChaff, plain, tidy, unitOf, keysOf } from './names.js';
 
 const LOOK = 20; // 제목 줄은 이 안에 있다
 const SOME = 200;
@@ -104,7 +104,7 @@ function bookOf(up, down, body) {
   if (!won) {
     return undefined;
   }
-  up && columns.forEach(i => when[i] && !tidy(up[i]) && (columns.some(j => j < i && when[j] && key(j) === key(i) && flat(when[j].rest) === flat(when[i].rest)) || ((what[i] ? what[i] !== 'due' : !won.includes(i)) && !isAgain(columns)(i))) && (when[i] = undefined)); // 마지막 달의 오른쪽에 이어진 '비고' 나 '합계' 는 그 달의 것이 아니다
+  up && columns.forEach(i => when[i] && !tidy(up[i]) && (columns.some(j => j < i && when[j] && key(j) === key(i) && flat(when[i].rest) && flat(when[j].rest) === flat(when[i].rest)) || ((what[i] ? what[i] !== 'due' : !won.includes(i)) && !isAgain(columns)(i))) && (when[i] = undefined)); // 마지막 달의 오른쪽에 이어진 '비고' 나 '합계' 는 그 달의 것이 아니다
   const groups = Array.from(new Set(won.filter(i => when[i]).map(key)), (k) => {
     const cols = columns.filter(i => when[i] && key(i) === k);
     const mine = cols.filter(i => won.includes(i));
@@ -112,6 +112,9 @@ function bookOf(up, down, body) {
     const notes = cols.filter(i => ['got', 'mark'].includes(what[i]));
     return { ...when[mine[0]], name: `${when[mine[0]].year ? `${when[mine[0]].year}년 ` : ''}${when[mine[0]].month}월`, cols, won: mine, n: some.length, open: notes.length ? some.filter(x => notes.every(i => !tidy(x[i]))).length : 0 };
   });
+  if (!groups.length) {
+    return undefined;
+  }
   // 청구액과 입금액이 나란하거나, 수강료와 교재비처럼 받을 돈이 여럿이면 그 달의 칸에 적힌 것이 받을 돈이다
   const exact = won === owed && groups.some(x => x.won.length > 1 || x.cols.some(i => paid.includes(i)) || /청구|받을|낼/.test(flat(when[x.won[0]].rest)));
   return { when, what, won, groups, exact, owed: won === owed, size: body.length, names: columns.map(i => (up && when[i] ? tidy(`${when[i].year ? `${when[i].year}년 ` : ''}${when[i].month}월 ${when[i].rest}`) : tidy(down[i]) || tidy(up?.[i]))) };
@@ -138,6 +141,11 @@ function atMonth(got, view) {
   return { ...got, marks: names.map((_, i) => mark(i) ?? ''), titles: names.map((x, i) => (!exact || !when[i] ? x : isMine(i) ? when[i].rest : '')), names, won, turns: groups.length, basis: exact ? now.name : '' };
 }
 
+// 제목에도 쓰지만 칸에 적는 말이기도 한 것. 이름 칸(at)에 모르는 말이 적혀 있고 아는 말이 이것뿐인 줄('이하늘 | 회원 | 미납')은 사람의 줄이다
+const SAID = /^(?:[가-힣]{0,2}회원|학생|원생|원아|수강생|직원|사원|고객|손님|미납|미수|완납|입금|납부|납입|수납|결제|확인)$/;
+const isRow = (cells, at) => Boolean(tidy(cells[at])) && !labelOf(cells[at]) && cells.every(x => !labelOf(x) || SAID.test(flat(x)));
+const nameAt = marks => ['name', 'unit', 'nick', 'payer'].map(x => marks.indexOf(x)).find(i => i >= 0) ?? -1; // 보호자 칸이 앞에 있어도 이름 칸을 본다
+
 // ---- 제목 줄. 이름이나 호수가 있고, 뜻을 아는 칸이 가장 많은 줄이다
 function headOf(rows) {
   let best;
@@ -145,14 +153,14 @@ function headOf(rows) {
     const marks = cells.map(labelOf);
     const has = (...list) => list.some(x => marks.includes(x));
     const score = has('name', 'unit', 'nick') || (has('payer') && has(...DUES)) ? (has('name') ? 4 : 2) + (has(...DUES) ? 3 : 0) + (has('payer') ? 1 : 0) + (has('month') ? 1 : 0) + new Set(marks.filter(Boolean)).size : 0;
-    !hasMoney(cells) && score > (best?.score ?? 0) && (best = { score, marks, head: r }); // 돈이 든 줄은 제목 줄이 아니다
+    !hasMoney(cells) && !(best?.marks.filter(Boolean).length > 1 && isRow(cells, nameAt(best.marks))) && score > (best?.score ?? 0) && (best = { score, marks, head: r }); // 돈이 든 줄은 제목 줄이 아니다
   });
   if (!best) {
     return undefined;
   }
   // 두 줄로 된 제목. 이름 칸은 세로로 합쳐서 아랫줄이 비어 있고, 위에는 '12월', 아래에는 '수강료 교재비 할인 합계' 가 있다
   const [above, top, low] = [-1, 0, 1].map(n => rows[best.head + n] ?? []);
-  const at = best.marks.findIndex(x => ['name', 'unit', 'nick', 'payer'].includes(x));
+  const at = nameAt(best.marks);
   const people = head => rows.slice(head + 1, head + 1 + SOME).filter(x => tidy(x[at]) && !x.some(isTotal));
   if (!tidy(low[at]) && low.some(x => labelOf(x)) && !hasMoney(low)) {
     const size = Math.max(top.length, low.length);
@@ -193,6 +201,11 @@ function guess(rows) {
   return { head, guessed: true, titles: head < 0 ? [] : rows[head].map(tidy), marks: columns.map(c => (c === name[1] ? 'name' : known[c] || (money?.[0] > 0.5 && free('due', c, money[1]) ? 'due' : free('phone', c, phone) ? 'phone' : ''))) };
 }
 
+// 아래에 이어진 지출 내역 같은 다른 표의 제목 줄인지
+function isNext(cells, marks, at) {
+  const labels = cells.some(x => /\d/.test(tidy(x))) || isRow(cells, at) ? [] : cells.map(labelOf);
+  return labels.filter(Boolean).length > 1 && labels.some((x, i) => x && x !== marks[i]) && !['name', 'unit'].includes(labels[at]) && labels.some(x => x === 'day' || DUES.includes(x));
+}
 // 종이 한 장에 맞추려고 같은 표를 옆으로 나란히 놓은 것(번호 이름 회비 | 번호 이름 회비)은 아래로 이어 붙인다
 function stack(rows) {
   const { head, titles = [], marks = [] } = headOf(rows) ?? {};
@@ -204,17 +217,22 @@ function stack(rows) {
     return rows;
   }
   const from = titles.findIndex((_, i) => i <= same[0] && twin(i));
-  return [...rows.slice(0, head + 1).map(x => x.slice(0, from + step)), ...same.flatMap((_, n) => rows.slice(head + 1).map(x => [...rows[head].slice(0, from).fill(''), ...x.slice(from + step * n, from + step * (n + 1))]))];
+  const next = rows.findIndex((x, r) => r > head + 1 && isNext(x, marks, same[0]));
+  const under = rows.slice(head + 1, next < 0 ? undefined : next);
+  return [...rows.slice(0, head + 1).map(x => x.slice(0, from + step)), ...same.flatMap((_, n) => under.map(x => [...rows[head].slice(0, from).fill(''), ...x.slice(from + step * n, from + step * (n + 1))]))];
 }
 
+// 나머지 칸이 빈 제목과 안내: '12월 명단', '작성자: 김보기', '초등부 계', '월수금', '저녁 7시', '이하 여백'. '회장: 김보기' 는 사람이다
+const NOTES = /명단$|^(?:작성|담당|기준|문의|인원|기간|일자|날짜|계좌)[^:：]{0,3}[:：]|\S{2,}\s+계$|^[^\p{L}]*(?:이하\s*여백|끝)[^\p{L}]*$|^(?:[월화수목금토일]{3,}|월수|화목|토일)$|^[월화수목금토일]요일$|^[정준]회원$|^(?:남자|여자|남성|여성|성인)$|\d{1,2}시(?:\s*\d{1,2}분|\s*반)?$|^(?:전월\s*이월금?|이월금)$|^(?:휴원|휴회|퇴원|퇴회)(?:생|자|회원)?$/u;
 // ---- 사람의 줄인지. '2명', '12월 합계', '공실', '-' 와, 나머지 칸이 빈 '초등부', '※ 입금계좌 …' 는 사람이 아니다
-function isNote(cells, at, single) {
+function isNote(cells, at, single, { teams, starred } = {}) {
   const said = flat(cells[at]);
-  if (!/[\p{L}\d]/u.test(said) || /(?:합계|총계|소계|누계|총액)$|^(?:총|계|합계|총원|인원)?\d+명$|^(?:공실|공가|빈방|빈집|미임대|미입주)/.test(said) || cells.slice(0, at + 1).some(isTotal)) {
+  if (!/[\p{L}\d]/u.test(said) || /(?:합계|총계|소계|누계|총액)$|^(?:총|계|합계|총원|인원|총인원|이상)?\d+명$|^(?:공실|공가|빈방|빈집|미임대|미입주)/.test(said) || cells.slice(0, at + 1).some(isTotal)) {
     return true;
   }
+  const title = said.replace(/[<>【】〔〕《》]/g, '').replace(/\d+명$/, ''); // '<새벽반>', '초등부 2명'
   const alone = !single && cells.every((x, i) => i === at || !tidy(x));
-  return alone && (/^[※*★▶]/.test(tidy(cells[at])) || /(?:반|팀)$|^[a-z\d]+조$/.test(said) || onlyChaff(said) || (said.length > 12 && !isCompany(cells[at])));
+  return alone && (NOTES.test(tidy(cells[at])) || (starred && /^[*★]/.test(tidy(cells[at])) ? !isPerson(plain(said)) || !isSurname(plain(said)) : /^[※*★▶]/.test(tidy(cells[at]))) || (!teams && /(?:반|팀)$|^[a-z\d]+조$/.test(title)) || onlyChaff(title) || (said.length > 12 && !isCompany(cells[at])));
 }
 // 쉬거나 그만둔 분, 취소한 주문. 받을 돈이 없다. '퇴원 예정' 은 아직 다니는 분이다
 const AWAY = /^(?:휴원|휴회|휴학|휴관|퇴원|퇴회|탈퇴|탈회|퇴소|퇴실|중단|정지|해지|취소|환불|반품|주문취소|취소완료|결제취소|환불완료|수강취소)(?!예정|신청)/;
@@ -433,15 +451,16 @@ export function listOf({ rows: given }, { picks = {}, sum: how, view } = {}) {
   const isHis = (cells, top) => {
     const said = tidy(cells[item]);
     const dated = day !== undefined && tidy(cells[day]) && (/^(?:내역|내용|항목|구분)$/.test(titles[item]) || tidy(cells[day]) !== tidy(top[day])); // '날짜, 이름, 내역, 금액' 장부에서 이름이 빈 줄은 지출이다
-    return item >= 0 && !dated && /\p{L}/u.test(said) && !monthLabel(said) && !/^\d+\s*[건개명종]$/.test(said) && others.every(i => !tidy(cells[i]) || tidy(cells[i]) === tidy(top[i]));
+    return item >= 0 && !dated && /\p{L}/u.test(said) && !monthLabel(said) && !/^\d+\s*[건개명종]$/.test(said) && !/(?:합계|총계|소계|누계|총액|요약|\s계)$/.test(said) && others.every(i => !tidy(cells[i]) || tidy(cells[i]) === tidy(top[i]));
   };
   const single = rows.slice(head + 1, head + 1 + SOME).filter(x => tidy(x[at])).every(x => x.every((y, i) => i === at || !tidy(y))); // 이름만 적은 명단
+  // 팀이나 거래처의 명단인지, 나머지 칸이 찬 줄의 이름 앞에도 별표를 적는 명단인지
+  const manner = { teams: /팀|거래처|업체|단체/.test(titles[at]), starred: rows.slice(head + 1).some(x => /^[*★]/.test(tidy(x[at])) && x.some((y, i) => i !== at && tidy(y))) };
   let above;
   for (let r = head + 1; r < rows.length; r++) {
     const cells = rows[r];
-    const labels = head >= 0 && r > head + 1 && !cells.some(x => /\d/.test(tidy(x))) ? cells.map(labelOf) : [];
-    if (labels.filter(Boolean).length > 1 && labels.some((x, i) => x && x !== marks[i]) && !['name', 'unit'].includes(labels[at]) && labels.some(x => x === 'day' || DUES.includes(x))) {
-      break; // 아래에 지출 내역 같은 다른 표가 이어진다
+    if (head >= 0 && r > head + 1 && isNext(cells, marks, at)) {
+      break;
     }
     const lone = !tidy(cells[at]) && firm && !single && hasMoney(cells) ? tidy(cells[all('payer').filter(i => i >= buyer && i !== at)[0]]) : ''; // 개인에게 끊은 계산서에는 상호가 비어 있다
     if (isPerson(plain(lone))) {
@@ -449,7 +468,7 @@ export function listOf({ rows: given }, { picks = {}, sum: how, view } = {}) {
       body.push({ at: r, cells: cells.map((x, i) => (i === at ? lone : x)), more: [] });
     }
     else if (tidy(cells[at])) {
-      const skip = isNote(cells, at, single) || (labelOf(cells[at]) && cells.every((x, i) => !tidy(x) || labelOf(x) || tidy(x) === got.titles[i])); // 반마다 되풀이한 제목
+      const skip = isNote(cells, at, single, manner) || (labelOf(cells[at]) && cells.every((x, i) => !tidy(x) || labelOf(x) || tidy(x) === got.titles[i])); // 반마다 되풀이한 제목
       above = skip ? undefined : { at: r, cells, more: [] };
       above && body.push(above);
     }
@@ -524,7 +543,7 @@ export function listOf({ rows: given }, { picks = {}, sum: how, view } = {}) {
     at: r,
     name: at === unit && wings[n] ? `${wings[n].replace(/동$/, '')}동 ${text(cells, unit).replace(/호$/, '')}호` : tidy(cells[at]),
     due: fee ? fee(cells) : wonIn(cells) + sum(more.map(wonIn)),
-    names: payers.flatMap(i => String(cells[i] ?? '').split(/[\r\n]+/)).flatMap(x => tidy(x).replace(/\s*외\s*\d+\s*[명인]$/, '').split(/\s*[,/;]\s*/)).filter(x => plain(x).length > 1 && !isCommon(plain(x)) && !SELF.test(flat(x))),
+    names: payers.flatMap(i => String(cells[i] ?? '').split(/[\r\n]+/)).flatMap(x => tidy(x).replace(/\s*외\s*\d+\s*[명인]$/, '').split(/\s*[,/;]\s*/)).flatMap(x => (list => (list.every(y => isPerson(keysOf(y).main) && isSurname(keysOf(y).main)) ? list : [x]))(x.split(/\s*[·+]\s*|\s+또는\s+/))).filter(x => plain(x).length > 1 && !isCommon(plain(x)) && !SELF.test(flat(x))),
     unit: unitIn(cells, n),
     phone: phonesIn(cells)[0] ?? '',
     phones: phonesIn(cells),
