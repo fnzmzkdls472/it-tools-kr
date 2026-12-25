@@ -63,6 +63,7 @@ export const CHANGED = {
   '/excel/orders': '2026-12-24',
   '/excel/tracking': '2026-12-24',
   '/excel/deposits': '2026-12-25',
+  '/excel/payslips': '2026-12-26',
   '/excel/schedule': '2026-12-23',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-23',

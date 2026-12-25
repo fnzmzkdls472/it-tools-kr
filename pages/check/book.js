@@ -114,6 +114,9 @@ export function look(code) {
   if (/E[+-]|\?\/|General|G\/표준/i.test(first)) {
     return {};
   }
+  if (/^\s*0{2,}\s*$/.test(first)) { // '0000': 7 이 0007 로 보인다. 사번이나 우편번호다
+    return { places: 0, zeros: first.trim().length };
+  }
   const thousands = /,+(?=[^0#?,]*$)/.exec(first.split('.')[0]) && !/[0#?],[0#?]/.test(first) ? 3 : /,(?=\s*$)/.test(first) ? 3 : 0;
   return { places: (/\.([0#?]+)/.exec(first)?.[1].length ?? 0) + (first.includes('%') ? 2 : 0) - thousands };
 }
@@ -286,6 +289,10 @@ function readRest(sheet) {
   tags(foot, 'x14:conditionalFormatting').forEach(([, body]) => sheet.rules.push({ at: inner(body, 'xm:sqref'), count: (body.match(/<x14:cfRule\b/g) ?? []).length, formulas: formulas(body, 'xm:f') }));
   tags(foot, 'x14:dataValidation').forEach(([, body]) => sheet.checks.push({ at: inner(body, 'xm:sqref'), formulas: formulas(body, 'xm:f') }));
   sheet.hiddenCols = tags(inner(head, 'cols'), 'col').filter(([x]) => x.hidden === '1' || x.hidden === 'true').map(([x]) => [Number(x.min), Number(x.max)]);
+  sheet.merges = tags(foot, 'mergeCell').map(([x]) => { // 합친 칸. [위, 왼쪽, 아래, 오른쪽], 0부터
+    const [a, b = a] = (x.ref ?? 'A1').split(':').map(s => [Number(s.replace(/\D/g, '')) - 1, column(s.replace(/[^A-Z]/gi, '')) - 1]);
+    return [...a, ...b];
+  });
   sheet.showsFormulas = /<sheetView\b[^>]*\bshowFormulas="(?:1|true)"/.test(head);
   sheet.filtered = /<filterColumn\b/.test(foot) || /<sheetPr\b[^>]*\bfilterMode="(?:1|true)"/.test(head);
   delete sheet.head;

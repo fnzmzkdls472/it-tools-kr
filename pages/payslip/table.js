@@ -1,0 +1,544 @@
+// 시트에서 급여대장을 찾아 사람마다 나눈다. 한 줄이 한 사람인 표, 한 사람이 두세 줄인 표, 사람이 옆으로 늘어선 표를 모두 같은 꼴로 만든다
+import { personLike } from '../mask/words.js';
+import { won } from './amount.js';
+import { bare, flat, groupOf, isTail, isTotal, labelOf, spaced } from './labels.js';
+
+const WIDE = 200; // 칸은 이만큼까지 본다
+const DEEP = 6; // 제목이 이보다 여러 줄이면 제목이 아니다
+export const MOST = 1000; // 한 표에서 읽는 사람
+export const MONEY = ['earn', 'cut', 'sum'];
+export const has = x => x !== '' && x !== undefined && x !== null;
+export const isNumber = x => typeof x === 'number' || (/\d/.test(x) && Number.isFinite(won(x)) && Math.abs(won(x)) > 999);
+const cellOf = (rows, r, c) => rows[r]?.[c] ?? '';
+
+// 가로와 세로를 바꾼다. 항목이 아래로, 사람이 옆으로 늘어선 표를 읽을 때 쓴다
+export function turned({ rows, merges = [] }) {
+  const width = Math.min(1000, Math.max(0, ...rows.map(x => x.length)));
+  return {
+    rows: Array.from({ length: width }, (_, c) => rows.map(cells => cells[c] ?? '')),
+    merges: merges.map(([a, b, c, d]) => [b, a, d, c]),
+  };
+}
+
+// 한 칸에 '사번⏎성명⏎직급' 처럼 여러 줄이 든 표를 줄마다 나눈다. PDF 를 엑셀로 바꾸면 이렇게 된다. lines 는 나누기 앞의 줄 번호
+const split = x => typeof x === 'string' ? x.split(/\r?\n/).map(y => y.trim()) : [x];
+function unfold({ rows, merges = [] }) {
+  const deep = cells => Math.max(0, ...cells.map(split).filter(x => x.length > 1 && x.filter(labelOf).length === x.length).map(x => x.length));
+  const from = rows.findIndex((cells, r) => {
+    const tall = deep(cells);
+    return tall > 1 && cells.filter(x => split(x).length > 1 && split(x).every(labelOf)).length > 1
+      && rows.slice(r + 1, r + 6).some(x => x.filter(y => split(y).length > 1 && split(y).filter(isNumber).length > 1).length > 1);
+  });
+  if (from < 0) {
+    return { rows, merges };
+  }
+  const tall = Math.max(deep(rows[from]), 2);
+  const at = r => r <= from ? r : from + (r - from) * tall;
+  return {
+    rows: rows.flatMap((cells, r) => r < from ? [cells] : Array.from({ length: tall }, (_, k) => cells.map(x => split(x)[k] ?? ''))),
+    merges: merges.map(([a, b, c, d]) => [at(a), b, c >= from ? at(c + 1) - 1 : c, d]),
+    lines: rows.flatMap((_, r) => r < from ? [r] : Array.from({ length: tall }, () => r)),
+  };
+}
+
+// ---- 제목 줄 찾기
+const TITLE = /대장|명세서|현황표|\d월|귀속|단위|^\(/; // 표의 제목에 쓰는 말. 칸들을 묶는 이름이 아니다
+// 날마다 적은 근태표의 1, 2, 3 … 31 과 요일 줄
+function daysIn(cells) {
+  const list = cells.map((x, c) => [Number(typeof x === 'number' ? x : /^\d{1,2}일?$/.test(flat(x)) ? flat(x).replace('일', '') : Number.NaN), c]).filter(([n]) => n > 0 && n < 32);
+  const run = list.filter(([n, c], i) => (list[i + 1] && list[i + 1][0] === n + 1 && list[i + 1][1] === c + 1) || (list[i - 1] && list[i - 1][0] === n - 1 && list[i - 1][1] === c - 1));
+  return run.length > 9 ? new Set(run.map(x => x[1])) : new Set();
+}
+const isWeek = cells => cells.filter(x => /^[월화수목금토일]$/.test(flat(x))).length > 6 && new Set(cells.map(flat).filter(x => /^[월화수목금토일]$/.test(x))).size > 4;
+// 제목 바로 아래에 '(시간)', '(원)' 만 적은 줄
+const UNIT = /^\(?(?:시간|일|회|원|천원|h)\)?$/i;
+const isUnits = cells => cells.filter(has).length > 1 && cells.filter(has).every(x => typeof x === 'string' && UNIT.test(flat(x))) && cells.some(x => /^\(/.test(flat(x)));
+const unitOf = x => /원/.test(flat(x)) ? '금액' : /일/.test(flat(x)) ? '일수' : /회/.test(flat(x)) ? '횟수' : '시간';
+
+function lookAt(given) {
+  const days = daysIn(given);
+  const cells = days.size ? given.map((x, c) => days.has(c) ? '' : x) : given;
+  const texts = cells.slice(0, WIDE).map((x, c) => [c, x]).filter(([, x]) => has(x));
+  const words = texts.filter(([, x]) => typeof x === 'string' && !isNumber(x));
+  const known = words.map(([c, x]) => ({ c, ...labelOf(x) })).filter(x => x.kind);
+  const groups = words.filter(([, x]) => groupOf(x) && !['payday', 'month'].includes(labelOf(x)?.key) && !TITLE.test(flat(x)) && !/[\d:：]/.test(flat(x)));
+  return { known, words: words.length, groups: groups.length > 1 || (groups.length && groups[0][0] > 1) ? groups.length : 0, numbers: texts.filter(([, x]) => isNumber(x)).length };
+}
+const isHead = ({ known, numbers }) => known.length > 1 && numbers * 2 <= known.length;
+
+// 이어진 제목 줄들. 사람이나 돈을 가리키는 이름이 함께 있어야 급여대장이다
+// work: 돈 없이 일한 날과 시간만 적은 근태표를 찾을 때
+export function headsOf(rows, work = false) {
+  const looks = rows.map(lookAt);
+  const heads = [];
+  for (let r = 0; r < rows.length; r++) {
+    const { known: first, words } = looks[r];
+    // '회사명 | 별빛전자 | 지급일자 | 2026-12-31' 처럼 이름표와 값이 번갈아 있는 줄은 제목이 아니다
+    const pairs = first.length * 2 <= words && !first.some(x => MONEY.includes(x.kind) || x.kind === 'work' || x.key === 'name');
+    if (!isHead(looks[r]) || pairs || isWeek(rows[r])) {
+      continue;
+    }
+    let [from, to] = [r, r];
+    const over = looks[r - 1];
+    if (over && over.groups && !over.numbers && !isHead(over)) { // '지급내역 | 공제내역' 만 적힌 윗줄
+      from -= 1;
+    }
+    while (to + 1 < rows.length && to - from + 1 < DEEP) {
+      const next = looks[to + 1];
+      if (isWeek(rows[to + 1]) || isUnits(rows[to + 1])) {
+        to += 1;
+        continue;
+      }
+      if (!isHead(next) && !(next.known.length && !next.numbers && next.known.length * 2 >= next.words)) {
+        break;
+      }
+      to += 1;
+    }
+    const kinds = looks.slice(from, to + 1).flatMap(x => x.known);
+    const money = new Set(kinds.filter(x => MONEY.includes(x.kind)).map(x => `${x.kind}.${x.key}`));
+    const named = kinds.some(x => x.key === 'name');
+    if (work ? !money.size && (named || kinds.some(x => x.key === 'id')) && kinds.some(x => ['work', 'either'].includes(x.kind)) : money.size > 1 || (money.size && named)) {
+      heads.push({ from, to, money: money.size, name: kinds.some(x => x.key === 'name') });
+    }
+    r = to;
+  }
+  return heads;
+}
+
+// ---- 칸마다 이름과 묶음을 안다
+// 합쳐진 칸: 그 칸을 품은 [위, 왼쪽, 아래, 오른쪽]
+function coverOf(merges, { from, to }) {
+  const list = merges.filter(([a, , c]) => a <= to && c >= from);
+  return { list, of: (r, c) => list.find(([a, b, d, e]) => r >= a && r <= d && c >= b && c <= e) };
+}
+
+// '기본급' 아래에 '소득세' 가 있으면 묶음과 항목이 아니라 위아래 두 줄의 항목이다
+function crossed(upper, lower) {
+  const [a, b] = [labelOf(upper), labelOf(lower)];
+  const side = x => x?.kind === 'sum' ? { earn: 'earn', cut: 'cut', net: 'cut' }[x.key] : x?.kind;
+  return ['earn', 'cut'].includes(a?.kind) && ['earn', 'cut'].includes(side(b)) && side(b) !== a.kind && !/^(?:급여|임금|보수|공제|세금|보험|보험료)$/.test(bare(upper));
+}
+
+// own: 한 사람이 여러 줄인 표. 아는 이름이 적힌 제목 칸은 옆이 비어 있어도 묶음이 아니라 그 줄의 항목이다
+export function columnsOf(rows, merges, head, own = false) {
+  const { from, to } = head;
+  const cover = coverOf(merges, head);
+  const width = Math.min(WIDE, Math.max(...rows.slice(from, to + 1).map(x => x.length)));
+  const names = Array.from({ length: width }, () => []); // 칸마다 [줄, 이름] 들
+  const groups = Array.from({ length: width }, () => []); // 칸마다 [줄, 묶음 이름] 들
+  const under = (r, c) => { // 이 칸 아래의 제목 줄에 이름이 있는지
+    for (let k = r + 1; k <= to; k++) {
+      if (has(cellOf(rows, k, c))) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const filled = rows.slice(from, to + 1).map(cells => cells.filter(has).length);
+  const sparse = r => filled[r - from] * 2 <= Math.max(...filled); // 칸 몇 개만 적힌 윗줄은 묶음 이름이다
+  const tails = (r, c, end) => rows.slice(r + 1, to + 1).some(cells => cells.slice(c, end + 1).some(x => has(x) && isTail(x)));
+  // 합친 칸 바로 아래에 이름이 하나뿐이고 둘 다 아는 이름이면, 묶음과 항목이 아니라 위아래 두 줄의 항목이다
+  const alone = (r, c, end) => end > c && r < to && rows.slice(r + 1, to + 1).every(cells => cells.slice(c, end + 1).filter(has).length < 2) && !tails(r, c, end);
+  const against = (r, c, text) => rows.slice(r + 1, to + 1).some(cells => has(cells[c]) && crossed(text, cells[c]));
+  let pairs = 0;
+  for (let r = from; r <= to; r++) {
+    const [week, units, days] = [isWeek(rows[r]), isUnits(rows[r]), daysIn(rows[r])];
+    for (let c = 0; c < width; c++) {
+      const text = units && has(cellOf(rows, r, c)) ? unitOf(cellOf(rows, r, c)) : spaced(cellOf(rows, r, c));
+      if (!text || week || days.has(c)) {
+        continue;
+      }
+      const [, , , right] = cover.of(r, c) ?? [r, c, r, c];
+      if (alone(r, c, right) && labelOf(text) && rows.slice(r + 1, to + 1).some(cells => cells.slice(c, right + 1).some(labelOf))) {
+        pairs += 1;
+      }
+      if (own && (alone(r, c, right) || against(r, c, text) || ((labelOf(text) || !groupOf(text)) && !sparse(r) && !tails(r, c, Math.max(right, c + 1))))) {
+        names[c].push([r, text]);
+        c = right;
+        continue;
+      }
+      let end = Math.min(right, width - 1);
+      if (!cover.list.length || (right === c && groupOf(text) && !labelOf(text))) { // 합친 칸을 알 수 없으면, 오른쪽이 비고 아래에 이름이 이어지는 데까지
+        while (end + 1 < width && !has(cellOf(rows, r, end + 1)) && under(r, end + 1) && under(r, c) && !names[end + 1].length) {
+          end += 1;
+        }
+      }
+      if (end > c && r < to) {
+        for (let k = c; k <= end; k++) {
+          groups[k].push([r, text]);
+        }
+      }
+      else if (r < to && under(r, c) && groupOf(text) && !labelOf(text)) { // 한 칸짜리 묶음
+        groups[c].push([r, text]);
+      }
+      else {
+        names[c].push([r, text]);
+      }
+      c = Math.max(c, end > c && r === to ? c : end);
+    }
+  }
+  const lines = Array.from(new Set(names.flatMap(x => x.map(([r]) => r)))).sort((a, b) => a - b);
+  const cross = names.some((list, c) => list.length && [...groups[c], ...list.slice(0, -1)].some(([, text]) => crossed(text, list[list.length - 1][1])));
+  const stacked = pairs > 2 || cross || (lines.length > 1 && names.filter(x => x.filter(([, text]) => labelOf(text) && !isTail(text)).length > 1).length > 1);
+  const above = (c, r) => groups[c].filter(([at]) => at < r).map(([, text]) => text);
+  if (stacked && !own) {
+    return columnsOf(rows, merges, head, true);
+  }
+  if (stacked) {
+    return { tall: lines.length, columns: names.flatMap((list, c) => list.map(([r, text]) => ({ o: lines.indexOf(r), c, text, groups: above(c, r) }))) };
+  }
+  return {
+    tall: 1,
+    columns: names.flatMap((list, c) => {
+      if (!list.length) {
+        return groups[c].length ? [{ o: 0, c, text: '', groups: groups[c].map(x => x[1]) }] : [];
+      }
+      const [r, text] = list[list.length - 1];
+      return [{ o: 0, c, text, groups: [...above(c, r), ...list.slice(0, -1).map(x => x[1])] }];
+    }),
+  };
+}
+
+// 이름과 묶음을 함께 보고 무엇인지 정한다. soft 는 짐작이라서 합계와 맞지 않으면 바꿔 볼 수 있다는 뜻이다
+export function meaning({ text, groups }) {
+  const near = groups[groups.length - 1] ?? '';
+  const whole = groups.map(groupOf).filter(Boolean);
+  const group = whole.includes('firm') ? 'firm' : whole[whole.length - 1];
+  if (isTail(text) && near) {
+    const upper = labelOf(near) ?? labelOf(flat(near).replace(/(?:근로|근무|수당|내역)$/, ''));
+    if (/^(?:사업주|회사|사용자|기관)/.test(bare(text)) || group === 'firm') {
+      return { kind: 'firm', key: '' };
+    }
+    if (/^(?:근로자|직원|본인|개인|사원)/.test(bare(text)) && upper) {
+      return upper;
+    }
+    if (/^(?:시간|시수|일|h)/.test(bare(text))) {
+      return { kind: 'work', key: upper?.key && ['work', 'either', 'earn'].includes(upper.kind) ? upper.key : 'hours', soft: !upper };
+    }
+    if (/^(?:단가|시급)/.test(bare(text))) {
+      return { kind: 'rate', key: 'hour' };
+    }
+    if (upper) {
+      return upper.kind === 'either' || upper.kind === 'work' ? { kind: 'earn', key: ['hours', 'days'].includes(upper.key) ? 'base' : upper.key } : upper;
+    }
+  }
+  const one = labelOf(text);
+  if (group === 'firm') {
+    return { kind: 'firm', key: '' };
+  }
+  if (!one) {
+    return { earn: { kind: 'earn', key: 'other', soft: true }, cut: { kind: 'cut', key: 'other', soft: true }, work: { kind: 'work', key: '', soft: true }, who: { kind: 'skip', key: '' } }[group];
+  }
+  if (one.kind === 'sum' && ['any', 'paid', 'part'].includes(one.key) && ['earn', 'cut'].includes(group) && !/과세/.test(bare(text))) {
+    return { kind: 'sum', key: group, soft: true };
+  }
+  if (one.kind === 'earn' && group === 'cut') { // 공제 아래의 '식대' 는 떼는 돈이다
+    return { kind: 'cut', key: 'other' };
+  }
+  if (one.kind === 'either' && group === 'work') {
+    return { kind: 'work', key: one.key };
+  }
+  return one;
+}
+
+// ---- 사람의 줄
+const NAME = /^[가-힣]{2,5}(?:\s?[A-Za-z0-9가-힣]{1,3})?$|^[A-Za-z][A-Za-z .,'-]{1,40}$|^[가-힣](?: [가-힣]){1,3}$/;
+const RANK = '(?:대표|대표이사|이사|상무|전무|부사장|사장|부장|차장|과장|대리|주임|사원|팀장|실장|점장|부점장|매니저|부매니저|소장|원장|부원장|반장|조장|계장|선임|책임|수석|기사|강사|선생님|선생|쌤|인턴|셰프|주방장|조리장|조리사|캡틴|간호사|직원|알바)';
+const TITLED = new RegExp(`^(.{2,20}?)[ /,·]+(${RANK})님?$`);
+// '이하늘 실장' 의 '실장'
+export const rankOf = x => spaced(x).match(TITLED)?.[2] ?? '';
+export const nameOf = x => spaced(x).replace(/^\d{1,3} ?[.)] ?(?=[가-힣A-Za-z])/, '').replace(TITLED, '$1').replace(/\s*\([^)]*\)\s*/g, '').replace(/^([가-힣]) (?=[가-힣](?: |$))/, '$1').replace(/ (?=[가-힣]$)/, '').trim(); // '김보기(점장)', '김 보 기'
+function isPerson(x) {
+  if (typeof x !== 'string' || !has(x) || isTotal(x) || x.length > 50) {
+    return false;
+  }
+  const name = nameOf(x);
+  return Boolean(name) && !/^\d/.test(name) && !labelOf(name) && !groupOf(name) && (NAME.test(name) || name.length <= 20);
+}
+export const looksName = x => typeof x === 'string' && (personLike(nameOf(x)) || (NAME.test(nameOf(x)) && !labelOf(x) && !groupOf(x) && !isTotal(x)));
+
+// 이름 칸이 없으면, 첫 돈 칸의 왼쪽에서 사람 이름처럼 생긴 칸을 찾는다
+function findName(rows, columns, { to, end, tall }) {
+  const known = columns.find(x => x.kind === 'who' && x.key === 'name');
+  if (known) {
+    return known;
+  }
+  const first = Math.min(...columns.filter(x => MONEY.includes(x.kind)).map(x => x.c));
+  const body = rows.slice(to + 1, Math.min(end, to + 1 + 200));
+  const list = Array.from({ length: Math.min(first, 8) }, (_, c) => {
+    const texts = body.filter((_, i) => i % tall === 0).map(x => x[c] ?? '').filter(x => has(x) && !isTotal(x));
+    return { c, share: texts.length ? texts.filter(looksName).length / texts.length : 0, sure: texts.filter(x => personLike(nameOf(x))).length };
+  }).filter(x => x.share > 0.6);
+  const best = list.sort((a, b) => b.sure - a.sure || a.c - b.c)[0];
+  return best && { o: 0, c: best.c, text: '', groups: [], kind: 'who', key: 'name', soft: true };
+}
+
+// '홀계', '주방 계' 처럼 성이 아닌 말로 끝나는 이름. 사람 이름일 수도 있어서(서정계) 이것만 보고 버리지 않는다
+const maybeTotal = x => /^(?:.{1,8}(?:계|합|명|팀|부|과|조|파트|지점|매장)|총.{1,6}|전체.{0,4})$/.test(flat(x));
+
+// 부서마다 더한 줄이 사람으로 읽히면 여러 사람의 월급이 한 사람의 명세서로 나간다. 지급에서 공제를 빼도 맞아떨어져서 합계로는 못 잡는다
+// 그래서 바로 위의 줄 둘 이상을 더한 값과 돈 칸이 모두 같으면 사람이 아니라 더한 줄로 본다
+function sift({ people, totals, columns, ...rest }) {
+  const at = columns.map((x, i) => i).filter(i => [...MONEY, 'firm'].includes(columns[i].kind));
+  const rows = people.map(x => at.map((i) => {
+    const n = won(x.cells[i]);
+    return Number.isFinite(n) ? n : 0;
+  }));
+  const sum = people.map(() => false);
+  rows.forEach((row, r) => {
+    const own = row.map((n, j) => [n, j]).filter(([n]) => n);
+    const named = maybeTotal(people[r].name);
+    if (own.length < (named ? 1 : 3)) {
+      return;
+    }
+    const fits = (add, count) => own.every(([n, j]) => Math.abs(add[j] - n) <= Math.min(9, count)) && row.every((n, j) => n || !add[j] || named);
+    for (const skip of [true, false]) { // 앞에서 더한 줄로 본 것은 빼고 더한다. 그다음에는 넣고도 더해 본다
+      const add = row.map(() => 0);
+      let count = 0;
+      for (let k = r - 1; k >= 0 && !sum[r]; k--) {
+        if (skip && sum[k]) {
+          continue;
+        }
+        rows[k].forEach((n, j) => {
+          add[j] += n;
+        });
+        count += 1;
+        sum[r] = (count > 1 || (named && /(?:계|합|명)$/.test(flat(people[r].name)))) && fits(add, count);
+      }
+    }
+  });
+  return { ...rest, columns, people: people.filter((_, r) => !sum[r]), totals: [...totals, ...people.filter((_, r) => sum[r]).map(({ at, name, cells }) => ({ at, text: name, cells }))].sort((a, b) => a.at - b.at) };
+}
+
+const same = (a, b) => a.length > 1 && a.every(([r, c, text], i) => b[i] && b[i][1] === c && b[i][2] === text && b[i][0] - b[0][0] === r - a[0][0]);
+const written = (rows, { from, to }) => rows.slice(from, to + 1).flatMap((cells, r) => cells.map((x, c) => [r, c, flat(x)]).filter(x => x[2]));
+
+function peopleOf(rows, { columns, tall, name, from, to }) {
+  const [people, totals, loose] = [[], [], []];
+  const totalIn = cells => cells.slice(0, Math.max(name.c + 1, 3)).find(x => typeof x === 'string' && isTotal(x));
+  let r = from;
+  while (r < to) {
+    const cells = rows[r] ?? [];
+    const own = cellOf(rows, r + name.o, name.c);
+    const line = columns.map(x => cellOf(rows, r + x.o, x.c));
+    const numbers = columns.filter((x, i) => ['earn', 'cut', 'sum', 'either', 'firm', undefined].includes(x.kind) && isNumber(line[i])).length;
+    if (totalIn(cells) !== undefined) {
+      numbers && totals.push({ at: r, text: spaced(totalIn(cells)), cells: line });
+      r += numbers ? tall : 1;
+    }
+    else if (isPerson(own) && (numbers || looksName(own))) {
+      people.push({ at: r, name: spaced(own), cells: line });
+      r += tall;
+    }
+    else {
+      // 한 사람이 두세 줄인 표에서 빈 줄 바로 다음이 사람이면, 그 사람의 줄을 이름 없는 줄로 보지 않는다
+      const soon = Array.from({ length: tall - 1 }, (_, k) => r + k + 1).some(y => isPerson(cellOf(rows, y + name.o, name.c)) || totalIn(rows[y] ?? []) !== undefined);
+      const lost = numbers > 0 && !soon;
+      lost && loose.push({ at: r, cells: line });
+      r += lost ? tall : 1;
+    }
+  }
+  return { people, totals, loose };
+}
+
+// ---- 모르는 칸은 가까운 칸을 보고 짐작한다
+function near(columns, i) {
+  const { o, c } = columns[i];
+  const line = columns.filter(x => x.o === o && MONEY.includes(x.kind) && !x.soft);
+  const left = line.filter(x => x.c < c).pop();
+  const right = line.find(x => x.c > c);
+  const side = x => x && (x.kind === 'sum' ? { earn: 'earn', cut: 'cut' }[x.key] : x.kind);
+  if (!left) {
+    return undefined; // 첫 돈 칸보다 앞에 있으면 사번이나 시급 같은 것이다
+  }
+  if (left.kind === 'sum') {
+    return right && left.key !== 'net' ? side(right) : undefined;
+  }
+  return !right || side(right) === side(left) || right.kind === 'sum' ? side(left) : side(left);
+}
+
+// 제목이 비어 있는데 돈이 든 칸. 합계에는 들어 있을 수 있어서 버리지 않는다
+function nameless(rows, columns, { from, to }) {
+  const money = columns.filter(x => MONEY.includes(x.kind)).map(x => x.c);
+  const taken = new Set(columns.map(x => x.c));
+  const out = [...columns];
+  for (let c = Math.min(...money) + 1; c < Math.max(...money); c++) {
+    if (!taken.has(c) && rows.slice(from, to).some(cells => isNumber(cells[c] ?? '') && Math.abs(won(cells[c])) > 999)) {
+      out.push({ o: 0, c, text: '', groups: [], kind: undefined, nameless: true });
+    }
+  }
+  return out.length > columns.length ? out.sort((a, b) => a.c - b.c) : columns;
+}
+
+function settleKinds(columns, people) {
+  const values = i => people.map(x => won(x.cells[i])).filter(n => Number.isFinite(n) && n !== null && n !== 0);
+  const all = columns.map((x, i) => {
+    const list = values(i);
+    if (x.kind === 'either') { // '연장' 칸에 든 것이 12 이면 시간, 150,000 이면 돈이다
+      const small = list.length ? Math.max(...list.map(Math.abs)) < 745 : people.some(p => /:/.test(p.cells[i]));
+      return { ...x, kind: small ? 'work' : x.key === 'late' ? 'cut' : 'earn', key: x.key === 'late' && !small ? 'other' : x.key };
+    }
+    // '현장' 이나 '업무' 칸에 돈이 들었으면 근무지나 직책이 아니라 모르는 항목이다
+    if (x.kind === 'who' && ['dept', 'rank', 'type'].includes(x.key) && list.length && list.every(n => Math.abs(n) > 999) && people.every(p => !has(p.cells[i]) || Number.isFinite(won(p.cells[i])))) {
+      return { ...x, kind: undefined, key: undefined };
+    }
+    return x;
+  });
+  const filled = all.map((x, i) => x.kind || (!x.text && !x.nameless) ? x : { ...x, guess: near(all, i), money: values(i).some(n => Math.abs(n) > 999) });
+  return filled.map((x) => {
+    if (x.kind || (!x.text && !x.nameless)) {
+      return x.kind ? x : { ...x, kind: 'skip', key: '', soft: true, blank: true };
+    }
+    return x.guess && x.money ? { ...x, kind: x.guess, key: 'other', soft: true, unknown: true } : { ...x, kind: 'skip', key: '', soft: true, unknown: x.money };
+  });
+}
+
+// 표 위의 글. 뒤집은 표이면 뒤집기 앞의 시트에서 위쪽 줄들을 본다
+function aroundOf(sheet, { rows }, flip, head) {
+  if (!flip) {
+    return rows.slice(Math.max(0, head.from - 12), head.from);
+  }
+  return sheet.rows.slice(0, 6);
+}
+// 합친 칸을 모르는 채로(붙여 넣은 것) 제목이 띄엄띄엄 있으면, 다음 제목 앞까지를 그 제목의 자리로 본다
+function spread(rows, head) {
+  const starts = Array.from(new Set(rows.slice(head.from, head.to + 1).flatMap(cells => cells.map((x, c) => has(x) ? c : -1).filter(c => c >= 0)))).sort((a, b) => a - b);
+  return starts.length > 4 && starts[starts.length - 1] - starts[0] + 1 >= starts.length * 1.8 ? starts.map((c, i) => [c, (starts[i + 1] ?? c + 3) - 1]) : [];
+}
+// 합친 칸이 많은 보고서는 제목과 값의 시작하는 자리가 한두 칸씩 어긋난다. 값을 가장 많이 겹치는 제목 아래로 옮긴다
+function snap(rows, merges, head, end) {
+  const wide = (r, c) => merges.find(([a, b, d, e]) => r >= a && r <= d && b === c && e > c)?.[3] ?? c;
+  const names = merges.length ? rows.slice(head.from, head.to + 1).flatMap((cells, k) => cells.map((x, c) => [head.from + k, c, x]).filter(x => has(x[2])).map(([r, c]) => [c, wide(r, c)])) : spread(rows, head);
+  if (names.filter(([a, b]) => b > a).length < Math.max(3, names.length / 2)) {
+    return rows;
+  }
+  const starts = new Set(names.map(x => x[0]));
+  return rows.map((cells, r) => {
+    if (r <= head.to || r >= end || cells.every((x, c) => !has(x) || starts.has(c))) {
+      return cells;
+    }
+    const out = cells.map((x, c) => starts.has(c) ? x : '');
+    cells.forEach((x, c) => {
+      if (has(x) && !starts.has(c)) {
+        const last = wide(r, c);
+        const [best] = names.map(([a, b]) => [a, Math.min(b, last) - Math.max(a, c) + 1]).filter(y => y[1] > 0).sort((a, b) => b[1] - a[1]);
+        out[best && !has(out[best[0]]) ? best[0] : c] = x;
+      }
+    });
+    return out;
+  });
+}
+
+// '시간' 줄과 '금액' 줄이 번갈아 나오는 표. 그 말이 적힌 칸을 찾는다
+const SORT = [['n', /^(?:시간|시간수|시수|일수|h|hr|hrs)/], ['rate', /^(?:단가|시급|통상시급)/], ['firm', /^(?:회사|사업주|사용자|기관)/], ['won', /^(?:금액|급여|수당|지급액?|원|근로자|직원|본인)/]];
+const sortOf = x => typeof x === 'string' && isTail(x) ? SORT.find(([, shape]) => shape.test(bare(x)))?.[0] : undefined;
+function markOf(rows, columns, from, to) {
+  const first = Math.min(...columns.filter(x => MONEY.includes(x.kind)).map(x => x.c));
+  for (let c = 0; c <= first; c++) {
+    const list = rows.slice(from, to).map(x => x[c] ?? '').filter(has);
+    const sorts = list.map(sortOf).filter(Boolean);
+    if (sorts.length > 1 && sorts.length * 5 >= list.length * 4 && new Set(sorts).size > 1 && sorts.includes('won')) {
+      return c;
+    }
+  }
+  return undefined;
+}
+function pairedOf(rows, { columns, mark, name, from, to }) {
+  const plain = x => ['who', 'rate', 'sum', 'skip', 'firm'].includes(x.kind);
+  const sorts = Array.from(new Set(rows.slice(from, to).map(x => sortOf(x[mark])).filter(Boolean)));
+  const spots = columns.flatMap((x, i) => plain(x) || x.c === mark ? [{ i }] : sorts.map(sort => ({ i, sort })));
+  const people = [];
+  for (let r = from; r < to; r++) {
+    const own = cellOf(rows, r, name.c);
+    if (isPerson(own)) {
+      people.push({ at: r, name: spaced(own), lines: [] });
+    }
+    else if (has(own) || !sortOf(cellOf(rows, r, mark))) {
+      continue; // 합계나 빈 줄
+    }
+    people.length && people[people.length - 1].lines.push(r);
+  }
+  const cells = ({ lines }) => spots.map(({ i, sort }) => {
+    const list = sort ? lines.filter(r => sortOf(cellOf(rows, r, mark)) === sort) : lines;
+    return list.map(r => cellOf(rows, r, columns[i].c)).find(has) ?? '';
+  });
+  const made = people.map(({ lines, ...x }) => ({ ...x, cells: cells({ lines }) }));
+  const keep = spots.map(({ sort }, k) => !sort || sort === 'won' || made.some(x => has(x.cells[k])));
+  const named = { n: '시간', rate: '단가', firm: '회사' };
+  return {
+    columns: spots.map(({ i, sort }) => named[sort] || (sort && ['work', 'either'].includes(labelOf(columns[i].text)?.kind)) ? { o: 0, c: columns[i].c, text: named[sort] ?? '금액', groups: [...columns[i].groups, columns[i].text] } : columns[i]).filter((_, k) => keep[k]).map(x => ({ ...x, kind: undefined, ...meaning(x) })),
+    people: made.map(x => ({ ...x, cells: x.cells.filter((_, k) => keep[k]) })),
+    totals: [],
+    loose: [],
+  };
+}
+
+// 읽은 칸과 사람을 다음 단계가 쓰는 꼴로 마무리한다
+export function finish({ marks: _, title: __, last: ___, ...x }) {
+  const { people, ...one } = sift({ ...x, columns: settleKinds(x.columns, x.people) });
+  return { ...one, people: people.slice(0, MOST), more: Math.max(0, people.length - MOST) };
+}
+
+// 한 시트의 급여대장들. 표가 둘이면(정직원과 알바) 둘 다 준다
+export function tablesIn(sheet, flip) {
+  const { rows: given, merges = [] } = flip ? turned(sheet) : sheet;
+  const heads = headsOf(given);
+  const rows = heads.reduce((list, head, i) => snap(list, merges, head, heads[i + 1]?.from ?? list.length), given);
+  const out = [];
+  heads.forEach((head, i) => {
+    const end = heads[i + 1]?.from ?? rows.length;
+    const last = out[out.length - 1];
+    const marks = written(rows, head);
+    if (last && same(last.marks, marks)) { // 쪽이 바뀌어 다시 나온 제목
+      const more = peopleOf(rows, { ...last, from: head.to + 1, to: end });
+      const own = rows.slice(last.last, head.from);
+      const first = [...last.people, ...last.totals].length;
+      if (!own.flat().some(x => /\d ?월/.test(x)) || own.map(x => x.map(flat).join('')).join('') === last.title) { // 달이 바뀌어 다시 나온 제목은 다른 표로 둔다
+        ['people', 'totals', 'loose'].forEach(key => last[key].push(...more[key]));
+        last.last = first < last.people.length + last.totals.length ? Math.max(...[...more.people, ...more.totals].map(x => x.at)) + last.tall : last.last;
+        return;
+      }
+      more.people.length && out.push({ ...last, head, around: last.around, above: own, last: Math.max(...[...more.people, ...more.totals].map(x => x.at)) + last.tall, title: own.map(x => x.map(flat).join('')).join(''), ...more });
+      return;
+    }
+    const { tall, columns: raw } = columnsOf(rows, merges, head);
+    const known = raw.map(x => ({ ...x, kind: undefined, ...meaning(x) }));
+    const columns = tall === 1 && known.some(x => MONEY.includes(x.kind)) ? nameless(rows, known, { from: head.to + 1, to: end }) : known;
+    const name = findName(rows, columns, { to: head.to, end, tall });
+    if (!name) {
+      return;
+    }
+    const mark = tall === 1 ? markOf(rows, columns, head.to + 1, end) : undefined;
+    const got = mark === undefined ? peopleOf(rows, { columns, tall, name, from: head.to + 1, to: end }) : pairedOf(rows, { columns, mark, name, from: head.to + 1, to: end });
+    const above = rows.slice(last?.last ?? 0, head.from);
+    got.people.length && out.push({ flip, tall, head, marks, name, columns, around: aroundOf(sheet, { rows }, flip, heads[0]), above, title: above.map(x => x.map(flat).join('')).join(''), last: Math.max(...[...got.people, ...got.totals].map(x => x.at)) + tall, ...got });
+  });
+  return out.map(finish).filter(x => x.people.length);
+}
+
+// 표를 얼마나 알아보았는지: 사람마다 돈이 적힌 서로 다른 항목의 개수. 같은 항목이 되풀이되면(사람을 옆으로 잘못 이은 것) 한 번만 센다
+export const worth = list => list.reduce((n, x) => n + x.people.reduce((sum, { cells }) => sum + new Set(x.columns.map((y, i) => MONEY.includes(y.kind) && !y.soft && won(cells[i]) ? `${y.kind}${flat(y.text)}${flat((y.groups ?? []).join('/'))}` : '').filter(Boolean)).size, 0), 0);
+// { rows, merges } → 표들
+// 일한 날과 시간만 적은 표
+export function hoursOf(sheet) {
+  const { rows, merges = [] } = sheet;
+  return headsOf(rows, true).flatMap((head, i, heads) => {
+    const { tall, columns: raw } = columnsOf(rows, merges, head);
+    const columns = raw.map(x => ({ ...x, kind: undefined, ...meaning(x) })).map(x => x.kind === 'either' ? { ...x, kind: 'work' } : x);
+    const name = columns.find(x => x.key === 'name') ?? columns.find(x => x.key === 'id');
+    const { people } = peopleOf(rows, { columns, tall, name, from: head.to + 1, to: heads[i + 1]?.from ?? rows.length });
+    return people.length ? [{ columns, people, around: rows.slice(Math.max(0, head.from - 12), head.from) }] : [];
+  });
+}
+
+export function tablesOf(given) {
+  const sheet = unfold(given);
+  const { lines } = sheet;
+  const plain = tablesIn(sheet, false);
+  if (lines) {
+    return plain.map(x => ({ ...x, people: x.people.map(y => ({ ...y, at: lines[y.at] })), totals: x.totals.map(y => ({ ...y, at: lines[y.at] })) }));
+  }
+  const wide = Math.max(0, ...sheet.rows.slice(0, 200).map(x => x.length));
+  const flipped = wide > 1 && wide < 400 && sheet.rows.length < 400 ? tablesIn(sheet, true) : [];
+  return worth(flipped) > worth(plain) ? flipped : plain;
+}

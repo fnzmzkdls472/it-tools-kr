@@ -63,7 +63,7 @@ const painted = () => new Promise(resolve => requestAnimationFrame(() => setTime
 // plan(붓) 은 쪽마다 그리는 함수의 목록을 돌려준다. 사진이 든 쪽은 그릴 때 사진을 열고, 다 그렸다는 약속을 준다. onPage(그림, 쪽, 모두 몇 쪽) 은 한 쪽을 그릴 때마다 부른다
 // 아이폰은 캔버스 메모리가 작아서, 캔버스 하나로 한 쪽씩 그리고 파일로 바꾼다
 // small: 사진이 없는 서류라서 PDF 를 작게 담을지, png: 그림 파일도 만들지
-// each() 는 쪽마다 PDF 하나씩으로 나눈 것
+// each() 는 쪽마다 PDF 하나씩으로 나눈 것. each([[0, 1], [2]]) 처럼 어느 쪽들을 한 파일에 담을지 적을 수도 있다
 export async function print(plan, onPage, sheet = A4, { small = false, png: pictures = true } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(WIDTH * sheet.w / A4.w);
@@ -89,5 +89,5 @@ export async function print(plan, onPage, sheet = A4, { small = false, png: pict
     await painted();
   }
   canvas.width = canvas.height = 0;
-  return { pngs, pdf: pdf(jpgs, size, sheet, links), each: () => jpgs.map((jpg, i) => pdf([jpg], size, sheet, [links[i]])) };
+  return { pngs, pdf: pdf(jpgs, size, sheet, links), each: (some = jpgs.map((_, i) => [i])) => some.map(list => pdf(list.map(i => jpgs[i]), size, sheet, list.map(i => links[i]))) };
 }

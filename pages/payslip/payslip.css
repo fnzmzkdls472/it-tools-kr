@@ -1,0 +1,62 @@
+@import "../ship/ship.css";
+/* 급여대장으로 임금명세서 만들기(/excel/payslips). 이름은 모두 w- 로 시작한다. s- 와 v- 는 주문 파일 도구의 것을 함께 쓴다 */
+.w-sums{display:grid;grid-template-columns:minmax(0,1fr);max-width:820px;margin-top:18px;border-top:2px solid var(--blue)}
+.w-sums>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 16px;padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.w-sums dt{color:var(--sub);font-size:16px;line-height:1.5}
+.w-sums dd{margin:0;color:var(--ink);font-size:21px;font-weight:800;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.w-sums>div:last-child dd{color:var(--blue)}
+.w-two{display:grid;grid-template-columns:minmax(0,1fr);gap:0 44px}
+.w-name{display:grid;gap:10px;margin-top:10px}
+.w-name .btn{justify-self:start}
+.w-same label{display:grid;gap:6px;font-size:16px;line-height:1.5}
+.s-boxes.w-heads{grid-template-columns:minmax(0,1fr)}
+
+/* 달라지는 항목 */
+.w-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.w-chip{min-height:46px;max-width:100%;padding:6px 16px;border:1px solid var(--line);background:var(--paper);color:var(--sub);font:inherit;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.w-chip[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.w-items{margin-top:16px;border-top:2px solid var(--blue)}
+.w-item{padding:14px 0 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#result .w-item h4{margin:0;font-size:18px}
+.w-item p{margin-top:4px;font-size:16px;line-height:1.6}
+.w-by{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}
+.w-by label,.w-all{display:grid;gap:5px;min-width:0;font-size:15.5px;font-weight:600}
+.w-all{margin-top:10px}
+.w-table{width:100%;margin-top:8px;border-collapse:collapse;font-size:16px;line-height:1.45}
+.w-table th,.w-table td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.w-table tr>:last-child{padding-right:0}
+.w-table thead th{border-bottom:2px solid var(--line);color:var(--sub);font-size:14.5px}
+.w-table tbody th{width:34%;font-weight:700}
+.w-table small{display:block;color:var(--sub);font-size:14.5px;font-weight:500;white-space:nowrap}
+.w-count .w-table input{text-align:right}
+
+/* 한 분의 명세서 */
+.w-step{display:grid;grid-template-columns:50px minmax(0,1fr) 50px;gap:8px;margin-top:12px}
+.w-step button{min-height:48px;border:1px solid var(--blue);background:var(--paper);color:var(--blue);font:inherit;font-size:24px;line-height:1;cursor:pointer}
+.w-step select{width:100%;text-align:center;text-align-last:center}
+.w-lack{margin-top:10px;padding:8px 12px;background:#fffbe6;border-left:4px solid var(--gold);font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.w-paper{margin-top:12px;border:1px solid var(--line);background:var(--desk);overflow-x:auto}
+.w-paper img{display:block;width:100%;height:auto;background:#fff;cursor:zoom-in}
+.w-paper img+img{margin-top:10px}
+.w-paper p{padding:60px 16px;text-align:center;color:var(--sub);font-size:16px}
+.w-paper.w-big img{width:760px;max-width:none;cursor:zoom-out}
+.w-paper.w-old img{opacity:.45}
+.w-paper+.s-link{display:block}
+
+/* 만들 분 */
+.w-people{max-width:820px;margin-top:10px;border-top:1px solid var(--line)}
+.w-people li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px;padding:2px 0;border-bottom:1px solid var(--line)}
+.w-people label{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:48px;padding:6px 0;font-size:16.5px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}
+.w-people input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--blue)}
+.w-people label span{flex:0 1 auto;max-width:calc(100% - 34px)}
+.w-people label small{margin-left:8px;color:var(--sub);font-size:15px}
+.w-people label b{margin-left:auto;font-variant-numeric:tabular-nums}
+.w-people li>small{grid-column:1/-1;padding:0 0 8px 34px;font-size:15px;line-height:1.4}
+.w-given{color:var(--blue);font-weight:700}
+.w-text{width:100%;max-width:820px;margin-top:12px;padding:12px;line-height:1.5;white-space:pre;overflow:auto;resize:vertical}
+#paste{display:block}
+/* 휴대폰에서는 셈한 말이 한 줄에 들어오게 이름과 적는 칸 아래에 놓는다 */
+@media (max-width:639px){.w-count .w-table,.w-count .w-table thead,.w-count .w-table tbody{display:block}.w-count .w-table tr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--line)}.w-count .w-table th,.w-count .w-table td{width:auto;padding:0;border:0}.w-count .w-table tr>:nth-child(3){grid-column:1/-1}.w-count .w-table tr>:nth-child(3):empty,.w-count .w-table thead th:nth-child(3){display:none}}
+@media (min-width:640px){.w-count .w-table td:nth-child(2){width:7em}.w-sums{grid-template-columns:repeat(3,minmax(0,1fr))}.w-sums>div{display:block;padding:14px 18px 16px 0}.w-sums>div+div{padding-left:18px;border-left:1px solid var(--line)}.w-sums dd{font-size:24px}.s-asks .s-ask>div{grid-template-columns:repeat(2,minmax(0,1fr))}.s-boxes.w-heads{grid-template-columns:1fr 1fr}.s-boxes .w-long{grid-column:1/-1}}
+@media (min-width:800px){.s-versus.w-six li{grid-template-columns:1fr 1.4fr}}
+@media (min-width:900px){.w-two{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.w-two>div:last-child{position:sticky;top:12px}}

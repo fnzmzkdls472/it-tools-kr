@@ -1,0 +1,404 @@
+// 급여대장을 적는 꼴은 여럿이다. 사람마다 시트 하나, 달마다 한 줄, 명세서를 이어 붙인 것, 한 줄에 항목 하나, 다섯 명씩 토막 난 것.
+// 모두 '한 사람이 한 줄' 인 표로 바꿔 놓으면 그다음은 한 가지로 할 수 있다
+import { dayIn, hours, monthIn, won } from './amount.js';
+import { factsOf, yearFor } from './facts.js';
+import { bare, flat, groupOf, isTotal, labelOf, spaced } from './labels.js';
+import { MONEY, columnsOf, finish, has, headsOf, isNumber, looksName, meaning, nameOf, tablesIn, tablesOf, turned, worth } from './table.js';
+
+const NAMED = { firm: '사업장', month: '귀속월', payday: '지급일', id: '사번', name: '성명', birth: '생년월일', rrn: '주민등록번호', dept: '부서', rank: '직급' };
+const whoOf = x => labelOf(x)?.kind === 'who' ? labelOf(x).key : undefined;
+
+// ---- 여러 표를 한 표로 잇는다. 같은 이름의 칸은 한 칸이 되고, 없던 칸은 앞 칸의 뒤에 끼운다
+export function join(tables) {
+  const columns = [];
+  const maps = tables.map((table) => {
+    const seen = new Map();
+    let last = -1;
+    return table.columns.map((x) => {
+      const key = `${flat((x.groups ?? []).join('/'))}|${flat(x.text)}`;
+      const nth = seen.get(key) ?? 0;
+      seen.set(key, nth + 1);
+      const at = columns.findIndex(y => y.key === `${key}#${nth}`);
+      if (at < 0) {
+        columns.splice(last + 1, 0, { key: `${key}#${nth}`, column: x });
+      }
+      last = columns.findIndex(y => y.key === `${key}#${nth}`);
+      return `${key}#${nth}`;
+    });
+  });
+  const place = new Map(columns.map((x, i) => [x.key, i]));
+  const spread = (cells, k) => {
+    const out = columns.map(() => '');
+    cells.forEach((x, i) => {
+      out[place.get(maps[k][i])] = x;
+    });
+    return out;
+  };
+  const all = key => tables.flatMap((table, k) => (table[key] ?? []).map(x => ({ ...x, cells: spread(x.cells, k) })));
+  return {
+    ...tables[0],
+    columns: columns.map((x, c) => ({ o: 0, c, text: x.column.text, groups: x.column.groups ?? [] })).map(x => ({ ...x, kind: undefined, ...meaning(x) })),
+    people: all('people'),
+    totals: all('totals'),
+    loose: all('loose'),
+  };
+}
+
+// ---- 한 줄에 항목 하나씩 적은 자료
+const ITEM = /^(?:급여|임금|지급|공제|수당|항목)?(?:항목|항목명|항목명칭|내역|내역명|과목|과목명|수당명|명칭)$/;
+const COST = /^(?:금액|항목금액|지급금액|지급액|급여액|금액원)$/;
+const SPAN = /^(?:시간|시간수|일수|수량)$/;
+const SIDE = /^(?:구분|항목구분|지급공제구분|지급\/공제|지급공제|급여구분|종류|유형)$/;
+function longOf({ rows }) {
+  const at = rows.slice(0, 40).findIndex((cells) => {
+    const texts = cells.map(bare);
+    return texts.some(x => ITEM.test(x)) && texts.some(x => COST.test(x)) && cells.some(x => ['name', 'id'].includes(whoOf(x))) && cells.filter(x => ['earn', 'cut'].includes(labelOf(x)?.kind)).length < 3;
+  });
+  if (at < 0) {
+    return [];
+  }
+  const texts = rows[at].map(bare);
+  const [item, cost, span] = [ITEM, COST, SPAN].map(shape => texts.findIndex(x => shape.test(x)));
+  const side = texts.findIndex((x, c) => SIDE.test(x) && rows.slice(at + 1, at + 60).some(cells => /지급|공제/.test(cells[c] ?? '')));
+  const who = rows[at].map(whoOf);
+  const shop = rows[at].findIndex(x => /^(?:사업장|회사|상호|업체|법인)명?$/.test(bare(x)));
+  if (shop >= 0 && who.some((key, c) => key === 'dept' && c !== shop)) { // '사업장' 과 '부서' 가 함께 있다
+    who[shop] = 'firm';
+  }
+  const body = rows.map((cells, r) => ({ cells, r })).slice(at + 1).filter(({ cells }) => has(cells[item]) && Number.isFinite(won(cells[cost])));
+  const people = new Map();
+  const items = new Map();
+  body.forEach(({ cells, r }) => {
+    const facts = Object.fromEntries(who.map((key, c) => [key, cells[c]]).filter(([key, x]) => NAMED[key] && has(x)));
+    const key = [facts.month, facts.id, facts.name].map(flat).join('|');
+    const one = people.get(key) ?? { at: r, facts, list: [] };
+    const group = side < 0 ? '' : spaced(cells[side]);
+    const put = (text, groups, value) => {
+      const name = `${groups.join('/')}|${flat(text)}`;
+      items.has(name) || items.set(name, { text, groups });
+      one.list.push([name, value]);
+    };
+    const [text, under] = [spaced(cells[item]), /합계|총계|^계$/.test(flat(group)) ? [] : group ? [group] : []];
+    put(text, under, cells[cost]);
+    span >= 0 && has(cells[span]) && hours(cells[span]) && put('시간', [...under, text], cells[span]);
+    people.set(key, one);
+  });
+  if (body.length < people.size * 2 || !people.size) {
+    return [];
+  }
+  const facts = Object.keys(NAMED).filter(x => who.includes(x));
+  const place = ({ text, groups }) => /공제/.test(groups[0] ?? '') ? 1 : groups.length || labelOf(text)?.kind !== 'sum' ? 0 : 2;
+  const order = Array.from(items).sort((a, b) => place(a[1]) - place(b[1])); // 지급, 공제, 합계의 차례로 둔다
+  const columns = [...facts.map(x => ({ text: NAMED[x], groups: [] })), ...order.map(x => x[1])].map((x, c) => ({ o: 0, c, ...x })).map(x => ({ ...x, kind: undefined, ...meaning(x) }));
+  return [finish({
+    from: 'long',
+    flip: false,
+    tall: 1,
+    around: rows.slice(Math.max(0, at - 12), at),
+    columns,
+    people: Array.from(people.values(), ({ at: r, facts: f, list }) => ({
+      at: r,
+      name: spaced(f.name ?? f.id),
+      cells: [...facts.map(x => f[x] ?? ''), ...order.map(([name]) => {
+        const got = list.filter(x => x[0] === name).map(x => x[1]);
+        return got.length > 1 ? got.reduce((sum, x) => sum + (won(x) || 0), 0) : got[0] ?? '';
+      })],
+    })),
+    totals: [],
+    loose: [],
+  })];
+}
+
+// ---- 항목이 아래로, 사람이 옆으로 늘어선 표가 몇 명씩 토막 나 위아래로 이어진 것
+function blocksOf({ rows, merges = [] }) {
+  const lead = cells => cells.find(has);
+  const starts = rows.map((cells, r) => r).filter((r) => {
+    const texts = rows[r].filter(has);
+    return whoOf(texts[0]) === 'name' && texts.length > 1 && texts.slice(1).filter(x => looksName(x)).length * 2 > texts.length - 1;
+  }).map((r) => {
+    let top = r;
+    while (top > 0 && whoOf(lead(rows[top - 1]) ?? '')) { // 이름 위에 적은 사번과 부서
+      top -= 1;
+    }
+    return top;
+  });
+  if (starts.length < 2) {
+    return [];
+  }
+  const tables = starts.flatMap((top, i) => {
+    const end = starts[i + 1] ?? rows.length;
+    const part = { rows: rows.slice(top, end), merges: merges.filter(x => x[0] >= top && x[2] < end).map(([a, b, c, d]) => [a - top, b, c - top, d]) };
+    return tablesIn(part, true).slice(0, 1);
+  });
+  return tables.length > 1 ? [finish({ ...join(tables), from: 'blocks', around: rows.slice(Math.max(0, starts[0] - 12), starts[0]) })] : [];
+}
+
+// ---- '성명 | 김보기' 처럼 한 사람의 이름이 따로 적힌 자리
+const INSIDE = /^([^:：\n]{2,10}?)\s*[:：]\s*(\S[^\n]*)$/;
+function anchorsOf(rows) {
+  const out = [];
+  rows.forEach((cells, r) => cells.forEach((x, c) => {
+    if (typeof x !== 'string' || out.length > 400) {
+      return;
+    }
+    const [, label, inside] = spaced(x).match(INSIDE) ?? [];
+    if (label) {
+      const name = inside?.split(/\s{2,}|[/|(,]/)[0].trim();
+      whoOf(label) === 'name' && looksName(name) && out.push({ r, c, name });
+      return;
+    }
+    if (whoOf(x) !== 'name') {
+      return;
+    }
+    const right = cells.map((y, k) => [k, y]).filter(([k, y]) => k > c && has(y));
+    const [one, two] = right;
+    if (one && one[0] - c < 6 && looksName(one[1]) && !labelOf(one[1])) {
+      (!two || labelOf(two[1]) || groupOf(two[1]) || INSIDE.test(two[1])) && out.push({ r, c, name: one[1] });
+      return;
+    }
+    const below = rows.slice(r + 1, r + 9).map((y, k) => [r + 1 + k, y[c]]).filter(([, y]) => has(y));
+    if (below[0] && below[0][0] - r < 4 && looksName(below[0][1]) && !labelOf(below[0][1]) && !(below[1] && looksName(below[1][1]))) {
+      out.push({ r, c, name: below[0][1], under: true });
+    }
+  }));
+  return out;
+}
+
+// 사람마다 차지하는 네모. 옆으로도 아래로도 늘어놓을 수 있다
+function areasOf(rows, anchors) {
+  const width = Math.max(...rows.map(x => x.length));
+  const lines = Array.from(new Set(anchors.map(x => x.r))).map(r => anchors.filter(x => x.r === r));
+  const first = Math.min(...anchors.map(x => x.c));
+  const quiet = (cells, left, right) => cells.slice(left, right).every(x => !has(x) || (!isNumber(x) && !MONEY.includes(labelOf(x)?.kind)));
+  const tops = lines.map(([{ r }], i) => {
+    let top = r;
+    const stop = i ? lines[i - 1][0].r : -1;
+    while (top - 1 > stop && rows[top - 1].some(has) && quiet(rows[top - 1], 0, width)) {
+      top -= 1;
+    }
+    // 빈 줄을 사이에 두고 위에 적은 '2026년 12월분 급여명세서'
+    let up = top;
+    while (up - 1 > stop && top - up < 2 && !rows[up - 1].some(has)) {
+      up -= 1;
+    }
+    const last = up;
+    while (up - 1 > stop && rows[up - 1].some(has) && quiet(rows[up - 1], 0, width)) {
+      up -= 1;
+    }
+    return up < last && rows.slice(up, last).flat().some(x => typeof x === 'string' && /명세|급여|임금|월분|\d ?월/.test(x)) ? up : top;
+  });
+  return lines.flatMap((list, i) => list.map(({ r, c, name, under }, k) => {
+    const left = list.length > 1 ? c - (list[0].c - Math.min(first, ...rows.slice(tops[i], tops[i + 1] ?? rows.length).map(x => x.findIndex(has)).filter(x => x >= 0))) : 0;
+    return { r, name, under, top: tops[i], end: tops[i + 1] ?? rows.length, left, right: list[k + 1] ? list[k + 1].c - (c - left) : width };
+  }));
+}
+const cut = (rows, { top, end, left, right }) => rows.slice(top, end).map(cells => cells.slice(left, right));
+
+// ---- 이름표와 값의 짝: '기본급 | 2,300,000', 이름표 아래의 값, '지급일 : 2026-12-10'
+const SIDES = { earn: '지급', cut: '공제', work: '근태' };
+// low: 이름표 아래에 값을 적은 인적사항 줄
+function pairsOf(rows, low) {
+  const taken = new Set();
+  const out = [];
+  const find = (r, c) => {
+    const k = rows[r].findIndex((x, i) => i > c && has(x));
+    return k < 0 ? undefined : [r, k];
+  };
+  const text = x => typeof x === 'string' && !isNumber(x) && /[가-힣A-Za-z]/.test(x);
+  rows.forEach((cells, r) => cells.forEach((x, c) => {
+    if (!has(x) || !text(x) || taken.has(`${r}|${c}`)) {
+      return;
+    }
+    const [, label, inside] = spaced(x).match(INSIDE) ?? [];
+    if (label && labelOf(label)) {
+      out.push({ label, value: inside, r, c, way: 'in' });
+      return;
+    }
+    const kind = labelOf(x)?.kind;
+    const right = find(r, c);
+    const value = right && rows[right[0]][right[1]];
+    if (right && !(kind === 'who' && r === low) && (isNumber(value) || (kind === 'work' && hours(value)) || (['who', 'firm'].includes(kind) && !labelOf(value) && !INSIDE.test(value)))) {
+      taken.add(`${right[0]}|${right[1]}`);
+      const more = find(...right);
+      const next = more && rows[more[0]][more[1]];
+      if (more && ['earn', 'cut', 'either'].includes(kind) && typeof value === 'number' && Math.abs(value) < 745 && isNumber(next) && Math.abs(won(next)) > 999) { // '연장수당 | 12 | 198,000'
+        taken.add(`${more[0]}|${more[1]}`);
+        out.push({ label: '시간', upper: x, value, r, c, way: 'side' }, { label: x, value: next, r, c, way: 'side' });
+        return;
+      }
+      out.push({ label: x, value, r, c, way: 'side' });
+      return;
+    }
+    const deep = kind === 'who' ? 3 : 1;
+    const under = [1, 2, 3].slice(0, deep).map(k => r + k).find(k => has(rows[k]?.[c]));
+    // '지급금액' 아래의 값 왼쪽에 '기본급' 이 적혀 있으면 그 값은 기본급이다
+    const left = under === undefined ? undefined : rows[under].slice(0, c).filter(has).pop();
+    const below = under === undefined || (kind !== 'who' && MONEY.includes(labelOf(left)?.kind)) ? '' : rows[under][c];
+    if (has(below) && (isNumber(below) || (kind === 'work' && hours(below)) || (kind === 'who' && !labelOf(below)))) {
+      taken.add(`${under}|${c}`);
+      out.push({ label: x, value: below, r, c, way: 'under' });
+    }
+  }));
+  // 이름표가 늘어선 쪽(세로나 가로)에서 지급인지 공제인지 안다
+  const line = x => x.way === 'under' ? `r${x.r}` : `c${x.c}`;
+  const known = new Map();
+  out.forEach((x) => {
+    const kind = labelOf(x.label)?.kind;
+    if (['earn', 'cut', 'work'].includes(kind)) {
+      const some = known.get(line(x)) ?? {};
+      some[kind] = (some[kind] ?? 0) + 1;
+      known.set(line(x), some);
+    }
+  });
+  return out.map((x) => {
+    const heads = x.way === 'under' ? rows[x.r].slice(0, x.c) : rows.slice(0, x.r).map(cells => cells[x.c]);
+    const word = heads.filter(y => typeof y === 'string' && SIDES[groupOf(y)] && !(labelOf(y)?.key && isTotal(y))).filter(y => !labelOf(y) || /^(?:지급|공제)/.test(flat(y))).map(groupOf).pop();
+    const most = Object.entries(known.get(line(x)) ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const side = word ?? most;
+    return { ...x, groups: x.way === 'in' ? [] : [SIDES[side], x.upper].filter(Boolean) };
+  }).filter(x => labelOf(x.label) || (x.groups.length && isNumber(x.value) && !groupOf(x.label)));
+}
+
+// 짝들을 한 줄짜리 표로 만든다
+function cardOf(rows, area, { sheet, today }) {
+  const part = cut(rows, area);
+  const pairs = pairsOf(part, area.under ? area.r - area.top : undefined);
+  const items = pairs.filter(x => labelOf(x.label)?.kind !== 'who');
+  const who = key => pairs.find(x => whoOf(x.label) === key)?.value;
+  // 입사일, 부서 이름이 급여를 준 달이나 가게 이름으로 읽히지 않게 뺀다
+  const own = new Set(pairs.filter(x => whoOf(x.label) && !['month', 'payday'].includes(whoOf(x.label))).map(x => x.value));
+  const calm = part.map(cells => cells.map(x => own.has(x) ? '' : x));
+  const low = calm.filter(cells => cells.some(has)).slice(-3).filter(cells => cells.filter(has).length === 1);
+  const names = new Set([flat(area.name), ...Array.from(own, flat)]);
+  const facts = factsOf(calm.slice(0, area.r - area.top + 4), { sheet, file: '', today, names });
+  facts.firm = facts.firm ?? factsOf(low, { today, names }).firm;
+  const info = { firm: facts.firm, month: monthIn(who('month') ?? '') || facts.month, payday: dayIn(who('payday')) || facts.payday, id: who('id'), name: area.name, birth: who('birth'), rrn: who('rrn'), dept: who('dept'), rank: who('rank') };
+  if (items.filter(x => MONEY.includes(labelOf(x.label)?.kind)).length < 2) {
+    return undefined;
+  }
+  return {
+    columns: [...Object.keys(info).map(x => ({ text: NAMED[x], groups: [] })), ...items.map(x => ({ text: spaced(x.label), groups: x.groups }))],
+    people: [{ at: area.r, name: spaced(area.name), cells: [...Object.values(info).map(x => x ?? ''), ...items.map(x => x.value)] }],
+  };
+}
+
+// ---- 한 사람의 표에 달마다 한 줄(또는 한 칸)씩 적은 것
+const monthLike = x => typeof x === 'string' && spaced(x).length < 14 && Boolean(monthIn(x, 2026)) && !dayIn(x) && !/[가-힣]{3}/.test(spaced(x));
+function yearIn(rows, { sheet, file }) {
+  const text = [...rows.flat().filter(x => typeof x === 'string'), sheet, file].find(x => /(?:^|\D)20\d\d(?:\D|$)/.test(x ?? ''));
+  return Number(text?.match(/(?:^|\D)(20\d\d)(?:\D|$)/)?.[1] ?? 0);
+}
+function monthsOf(rows, merges, area, about) {
+  const whole = cut(rows, area);
+  const shift = merges.filter(([a, b, c, d]) => a >= area.top && c < area.end && b >= area.left && d < area.right).map(([a, b, c, d]) => [a - area.top, b - area.left, c - area.top, d - area.left]);
+  const row = area.r - area.top;
+  const facts = pairsOf(whole, area.under ? row : undefined).filter(x => NAMED[whoOf(x.label)] && !['month', 'payday'].includes(whoOf(x.label)) && Math.abs(x.r - row) < 4); // 이름 가까이 적은 사번과 부서
+  const lines = new Set(facts.filter(x => x.way !== 'under').map(x => x.r));
+  const kept = whole.map((cells, r) => lines.has(r) && !cells.some(x => typeof x === 'number' && Math.abs(x) > 9999) ? cells.map(() => '') : cells);
+  const read = (part, spans) => {
+    const head = headsOf(part).filter(x => !x.name || part.slice(x.to + 1).every(cells => !cells.some(y => looksName(y) && nameOf(y) !== nameOf(area.name)))).sort((a, b) => b.money - a.money)[0];
+    if (!head) {
+      return undefined;
+    }
+    const { tall, columns: raw } = columnsOf(part, spans, head);
+    const columns = raw.map(x => ({ ...x, kind: undefined, ...meaning(x) }));
+    const first = Math.min(...columns.filter(x => MONEY.includes(x.kind)).map(x => x.c));
+    const body = part.map((cells, r) => ({ cells, r })).slice(head.to + 1);
+    const at = Array.from({ length: Math.min(first, 8) }, (_, c) => ({ c, n: body.filter(x => monthLike(x.cells[c]) || (typeof x.cells[c] === 'number' && x.cells[c] > 0 && x.cells[c] < 13 && columns.some(y => y.c === c && y.key === 'month'))).length })).sort((a, b) => b.n - a.n)[0];
+    if (!at?.n || tall > 1) {
+      return undefined;
+    }
+    const year = yearIn([...whole.slice(0, row + 3), ...rows.slice(0, 4)], about);
+    const months = body.map(({ cells, r }) => {
+      const x = cells[at.c];
+      const text = typeof x === 'number' ? `${x}월` : x;
+      const only = Number(spaced(text).match(/(?:^|\D)(\d{1,2}) ?월/)?.[1] ?? 0);
+      return { cells, r, month: monthLike(text) && !isTotal(x) ? monthIn(text, year || yearFor(only, about.today)) : '' };
+    }).filter(x => x.month && x.cells.some(isNumber));
+    if (!months.length) {
+      return undefined;
+    }
+    const who = key => facts.find(x => whoOf(x.label) === key)?.value ?? '';
+    const info = { id: who('id'), name: area.name, birth: who('birth'), rrn: who('rrn'), dept: who('dept'), rank: who('rank') };
+    const own = columns.filter(x => x.c !== at.c && !(x.kind === 'who' && x.key !== 'payday'));
+    return {
+      columns: [{ text: NAMED.month, groups: [] }, ...Object.keys(info).map(x => ({ text: NAMED[x], groups: [] })), ...own.map(x => ({ text: x.text, groups: x.groups }))],
+      people: months.map(({ cells, r, month }) => ({ at: area.top + r, name: spaced(area.name), cells: [month, ...Object.values(info), ...own.map(x => cells[x.c] ?? '')] })),
+    };
+  };
+  const wide = turned({ rows: kept, merges: shift });
+  return read(kept, shift) ?? read(wide.rows, wide.merges);
+}
+
+// 사람마다 따로 적힌 것. 달마다 한 줄이면 그대로, 아니면 명세서 모양으로 읽는다
+function apart(sheet, about) {
+  const { rows, merges = [] } = sheet;
+  const anchors = anchorsOf(rows);
+  if (!anchors.length) {
+    return [];
+  }
+  const areas = areasOf(rows, anchors);
+  const around = rows.slice(0, areas[0].top + 3);
+  return areas.map(area => monthsOf(rows, merges, area, about) ?? cardOf(rows, area, about)).filter(Boolean).map(x => ({ ...x, around, totals: [], loose: [] }));
+}
+
+// 지급내역과 공제내역을 위아래 두 표로 나누어 적은 것. 같은 사람들이면 이름으로 잇는다
+function pairUp(tables) {
+  const sided = kind => x => x.columns.some(y => y.kind === kind);
+  const [pay, off] = [tables.find(x => sided('earn')(x) && !sided('cut')(x)), tables.find(x => sided('cut')(x) && !sided('earn')(x))];
+  if (!pay || !off) {
+    return tables;
+  }
+  const idOf = (x, table) => flat(x.cells[table.columns.findIndex(y => y.key === 'id')] ?? '');
+  const find = one => off.people.filter(x => flat(nameOf(x.name)) === flat(nameOf(one.name)) && (!idOf(one, pay) || !idOf(x, off) || idOf(one, pay) === idOf(x, off)));
+  if (pay.people.some(x => find(x).length !== 1) || off.people.length > pay.people.length * 1.5) {
+    return tables;
+  }
+  const own = off.columns.map((x, i) => i).filter(i => !['who', 'skip'].includes(off.columns[i].kind));
+  const more = list => own.map(i => list?.[i] ?? '');
+  const total = off.totals[off.totals.length - 1];
+  return [{
+    ...pay,
+    columns: [...pay.columns, ...own.map(i => ({ ...off.columns[i], c: off.columns[i].c + 1000 }))],
+    people: pay.people.map(x => ({ ...x, cells: [...x.cells, ...more(find(x)[0].cells)] })),
+    totals: pay.totals.map((x, i) => ({ ...x, cells: [...x.cells, ...more(i === pay.totals.length - 1 ? total?.cells : undefined)] })),
+  }, ...tables.filter(x => x !== pay && x !== off)];
+}
+
+// 같은 제목의 표 둘을 옆으로 나란히 둔 것
+function sidesOf({ rows, merges = [], ...rest }) {
+  for (const cells of rows.slice(0, 60)) {
+    const names = cells.map((x, c) => c).filter(c => typeof cells[c] === 'string' && whoOf(cells[c]) === 'name');
+    if (names.length < 2) {
+      continue;
+    }
+    const starts = [0, ...names.slice(1).map((c, i) => {
+      let at = c;
+      while (at - 1 > names[i] && has(cells[at - 1]) && ['who', 'skip'].includes(labelOf(cells[at - 1])?.kind)) {
+        at -= 1;
+      }
+      return at;
+    })];
+    const parts = starts.map((from, i) => [from, starts[i + 1] ?? Math.max(...rows.map(x => x.length))]);
+    if (parts.every(([a, b]) => cells.slice(a, b).filter(x => MONEY.includes(labelOf(x)?.kind)).length > 1)) {
+      return parts.map(([a, b]) => ({ ...rest, rows: rows.map(x => x.slice(a, b)), merges: merges.filter(x => x[1] >= a && x[3] < b).map(([r, c, d, e]) => [r, c - a, d, e - a]) }));
+    }
+  }
+  return undefined;
+}
+
+// 시트 하나를 가장 잘 읽은 것. { tables, parts } 가운데 parts 는 사람마다 따로 적힌 것이라서 다른 시트의 것과 이을 수 있다
+export function readSheet(sheet, about) {
+  const sides = sidesOf(sheet);
+  if (sides) {
+    const around = sheet.rows.slice(0, 12);
+    return { tables: sides.flatMap(x => tablesOf(x)).map(x => ({ ...x, around: x.around.length ? x.around : around })) };
+  }
+  const plain = pairUp(tablesOf(sheet));
+  const long = longOf(sheet);
+  const best = [plain, long, blocksOf(sheet)].reduce((a, b) => (worth(b) > worth(a) ? b : a));
+  const parts = apart(sheet, about);
+  const mine = parts.length ? [finish({ ...join(parts), from: 'apart', flip: false, tall: 1 })] : [];
+  // 같은 사람을 한 번 읽은 것과 여러 달 읽은 것을 견줄 때, 이름이 여럿 나오는 쪽을 고른다
+  return worth(mine) > worth(best) ? { tables: mine, parts } : { tables: best };
+}
