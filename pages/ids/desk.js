@@ -66,11 +66,25 @@ export function linesOf({ rows, kind: first }, today, kind = first) {
   });
 }
 
+// 끝자리만 바꾸어 여럿 적은 것. 맞는 끝자리를 알아내려는 것이라 어느 것이 맞는지 답하지 않는다. 진짜 명단에는 없는 일이다
+const wholeOf = x => x.full ?? x.digits;
+function probed(lines) {
+  const ends = new Map();
+  const long = lines.filter(x => x.kind !== 'biz' && wholeOf(x).length === 13);
+  long.forEach((x) => {
+    const key = wholeOf(x).slice(0, 12);
+    ends.has(key) || ends.set(key, new Set());
+    ends.get(key).add(wholeOf(x)[12]);
+  });
+  long.filter(x => ends.get(wholeOf(x).slice(0, 12)).size > 2).forEach(x => Object.assign(x, { state: 'made', other: undefined, letters: undefined, foreign: false }));
+  return lines;
+}
+
 // 같은 번호가 두 줄 넘게 있는 것 → [{ digits, kind, lines, names: 서로 다른 이름들 }]
 export function twinsOf(lines) {
   const groups = new Map();
   lines.filter(x => WHOLE.has(x.state)).forEach((x) => {
-    const key = `${x.kind}${x.full ?? x.digits}`;
+    const key = `${x.kind}${wholeOf(x)}`;
     groups.has(key) || groups.set(key, []);
     groups.get(key).push(x);
   });
@@ -86,7 +100,7 @@ export function splitOf(lines) {
     const key = `${x.kind}|${plain(x.name)}`;
     groups.has(key) || groups.set(key, new Map());
     const numbers = groups.get(key);
-    const digits = x.full ?? x.digits;
+    const digits = wholeOf(x);
     numbers.has(digits) || numbers.set(digits, x);
   });
   return Array.from(groups.values()).filter(x => x.size > 1).map(x => ({ name: Array.from(x.values())[0].name, lines: Array.from(x.values()) }));
@@ -95,7 +109,7 @@ export function splitOf(lines) {
 export const LEVEL = { ok: 'ok', free: 'none', mask: 'none', blank: 'blank', check: 'look', zero: 'fix', letter: 'bad', short: 'bad', long: 'bad', date: 'bad', late: 'bad', old: 'bad', made: 'bad', lost: 'bad', many: 'bad', text: 'bad', other: 'bad' };
 // 칸 하나에서 본 것 모두
 export function reckon(column, today, kind) {
-  const lines = linesOf(column, today, kind);
+  const lines = probed(linesOf(column, today, kind));
   const twins = twinsOf(lines);
   const repeated = twins.reduce((n, x) => n + x.lines.length, 0) > lines.length * 0.4; // 거래마다 한 줄씩 적는 표. 같은 번호가 되풀이되는 것이 당연하다
   const count = level => lines.filter(x => LEVEL[x.state] === level).length;

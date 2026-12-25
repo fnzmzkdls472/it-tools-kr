@@ -55,6 +55,18 @@ describe('줄마다', () => {
   });
 });
 
+describe('끝자리를 알아내려는 것', () => {
+  it('끝자리만 바꾸어 여럿 적으면 어느 것이 맞는지 답하지 않는다', () => {
+    const seen = (list, day = '2099-12-31') => reckon(column('person', list), day).lines.map(x => x.state); // 2098년에 태어난 사람의 번호는 아직 없다
+    expect(seen(['980101-3000000'])).toEqual(['ok']);
+    expect(seen(['980101-3000000', '980101-3000001'])).toEqual(['ok', 'free']);
+    expect(seen(['980101-3000000', '980101-3000001', '980101-3000002', '900101-1234567'])).toEqual(['made', 'made', 'made', 'check']);
+    expect(reckon(column('firm', ['000011-0000007', '000011-0000006', '000011-0000005']), TODAY).lines.map(x => x.state)).toEqual(['made', 'made', 'made']);
+    // 사업자등록번호는 끝자리만 다른 것이 나란히 있을 수 있다
+    expect(reckon(column('biz', ['000-12-34560', '000-12-34561', '000-12-34562']), TODAY).lines.map(x => x.state)).toEqual(['ok', 'check', 'check']);
+  });
+});
+
 describe('같은 번호와 같은 이름', () => {
   const lines = linesOf(column('biz', [['별빛상사', '000-12-34560'], ['(주)별빛상사', '0001234560'], ['하늘공방', '000-12-34560'], ['구름식품', '000-81-00009'], ['구름 식품', '000-90-00001'], ['나무', ''], ['바다', '']]), TODAY);
 
