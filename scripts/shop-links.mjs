@@ -5,6 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CALCS } from '../pages/calcs.mjs';
+import { BUSINESS } from '../pages/config.mjs';
 import { FIX_LINKS, SELL_LINKS } from '../pages/excel-tools.mjs';
 import { FILES } from '../pages/files.mjs';
 import { guidePath } from '../pages/guide.mjs';
@@ -23,6 +24,8 @@ export function shopLinks() {
       { title: '계산기와 빈 양식', links: [...named(CALCS), ['/forms', '인쇄할 빈 양식 모음']] },
     ],
     guides: GUIDES.map(g => [guidePath(g), g.title]),
+    // 돈을 받는 일은 무료로 쓰는 것과 섞지 않고 맨 끝에 따로 둔다
+    paid: { title: '맡기시면 만들어 드립니다 (유료)', links: BUSINESS ? [['/custom/phone', '쓰던 종이 양식을 휴대폰에서'], ['/custom/sign', '손님에게 서명받는 화면'], ['/custom/excel', '엑셀 만들고 고치기']] : [] },
   };
 }
 

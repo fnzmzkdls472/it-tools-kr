@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { guidesFor, shopGroups } from '@/shop-links';
+import { guidesFor, shopGroups, shopPaid } from '@/shop-links';
 import { useToolStore } from '@/tools/tools.store';
 
 const route = useRoute();
@@ -28,6 +28,14 @@ const guides = computed(() => guidesFor(route.path, toolStore.tools.map(({ path 
       </li>
       <li><a href="/guide" class="all">안내 글 모두 보기</a></li>
     </ul>
+    <template v-if="shopPaid.links.length">
+      <h3>{{ shopPaid.title }}</h3>
+      <ul class="names">
+        <li v-for="[path, name] in shopPaid.links" :key="path">
+          <a :href="path">{{ name }}</a>
+        </li>
+      </ul>
+    </template>
   </nav>
 </template>
 

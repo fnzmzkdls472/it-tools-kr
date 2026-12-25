@@ -8,6 +8,8 @@ export const inSearch = (path: string) => shown.includes(path);
 
 export const shopGroups = list.groups;
 
+export const shopPaid = list.paid;
+
 const MOST = 6;
 
 // 쪽마다 안내 글을 여섯씩, 서로 다른 것을 보인다. 검색에 남는 쪽이 앞 차례라서 그 쪽들만으로도 모든 글이 이어진다
