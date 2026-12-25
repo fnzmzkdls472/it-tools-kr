@@ -1,6 +1,6 @@
 // 넣은 파일들이 통장인지 명단인지 가리고, 볼 시트와 기간을 정해 맞춘다. 화면과 시험이 함께 쓴다
 import { SUFFIX, personLike } from '../mask/words.js';
-import { bankOf, dateToday } from './bank.js';
+import { bankOf, dateToday, dayOf } from './bank.js';
 import { OURS as HEAD, lasts, listOf } from './list.js';
 import { match, monthOf } from './match.js';
 import { isChaff, isCommon, isFirm, keysOf, monthsIn, namesIn, plain, tidy } from './names.js';
@@ -107,9 +107,9 @@ export function halves(file) {
 }
 
 // ---- 시트 이름에 적힌 해와 달: '12월', '26년 12월', '2026.12', '2612', '2026년'. 적히지 않은 것은 0. '101' 이나 '10-1', '1월반' 은 방이나 반이라 달이 아니다
-const MONTHS = [/(?:^|\D)(?:(20\d\d|2\d)[년.\-_]?)?(1[0-2]|0?[1-9])월(?!반|생|개강|입학|입회)/, /^(20\d\d|2\d)[년.\-_](1[0-2]|0?[1-9])(?!\d)/, /^(20\d\d|2\d)(1[0-2]|0[1-9])(?!\d)/, /^(20\d\d)년?(?!\d)()/];
+const MONTHS = [/(?:^|\D)(?:(20\d\d|2\d)[년.\-_]?)?(1[0-2]|0?[1-9])월(?!반|생|개강|입학|입회)/, /^(20\d\d|2\d)[년.\-_](1[0-2]|0?[1-9])(?!\d)/, /^(20\d\d|2\d)(1[0-2]|0[1-9])(?!\d)/, /(?:^|\D)(20\d\d|2\d(?=년))년?도?(?!\d|년?도?(?:학년|학번|생|입사|가입|졸업))()/];
 function monthIn(name) {
-  const text = name.normalize('NFKC').replace(/[\s'’]/g, '');
+  const text = name.normalize('NFKC').replace(/['’](?=2\d(?!\d))/, '20').replace(/[\s'’]/g, ''); // '25 는 2025년이다
   const [, y = '', m] = MONTHS.map(shape => shape.exec(text)).find(Boolean) ?? [];
   return m === undefined ? undefined : [y && Number(y.length === 2 ? `20${y}` : y), Number(m)].map(Number);
 }
@@ -121,8 +121,17 @@ function monthsAgo([year, month], key) {
 }
 // 이름에 달이 적힌 것들과, 그 가운데 같은 분들이 되풀이되면 볼 달에 가장 가까운 것
 const said = name => [/이번\s*달|당월|금월/, /지난\s*달|저번\s*달|전월/].findIndex(x => x.test(name)); // 이번 달이면 0, 지난달이면 1
-function byMonth(list, { nameOf, namesOf, last, bare = false }) {
+function byMonth(list, { nameOf, namesOf, last, bare = false, look, ago = 0 }) {
   const dated = list.map(x => ({ x, when: bare ? [0, Number(nameOf(x))] : said(nameOf(x)) >= 0 ? [0, (Number(last.slice(5)) + 11 - said(nameOf(x))) % 12 + 1] : monthIn(nameOf(x)) })).filter(x => x.when);
+  // '1월' ~ '12월' 시트에서 볼 달의 뒤, 아직 오지 않은 달의 시트에 낸 것이 적혀 있거나 사람과 금액이 서로 다르면 지난해 파일이다. 미리 복사해 둔 시트는 서로 같다
+  const month = Number(last.slice(5));
+  const downs = dated.slice(1).filter((x, i) => (dated[i].when[1] - x.when[1] + 12) % 12 === 1).length;
+  const order = downs * 2 > dated.length ? dated.slice().reverse() : dated; // 새 달을 맨 앞에 두는 파일
+  const at = look ? order.findIndex(x => !x.when[0] && x.when[1] === month) : -1;
+  const later = at < 0 ? [] : order.slice(at + 1).filter(x => !x.when[0] && (x.when[1] - month + 12) % 12 > 0);
+  if (later.some(x => (x.when[1] - month + 12) % 12 > ago + 5) && (later.some(x => (x.when[1] - month + 12) % 12 > ago + 5 && look(x.x).paid) || new Set(later.map(x => look(x.x).all)).size > 1)) {
+    order[at].when = [Number(last.slice(0, 4)) - 1, month];
+  }
   if (new Set(dated.map(x => x.when.join())).size < 2) {
     return { dated: [] };
   }
@@ -161,7 +170,8 @@ export function sheetsOf(file, months = [], today = dateToday()) {
   }
   const table = ({ sheet }) => asList(sheet, file);
   const namesOf = x => table(x).people.map(y => plain(y.name));
-  const [year] = /20\d\d(?!\s*학년|\d)/.exec(file.name) ?? [];
+  const [, long, short] = /(20\d\d)(?!\s*학년|\d)|(?:^|\D)(2\d)년(?!생)/.exec(file.name) ?? [];
+  const year = long ?? (short && `20${short}`);
   const nameOf = x => (year && /^\s*\d{1,2}\s*월/.test(x.sheet.name) ? `${year}년 ${x.sheet.name}` : x.sheet.name); // '2026년 회비.xlsx' 의 '1월' 시트는 2027년 1월 것이 아니다
   // 제목 줄을 아는 시트가 있으면, 제목을 모르고 사람이나 가게 이름도 거의 없는 시트(지출, 상품, 집계)는 명단이 아니다. 반마다 제목이 다른 시트는 읽는다
   const isCost = x => /^(?:내용|내역|항목|적요|사용처|지출|비목)/.test(tidy(table(x).columns.find(y => y.what === 'name')?.name)); // '내용, 금액' 은 쓴 돈이다
@@ -170,10 +180,19 @@ export function sheetsOf(file, months = [], today = dateToday()) {
   const main = some.filter(x => !ASIDE.test(nameOf(x)));
   const whole = main.filter(x => !/미납|미수/.test(nameOf(x))); // '회원명단' 에서 옮겨 적은 '12월 미납' 은 읽지 않고, '완납' 과 '미납' 으로 나눈 것은 모두 읽는다
   const members = new Set(whole.flatMap(namesOf));
-  const payers = !main.length ? some : !whole.length ? main : main.filter(x => whole.includes(x) || namesOf(x).filter(y => !members.has(y)).length > namesOf(x).length / 2);
-  const bare = payers.every(x => /^(?:1[0-2]|[1-9])$/.test(nameOf(x).trim())); // '1', '2', '3' 은 달일 수도 반일 수도 있다
+  const every = !main.length ? some : !whole.length ? main : main.filter(x => whole.includes(x) || namesOf(x).filter(y => !members.has(y)).length > namesOf(x).length / 2);
   const last = months[months.length - 1] ?? today.slice(0, 7); // 통장을 아직 넣지 않았으면 이번 달
-  const { dated, near } = byMonth(payers, { nameOf, namesOf, last, bare });
+  // 시트마다 여러 달이 든 장부(상반기와 하반기, 1학기와 2학기)에 같은 분들이 되풀이되면 볼 달의 칸이 있는 시트만 읽는다
+  const monthsOn = x => unique(table(x).columns.flatMap(y => monthsIn(y.name)));
+  const having = every.filter(x => monthsOn(x).length > 2 && monthsOn(x).includes(Number(last.slice(5))));
+  const here = new Set(having.flatMap(namesOf));
+  const payers = every.filter(x => having.includes(x) || monthsOn(x).length < 3 || namesOf(x).filter(y => here.has(y)).length < namesOf(x).length / 2);
+  const bare = payers.every(x => /^(?:1[0-2]|0?[1-9])$/.test(nameOf(x).trim())); // '1', '2', '3' 은 달일 수도 반일 수도 있다
+  const look = x => ({
+    paid: table(x).columns.some(y => ['got', 'mark'].includes(y.what) && x.sheet.rows.slice(table(x).head + 1).filter(cells => tidy(cells[y.i])).length * 2 > table(x).people.length),
+    all: table(x).people.map(y => `${plain(y.name)} ${y.due}`).join(),
+  });
+  const { dated, near } = byMonth(payers, { nameOf, namesOf, last, bare, look, ago: Math.max(0, gap(last, today.slice(0, 7))) });
   if (near) { // 달마다 같은 분들이 되풀이된다
     return fresh(near, namesOf).map(x => ({ ...x, split: true }));
   }
@@ -188,7 +207,17 @@ export function sheetsOf(file, months = [], today = dateToday()) {
     const had = new Set(namesOf(cover));
     return payers.filter(x => x === cover || namesOf(x).some(y => !had.has(y))).map(x => (x === cover ? x : { ...x, had }));
   }
-  return fresh(payers, namesOf, 0.1, (x, names) => names.length + (table(x).people.some(y => y.due) ? 0.5 : 0)); // 크기가 같으면 금액이 적힌 것
+  const hasDue = x => table(x).people.some(y => y.due) && !table(x).dated; // '날짜, 이름, 금액' 은 낸 돈을 적은 것일 수 있다
+  const good = fresh(payers, namesOf, 0.1, (x, names) => names.length * (hasDue(x) ? 1.25 : 1) + (table(x).people.some(y => y.due) ? 0.5 : 0)); // 금액이 적힌 시트가 사람이 조금 적더라도 먼저다
+  const had = new Set(good.filter(hasDue).flatMap(namesOf));
+  const stem = x => plain(x.sheet.name).replace(/\d|sheet|시트|사본|복사본?|백업|최종|수정|이전|예전/g, '');
+  const isCopy = (a, b) => stem(a).includes(stem(b)) || stem(b).includes(stem(a)) || isTwin(...[a, b].map(x => ({ tables: [{ table: table(x) }] })));
+  return payers.flatMap((x) => {
+    if (had.size && !hasDue(x)) { // '회비' 시트가 있으면 '회원명단' 에서는 거기에 없는 분만 더 읽는다
+      return namesOf(x).some(y => !had.has(y)) ? [{ ...x, had }] : [];
+    }
+    return good.includes(x) || (hasDue(x) && !good.some(y => isCopy(x, y))) ? [x] : []; // 같은 분들이라도 '수학' 과 '영어', '월세' 와 '관리비' 는 따로 받을 돈이다
+  });
 }
 
 // ---- 명단. 여기서 받은 파일은 이번 명단이 따로 있으면 입금자 이름만 빌려 쓴다
@@ -370,7 +399,13 @@ export function reckon({ files, answers = {}, span: asked, start = 1, monthly, d
   const since = people.map(x => x.day).filter(Boolean).map(x => keyOf(x, start)).sort()[0] ?? '';
   const long = shut.filter(x => x >= since);
   const fits = keys => match(people, inside(keys)).people.filter(x => x.state === 'ok').length;
-  const now = !span && wide && !often && long.length > 1 && fits(long) > fits(usual) ? long : usual;
+  const both = !span && wide && !often && long.length > 1 && fits(long) > fits(usual) ? long : usual;
+  const split = used.some(x => x.split || x.tables.some(y => y.split));
+  const isBoth = () => { // 두 달 모두 보낸 분이 절반을 넘는지
+    const got = match(people, inside(both), { monthly: true, months: both.length }).people.filter(x => x.got);
+    return got.filter(x => x.months.size > 1).length > got.length / 2;
+  };
+  const now = !span && split && both.length > 1 && isBoth() ? [main] : both; // 달마다 금액이 따로 적혀 있으면 한 달의 금액으로 두 달을 셀 수 없다
   const deposits = inside(now);
   // 명단에 다달이 내는 돈이라고 적히지 않았으면 들어온 돈을 보고 안다. 달수만큼 낸 분이 한 번만 낸 분보다 많으면 다달이 내는 돈이다
   const isEach = () => {
@@ -389,6 +424,11 @@ export function reckon({ files, answers = {}, span: asked, start = 1, monthly, d
   const old = now.filter(isOld);
   const sinceWord = tables.flatMap(x => x.table.columns).find(x => x.what === 'since')?.name ?? '';
   const groups = unique(tables.map(x => x.table.columns.find(y => y.what === 'group')?.name ?? '')); // 모임이면 '직책', 학원이면 '학년' 일 수도 있다
+  // '12월' 칸의 '12/31' 이나 '1/5' 가 오늘보다 뒤면 내기로 한 날이다
+  const isAhead = (text, key) => {
+    const day = text ? dayOf(text, Number(key.slice(0, 4))) : '';
+    return Boolean(day) && (gap(day.slice(0, 7), key) > 6 ? `${Number(day.slice(0, 4)) + 1}${day.slice(4)}` : day) > today;
+  };
   people.forEach((x) => {
     x.joined = x.since; // 받는 파일에는 적힌 날을 그대로 적는다
     x.told && x.when && now.length && !lasts(x.told) && !now.some(key => monthsAgo(x.when, key) === 0) && (x.told = ''); // '12월' 시트의 '납부 O' 는 1월 것을 냈다는 말이 아니다
@@ -397,7 +437,7 @@ export function reckon({ files, answers = {}, span: asked, start = 1, monthly, d
     x.ahead = later && x.since && often ? `${sinceWord} ${x.since}` : ''; // 감추지 않고 까닭과 함께 보인다
     x.told ||= x.ahead;
     x.since &&= `${keyOf(x.since, start)}-01`;
-    const marks = now.map(key => x.ticks?.get(key) ?? (old.includes(key) ? undefined : x.ticks?.get(Number(key.slice(5)))));
+    const marks = now.map(key => x.ticks?.get(key) ?? (old.includes(key) ? undefined : x.ticks?.get(Number(key.slice(5))))).map((text, i) => (isAhead(text, now[i]) ? undefined : text));
     x.told ||= marks.length && marks.every(Boolean) ? `${Number(now[now.length - 1].slice(5))}월 ${marks[marks.length - 1]}` : '';
     x.done = now.filter((_, i) => marks[i]); // 두 달을 볼 때 이미 받았거나 쉰 달
   });
@@ -443,7 +483,7 @@ export function reckon({ files, answers = {}, span: asked, start = 1, monthly, d
     deposits,
     twice,
     months,
-    split: used.some(x => x.split || x.tables.some(y => y.split)), // 달마다 나눈 명단에서 한 달 것만 읽었는지. 두 달을 함께 보면 한 달의 명단으로 두 달을 세게 된다
+    split, // 달마다 나눈 명단에서 한 달 것만 읽었는지. 두 달을 함께 보면 한 달의 명단으로 두 달을 세게 된다
     span: now,
     monthly: each,
     regular: each || often, // 받을 금액이 다달이 내는 돈인지
