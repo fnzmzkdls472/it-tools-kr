@@ -184,13 +184,14 @@ function guess(rows) {
   const isWon = x => dueOf(x) >= 1000 && !isPhone(phoneOf(x)) && !dayOf(x) && (dueOf(x) % (dueOf(x) > 9999 ? 10 : 100) === 0 || /[,만천원]/.test(tidy(x))); // 4567 은 전화 뒷자리다
   const [money] = columns.filter(c => c !== name[1]).map(c => [share(c, isWon), c]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   const phone = columns.find(c => share(c, x => isPhone(phoneOf(x))) > 0.5);
+  const many = columns.find(c => c > name[1] && c !== phone && share(c, x => countOf(x) !== undefined && !/^\d+$/.test(tidy(x))) > 0.5); // 이름 뒤의 '2박스', '3명'. 숫자만 있으면 학년이나 나이일 수 있다
   const top = rows.findIndex(cells => cells.some(x => tidy(x)));
   const strange = money?.[0] > 0.5 && tidy(rows[top][money[1]]) && !dueOf(rows[top][money[1]]) && !FREE.test(flat(rows[top][money[1]])) && !hasMoney(rows[top]); // 첫 줄의 돈 칸에 '돈' 이라고 적었다
   const told = rows.slice(0, LOOK).findIndex(cells => cells.map(labelOf).filter(Boolean).length > 1 && !hasMoney(cells)); // '받으실 분' 처럼 이름 칸의 제목만 모르는 것
   const head = told < 0 && strange ? top : told;
   const known = head < 0 ? [] : rows[head].map(labelOf);
   const free = (what, c, i) => c === i && !known.includes(what);
-  return { head, guessed: true, titles: head < 0 ? [] : rows[head].map(tidy), marks: columns.map(c => (c === name[1] ? 'name' : known[c] || (money?.[0] > 0.5 && free('due', c, money[1]) ? 'due' : free('phone', c, phone) ? 'phone' : ''))) };
+  return { head, guessed: true, titles: head < 0 ? [] : rows[head].map(tidy), marks: columns.map(c => (c === name[1] ? 'name' : known[c] || (money?.[0] > 0.5 && free('due', c, money[1]) ? 'due' : free('phone', c, phone) ? 'phone' : free('count', c, many) ? 'count' : ''))) };
 }
 
 // 종이 한 장에 맞추려고 같은 표를 옆으로 나란히 놓은 것(번호 이름 회비 | 번호 이름 회비)은 아래로 이어 붙인다
@@ -220,6 +221,9 @@ function isNote(cells, at, single) {
 const AWAY = /^(?:휴원|휴회|휴학|휴관|퇴원|퇴회|탈퇴|탈회|퇴소|퇴실|중단|정지|해지|취소|환불|반품|주문취소|취소완료|결제취소|환불완료|수강취소)(?!예정|신청)/;
 const SPARED = /^(?:전액)?면제|^무료|^무상|^장학/; // 달 칸에 적은 것. 0 은 받지 못했다는 말일 수도 있다
 const NOTED = /^(?:휴원|휴회|휴학|휴관|퇴원|퇴회|탈퇴|탈회|퇴소|퇴실|불참|취소|환불)(?:중|함|처리)?$/; // 비고에 이 말만 적은 분
+const COMING = /^(?!.*(?:뒤풀이|뒷풀이|2차|식사|점심|저녁|버스|차량|숙박)).*(?:참석|참가|참여|신청)(?:여부|유무|확인|의사|.*\?)?$/; // '참석여부', '송년회에 참석하시나요?'. 뒤풀이에만 안 가는 분은 아니다
+const NAY = /^(?:[x×✕✖❌n]|no|아니오|아니요|(?:미|불)(?:참석?|참가|신청))(?:함|예정|합니다|입니다|할게요|이요)?$/;
+const AYE = /^(?:참석|참가|참여|신청|[oㅇ○◯y]|네|예|yes)(?:함|예정|합니다)?$/;
 // 통장에 이름이 없어도 되는 분. 카드나 현금으로 내거나, 이미 받았다고 적어 둔 분이다. '미납', '입금대기', 'X' 는 아니다
 const ELSE = /^(?:(?:신용|체크|삼성|현대|국민|신한|롯데|비씨|bc|하나|우리|농협)?카드|현금|현장|방문|지역화폐|제로페이|바우처|상품권|포인트|(?:네이버|카카오|삼성|애플|토스|쿠팡|스마일)페이|네이버페이포인트|간편결제|휴대폰결제|핸드폰결제|페이코|cms)(?:결제|납부|수납|완납|완료|단말기|자동결제|정기결제)*$/;
 const DONE = /^(?:[oㅇ○◯●v✓✔☑√y]|yes|ok|완|완납|완료|납부|납입|입금|수납|영수|결제완료|입금완료|납부완료|납입완료|수납완료|입금확인|입금됨|납부함|냄|냈음|받음|받았음|발주확인|(?:상품|배송)준비중?|배송중|배송완료|발송완료|구매확정)$/;
@@ -489,7 +493,7 @@ export function listOf({ rows: given }, { picks = {}, sum: how, view } = {}) {
   const months = all('month');
   const fee = dues.length || !months.length ? undefined : feesOf(body, months, wonAt);
   const less = 'due' in picks ? undefined : lessOf(titles, dues, body, wonAt);
-  const wonIn = cells => (sum(dues.map(i => wonAt(cells, i))) - (less?.(cells) ?? 0)) * (many < 0 ? 1 : countOf(cells[many]) ?? 1);
+  const wonIn = cells => (sum(dues.map(i => wonAt(cells, i))) - (less?.(cells) ?? 0)) * (many < 0 ? 1 : countOf(cells[many], true) ?? 1);
   // 전화가 여러 칸이면 줄마다 돈 이야기를 할 분의 휴대폰부터
   const calls = all('phone').map(i => ({ i, rank: phoneRank(tidy(got.titles[i])) })).sort((a, b) => a.rank - b.rank || a.i - b.i);
   const phonesIn = cells => Array.from(new Set(calls.map(({ i, rank }) => ({ one: phoneOf(cells[i]), rank })).filter(x => x.one).sort((a, b) => a.rank - b.rank || Number(isMobileish(b.one)) - Number(isMobileish(a.one))).map(x => x.one)));
@@ -528,7 +532,7 @@ export function listOf({ rows: given }, { picks = {}, sum: how, view } = {}) {
     unit: unitIn(cells, n),
     phone: phonesIn(cells)[0] ?? '',
     phones: phonesIn(cells),
-    count: dues.length || fee || count === undefined ? undefined : countOf(cells[count]) === undefined ? undefined : countOf(cells[count]) + (titles[count].startsWith('동반') ? 1 : 0), // 금액이 없는 신청 명단의 수량
+    count: dues.some(i => tidy(cells[i])) || fee || count === undefined ? undefined : countOf(cells[count], true) === undefined ? undefined : countOf(cells[count], true) + (titles[count]?.startsWith('동반') ? 1 : 0), // 금액이 없는 신청 명단의 수량
     group: groups[n],
     day: day === undefined ? '' : dayOf(cells[day]),
     since: since === undefined ? '' : dayOf(cells[since]),
@@ -536,7 +540,8 @@ export function listOf({ rows: given }, { picks = {}, sum: how, view } = {}) {
     told: told(cells),
     ticks: new Map([...ours < 0 ? [] : [[stamp(ours), toldIn(text(cells, note), { note: true })]], ...ticks.map(([month, i]) => [month, toldIn(cells[i]) || (typeof cells[i] === 'string' && (dayOf(cells[i], 2000) || AWAY.test(flat(cells[i])) || SPARED.test(flat(cells[i]))) ? tidy(cells[i]) : '')])].filter(x => x[1])), // 낸 날이나 '휴원' 을 적어 두기도 한다
     free: dues.length > 0 && !more.length && (FREE.test(flat(cells[dues[0]])) || /^[-–—]+$/.test(tidy(cells[dues[0]]))) && !wonIn(cells), // 0원이나 면제라고 적은 분
-    away: [...marked, ...dues, ...ticks.map(x => x[1]).filter(stamp)].some(i => AWAY.test(flat(cells[i]))) || (note !== undefined && NOTED.test(flat(cells[note]))),
+    away: [...marked, ...dues, ...ticks.map(x => x[1]).filter(stamp)].some(i => AWAY.test(flat(cells[i]))) || (note !== undefined && NOTED.test(flat(cells[note])))
+      || (titles.some((x, i) => i !== at && (NOTED.test(flat(cells[i])) || (COMING.test(flat(x)) && NAY.test(flat(cells[i]))))) && !cells.some((x, i) => i !== at && !marked.includes(i) && AYE.test(flat(x)))),
   }));
   const joined = join(people.filter(x => !x.away), { firm, dated: day !== undefined, sorts: /^(?:구분|분류)$/.test(titles[group]), counted: people.some(x => x.count !== undefined), sum: how });
   joined.forEach((x) => { // 반품이 더 많거나 수량이 0 이면 받을 돈이 없다
