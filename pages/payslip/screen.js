@@ -430,10 +430,10 @@ export function start(code) {
   }
   const rows = new Map(); // '항목|사람' → 셈한 것을 적는 자리
   const wrote = new Set(); // 이번에 계산방법을 글로 적은 항목. 나머지는 지난번에 적은 글이다
-  function tally({ rows: some, lacks, unit }) {
+  function tally({ rows: some, lacks, unit, spare }) {
     const n = some.filter(x => x.guess).length;
     const gap = some.some(x => x.gap) ? ` 금액과 다른 분은 ${unit === '일' ? '날수나' : '시간이나'} 곱하는 값을 고치세요. 주휴수당처럼 함께 넣은 돈이 있으면 ‘글로 적기’를 눌러 적으시면 됩니다.` : '';
-    return `${!some.length ? '이 항목의 금액이 적힌 분이 없습니다.' : lacks ? `${comma(some.length)}명 가운데 ${comma(lacks)}명 것이 비어 있습니다.` : `${comma(some.length)}명 것을 모두 적었습니다.`}${n ? ` ${comma(n)}명 것은 금액을 시급으로 나누어 ${unit === '일' ? '며칠인지' : '몇 시간인지'} 적어 두었습니다. 맞는지 보아 주세요.` : ''}${gap}`;
+    return `${!some.length ? '이 항목의 금액이 적힌 분이 없습니다.' : lacks ? `${comma(some.length)}명 가운데 ${comma(lacks)}명 것이 비어 있습니다.` : spare ? `${comma(some.length - spare)}명 것을 적었습니다. 비워 둔 ${comma(spare)}명은 금액만 찍습니다. 달마다 같은 분이면 그대로 두셔도 됩니다.` : `${comma(some.length)}명 것을 모두 적었습니다.`}${n ? ` ${comma(n)}명 것은 금액을 시급으로 나누어 ${unit === '일' ? '며칠인지' : '몇 시간인지'} 적어 두었습니다. 맞는지 보아 주세요.` : ''}${gap}`;
   }
   function made({ way, n, gap, other }, { by, unit }) {
     return gap
@@ -847,7 +847,8 @@ export function start(code) {
     const card = pack && $('fix')?.content.cloneNode(true);
     card && card.querySelector('a.btn').addEventListener('click', () => {
       try {
-        one?.sample || sessionStorage.setItem(HANDED, monthly({ people: people.length, items: list.length, cuts: new Set(people.flatMap(x => x.cut.map(y => y.label))).size }));
+        const seen = people.filter(x => !x.hidden);
+        one?.sample || sessionStorage.setItem(HANDED, monthly({ people: seen.length, items: list.length, cuts: new Set(seen.flatMap(x => x.cut.map(y => y.label))).size }));
       }
       catch {
         // 저장이 막힌 브라우저에서는 신청 칸이 빈 채로 열린다

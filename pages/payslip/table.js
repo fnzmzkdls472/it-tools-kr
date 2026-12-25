@@ -1,7 +1,7 @@
 // 시트에서 급여대장을 찾아 사람마다 나눈다. 한 줄이 한 사람인 표, 한 사람이 두세 줄인 표, 사람이 옆으로 늘어선 표를 모두 같은 꼴로 만든다
 import { PLAIN, personLike } from '../mask/words.js';
 import { dayIn, unnumbered, won } from './amount.js';
-import { bare, flat, groupOf, isTail, isTotal, labelOf, spaced } from './labels.js';
+import { bare, flat, groupOf, isTail, isTotal, labelOf, spaced, uncounted } from './labels.js';
 
 const WIDE = 200; // 칸은 이만큼까지 본다
 const DEEP = 6; // 제목이 이보다 여러 줄이면 제목이 아니다
@@ -340,7 +340,7 @@ function findName(rows, columns, { to, end, tall }) {
 }
 
 // '홀계', '주방 계' 처럼 성이 아닌 말로 끝나는 이름. 사람 이름일 수도 있어서(서정계) 이것만 보고 버리지 않는다
-const maybeTotal = x => /^(?:.{1,8}(?:계|합|\d명|팀|부|과|조|파트|지점|매장)|총.{1,6}|전체.{0,4})$/.test(flat(x));
+const maybeTotal = x => /^(?:.{1,8}(?:계|합|\d명|팀|부|과|조|파트|지점|매장)|총.{1,6}|전체.{0,4})$/.test(uncounted(x));
 // 더한 줄의 이름일 수 없는 줄: 생년월일이나 입사일이 적혀 있다
 const isSomeone = (x, columns) => columns.some((y, i) => y.kind === 'who' && ['birth', 'rrn', 'join'].includes(y.key) && has(x.cells[i]) && /\d{4}/.test(flat(x.cells[i])));
 // 부서나 지점의 이름처럼 보여서 물어보지 않아도 되는 것
@@ -392,7 +392,7 @@ function sift({ people, totals, columns, ...rest }) {
           add[j] += n;
         });
         count += 1;
-        sum[r] = (count > 1 || (named && /(?:계|합|명)$/.test(flat(people[r].name)))) && fits(add, count);
+        sum[r] = (count > 1 || (named && /(?:계|합|명)$/.test(uncounted(people[r].name)))) && fits(add, count);
       }
     }
   });

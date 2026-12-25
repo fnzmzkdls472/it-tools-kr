@@ -185,6 +185,8 @@ describe('글자 때문에 틀리는 것', () => {
     expect(await ids(people(times(7, n => 19900100 + n)))).toEqual([]);
     expect(await ids({ 명부: { rows: people(texts).명부.rows.map((row, i) => i ? row : ['이름', '가입한 날', '회비']) } })).toEqual(['dates']);
     expect(await ids(people([...texts.slice(0, 3), ...times(4, n => ({ v: 33000 + n, s: 1 }))]), DAY)).toEqual(['dates']);
+    // 장부의 이름에 든 '생일' 은 그 칸의 제목이 아니다
+    expect(await ids({ 주문: { rows: [['12월 생일케이크 주문 장부'], ['찾는 날', '이름', '금액'], ...times(7, n => [`2026.12.1${n}`, `손님${n}`, 30000 + n])] } })).toEqual(['dates']);
   });
 
   it('열여섯 자리 번호의 끝자리가 바뀌었다', async () => {

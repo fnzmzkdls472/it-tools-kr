@@ -4,6 +4,7 @@ import { personKey } from './orders.js';
 import { alike, isMasked, nameKey, phoneKey, phonesOf, sameAddress, sameKey, sameTown, tidy, toDoor } from './people.js';
 
 const numberKey = text => tidy(text).replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+const bareKey = key => (/^\d+$/.test(key) ? key.replace(/^0+(?=\d)/, '') : key); // 엑셀 화면의 001001 과 다른 파일의 1001 은 같은 번호다
 const wordKey = text => tidy(text).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 export const trackOf = value => tidy(value).replace(/[\s-]/g, '');
 export const isTrack = text => /^[a-z]{0,3}\d{8,14}[a-z]{0,2}$/i.test(text);
@@ -118,11 +119,11 @@ export function attach(lines, tracks, chosen = {}) {
     owner[i] = p;
   }));
   const index = { byTail: pages(people, x => x.calls, x => x.slice(-4)), byFirst: pages(people, x => [x.key], x => x[0]) };
-  const byId = new Map();
-  lines.forEach((x, i) => [x.no, x.order].map(numberKey).filter(y => y.length > 3).forEach((id) => {
-    byId.has(id) || byId.set(id, []);
-    byId.get(id).push(i);
-  }));
+  const [byId, byBare] = [new Map(), new Map()]; // 적힌 그대로 먼저 찾고, 없으면 앞의 0 을 떼고 찾는다
+  lines.forEach((x, i) => [x.no, x.order].map(numberKey).filter(y => y.length > 3).forEach(id => [[byId, id], [byBare, bareKey(id)]].forEach(([map, y]) => {
+    map.has(y) || map.set(y, []);
+    map.get(y).push(i);
+  })));
   const names = new Map();
   tracks.forEach(({ name }) => names.set(nameKey(name), (names.get(nameKey(name)) ?? 0) + 1));
   const once = name => names.get(nameKey(name)) === 1;
@@ -136,7 +137,7 @@ export function attach(lines, tracks, chosen = {}) {
       pick ? got[byPerson.get(pick)].push({ t, ...track }) : lonely.push(t);
       return;
     }
-    const lines = new Set(track.ids.flatMap(id => byId.get(id) ?? []));
+    const lines = new Set(track.ids.flatMap(id => byId.get(id) ?? byBare.get(bareKey(id)) ?? []));
     const who = Array.from(new Set(Array.from(lines, i => owner[i]))).sort((a, b) => a - b);
     if (!who.length) {
       rest.push(t);

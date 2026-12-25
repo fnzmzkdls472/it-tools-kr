@@ -26,6 +26,15 @@ describe('시간과 시급이 적힌 대장', () => {
     const none = people.map(x => ({ ...x, rate: [] }));
     expect(said(findWay(none, '연장근로수당'))).toEqual(['김보기 16시간 × 12,000원 × 1.5', '이하늘 10시간 × 12,000원 × 1.5']);
   });
+  it('상여가 있는 달에도 월급의 209분의 1로 셈한다. 상여를 넣어야 맞는 회사는 그렇게 한다', () => {
+    const paid = (name, base, food, hours, bonus, rate) => person(name, [['기본급', base, 'base'], ['식대', food, 'food'], ['상여금', bonus], ['연장수당', Math.round(rate * hours * 1.5), 'over']], { work: [['연장시간', hours, 'over']] });
+    const some = [['김보기', 2700000, 200000, 12], ['이하늘', 2500000, 200000, 9], ['박구름', 2308000, 200000, 16]];
+    const ways = list => said(findWay(list, '연장수당')).map(x => x.replace(/^\S+ /, ''));
+    [0.5, 1, 2].forEach((part) => { // 상여가 월급의 절반, 한 배, 두 배인 달
+      expect(ways(some.map(([name, base, food, hours]) => paid(name, base, food, hours, (base + food) * part, (base + food) / 209)))).toEqual(['12시간 × 13,875.6원 × 1.5', '9시간 × 12,918.66원 × 1.5', '16시간 × 12,000원 × 1.5']);
+    });
+    expect(ways(some.map(([name, base, food, hours]) => paid(name, base, food, hours, 209000, (base + food + 209000) / 209)))).toEqual(['12시간 × 14,875.6원 × 1.5', '9시간 × 13,918.66원 × 1.5', '16시간 × 13,000원 × 1.5']);
+  });
   it('맞지 않으면 적지 않는다', () => {
     const odd = people.map(x => ({ ...x, earn: x.earn.map(y => y.key === 'over' ? { ...y, won: y.won + 5000 } : y) }));
     expect(findWay(odd, '연장근로수당').size).toBe(0);
@@ -76,6 +85,10 @@ describe('달라지는 항목인지의 첫 짐작', () => {
 describe('적은 시간으로 셈한 말 만들기', () => {
   it('금액을 시간과 곱하는 값으로 나누어 한 시간의 돈을 적는다', () => {
     expect([rateFrom(288000, 16, 1.5), rateFrom(344500, 12.5, 1.5), rateFrom(430620, 24, 1.5)]).toEqual([12000, 18373, 11961.67]);
+  });
+  it('기본급은 기본급에서 거꾸로 셈하지 않는다. 누구나 209시간이 된다', () => {
+    const list = [person('김보기', [['기본급', 687500, 'base']]), person('이하늘', [['기본급', 924000, 'base']])];
+    expect(countsFrom(list.map(x => ({ person: x, won: x.earn[0].won })), 1, '시간', '기본급').size).toBe(0);
   });
   it('시급을 알면 금액에서 시간을 거꾸로 셈한다. 딱 떨어질 때만', () => {
     const [a, b] = [person('김보기', [], { rate: [['시급', 12000, 'hour']] }), person('이하늘', [], { rate: [['시급', 12000, 'hour']] })];

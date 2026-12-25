@@ -51,7 +51,9 @@ export async function texts(tools, rest) {
       // 날짜
       const days = words.filter(i => isDay(s.value[i]));
       const real = list.filter(i => s.kind[i] === NUMBER && isDate(s, i)).length;
-      const born = !real && words.some(i => /생년|생일/.test(s.value[i])); // 생년월일은 셈에 쓰지 않으니, 모두 글자로 적었으면 일부러 그렇게 한 것이다
+      const [top] = list.filter(i => (s.kind[i] === TEXT && isDay(s.value[i])) || like8(s.value[i]));
+      const head = words.filter(i => s.row[i] < s.row[top]).pop(); // 날짜 바로 위의 글이 그 칸의 제목이다. 맨 위의 '생일케이크 주문 장부' 는 보지 않는다
+      const born = !real && head !== undefined && /생년|생일/.test(s.value[head]); // 생년월일은 셈에 쓰지 않으니, 모두 글자로 적었으면 일부러 그렇게 한 것이다
       if (days.length && !born && (real >= 3 || days.length >= 5)) {
         days.filter(i => !isHead(sheet, s.row[i])).forEach(i => dates.push(spot(sheet, i, { real })));
       }

@@ -43,6 +43,14 @@ function indexOf(people) {
     unique([main, ...names.map(x => keysOf(x).main)]).forEach(key => holes(key).forEach(x => add(near, x, { p, key })));
     return main;
   });
+  [whole, own].forEach((map) => { // 엑셀에 0101 로 보이는 호수를 통장에는 101 로 적어 보낸다. 101 이 따로 있으면 그분의 것이다
+    const bare = new Map();
+    map.forEach((who, key) => {
+      const short = key.replace(/^0+(?=\d+$)/, '');
+      map.has(short) || who.forEach(p => add(bare, short, p));
+    });
+    bare.forEach((who, key) => map.set(key, who));
+  });
   const names = new Map([...own.keys(), ...others.keys()].map(key => [key, { who: unique([...own.get(key) ?? [], ...others.get(key) ?? []]), family: !own.has(key) }]));
   const folks = people.map(({ names: list = [] }) => list.map(x => keysOf(x).main));
   return { whole, names, mains, folks, starts, units, doors, tails, dues, near, cores, givens, longest: Array.from(names.keys()).reduce((n, x) => Math.max(n, x.length), 0) };

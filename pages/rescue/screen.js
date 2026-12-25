@@ -38,7 +38,7 @@ export function start(code) {
   const other = () => h('p.v-other', button('button', '다른 파일 고르기', again));
   const part = (id, asked) => { // asked: 신청 칸에 미리 적어 둘 글
     const one = $(id)?.content.cloneNode(true) ?? false;
-    one && asked && one.querySelector('a.btn').addEventListener('click', () => { // 글 안의 무료 도구로 가는 줄은 빼고
+    one && asked && !job?.trying && one.querySelector('a.btn').addEventListener('click', () => { // 글 안의 무료 도구로 가는 줄은 빼고
       try {
         sessionStorage.setItem(HANDED, asked);
       }
@@ -230,9 +230,9 @@ export function start(code) {
   }
 
   // ---- 파일 하나를 연다. source: 이름만 고쳐 줄 때 쓸 원래 파일
-  async function see(name, load, source) {
+  async function see(name, load, source, trying = false) { // trying: 본보기. 본보기에서 나온 것은 신청 칸으로 넘기지 않는다
     job?.stop();
-    const mine = { stop: () => {} };
+    const mine = { stop: () => {}, trying };
     job = mine;
     drop.classList.add('busy');
     say(['읽고 있습니다. ', button('button', '그만두기', () => {
@@ -282,7 +282,7 @@ export function start(code) {
       throw Object.assign(new Error('net'), { why: 'net' });
     }
     return answer.arrayBuffer();
-  }));
+  }, undefined, true));
   dropping(drop, choose);
   drop.classList.add('ready');
 }

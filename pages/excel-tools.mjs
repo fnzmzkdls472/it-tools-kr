@@ -30,6 +30,6 @@ export const sellTools = wide => links(SELL_LINKS, wide);
 // 회비나 수강료를 받는 곳이 달마다 쓰는 것
 export const dueTools = wide => links(DUES, wide);
 // 직원에게 월급을 주는 곳이 달마다 쓰는 것
-export const payTools = wide => links(PAY, wide);
+export const payTools = wide => links(PAY.slice(0, 2), wide); // 안내 글은 첫 화면 아래의 '서류 쓰는 법' 에 있다
 // own: 지금 보고 있는 쪽의 주소(저를 가리키지 않는다)
 export const excelTools = own => links([...FIX_LINKS, DUES[0], PAY[0], ...SELL_LINKS].filter(([path]) => path !== own));

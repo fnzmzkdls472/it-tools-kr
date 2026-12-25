@@ -204,10 +204,8 @@ describe('이름만 엑셀인 파일', () => {
 });
 
 describe('맡기려고 신청 칸에 미리 적는 글', () => {
-  it('칸 이름만 적는다. 제목 줄이 없으면 몇 칸인지만 적는다', async () => {
-    const said = daily((await table(ORDERS)).info);
-    expect(said).toMatch(/^이런 표를 자주 받습니다\. 칸이 11개입니다: 주문일시, 주문번호, 받는 분, /);
-    expect(said).not.toMatch(/홍길동|01012345678|예시로/);
+  it('몇 칸인지만 적는다. 근무표처럼 칸 이름이 사람 이름인 표가 있다', async () => {
+    expect(daily((await table(ORDERS)).info).split('\n')[0]).toBe('이런 표를 자주 받습니다. 칸이 11개입니다.');
     const bare = await table('홍길동,01012345678,3\n김예시,01087654321,5\n이견본,01011112222,7\n');
     expect(bare.first.head).toBe(-1);
     expect(daily(bare.info).split('\n')[0]).toBe('이런 표를 자주 받습니다. 칸이 3개입니다.');

@@ -4,6 +4,7 @@ import { comma } from '../phone/core/money.js';
 import { countOf, flat } from './labels.js';
 
 export const TIMES = [1.5, 1, 2, 0.5, 2.5]; // 곱하는 값
+const BONUS = /상여|보너스|명절|떡값/;
 const HOURS = 209; // 주 40시간인 월급의 통상임금 산정 기준시간 수
 const VARIES = ['over', 'night', 'holiday', 'holidayOver', 'weekly', 'annual'];
 const OTHER = /인센티브|성과|커미션|수수료|판매|실적|당직|숙직|강사료|강의료|건수|일비|출장|추가|소급/;
@@ -27,7 +28,7 @@ export function variesAt({ key, label, won }, person) {
     return VARIES.includes(key) || OTHER.test(flat(label));
   }
   const counts = person.work.filter(x => ['hours', 'days'].includes(x.key));
-  const fixed = rate => [won, ...monthly(person).map(x => x.whole)].some(x => Math.abs(x / rate - HOURS) <= 1);
+  const fixed = rate => [won, ...monthly(person).filter(Boolean).map(x => x.whole)].some(x => Math.abs(x / rate - HOURS) <= 1);
   return counts.length > 0 && person.rate.some(rate => counts.some(x => isNear(x.n * rate.won, won)) || (!fixed(rate.won) && !/통상/.test(flat(rate.label))));
 }
 
@@ -39,9 +40,11 @@ export function sayWay({ n, unit = '시간', rate, by = 1, day }) {
 // 한 달에 209시간으로 나눈 시급. 어느 금액을 나누었는지 모르므로 몇 가지를 해 본다
 function monthly(person) {
   const base = person.earn.filter(x => x.key === 'base').reduce((sum, x) => sum + x.won, 0);
-  const fixed = person.earn.filter(x => !VARIES.includes(x.key) && !OTHER.test(flat(x.label))).reduce((sum, x) => sum + x.won, 0);
+  const every = person.earn.filter(x => !VARIES.includes(x.key) && !OTHER.test(flat(x.label)));
+  const [all, fixed] = [every, every.filter(x => !BONUS.test(flat(x.label)))].map(list => list.reduce((sum, x) => sum + x.won, 0));
   const food = person.earn.filter(x => ['food', 'car'].includes(x.key)).reduce((sum, x) => sum + x.won, 0);
-  return Array.from(new Set([base, fixed, fixed - food, base + food])).filter(x => x > 0).map(whole => ({ rate: whole / HOURS, whole }));
+  // 상여는 한 달치로 셈하지 않는 회사가 많아서 넣지 않은 것부터 해 보고, 매달 주는 상여를 넣은 것은 맨 나중에 해 본다. 자리는 사람마다 같아야 한다
+  return [base, fixed, fixed - food, base + food, all].map(whole => (whole > 0 ? { rate: whole / HOURS, whole } : undefined));
 }
 
 // 사람마다 이 항목의 금액을 만드는 시간 × 시급 × 곱하는 값을 찾는다. people: 같은 표의 사람들
@@ -66,7 +69,7 @@ export function findWay(people, label) {
     const n = p => p.work.find(x => `${x.key}|${x.label}` === count)?.n;
     const unit = countOf({ key: count.split('|')[0], label: count.split('|')[1] }) || '시간';
     const daily = ['일', '공수'].includes(unit);
-    [...rates, ...[0, 1, 2, 3].map(x => ['month', x])].forEach(([kind, which]) => {
+    [...rates, ...[0, 1, 2, 3, 4].map(x => ['month', x])].forEach(([kind, which]) => {
       const each = kind === 'day' && /단가/.test(which); // '단가' 는 시간마다일 수도, 하루마다일 수도 있다
       const of = kind === 'month' ? p => monthly(p)[which] : p => p.rate.filter(x => `${x.key}|${x.label}` === which).map(x => ({ rate: x.won }))[0];
       const bys = kind === 'day' ? [1, 1.5, 2, 0.5] : ['base', 'weekly', 'annual'].includes(key) ? [1] : key === 'other' ? [1, 1.5, 2] : TIMES;
@@ -156,10 +159,10 @@ export function countsFrom(rows, by, unit, label = '') {
     const n = daily ? fits(won, daily, [1, 0.5, 0.25]) : hourly ? fits(won, hourly * day, unit === '일' ? [1, 0.5] : [1, 0.5, 0.25, 0.1]) : undefined;
     n && found.set(person, { n: Number(n.toFixed(2)), rate: daily ?? hourly, ...(daily || day === 1 ? {} : { day }) });
   });
-  if (found.size || rows.some(({ person }) => person.rate.length)) {
+  if (found.size || rows.some(({ person }) => person.rate.length || person.earn.some(x => x.label === label && x.key === 'base'))) { // 기본급을 기본급의 209분의 1로 나누면 누구나 209시간이 된다
     return found;
   }
-  for (const which of [0, 1, 2, 3]) {
+  for (const which of [0, 1, 2, 3, 4]) {
     const some = rows.map(({ person, won }) => {
       const rate = monthly(person)[which]?.rate;
       return rate && fits(won, rate * day, [1, 0.5]);
