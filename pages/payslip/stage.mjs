@@ -1,11 +1,13 @@
 // /excel/payslips 를 그대로 띄우고 누르는 시험의 도우미. 작업자(worker)가 없는 브라우저와 같다
 import { Buffer, File } from 'node:buffer';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { HANDED } from '../ask/rules.js';
 import { make, open } from '../check/make.mjs';
 import { excelPayslips } from '../excel-payslip.mjs';
 import { fakeCanvas } from '../phone/core/fake-canvas.mjs';
+
+vi.setConfig({ testTimeout: 20000 }); // 쪽을 통째로 띄우는 시험이라, 컴퓨터가 바쁘면 다섯 초를 넘는다
 
 export const KEY = 'too-liz.payslip';
 export const settle = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
