@@ -94,6 +94,22 @@ describe('항목이 많은 사람', () => {
     expect(second.all).toContain('2026년 12월분 임금명세서 계산방법');
     expect(second.all).toContain('별빛국밥 · 김보기');
   });
+  it('적을 계산방법이 없으면 항목이 아무리 많아도 한 쪽이고, 다음 쪽에 있다고 하지 않는다', () => {
+    [[20, 14], [30, 20], [34, 26]].forEach(([n, m]) => {
+      const pages = look(p => pagesOf(p, many(n, m, 0)));
+      expect([n, pages.length, pages[0].over, pages[0].low < A4.h - 3, pages[0].all.includes('다음 쪽')]).toEqual([n, 1, [], true, false]);
+    });
+  });
+  it('맨 아래에 적는 말이 실지급액과 겹치지 않는다', () => {
+    for (let n = 1; n <= 34; n++) {
+      [0, 3, n].forEach((k) => {
+        const [first] = look(p => pagesOf(p, many(n, Math.min(n, 26), Math.min(k, n))));
+        const at = word => first.drawn.find(x => x.str.includes(word))?.y;
+        const [net, said, foot] = ['실지급액', '다음 쪽에 있습니다', 'too-liz.com에서'].map(at);
+        expect([n, k, (said ?? net + 9) > net + 3, (foot ?? 999) > (said ?? net) + 3]).toEqual([n, k, true, true]);
+      });
+    }
+  });
   it('아무 개수나 넣어도 종이 밖으로 나가지 않는다', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const { int, chance } = dice(seed);

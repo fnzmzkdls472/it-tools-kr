@@ -3,17 +3,18 @@ import { HANDED } from '../ask/rules.js';
 import { dropping } from '../check/drop.js';
 import { rowsOf } from '../deposit/paste.js';
 import { hire } from '../deposit/run.js';
-import { today } from '../phone/core/day.js';
+import { korean, today } from '../phone/core/day.js';
+import { josa } from '../phone/core/josa.js';
 import { canShare, save as keep, send } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
-import { take } from '../rescue/shown.js';
+import { moveOut, take } from '../rescue/shown.js';
 import { hours } from './amount.js';
-import { callOf, itemsOf, lacksOf, slipOf, twinsOf, unclear } from './desk.js';
+import { callOf, itemsOf, lacksOf, slipOf, totalOf, twinsOf, unclear } from './desk.js';
 import { flat, labelOf } from './labels.js';
 import { allOf, fileOf, oneOf, picturesOf } from './make.js';
 import { nameItem, packsOf, rivalsOf } from './pay.js';
-import { empty, forget, load, save } from './store.js';
-import { closed, comma, listing, lumpText, monthText, monthly, movedText, offText, short, title, titleOf, totalText, won } from './words.js';
+import { empty, forget, isOnce, load, save } from './store.js';
+import { addedText, closed, comma, listing, lumpText, monthText, monthly, movedText, offText, short, title, titleOf, totalText, won } from './words.js';
 
 const FEW = 30; // 사람이 이보다 많으면 접어 둔다
 const WAIT = 220; // 적는 동안에는 그리지 않고 기다린다
@@ -33,7 +34,7 @@ const MEANINGS = [
 ];
 const TOLD = {
   sent: '보낸 곳에 명세서가 들어갔는지 보세요.',
-  kept: '저장했습니다. 파일 앱에서 볼 수 있습니다.',
+  kept: '‘파일에 저장’을 고르셨으면 파일 앱에 있습니다.',
   saved: '내려받았습니다. 다운로드 폴더에 있습니다.',
   hold: '이 앱 안에서는 파일을 보내거나 받을 수 없습니다. 위의 그림을 길게 눌러 저장하시거나, 오른쪽 위 메뉴에서 다른 브라우저로 열어 주세요.',
 };
@@ -52,11 +53,17 @@ export function start(code) {
   let kept = empty(); // 남겨 둔 것. 본보기에는 쓰지 않는다
   let picked; // 고른 묶음. 손님이 골랐으면 { id, sure: true }
   let kinds = {}; // 이번 파일에서 고친 칸의 뜻
+  let lines = {}; // 직원인지 더한 줄인지 알려 준 줄. 대장마다 달라서 남기지 않는다
+  let held; // 다시 넣기 앞에 적어 둔 것. 같은 달의 같은 분들이면 옮긴다
   let head = {}; // 손님이 적은 회사 이름, 지급일, 몇 월분
   let [items, typed, marks] = [{}, {}, {}]; // 항목마다 고른 것, 사람마다 적은 시간이나 글, 이름이 같은 사람을 가르는 말
   let [left, forced, given] = [new Set(), new Set(), new Map()]; // 뺀 사람, 맞지 않아도 만들 사람, 보내거나 받은 사람
   let [at, two, open, wide, exact] = [0, false, false, false, false]; // 보고 있는 사람, 한 장에 두 분씩, 칸 보기를 폈는지, 사람을 모두 폈는지, 원 단위가 맞다고 했는지
+  let drafts = {}; // 제목이 빈 칸에 적고 있는 이름
+  let wrong = ''; // 새로 고른 파일을 읽지 못한 까닭. 앞에서 읽은 것은 그대로 둔다
   let now; // 지금 화면에 보이는 것
+  let again = false; // 앞에서 적은 것을 옮겨 왔는지
+  const hint = h('p.v-say', { role: 'status' }); // 보낸 다음에 할 말
 
   // 버릇대로 두 번 톡톡 누르면 둘째 누름이 그 자리에 올라온 다른 단추에 닿는다. 다시 그리자마자 같은 자리를 또 누른 것은 없던 일로 한다
   let [turned, last] = [false, { at: 0, x: 0, y: 0 }];
@@ -91,18 +98,55 @@ export function start(code) {
       save(kept);
     }
   };
-  const isName = text => packs.some(pack => pack.people.some(x => flat(x.name) === flat(text)));
+  const isName = text => packs.some(pack => pack.people.some(x => flat(text).includes(flat(x.name)))); // '김보기 수당' 처럼 이름이 든 것은 남기지 않는다
 
   // ---- 지금 고른 것으로 셈한다. 표를 읽는 일은 파일이나 칸의 뜻이 바뀌었을 때만 한다
   let was;
   function read() {
     const all = { ...kept.kinds, ...kinds };
-    const key = JSON.stringify([one.id, all]);
+    const key = JSON.stringify([one.id, all, lines]);
     if (was !== key) {
-      packs = packsOf(one.sheets, { file: one.text === undefined ? one.name : '', today: today(), kinds: all });
+      const before = packs.find(x => x.id === picked?.id);
+      packs = packsOf(one.sheets, { file: one.text === undefined ? one.name : '', today: today(), kinds: all, lines });
       was = key;
+      const after_ = before && packs.find(x => x.id === before.id);
+      if (after_) {
+        at = Math.max(0, carry(before.people, after_.people, (a, b) => a.at === b.at && a.table === b.table && a.name === b.name)(at));
+      }
     }
   }
+  // 사람마다 적은 것을 새로 읽은 묶음의 같은 분에게 옮긴다. 사람이 빠지거나 늘면 번호가 밀린다
+  function carry(old, people, isSame, keep = () => true) {
+    const to = new Map(old.map(x => [x.i, people.find(y => isSame(x, y))?.i]));
+    const moved = list => Array.from(list, ([i, x]) => [to.get(Number(i)), x]).filter(([i]) => i !== undefined);
+    typed = Object.fromEntries(Object.entries(typed).flatMap(([key, value]) => {
+      const [, label, i, what] = key.match(/^([^]*)\|(\d+)\|(n|text)$/);
+      const next = to.get(Number(i));
+      return next === undefined || !keep(label, old[i], people[next]) ? [] : [[`${label}|${next}|${what}`, value]];
+    }));
+    marks = Object.fromEntries(moved(Object.entries(marks)));
+    [left, forced] = [left, forced].map(set => new Set(moved(Array.from(set, i => [i])).map(([i]) => i)));
+    given = new Map(moved(given));
+    return i => to.get(i) ?? -1;
+  }
+  // 고친 대장을 다시 넣었다. 금액이 그대로인 분에게 적은 시간과 날짜는 다시 묻지 않는다
+  function restore(pack) {
+    const old = held;
+    held = undefined;
+    const names = new Set(pack.people.map(x => flat(x.name)));
+    if (!old || old.month !== pack.month || old.bonus !== pack.bonus || old.people.filter(x => names.has(flat(x.name))).length * 2 < old.people.length) {
+      return false;
+    }
+    const only = (x, list) => list.filter(y => flat(y.name) === flat(x.name)).length === 1;
+    const wonOf = (x, label) => x.earn.find(y => y.label === label)?.won;
+    const hidden = Array.from(left).filter(i => !old.people.some(x => flat(x.name) === flat(pack.people[i].name))); // 새로 숨긴 줄에 있는 분
+    ({ typed, marks, left, given, head, items } = old);
+    const some = [typed, head, marks].some(x => Object.values(x).some(Boolean));
+    carry(old.people, pack.people, (a, b) => flat(a.name) === flat(b.name) && only(a, old.people) && only(b, pack.people), (label, a, b) => wonOf(a, label) === wonOf(b, label));
+    hidden.forEach(i => left.add(i));
+    return some;
+  }
+  const holding = () => now?.pack && !one?.sample ? { month: now.pack.month, bonus: now.pack.bonus, people: now.people, typed, marks, left, given, head, items } : undefined;
   function work() {
     read();
     const pack = packs.find(x => x.id === picked?.id) ?? packs[0];
@@ -112,14 +156,18 @@ export function start(code) {
     if (picked?.id !== pack.id) {
       picked = { id: pack.id, sure: false };
       fresh(pack);
+      again = restore(pack);
     }
     const { people } = pack;
     const list = itemsOf(people, { items: { ...kept.items, ...items }, typed });
+    // 전에 적은 이름을 쓸지. 그때와 다른 이름이 적힌 대장이면 다른 회사의 것이다. 그때 대장에 이름이 없었으면 이번 것이 또렷할 때만 그렇게 본다
+    const own = flat(pack.firm);
+    const isOurs = Boolean(kept.firm) && (!own || own === flat(kept.from) || flat(kept.firm).includes(own) || (!kept.from && !pack.sure));
     const paper = {
       month: head.month ?? pack.month,
       kind: pack.bonus ? '상여' : '',
       payday: head.payday ?? pack.payday,
-      firm: head.firm ?? (pack.sure ? pack.firm || kept.firm : kept.firm || pack.firm),
+      firm: head.firm ?? (isOurs ? kept.firm : pack.firm),
       note: head.note ?? '',
       foot: true,
       example: Boolean(one.sample),
@@ -131,48 +179,70 @@ export function start(code) {
     const stops = [rivals.length && 'rivals', clash && 'clash', pack.asks.length && 'asks'].filter(Boolean);
     const able = x => !left.has(x.i) && (x.state !== 'off' || forced.has(x.i)) && !same.has(x);
     at = Math.min(at, people.length - 1);
-    return { pack, people, list, paper, twins, same, rivals, clash, stops, able, odd: pack.unit !== undefined && !exact, ready: people.filter(able), slip: x => slipOf(x, paper, list, marks), call: x => callOf(x, twins, marks) };
+    // 분마다 지급일이 다른 대장도 있다. 몇 분의 것만 적혀 있으면 고른 날은 나머지 분의 것이다
+    const paperOf = x => ({ ...paper, payday: pack.payday ? head.payday ?? (x.payday || pack.payday) : x.payday || paper.payday });
+    return { pack, people, list, paper, paperOf, twins, same, rivals, clash, stops, able, isOurs, odd: pack.unit !== undefined && !exact, ready: people.filter(able), slip: x => slipOf(x, paperOf(x), list, marks), call: x => callOf(x, twins, marks) };
   }
   // 다른 달을 고르면 사람마다 적은 것은 비운다
   function fresh(pack) {
     [typed, marks, forced, given, at] = [{}, {}, new Set(), new Map(), 0];
     left = new Set(pack.people.filter(x => x.hidden).map(x => x.i));
     at = Math.max(0, pack.people.findIndex(x => !left.has(x.i)));
+    marks = Object.fromEntries(Array.from(twinsOf(pack.people), x => [x.i, x.aside]).filter(([, x]) => x)); // 대장에 '이하늘(A)', '이하늘(B)' 로 갈라 적은 분
+    items = Object.fromEntries(Object.entries(items).map(([label, { text, ...x }]) => [label, { ...x, ...(text && !isOnce(text) ? { text } : {}) }])); // 앞 달의 시간이나 금액이 든 글은 쓰지 않는다
   }
 
   // ---- 맨 위: 몇 명을 읽었고 합계가 맞는지
-  const sumOf = (people, key) => people.filter(x => !x.hidden).reduce((sum, x) => sum + (x.listed[key] ?? x.made[key]), 0);
+  const isMade = x => x.state === 'off' && forced.has(x.i); // 대장의 합계가 맞지 않아 항목을 더한 값으로 만드는 분
+  const wonOf = (x, key) => x.state === 'off' && !isMade(x) ? x.listed[key] ?? x.made[key] : totalOf(x)[key];
+  const sumOf = (people, key) => people.filter(x => !x.hidden).reduce((sum, x) => sum + wonOf(x, key), 0);
   const about = ({ pack, people }) => {
     const roles = pack.tables.flatMap(({ table, proof }) => table.columns.map((x, i) => ({ ...proof.roles[i], text: nameItem(x), unknown: x.unknown, own: proof.roles[i].key, used: proof.rows.some(row => row[i]) })));
     const moved = roles.filter(x => x.used && !x.fixed && (x.unknown || x.moved) && ['earn', 'cut'].includes(x.role) && x.text);
     const lumps = Array.from(new Set(roles.filter(x => x.used && x.role === 'cut' && (x.own === 'four' || /^(?:세금|제세금?|제세공과금|소득세등)$/.test(flat(x.text)))).map(x => x.text)));
+    const added = new Map();
+    people.filter(x => !x.hidden).forEach(x => ['earn', 'cut'].forEach(side => x[side].filter(y => y.added).forEach(y => added.set(y.label, { text: y.label, side, won: (added.get(y.label)?.won ?? 0) + y.won }))));
+    const more = added.size > 0 && addedText(Array.from(added.values()), pack.total);
     const hidden = people.filter(x => x.hidden);
     const near = people.filter(x => x.state === 'near');
+    const off = people.filter(x => x.state === 'off' && !forced.has(x.i) && !left.has(x.i));
+    const forcedOnes = people.filter(x => isMade(x) && !left.has(x.i));
+    const toCols = () => button('button.s-link', '읽은 칸 보기', () => {
+      open = true;
+      draw({ to: 'cols' });
+    }, { 'data-key': 'tocols' });
     return [
-      pack.total && h(pack.total.ok ? 'li' : 'li.s-bad', totalText(pack.total)),
+      pack.total && !(more && pack.total.ok && pack.total.count === 1) && h(pack.total.ok ? 'li' : 'li.s-bad', totalText(pack.total)),
+      more && h('li', more),
       !pack.total && people.every(x => x.state === 'bare') && h('li', '합계 칸이 없는 대장이라 항목을 더해 합계를 적었습니다. 맞춰 볼 것이 없으니, 통장으로 보낸 돈과 같은지 한 분 것을 견주어 보세요.'),
-      moved.length > 0 && !pack.asks.length && h('li', movedText(moved), button('button.s-link', '읽은 칸 보기', () => {
-        open = true;
-        draw({ to: 'cols' });
-      }, { 'data-key': 'tocols' })),
+      off.length > 0 && h('li.s-bad', `${listing(off.map(x => x.name), n => `${n}명`)}: 대장의 숫자가 서로 맞지 않아서 빼 두었습니다. `, button('button.s-link', '얼마가 다른지 보기', () => {
+        at = off[0].i;
+        hint.textContent = '';
+        draw({ to: 'force' });
+      }, { 'data-key': 'tooff' })),
+      forcedOnes.length > 0 && h('li', `항목을 더한 값으로 만드는 분: ${listing(forcedOnes.map(x => x.name), n => `${n}명`)}`),
+      moved.length > 0 && !pack.asks.length && h('li', movedText(moved), toCols()),
+      pack.veiled && h('li', `엑셀에서 숨긴 칸에 적힌 금액은 명세서에 넣지 않았습니다: ${listing(pack.veiled.map(x => `‘${cut(x)}’`), n => `${n}칸`)}. 넣으시려면 칸의 뜻을 골라 주세요. `, toCols()),
       lumps.length > 0 && h('li.s-bad', lumpText(lumps)),
       pack.swapped && h('li.s-bad', '장기요양보험이 건강보험보다 많게 적힌 분이 많습니다. 두 칸이 바뀌지 않았는지 대장을 보아 주세요.'),
       near.length > 0 && h('li', `${listing(near.map(x => x.name), n => `${n}명`, 3)}: 항목을 더한 값과 합계가 1~3원 다릅니다. 끝수 때문이라서 대장에 적힌 합계를 그대로 적었습니다.`),
       pack.loose.length > 0 && h('li.s-bad', `이름 없이 금액만 적힌 줄이 있어 뺐습니다(${listing(pack.loose.map(x => `${comma(x.at + 1)}번째 줄 ${won(x.won)}`), n => `${n}줄`, 3)}). 직원의 것이면 대장에 이름을 적고 다시 넣어 주세요.`),
       hidden.length > 0 && h('li', `엑셀에서 숨긴 줄에 있어서 빼 둔 분: ${listing(hidden.map(x => x.name), n => `${n}명`)}. 아래에서 넣으실 수 있습니다.`),
+      pack.short && h('li.s-bad', `엑셀의 ‘적는 곳’에 고칠 줄이 ${pack.short}개 있어서 그 줄의 직원은 급여대장에 없습니다. 고치신 다음 다시 넣어 주세요.`),
       pack.empty.length > 0 && h('li', `금액이 없어서 뺀 이름: ${listing(pack.empty, n => `${n}명`)}`),
+      pack.twice?.length > 0 && h('li', `똑같은 명세서가 두 번 적혀 있어 한 번만 읽었습니다: ${listing(pack.twice, n => `${n}명`)}`),
       pack.also && h('li', `일한 날과 시간은 ‘${cut(pack.also)}’ 시트에서 가져왔습니다.`),
     ].filter(Boolean);
   };
   const packName = ({ month, sheet, bonus, people }) => [monthText(month) || '달 모름', bonus && '상여', sheet && `‘${cut(sheet, 16)}’ 시트`, `${comma(people.length)}명`].filter(Boolean).join(' · ');
-  function choose(id) {
-    picked = { id, sure: true };
+  function choose(id, sure = true) {
+    picked = { id, sure };
     fresh(packs.find(x => x.id === id));
     head = { firm: head.firm, note: head.note };
     draw();
   }
   function packList({ id }) {
-    return packs.length > 1 && h('label.s-sheet', h('span', '읽은 것'), h('select', { 'data-key': 'pack', 'onchange': event => choose(event.target.value) }, ...packs.map(x => option(x.id, packName(x), id))));
+    return packs.length > 1 && h('label.s-sheet', h('span', packs.some(x => x.month !== packs[0].month) ? '어느 달 것으로 만들까요?' : '어느 시트로 만들까요?'), h('select', { 'data-key': 'pack', 'onchange': event => choose(event.target.value) }, ...packs.map(x => option(x.id, packName(x), id))));
   }
   function topPart(view) {
     const { pack, people } = view;
@@ -206,14 +276,30 @@ export function start(code) {
     draw();
   }, { 'data-key': key });
   const ask = (legend, text, ...kids) => h('fieldset.s-ask', h('legend', legend), h('p', text), ...kids);
-  function setKind(name, change) {
+  function setKind(name, change, isKept = true) {
     kinds = { ...kinds, [name]: { ...kinds[name], ...change } };
-    !isName(name.split('|')[1]) && remember({ kinds: { ...kept.kinds, [name]: kinds[name] } });
+    const isBlank = !name.split('|')[1].replace(/#\d+$/, ''); // 제목이 빈 칸은 다음 대장에서 같은 칸인지 알 수 없다
+    isKept && !isBlank && !isName(name) && remember({ kinds: { ...kept.kinds, [name]: kinds[name] } });
   }
-  function columnAsk({ name, text, what, role, some, count }) {
+  function lineAsk({ line, text, won: n }) {
+    const set = what => () => (lines = { ...lines, [line]: what });
+    return ask(`${josa(`‘${cut(text)}’`, '은', '는')} 직원인가요, 더한 줄인가요?`, `적힌 금액이 바로 위에 적힌 분들을 더한 것과 모두 같습니다(실지급액 ${won(n)}).`, h('div', pickButton('직원입니다', '이분의 명세서도 만듭니다', `person${line}`, set('person')), pickButton('위를 더한 줄입니다', '명세서를 만들지 않습니다', `sum${line}`, set('sum'))));
+  }
+  function columnAsk(one_) {
+    const { name, text, what, role, key, some, count } = one_;
+    if (what === 'line') {
+      return lineAsk(one_);
+    }
     const who = `${some.map(x => `${x.name} ${won(x.won)}`).join(', ')}${count > some.length ? ` 등 ${comma(count)}명` : ''}`;
+    if (what === 'gone') { // 지급이나 공제 항목인데 대장의 합계에는 들어 있지 않다
+      const isCut = role === 'cut';
+      return ask(`${josa(`‘${cut(text)}’`, '은', '는')} 대장의 합계에 들어 있지 않습니다`, `${who}이 적혀 있는데 대장의 ${isCut ? '공제액' : '지급액'} 계에는 더해져 있지 않습니다. ${isCut ? '이 돈도 빼고 주셨나요?' : '이 돈도 함께 주셨나요?'}`, h('div',
+        pickButton(isCut ? '빼고 주었습니다' : '함께 주었습니다', isCut ? '공제액 계에 더하고 실지급액에서 뺍니다' : '지급액 계와 실지급액에 더해서 적습니다', `with${name}`, () => setKind(name, { kind: role, key }, false)),
+        pickButton(isCut ? '빼지 않았습니다' : '이 명세서에는 적지 않기', isCut ? '명세서에 적지 않습니다' : '따로 주었거나 다른 항목에 이미 들어 있는 돈입니다', `skip${name}`, () => setKind(name, { kind: 'skip', key: '' }, false))));
+    }
     if (what === 'name') {
-      const box = h('input.s-text', { 'type': 'text', 'autocomplete': 'off', 'maxLength': 20, 'placeholder': '예: 위험수당', 'aria-label': '항목 이름', 'data-key': `name${name}` });
+      const box = h('input.s-text', { 'type': 'text', 'autocomplete': 'off', 'maxLength': 20, 'placeholder': '예: 위험수당', 'aria-label': '항목 이름', 'data-key': `name${name}`, 'value': drafts[name] ?? '', 'oninput': event => (drafts = { ...drafts, [name]: event.target.value }) });
+      const need = h('p.v-say.s-bad', { role: 'status' });
       return ask('제목이 비어 있는 칸은 무슨 돈인가요?', `${who}이 ${role === 'cut' ? '공제' : '지급'} 항목에 들어 있는데 무슨 돈인지 적혀 있지 않습니다. 명세서에 적을 이름을 적어 주세요.`, h('form.w-name', {
         onsubmit: (event) => {
           event.preventDefault();
@@ -221,12 +307,17 @@ export function start(code) {
             setKind(name, { called: box.value.trim() });
             draw();
           }
+          else {
+            need.textContent = '명세서에 적을 이름을 적어 주세요.';
+            box.focus();
+          }
         },
-      }, box, h('button.btn.line', { type: 'submit' }, '이 이름으로 적기')));
+      }, box, h('button.btn.line', { type: 'submit' }, '이 이름으로 적기')), need);
     }
     const set = (kind, key) => () => setKind(name, { kind, key });
     return ask(`${text ? `‘${cut(text)}’ 칸은` : '제목이 비어 있는 칸은'} 더 준 돈인가요, 뺀 돈인가요?`, `${who}이 적혀 있는데, 합계와 맞춰 보아도 어느 쪽인지 알 수 없습니다.`, h('div', pickButton('더 준 돈', '지급 항목으로 적습니다', `earn${name}`, set('earn', 'other')), pickButton('뺀 돈', '공제 항목으로 적습니다', `cut${name}`, set('cut', 'other')), pickButton('명세서에 넣지 않기', '', `skip${name}`, set('skip', ''))));
   }
+  const twice = h('p.v-say.s-bad', { role: 'status' }); // 이름이 같은 분들에게 같은 말을 적었을 때
   function asksPart({ pack, people, rivals, clash }) {
     const same = unclear(people, {});
     const some = [
@@ -238,7 +329,7 @@ export function start(code) {
         head.month = month;
       })))),
       ...pack.asks.map(columnAsk),
-      same.length > 0 && ask('이름이 같은 분이 있습니다', '다른 분이면 명세서에 적을 사번이나 생년월일처럼 구별할 말을 적어 주세요. 한 분의 것을 두 줄로 나누어 적으셨으면 대장에서 한 줄로 합친 다음 다시 넣어 주세요. 적기 전에는 이분들 것은 만들지 않습니다.', h('div.w-same', ...same.map(x => h('label', h('span', `${x.name} (실지급액 ${won(x.listed.net ?? x.made.net)})`), h('input.s-text', {
+      same.length > 0 && ask('이름이 같은 분이 있습니다', `${same.every(x => x.aside) ? '대장의 이름 옆에 적힌 말로 구별해 두었습니다. 다르게 적으시려면 고쳐 주세요.' : '다른 분이면 명세서에 적을 사번이나 생년월일처럼 구별할 말을 적어 주세요. 적기 전에는 이분들 것은 만들지 않습니다.'} 한 분의 것을 두 줄로 나누어 적으셨으면 대장에서 한 줄로 합친 다음 다시 넣어 주세요.`, h('div.w-same', ...same.map(x => h('label', h('span', `${x.name}${x.aside ? `(${x.aside})` : ''} (실지급액 ${won(x.listed.net ?? x.made.net)})`), h('input.s-text', {
         'type': 'text',
         'autocomplete': 'off',
         'maxLength': 20,
@@ -248,7 +339,7 @@ export function start(code) {
           marks = { ...marks, [x.i]: event.target.value.trim() };
           later({ skip: ['asks', 'heads', 'ways'] });
         },
-      }))))),
+      })))), twice),
     ].filter(Boolean);
     return some.length ? [h('div.s-asks', h('h3', '먼저 알려 주세요'), ...some)] : [];
   }
@@ -259,7 +350,33 @@ export function start(code) {
     const list = Array.from({ length: 15 }, (_, i) => new Date(Date.UTC(y, m - i, 1)).toISOString().slice(0, 7));
     return month && !list.includes(month) ? [month, ...list] : list;
   };
-  function headsPart({ paper }) {
+  // 날짜와 달이 이상하면 바로 알린다. 적는 동안에도 바뀌어야 해서 자리를 따로 둔다
+  const heed = h('div', { role: 'status' });
+  function heeds({ paper, pack, people }) {
+    const [y, m] = today().split('-').map(Number);
+    const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+    const days = new Map(people.filter(x => x.payday && x.payday !== pack.payday).map(x => [x.name, x.payday]));
+    const each = days.size > 0 && listing(Array.from(days, ([name, day]) => `${name} ${korean(day)}`), n => `${n}명`, 3);
+    return [
+      each && pack.payday && head.payday === undefined && `급여를 준 날이 분마다 다르게 적힌 대장이라 저마다 적힌 날로 찍습니다: ${each}. ‘급여를 준 날’을 고르시면 모두 그 날로 적습니다.`,
+      each && !pack.payday && `대장에 준 날이 따로 적힌 분은 그날로 찍습니다: ${each}. 나머지 분은 ‘급여를 준 날’에 고르신 날로 적습니다.`,
+      paper.month > next && '아직 오지 않은 달입니다. 몇 월분인지 보아 주세요.',
+      paper.payday && paper.month && paper.payday.slice(0, 7) < paper.month && '급여를 준 날이 그달보다 앞입니다. 맞는지 보아 주세요.',
+    ].filter(Boolean);
+  }
+  function headsPart({ paper, pack, isOurs }) {
+    const isOther = (a, b) => Boolean(a && b) && !flat(a).includes(flat(b)) && !flat(b).includes(flat(a));
+    const keepFirm = firm => remember({ firm, from: pack.firm });
+    const swap = (words, firm) => button('button.s-link', words, () => {
+      head.firm = firm;
+      keepFirm(firm);
+      draw();
+    }, { 'data-key': 'firmof' });
+    const other = head.firm !== undefined
+      ? ''
+      : isOurs // 전에 적은 이름을 쓰고 있다
+        ? isOther(pack.firm, paper.firm) && flat(pack.firm) !== flat(kept.from) && [`회사 이름은 전에 적으신 것입니다. 대장에는 ${josa(`‘${cut(pack.firm)}’`, '이라고', '라고')} 적혀 있습니다. `, swap('대장에 적힌 이름으로 바꾸기', pack.firm)]
+        : isOther(kept.firm, paper.firm) && [`전에는 ${josa(`‘${cut(kept.firm)}’`, '이라고', '라고')} 적으셨습니다. `, swap('그 이름으로 바꾸기', kept.firm)];
     const box = (words, el, look = '') => h(`label${look}`, words, el);
     const text = (key, more) => h('input.s-text', {
       'type': 'text',
@@ -272,7 +389,7 @@ export function start(code) {
         head[key] = event.target.value.trim();
         later({ skip: ['heads'] });
       },
-      'onchange': () => key === 'firm' && remember({ firm: head.firm }),
+      'onchange': () => key === 'firm' && keepFirm(head.firm),
     });
     return [
       h('h3', '명세서에 적을 것'),
@@ -283,18 +400,26 @@ export function start(code) {
           'value': paper.payday,
           'data-key': 'payday',
           'oninput': (event) => {
-            head.payday = event.target.value;
+            head.payday = event.target.value || undefined; // 지우면 대장에 적힌 날로 돌아간다
             later({ skip: ['heads'] });
           },
         })),
         box('몇 월분', h('select.s-text', {
           'data-key': 'month',
-          'onchange': (event) => {
-            head.month = event.target.value;
+          'onchange': ({ target: { value } }) => {
+            const same = pack.month && value !== pack.month ? packs.find(x => x.month === value && x.bonus === pack.bonus) : undefined;
+            if (same) { // 그 달의 것이 따로 있으면 금액도 그 달의 것으로 바꾼다
+              choose(same.id, false); // 그 달의 시트가 둘이면 어느 것인지 묻는다
+              return;
+            }
+            head.month = value;
             draw();
           },
         }, option('', '고르세요', paper.month || ''), ...months(paper.month).map(x => option(x, monthText(x), paper.month)))),
         box('명세서 아래에 적을 말(없어도 됩니다)', text('note', { placeholder: '예: 궁금한 것은 사무실로 물어보세요' }), '.w-long')),
+      other && h('p.v-small', ...other),
+      head.month && pack.month && !pack.clash && head.month !== pack.month && h('p.v-small', `대장에는 ${monthText(pack.month)}이라고 적혀 있습니다. 금액은 대장에 적힌 그대로입니다.`),
+      heed,
     ];
   }
 
@@ -304,26 +429,33 @@ export function start(code) {
     !isName(label) && remember({ items: { ...kept.items, [label]: items[label] } });
   }
   const rows = new Map(); // '항목|사람' → 셈한 것을 적는 자리
+  const wrote = new Set(); // 이번에 계산방법을 글로 적은 항목. 나머지는 지난번에 적은 글이다
   function tally({ rows: some, lacks, unit }) {
     const n = some.filter(x => x.guess).length;
-    return `${!some.length ? '이 항목의 금액이 적힌 분이 없습니다.' : lacks ? `${comma(some.length)}명 가운데 ${comma(lacks)}명 것이 비어 있습니다.` : `${comma(some.length)}명 것을 모두 적었습니다.`}${n ? ` ${comma(n)}명 것은 금액을 시급으로 나누어 ${unit === '일' ? '며칠인지' : '몇 시간인지'} 적어 두었습니다. 맞는지 보아 주세요.` : ''}`;
+    const gap = some.some(x => x.gap) ? ` 금액과 다른 분은 ${unit === '일' ? '날수나' : '시간이나'} 곱하는 값을 고치세요. 주휴수당처럼 함께 넣은 돈이 있으면 ‘글로 적기’를 눌러 적으시면 됩니다.` : '';
+    return `${!some.length ? '이 항목의 금액이 적힌 분이 없습니다.' : lacks ? `${comma(some.length)}명 가운데 ${comma(lacks)}명 것이 비어 있습니다.` : `${comma(some.length)}명 것을 모두 적었습니다.`}${n ? ` ${comma(n)}명 것은 금액을 시급으로 나누어 ${unit === '일' ? '며칠인지' : '몇 시간인지'} 적어 두었습니다. 맞는지 보아 주세요.` : ''}${gap}`;
   }
-  const made = ({ way, n }) => way || (n ? '곱하는 값을 골라 주세요' : '');
+  function made({ way, n, gap, other }, { by, unit }) {
+    return gap
+      ? `${comma(n)}${unit} × ${won(gap.rate)}${by === 1 ? '' : ` × ${by}`} = ${won(gap.made)}. 적힌 금액과 다릅니다`
+      : `${way || (n ? '곱하는 값을 골라 주세요' : '')}${way && other ? ` (대장의 ${unit === '일' ? '일급' : '시급'} ${won(other)}과 다릅니다)` : ''}`;
+  }
   function itemBox(item) {
     const { label, how, by, unit, text, rows: some } = item;
     const key = kind => `${kind}|${label}`;
-    const turn = (words, to, k = 'how') => button('button.s-link', words, () => {
+    const turn = (words, to, at_) => button('button.s-link', words, () => {
       setItem(label, to);
-      draw();
-    }, { 'data-key': key(k) });
+      draw(at_ ? { to: key(at_) } : undefined);
+    }, { 'data-key': key('how') });
     const count = h('p.v-small', { role: 'status' }, tally(item));
     rows.set(label, count);
     if (how === 'auto') {
-      return h('li.w-item', h('h4', label), h('p', `대장에 적힌 숫자를 곱하니 금액이 맞아서 ${comma(some.length)}명 것을 채웠습니다. ${some[0].person.name} 님은 ${some[0].way}입니다.`), turn('다르게 적기', { how: 'hours' }));
+      return h('li.w-item', h('h4', label), h('p', `대장에 적힌 숫자를 곱하니 금액이 맞아서 ${comma(some.length)}명 것을 채웠습니다. ${some[0].person.name} 님은 ${some[0].way}입니다.`), turn('다르게 적기', { how: 'hours' }, 'by'));
     }
+    const old = h('span.v-small', '지난번에 적으신 글입니다. 이번에도 맞는지 보아 주세요.');
     const cell = (x) => {
       const id = `${label}|${x.person.i}|${how === 'text' ? 'text' : 'n'}`;
-      const spot = h('td', { role: 'cell' }, how === 'text' ? '' : made(x));
+      const spot = h('td', { role: 'cell' }, how === 'text' ? '' : made(x, item));
       rows.set(id, spot);
       const box = h('input.s-text', {
         'type': 'text',
@@ -353,10 +485,12 @@ export function start(code) {
           'placeholder': '예: 판매 금액의 3%',
           'data-key': key('text'),
           'oninput': (event) => {
+            wrote.add(label);
+            old.remove();
             setItem(label, { how: 'text', text: event.target.value.trim() });
             later({ skip: ['ways'] });
           },
-        }))
+        }), text && !wrote.has(label) && old)
         : h('div.w-by', h('label', h('span', '곱하는 값'), h('select', {
           'data-key': key('by'),
           'onchange': (event) => {
@@ -381,22 +515,26 @@ export function start(code) {
       return [];
     }
     const some = list.filter(x => x.varies);
+    const off = list.filter(x => x.off);
     return [
       h('h3', '달라지는 금액의 계산방법'),
-      h('p.v-text', '일한 날이나 시간에 따라 달라지는 항목을 눌러 두세요. 그 항목은 어떻게 셈했는지 명세서에 적습니다. 달마다 같은 금액이면 적지 않아도 됩니다.'),
+      h('p.v-text', some.length
+        ? '파란 항목은 일한 날이나 시간에 따라 달라지는 것으로 골라 두었습니다. 그 항목은 어떻게 셈했는지 명세서에 적습니다. 빠진 것이 있으면 누르고, 달마다 같은 금액이면 다시 눌러 끄세요.'
+        : '일한 날이나 시간에 따라 달라지는 항목이 있으면 누르세요. 그 항목은 어떻게 셈했는지 명세서에 적습니다. 달마다 같은 금액이면 누르지 않으셔도 됩니다.'),
       h('div.w-chips', { 'role': 'group', 'aria-label': '달라지는 항목' }, ...list.map(({ label, varies }) => button('button.w-chip', label, () => {
         setItem(label, { varies: !varies });
         draw();
       }, { 'aria-pressed': String(varies), 'data-key': `chip${label}` }))),
+      off.length > 0 && h('p.v-small', `꺼 두셔서 계산방법을 적지 않는 항목: ${off.map(x => x.label).join(', ')}. 일한 시간에 따라 달라지는 금액이면 다시 눌러 주세요.`),
       some.length > 0 && h('ul.w-items', ...some.map(itemBox)),
-      some.some(x => x.how === 'hours' && !['base', 'weekly', 'annual'].includes(x.key)) && h('p.v-small', '연장, 야간, 휴일 수당에 얼마를 곱하는지는 가게마다 정하신 대로 고르세요. 직원이 4명 이하인 곳은 더 얹는 규칙이 적용되지 않습니다. 헷갈리면 고용노동부 1350에 물어보실 수 있습니다.'),
+      some.some(x => x.how === 'hours' && !['base', 'weekly', 'annual'].includes(x.key)) && h('p.v-small', '곱하는 값은 실제로 주신 대로 고르세요. 직원이 5명 이상이면 연장과 휴일은 1.5배 이상으로 주는 것이 법입니다. 4명 이하인 곳에는 이 규칙이 적용되지 않습니다. 헷갈리면 고용노동부 1350에 물어보실 수 있습니다.'),
     ];
   }
   // 적는 동안에는 칸을 다시 만들지 않고 셈한 말만 바꾼다
   function freshWays({ list }) {
     list.filter(x => x.varies && x.how !== 'auto').forEach((item) => {
       rows.get(item.label)?.replaceChildren(tally(item));
-      item.how !== 'text' && item.rows.forEach(x => rows.get(`${item.label}|${x.person.i}|n`)?.replaceChildren(made(x)));
+      item.how !== 'text' && item.rows.forEach(x => rows.get(`${item.label}|${x.person.i}|n`)?.replaceChildren(made(x, item)));
     });
   }
 
@@ -408,21 +546,26 @@ export function start(code) {
   }
   sheet.addEventListener('click', event => event.target.closest('img') && zoom());
   const acts = h('div');
-  const hint = h('p.v-say', { role: 'status' });
   let [key, files, urls, timer] = ['', undefined, [], 0];
   const person = () => now.people[at];
-  function told(answer, x) {
+  const signOf = x => JSON.stringify([now.slip(x), now.call(x)]); // 이분의 명세서에 적히는 것 모두
+  const isDone = x => Boolean(given.get(x.i)?.one) && given.get(x.i).key === signOf(x); // 한 분씩 보내거나 받았고 그 뒤로 달라진 것이 없다
+  const givenWord = (x) => {
+    const got = given.get(x.i);
+    return !got ? '' : got.key === signOf(x) ? got.word : `고친 뒤 아직 안 ${got.word}`;
+  };
+  function told(answer, x, sent) {
     hint.textContent = TOLD[answer] ?? '';
     if (answer === 'hold') {
       Promise.all(files.png.map(asUrl)).then(list => sheet.querySelectorAll('img').forEach((img, i) => (img.src = list[i])));
       return;
     }
     if (answer && answer !== 'closed') {
-      given.set(x.i, answer === 'sent' ? '보냄' : '받음');
+      given.set(x.i, { word: answer === 'sent' ? '보냄' : '받음', key: sent, one: true });
       draw({ skip: ['heads', 'ways'], still: true });
     }
   }
-  function actsOf({ stops, same, able, ready }) {
+  function actsOf({ people, stops, same, able, ready, call }) {
     const x = person();
     if (stops.length) {
       return [h('p.s-bad', '위의 ‘먼저 알려 주세요’에 답해 주시면 보내실 수 있습니다.')];
@@ -435,18 +578,23 @@ export function start(code) {
         }, { 'data-key': 'force' }))];
     }
     const share = files && canShare([files.pdf]);
-    const act = (look, words, how, list, k) => button(look, words, async () => files && told(await how(list()), x), { 'disabled': !files, 'data-key': k });
-    const next = ready.find(y => y.i > x.i && !given.has(y.i)) ?? ready.find(y => !given.has(y.i) && y !== x);
+    const act = (look, words, how, list, k) => button(look, words, async () => {
+      const sent = key;
+      files && told(await how(list()), x, sent);
+    }, { 'disabled': !files, 'data-key': k });
+    const next = ready.find(y => y.i > x.i && !isDone(y)) ?? ready.find(y => !isDone(y) && y !== x);
+    const rest = people.filter(y => !able(y) && !left.has(y.i)); // 숫자가 맞지 않거나 이름이 같아서 아직 만들지 못하는 분
     return [
       h('div.go',
         share && act('button.btn', `${x.name} 님 것 보내기`, send, () => [files.pdf], 'send'),
         act(share ? 'button.btn.line' : 'button.btn', share ? '저장하기' : `${x.name} 님 것만 PDF로 받기`, keep, () => [files.pdf], 'keep'),
         act('button.btn.line', '그림으로', share ? send : keep, () => files.png, 'picture')),
-      given.has(x.i) && next && h('div.go', button('button.btn.line', `다음: ${next.name} 님`, () => {
+      isDone(x) && next && h('div.go', button('button.btn.line', `다음: ${next.name} 님`, () => {
         at = next.i;
         hint.textContent = '';
         draw({ skip: ['heads', 'ways'], to: 'step' });
       }, { 'data-key': 'next' })),
+      isDone(x) && !next && people.length > 1 && h('p.v-text', `${comma(ready.length)}명 것을 모두 보내거나 받으셨습니다.${rest.length ? ` 아직 만들지 못한 분: ${listing(rest.map(call), n => `${n}명`)}` : ''}`),
     ];
   }
   function drawActs() {
@@ -498,11 +646,11 @@ export function start(code) {
     hint.textContent = '';
     draw({ skip: ['heads', 'ways'], still: true });
   }
-  const seen = h('div');
+  const seen = h('div.w-seen');
   function viewPart(view) {
-    const { people, paper, list } = view;
+    const { people, paperOf, list } = view;
     const x = person();
-    const lacks = lacksOf(x, paper, list);
+    const lacks = lacksOf(x, paperOf(x), list);
     seen.replaceChildren(...[
       h('h3', '직원에게 줄 명세서'),
       people.length > 1 && h('div.w-step', button('button', '‹', () => step(-1), { 'aria-label': '앞 분', 'data-key': 'before' }), h('select', {
@@ -513,7 +661,7 @@ export function start(code) {
           hint.textContent = '';
           draw({ skip: ['heads', 'ways'] });
         },
-      }, ...people.map(y => option(String(y.i), `${view.call(y)}${given.has(y.i) ? ` (${given.get(y.i)})` : ''}`, String(at)))), button('button', '›', () => step(1), { 'aria-label': '다음 분', 'data-key': 'after' })),
+      }, ...people.map(y => option(String(y.i), `${view.call(y)}${given.has(y.i) ? ` (${givenWord(y)})` : ''}`, String(at)))), button('button', '›', () => step(1), { 'aria-label': '다음 분', 'data-key': 'after' })),
       lacks.length > 0 && h('p.w-lack', `비어 있는 것: ${lacks.join(', ')}`),
     ].filter(Boolean));
     show();
@@ -543,13 +691,13 @@ export function start(code) {
           }
           draw({ skip: ['heads', 'ways'] });
         },
-      }), h('span', call(x), h('small', x.dept)), h('b', won(able(x) && x.state !== 'off' ? x.listed.net ?? x.made.net : x.state === 'off' && forced.has(x.i) ? x.made.net : x.listed.net ?? x.made.net))),
+      }), h('span', call(x), h('small', x.dept)), h('b', won(wonOf(x, 'net')))),
       button('button.s-link', '보기', () => {
         at = x.i;
         hint.textContent = '';
         draw({ skip: ['heads', 'ways'], to: 'step' });
       }, { 'aria-label': `${call(x)} 명세서 보기`, 'data-key': `see${x.i}` }),
-      (why || given.has(x.i)) && h('small', why && h('span.s-bad', why), why && given.has(x.i) && ' · ', given.has(x.i) && h('span.w-given', given.get(x.i))));
+      (why || given.has(x.i)) && h('small', why && h('span.s-bad', why), why && given.has(x.i) && ' · ', given.has(x.i) && h('span.w-given', givenWord(x))));
     };
     return [
       h('h3', `만들 분 ${comma(ready.length)}명`),
@@ -564,16 +712,35 @@ export function start(code) {
 
   // ---- 한꺼번에 받기
   const spot = h('div.s-spot');
-  let making; // 만들고 있는 것
-  async function all(how) {
-    const mine = making = {};
+  let making; // 만들고 있거나 만들어 둔 것 { how: 'each' | 'print', stamp 파일에 들어간 것, made 다 만들었는지 }
+  const wayOf = how => (how === 'each' ? how : two ? 'two' : 'join');
+  const stampOf = how => JSON.stringify([wayOf(how), titleOf(now.paper), now.ready.map(signOf)]);
+  // 만든 뒤에 달라진 것이 있으면 옛 파일이 보내지지 않게 치운다
+  function expire() {
+    if (!making) {
+      return;
+    }
+    if (!now.stops.length && making.stamp === stampOf(making.how)) {
+      spot.querySelectorAll('button').forEach(x => (x.disabled = false));
+      return;
+    }
+    const { made: done } = making;
+    making = undefined;
+    spot.replaceChildren(h('p.v-say', { role: 'status' }, done ? '바뀐 것이 있습니다. 앞에서 만든 파일에는 고치기 전 것이 들어 있으니 다시 받아 주세요.' : '바뀐 것이 있어서 만들던 것을 멈추었습니다. 다시 받아 주세요.'));
+  }
+  async function all(what) {
+    const before = making && !making.made; // 다른 것을 만들던 가운데 눌렀다
+    const mine = making = { how: what, stamp: stampOf(what), made: false };
     const { ready, slip, call, paper } = now;
+    const how = wayOf(what);
+    const signs = ready.map(signOf);
     const word = h('p.v-say', { role: 'status' }, '만들고 있습니다');
     const stop = button('button.s-link', '그만두기', () => {
       making = undefined;
       spot.replaceChildren();
     });
-    spot.replaceChildren(word, stop);
+    spot.replaceChildren(...[before && h('p.v-small', '앞에서 만들던 것은 그만두고 이것을 만듭니다.'), word, stop].filter(Boolean));
+    let plan_ = {};
     const isOff = () => making !== mine;
     try {
       const file = await allOf(ready.map(slip), {
@@ -581,6 +748,7 @@ export function start(code) {
         calls: ready.map(call),
         title: titleOf(paper),
         isOff,
+        planned: x => (plan_ = x),
         tell: (n, count) => {
           word.textContent = `${comma(count)}쪽 가운데 ${comma(n)}쪽째 만들고 있습니다`;
         },
@@ -588,22 +756,34 @@ export function start(code) {
       if (isOff()) {
         return;
       }
-      spot.replaceChildren(h('p.v-small.s-made', file.name), ...take(file, !byTouch()).filter(Boolean));
-      ready.forEach(x => given.has(x.i) || given.set(x.i, '받음'));
-      draw({ skip: ['heads', 'ways', 'get'], still: true });
+      mine.made = true;
+      spot.replaceChildren(...[
+        byTouch() && h('p.v-text', '만들었습니다. 아래를 눌러 옮기거나 저장하세요.'),
+        h('p.v-small.s-made', file.name),
+        how !== 'each' && h('p.v-small', `종이 ${comma(plan_.sheets)}장입니다.${plan_.alone ? ` ${comma(plan_.alone)}명 것은 적을 것이 많아 한 장에 한 분씩 담았습니다.` : ''} 양면 인쇄를 끄고 뽑으세요. 켜져 있으면 한 장의 앞뒤에 다른 분 것이 찍힙니다.`),
+        ...take(file, !byTouch(), {
+          word: '내 메일이나 컴퓨터로 옮기기',
+          done: () => {
+            if (making === mine) {
+              ready.forEach((x, i) => given.get(x.i)?.key === signs[i] || given.set(x.i, { word: '받음', key: signs[i], one: false }));
+              draw({ skip: ['heads', 'ways', 'get'], still: true });
+            }
+          },
+        }),
+      ].filter(Boolean));
     }
     catch {
       isOff() || spot.replaceChildren(h('p.v-say.s-bad', { role: 'status' }, '만들지 못했습니다. 다른 창을 닫고 다시 해 보세요.'));
     }
   }
-  function getPart({ ready, stops, list, paper }) {
+  function getPart({ ready, stops, list, paperOf }) {
     if (ready.length < 2 || stops.length) {
       return [];
     }
     const touch = byTouch();
     const each = button(`button.btn${touch ? '.line' : ''}`, '한 분에 파일 하나씩 받기', () => all('each'), { 'data-key': 'each' });
-    const join = button('button.btn.line', '인쇄할 파일 하나로 받기', () => all(two ? 'two' : 'join'), { 'data-key': 'join' });
-    const lacks = Array.from(new Set(ready.flatMap(x => lacksOf(x, paper, list))));
+    const join = button('button.btn.line', '인쇄할 파일 하나로 받기', () => all('print'), { 'data-key': 'join' });
+    const lacks = Array.from(new Set(ready.flatMap(x => lacksOf(x, paperOf(x), list))));
     return [
       h('h3', `${comma(ready.length)}명 것을 한꺼번에 받기`),
       lacks.length > 0 && h('p.s-bad', `아직 비어 있는 것이 있습니다: ${listing(lacks, n => `${n}가지`)}`),
@@ -615,9 +795,10 @@ export function start(code) {
         'data-key': 'two',
         'onchange': (event) => {
           two = event.target.checked;
+          expire();
         },
       }), h('span', '인쇄할 파일은 종이 한 장에 두 분씩 담기(잘라서 나눠 줄 때)')),
-      h('p.v-small', '‘한 분에 파일 하나씩’은 압축 파일(.zip) 안에 사람마다 PDF가 따로 들어 있습니다. 인쇄할 파일에는 모든 분의 급여가 함께 들어 있으니 직원에게 보내지 마세요.'),
+      h('p.v-small', '두 파일 모두 여러 분의 급여가 함께 들어 있으니 직원에게 통째로 보내지 마세요. ‘한 분에 파일 하나씩’은 압축 파일(.zip)이고, 풀면 사람마다 PDF가 따로 들어 있습니다.'),
     ];
   }
 
@@ -655,6 +836,7 @@ export function start(code) {
         }, { 'aria-expanded': String(open), 'data-key': 'cols' }),
         one.text !== undefined && button('button.s-link', '붙여 넣은 표 고치기', () => pasting(one.text), { 'data-key': 'again' }),
         button('button.s-link', '다른 급여대장 넣기', pickFile, { 'data-key': 'other' })),
+      wrong && h('p.v-say.s-bad', { role: 'status' }, wrong, ' 앞에서 읽은 것은 그대로 두었습니다.'),
       one.info?.locked && h('p.v-small', '비밀번호를 풀고 읽었습니다.'),
       view.pack && !view.odd && open && h('div.s-fields', h('p.v-small', '대장의 칸을 무엇으로 읽었는지입니다. 틀린 것만 바꿔 주세요. 바꾼 것은 다음 달에도 그대로 씁니다.'), ...columnsPart(view)))),
     ];
@@ -665,7 +847,7 @@ export function start(code) {
     const card = pack && $('fix')?.content.cloneNode(true);
     card && card.querySelector('a.btn').addEventListener('click', () => {
       try {
-        sessionStorage.setItem(HANDED, monthly({ people: people.length, items: list.length, cuts: new Set(people.flatMap(x => x.cut.map(y => y.label))).size }));
+        one?.sample || sessionStorage.setItem(HANDED, monthly({ people: people.length, items: list.length, cuts: new Set(people.flatMap(x => x.cut.map(y => y.label))).size }));
       }
       catch {
         // 저장이 막힌 브라우저에서는 신청 칸이 빈 채로 열린다
@@ -698,6 +880,12 @@ export function start(code) {
     const top = active?.getBoundingClientRect().top;
     turned = turned || !still;
     now = work();
+    if (now.pack && !now.odd) {
+      expire();
+      const said_ = now.people.filter(x => now.same.has(x) && marks[x.i]).map(x => `${flat(x.name)}|${flat(marks[x.i])}`);
+      twice.textContent = new Set(said_).size < said_.length ? '구별할 말이 서로 같습니다. 분마다 다르게 적어 주세요.' : '';
+      heed.replaceChildren(...heeds(now).map(x => h('p.v-small', x)));
+    }
     const folded = new Set(Array.from(result.querySelectorAll('details[open][data-key]'), x => x.dataset.key));
     if (!now.pack || now.odd) {
       stale();
@@ -715,11 +903,12 @@ export function start(code) {
     const target = to ? find(to) : name && !active.isConnected ? find(name) : undefined;
     if (target) {
       target.focus({ preventScroll: true });
-      to ? target.scrollIntoView?.({ block: 'center' }) : scrollBy({ top: target.getBoundingClientRect().top - top, behavior: 'instant' }); // 누른 것이 그 자리에 그대로 있게 한다
+      to ? (to === 'step' && innerHeight < 500 ? seen : target).scrollIntoView?.({ block: innerHeight < 500 ? 'start' : 'center' }) : scrollBy({ top: target.getBoundingClientRect().top - top, behavior: 'instant' }); // 누른 것이 그 자리에 그대로 있게 한다
     }
   }
   function later(how) { // 적는 동안 기다렸다가 그린다
     stale();
+    spot.querySelectorAll('button').forEach(x => (x.disabled = true)); // 한꺼번에 만들어 둔 것도 다시 견주어 볼 때까지 보내지 않는다
     clearTimeout(waiting);
     waiting = setTimeout(() => draw(how), WAIT);
   }
@@ -750,6 +939,7 @@ export function start(code) {
 
   // ---- 파일을 읽는다
   let [turn, count] = [0, 0];
+  let reading; // 읽고 있는 파일
   async function readFile(file, password) {
     file.worker?.stop();
     const worker = hire(code, file.bytes, () => {}, { name: file.name, password });
@@ -762,7 +952,11 @@ export function start(code) {
     turn += 1;
     one?.worker?.stop();
     making = undefined;
-    [one, packs, was, picked, kinds, head, items, typed, marks] = [undefined, [], undefined, undefined, {}, {}, {}, {}, {}];
+    reading?.worker?.stop();
+    clearTimeout(waiting);
+    [one, packs, was, picked, kinds, lines, head, items, typed, marks] = [undefined, [], undefined, undefined, {}, {}, {}, {}, {}, {}];
+    [held, again, now] = [undefined, false, undefined];
+    [drafts, wrong, reading] = [{}, '', undefined];
     [left, forced, given, at, two, open, wide, exact] = [new Set(), new Set(), new Map(), 0, false, false, false, false];
     stale();
     sheet.replaceChildren();
@@ -775,8 +969,19 @@ export function start(code) {
     turned = true;
     result.hidden = true;
     result.replaceChildren();
-    say('');
+    greet();
     $('pick').focus();
+  }
+  // 전에 남긴 것이 있으면 처음부터 알리고, 바로 지울 수 있게 한다
+  function greet() {
+    kept = load();
+    say(JSON.stringify(kept) === JSON.stringify(empty())
+      ? ''
+      : ['전에 적으신 회사 이름과 항목마다 고르신 것이 이 브라우저에 남아 있어 그대로 씁니다. ', button('button', '남긴 것 지우기', () => {
+          forget();
+          kept = empty();
+          say('지웠습니다.');
+        })]);
   }
   function after() {
     drop.classList.remove('busy');
@@ -793,31 +998,59 @@ export function start(code) {
     else {
       kept = one.sample ? empty() : load();
       draw({ still: true });
-      say(now.odd ? '이 대장으로는 명세서를 만들 수 없습니다. 아래를 보아 주세요.' : now.pack ? '읽었습니다. 아래에 적었습니다.' : '급여대장을 알아보지 못했습니다. 아래를 보아 주세요.', !now.pack || now.odd);
+      say(now.odd ? '이 대장으로는 명세서를 만들 수 없습니다. 아래를 보아 주세요.' : now.pack ? `읽었습니다. ${again ? '앞에서 적으신 것은 금액이 그대로인 분의 것만 옮겼습니다.' : '아래에 적었습니다.'}` : '급여대장을 알아보지 못했습니다. 아래를 보아 주세요.', !now.pack || now.odd);
       result.querySelector('h2').focus({ preventScroll: true });
     }
     result.style.scrollMarginTop = `${Math.max(0, document.querySelector('.top').offsetHeight - 76)}px`; // 좁은 화면에서는 위 띠가 두 줄이다
     result.scrollIntoView?.({ block: 'start' });
   }
+  // 새 파일을 읽지 못했다. 하던 것이 있으면 그대로 두고, 누른 자리에서도 까닭이 보이게 한다
+  function fail(text) {
+    drop.classList.remove('busy');
+    say(text, true);
+    if (find('other')) {
+      wrong = text;
+      draw({ still: true });
+      wrong = ''; // 다음에 무엇을 누르면 사라진다
+      return;
+    }
+    const { top, bottom } = said.getBoundingClientRect();
+    (top < 80 || bottom > innerHeight) && said.scrollIntoView?.({ block: 'center' });
+  }
   async function add({ name, load: get, password, sample = false }) {
-    clear();
+    turn += 1;
+    reading?.worker?.stop();
     const mine = turn;
+    const file = reading = { name, sample };
     drop.classList.add('busy');
-    say(['읽고 있습니다. ', button('button', '그만두기', reset)]);
+    say(['읽고 있습니다. ', button('button', '그만두기', () => { // 하던 것은 그대로 둔다
+      turn += 1;
+      file.worker?.stop();
+      drop.classList.remove('busy');
+      say('');
+    })]);
     const got = await get().catch(() => undefined);
     if (mine !== turn) {
       return;
     }
     if (!got) {
-      drop.classList.remove('busy');
-      say(sample ? '본보기를 받지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요.' : '파일을 읽지 못했습니다. 다시 골라 주세요.', true);
+      fail(sample ? '본보기를 받지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요.' : '파일을 읽지 못했습니다. 다시 골라 주세요.');
       return;
     }
     count += 1;
-    const file = { id: count, name, bytes: new Uint8Array(got), sample };
-    one = file;
+    Object.assign(file, { id: count, bytes: new Uint8Array(got) });
     await readFile(file, password);
-    mine === turn && after();
+    if (mine !== turn) {
+      return;
+    }
+    if (file.info.shut && !isLocked(file)) {
+      fail(`${short(name)}: ${closed(file.info.shut)}`);
+      return;
+    }
+    const holds = holding();
+    clear();
+    [one, held] = [file, file.sample ? undefined : holds];
+    after();
   }
   const chosen = list => list.length && add({ name: list[0].name, load: () => new Response(list[0]).arrayBuffer() });
 
@@ -825,20 +1058,40 @@ export function start(code) {
   function pasting(text = '') {
     const box = h('textarea.s-text.w-text', { 'rows': 8, 'spellcheck': false, 'autocomplete': 'off', 'aria-label': PASTED, 'data-key': 'pasted', 'value': text });
     const warn = h('p.v-say.s-bad', { role: 'status' });
+    clearTimeout(waiting);
+    const back = () => { // 하던 것이 있으면 그 자리로 돌아간다
+      if (!one) {
+        result.hidden = true;
+        result.replaceChildren();
+        $('paste').focus();
+      }
+      else if (isLocked(one)) {
+        lockedPart();
+      }
+      else {
+        draw({ to: 'other' });
+      }
+    };
     result.replaceChildren(h('div.wrap', h('h2', { tabIndex: -1 }, '표를 붙여 넣어 주세요'), h('p.v-text', '엑셀에서 급여대장의 제목 줄부터 합계 줄까지 끌어서 고르고 복사한 다음, 아래 칸에 붙여 넣으세요.'), h('form.w-paste', {
       onsubmit: (event) => {
         event.preventDefault();
+        if (one?.text === box.value) { // 고친 것이 없으면 적어 둔 것도 그대로다
+          back();
+          return;
+        }
         const made_ = rowsOf(box.value, 'bank');
         if (made_.rows.length < 2 || made_.rows[0].length < 2) {
           warn.textContent = '표로 보이지 않습니다. 엑셀에서 여러 칸을 함께 골라 복사해 주세요.';
           return;
         }
+        const holds = holding();
         clear();
+        held = holds;
         count += 1;
         one = { id: count, name: PASTED, text: box.value, info: {}, sheets: [{ ...made_, name: '', state: 'visible', hidden: [], merges: [] }] };
         after();
       },
-    }, box, warn, h('div.go', h('button.btn', { type: 'submit' }, '이 표로 만들기')))));
+    }, box, warn, h('div.go', h('button.btn', { type: 'submit' }, '이 표로 만들기'), button('button.btn.line', '그만두기', back)))));
     result.hidden = false;
     box.focus({ preventScroll: true });
     result.scrollIntoView?.({ block: 'start' });
@@ -852,5 +1105,7 @@ export function start(code) {
     add({ name, sample: true, load: () => fetch(url).then(x => (x.ok ? x.arrayBuffer() : undefined)) });
   });
   dropping(drop, (_, list) => chosen(list));
+  drop.prepend(moveOut());
+  greet();
   drop.classList.add('ready');
 }

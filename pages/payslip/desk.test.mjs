@@ -1,6 +1,6 @@
 // 손님이 고르고 적은 것을 모아 명세서 한 장에 적을 것을 만든다
 import { describe, expect, it } from 'vitest';
-import { callOf, itemsOf, lacksOf, sayWork, slipOf, twinsOf, unclear } from './desk.js';
+import { callOf, itemsOf, lacksOf, sayWork, slipOf, totalOf, twinsOf, unclear } from './desk.js';
 import { packsOf } from './pay.js';
 
 const HEAD = ['성명', '기본급', '연장수당', '식대', '지급합계', '국민연금', '공제합계', '실지급액'];
@@ -64,6 +64,12 @@ describe('한 장에 적을 것', () => {
     expect([near.state, slipOf(near, PAPER, [], {}).net]).toEqual(['near', 2867002]);
     const slip = slipOf(off, PAPER, [], {});
     expect([off.state, slip.gross, slip.net]).toEqual(['off', 2700000, 2567000]);
+  });
+  it('합계는 대장에 적힌 값에 합계 밖의 항목을 더한 것이고, 맞지 않는 분은 항목을 더한 값이다', () => {
+    // 지급액 계는 끝수가 1원 다르고, 공제액 계는 적혀 있지 않다. 실지급액에는 읽을 때 이미 더해져 있다
+    const one = { state: 'near', listed: { gross: 3001, cuts: null, net: 3271 }, made: { gross: 3500, cuts: 230, net: 3270 }, earn: [{ won: 3000 }, { won: 500, beyond: true }], cut: [{ won: 200 }, { won: 30, beyond: true }] };
+    expect(totalOf(one)).toEqual({ gross: 3501, cuts: 230, net: 3271 });
+    expect(totalOf({ ...one, state: 'off' })).toEqual(one.made);
   });
   it('일한 날과 시간', () => {
     expect([sayWork({ key: 'days', label: '근무일수', n: 22 }), sayWork({ key: 'over', label: '연장시간', n: 12.5 })]).toEqual(['근무일수 22일', '연장 12.5시간']);

@@ -274,6 +274,15 @@ describe('내 파일', () => {
     expect(p.window.sessionStorage.getItem(HANDED)).toContain('명단 6줄');
     expect(p.window.sessionStorage.getItem(HANDED)).not.toMatch(/김보기|정어른|50,?000|010/);
   }, 30000);
+  it('본보기를 보다가 맡기는 단추를 눌러도 본보기의 개수를 넘기지 않는다', async () => {
+    const p = load();
+    await p.sample();
+    const link = p.all('a', p.result).find(x => /custom/.test(x.getAttribute('href')));
+    link.addEventListener('click', event => event.preventDefault());
+    link.click();
+    await settle();
+    expect(p.window.sessionStorage.getItem(HANDED)).toBeNull();
+  }, 30000);
   it('인터넷이 끊겨 본보기를 못 받아도 내 파일은 된다', async () => {
     const p = load({ offline: true });
     await p.sample();

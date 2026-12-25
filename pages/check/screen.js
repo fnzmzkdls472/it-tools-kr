@@ -98,7 +98,7 @@ export function start(code) {
     file.value = '';
     file.click();
   };
-  const draw = (name, one) => {
+  const draw = (name, one, trying) => { // trying: 본보기. 본보기에서 나온 것은 신청 칸으로 넘기지 않는다
     const found = one.cards.length;
     const must = count(one.cards, 3);
     const title = h('h2', { tabIndex: -1 }, must ? `꼭 볼 곳이 ${must}가지 있습니다` : found ? '크게 틀린 곳은 없습니다' : '틀린 곳을 찾지 못했습니다');
@@ -119,7 +119,7 @@ export function start(code) {
     const fix = document.getElementById('fix')?.content.cloneNode(true);
     fix?.querySelector('a.btn').addEventListener('click', () => {
       try {
-        sessionStorage.setItem(HANDED, request(one.cards));
+        trying || sessionStorage.setItem(HANDED, request(one.cards));
       }
       catch {
         // 저장이 막힌 브라우저에서는 신청 칸이 빈 채로 열린다
@@ -143,7 +143,7 @@ export function start(code) {
   };
 
   // ---- 파일 하나를 본다
-  const see = async (name, load) => {
+  const see = async (name, load, trying = false) => {
     job?.stop();
     const mine = { stop: () => {} };
     job = mine;
@@ -171,7 +171,7 @@ export function start(code) {
         return;
       }
       say(`${short(name)} 파일을 다 보았습니다. 결과는 아래에 있습니다.`);
-      draw(name, one);
+      draw(name, one, trying);
     }
     catch (error) {
       if (job !== mine) {
@@ -197,7 +197,7 @@ export function start(code) {
       throw Object.assign(new Error('net'), { why: 'net' });
     }
     return answer.arrayBuffer();
-  }));
+  }, true));
 
   dropping(drop, take);
   drop.classList.add('ready');

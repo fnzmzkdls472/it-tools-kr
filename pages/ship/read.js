@@ -22,7 +22,7 @@ function counted() {
 // 엑셀 화면에 보이는 대로. 날짜는 글로, '0000' 서식의 7 은 '0007' 로
 const shown = (one, look) => look?.date ? dayText(one, one % 1 ? 1 : 0) : look?.zeros && Number.isInteger(one) && one >= 0 ? String(one).padStart(look.zeros, '0') : one;
 
-function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, merges }, looks) {
+function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, hiddenCols, merges }, looks) {
   const [rows, count] = [[], counted()];
   for (let i = 0; i < row.length; i++) {
     const one = value[i];
@@ -34,12 +34,14 @@ function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, merg
       rows[row[i] - 1][col[i] - 1] = kind[i] === NUMBER ? shown(one, looks[style[i]]) : kind[i] === BOOL ? String(one).toUpperCase() : one;
     }
   }
-  return { name, state, rows, merges, hidden: Array.from(hiddenRows ?? [], r => r - 1).filter(r => rows[r]) };
+  const wide = rows.reduce((n, x) => Math.max(n, x?.length ?? 0), 0);
+  const tucked = (hiddenCols ?? []).flatMap(([a, b]) => Array.from({ length: Math.max(0, Math.min(b, wide) - a + 1) }, (_, k) => a - 1 + k));
+  return { name, state, rows, merges, hidden: Array.from(hiddenRows ?? [], r => r - 1).filter(r => rows[r]), tucked };
 }
 // 빈 줄과 빈 칸을 채워서 고르게 한다
-const even = sheets => sheets.map(({ name, state = 'visible', rows, hidden = [], merges = [] }) => ({ name, state, hidden, merges, rows: Array.from(rows, cells => Array.from(cells ?? [], x => x ?? '')) }));
+const even = sheets => sheets.map(({ name, state = 'visible', rows, hidden = [], tucked = [], merges = [] }) => ({ name, state, hidden, tucked, merges, rows: Array.from(rows, cells => Array.from(cells ?? [], x => x ?? '')) }));
 
-// { sheets: [{ name, state, rows, hidden: 숨기거나 거른 줄의 번호들(xlsx 만), merges: 합친 칸들 [위, 왼쪽, 아래, 오른쪽] }], type: 'xlsx' | 'xls' | 'csv', locked: 암호를 풀고 읽었는지, bytes: 엑셀 파일(암호를 푼 것), paths: 시트 조각의 이름, csv: { code, bom, sign } }
+// { sheets: [{ name, state, rows, hidden: 숨기거나 거른 줄의 번호들(xlsx 만), tucked: 숨긴 칸의 번호들(xlsx 만), merges: 합친 칸들 [위, 왼쪽, 아래, 오른쪽] }], type: 'xlsx' | 'xls' | 'csv', locked: 암호를 풀고 읽었는지, bytes: 엑셀 파일(암호를 푼 것), paths: 시트 조각의 이름, csv: { code, bom, sign } }
 // 못 열면 Shut(까닭). 암호가 걸렸으면 Shut('password'), 적은 암호가 틀렸으면 Shut('wrong')
 export async function readFile(bytes, { name = '', password, rest = async () => {} } = {}) {
   const kind = kindOf(bytes, name);

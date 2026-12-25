@@ -48,7 +48,7 @@ export function guide(g) {
   const path = guidePath(g);
   const tool = PHONES.find(p => p.path === g.phone);
   const phone = tool && { path: tool.path + (g.make ? `#${g.make}` : ''), say: g.say }; // make: 도구 안에서 바로 열 것
-  const sheet = g.next.href.startsWith('/excel/') && g.next.href; // 같은 일을 하는 엑셀
+  const sheet = g.sheet ?? (g.next.href.startsWith('/excel/') && g.next.href); // 같은 일을 하는 엑셀. next 가 엑셀 파일이 아니면 sheet 에 따로 적는다
   const at = GUIDES.indexOf(g);
   const others = [...GUIDES.slice(at + 1), ...GUIDES.slice(0, at)]; // 다음 글부터 차례로
   return shell({

@@ -31,6 +31,7 @@
 .w-count .w-table input{text-align:right}
 
 /* 한 분의 명세서 */
+.w-seen{scroll-margin-top:84px}
 .w-step{display:grid;grid-template-columns:50px minmax(0,1fr) 50px;gap:8px;margin-top:12px}
 .w-step button{min-height:48px;border:1px solid var(--blue);background:var(--paper);color:var(--blue);font:inherit;font-size:24px;line-height:1;cursor:pointer}
 .w-step select{width:100%;text-align:center;text-align-last:center}

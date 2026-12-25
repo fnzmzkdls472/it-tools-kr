@@ -41,7 +41,7 @@ export function start(code) {
     const told = (answer) => {
       hint.textContent = {
         sent: '보낼 곳을 고르셨으면 다 된 것입니다.',
-        kept: '저장했습니다. 파일 앱에서 볼 수 있습니다.',
+        kept: '‘파일에 저장’을 고르셨으면 파일 앱에 있습니다.',
         saved: '내려받았습니다. 다운로드 폴더에 있습니다.',
         hold: '앱 안에서 열린 화면이라 파일을 받을 수 없습니다. 오른쪽 위 메뉴에서 다른 브라우저로 열어 주세요.',
       }[answer] ?? '';

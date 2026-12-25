@@ -547,7 +547,7 @@ export function start(code) {
     const one = now.people.length > 0 && now.deposits.length > 0 && $('fix')?.content.cloneNode(true);
     one && one.querySelector('a.btn').addEventListener('click', () => {
       try {
-        sessionStorage.setItem(HANDED, monthly(now));
+        sample() || sessionStorage.setItem(HANDED, monthly(now));
       }
       catch {
         // 저장이 막힌 브라우저에서는 신청 칸이 빈 채로 열린다

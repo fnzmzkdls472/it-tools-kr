@@ -6,7 +6,8 @@ const WIDTH = 1654; // A4 를 200dpi 로 그린 너비
 
 // jpgs: 쪽마다 JPEG 파일의 바이트. 사진이 없는 쪽은 { flat: 압축한 점들 }(flat.js)일 수도 있다. size: 그림의 너비와 높이. sheet: 종이의 크기(mm)
 // links: 쪽마다 누르면 열리는 자리의 목록 [[왼쪽, 위, 너비, 높이, 주소], …]. 자리는 mm 로 적고, PDF 는 아래에서부터 잰다
-export function pdf(jpgs, [width, height], sheet = A4, links = []) {
+// single: 양면으로 뽑지 말라고 적어 둘지. 따르지 않는 프로그램도 있으니 화면에도 적는다
+export function pdf(jpgs, [width, height], sheet = A4, links = [], single = false) {
   const pt = mm => (mm * 72 / 25.4).toFixed(2);
   const [W, H] = [sheet.w, sheet.h].map(pt);
   const open = ([x, y, w, h, url]) => `<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[${[x, sheet.h - y - h, x + w, sheet.h - y].map(pt).join(' ')}]/A<</S/URI/URI(${url})>>>>`;
@@ -33,7 +34,7 @@ export function pdf(jpgs, [width, height], sheet = A4, links = []) {
   put(new Uint8Array([0xE2, 0xE3, 0xCF, 0xD3, 10])); // 글자만 든 파일이 아니라는 표시
   const page = i => 3 + i * 3; // 쪽마다 쪽, 그리는 법, 그림 셋씩 쓴다
   const draw = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
-  object('<</Type/Catalog/Pages 2 0 R>>');
+  object(`<</Type/Catalog/Pages 2 0 R${single ? '/ViewerPreferences<</Duplex/Simplex>>' : ''}>>`);
   object(`<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_, i) => `${page(i)} 0 R`).join(' ')}]>>`);
   jpgs.forEach((jpg, i) => {
     const notes = links[i]?.length ? `/Annots[${links[i].map(open).join('')}]` : '';
@@ -62,9 +63,9 @@ const painted = () => new Promise(resolve => requestAnimationFrame(() => setTime
 
 // plan(붓) 은 쪽마다 그리는 함수의 목록을 돌려준다. 사진이 든 쪽은 그릴 때 사진을 열고, 다 그렸다는 약속을 준다. onPage(그림, 쪽, 모두 몇 쪽) 은 한 쪽을 그릴 때마다 부른다
 // 아이폰은 캔버스 메모리가 작아서, 캔버스 하나로 한 쪽씩 그리고 파일로 바꾼다
-// small: 사진이 없는 서류라서 PDF 를 작게 담을지, png: 그림 파일도 만들지
+// small: 사진이 없는 서류라서 PDF 를 작게 담을지, png: 그림 파일도 만들지, single: 쪽마다 다른 사람 것이라서 양면으로 뽑으면 안 되는지
 // each() 는 쪽마다 PDF 하나씩으로 나눈 것. each([[0, 1], [2]]) 처럼 어느 쪽들을 한 파일에 담을지 적을 수도 있다
-export async function print(plan, onPage, sheet = A4, { small = false, png: pictures = true } = {}) {
+export async function print(plan, onPage, sheet = A4, { small = false, png: pictures = true, single = false } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(WIDTH * sheet.w / A4.w);
   canvas.height = Math.round(canvas.width * sheet.h / sheet.w);
@@ -89,5 +90,5 @@ export async function print(plan, onPage, sheet = A4, { small = false, png: pict
     await painted();
   }
   canvas.width = canvas.height = 0;
-  return { pngs, pdf: pdf(jpgs, size, sheet, links), each: (some = jpgs.map((_, i) => [i])) => some.map(list => pdf(list.map(i => jpgs[i]), size, sheet, list.map(i => links[i]))) };
+  return { pngs, pdf: pdf(jpgs, size, sheet, links, single), each: (some = jpgs.map((_, i) => [i])) => some.map(list => pdf(list.map(i => jpgs[i]), size, sheet, list.map(i => links[i]))) };
 }

@@ -35,12 +35,24 @@ export function totalText({ ok, what, won: there, made, text, count }) {
     : `대장의 ${name}에는 ${josa(SUMS[what], '이', '가')} ${won(there)}인데, 읽은 분들을 더하면 ${won(made)}입니다. 빠지거나 두 번 들어간 분이 없는지 보아 주세요.`;
 }
 
+// 대장의 합계에 들어 있지 않아서 따로 더하거나 뺀 돈. list: [{ text, side: 'earn' | 'cut', won }]
+export function addedText(list, total) {
+  const of = side => list.filter(x => x.side === side).map(x => `${quote(x.text)} ${won(x.won)}`).join(', ');
+  const [earn, minus] = [of('earn'), of('cut')];
+  const done = [earn && `${earn}을 ${minus ? '더하고' : '더했습니다.'}`, minus && `${minus}을 뺐습니다.`].filter(Boolean).join(' ');
+  return total?.ok && (total.what === 'net' || (total.what === 'gross' && !minus))
+    ? `대장의 합계에 적힌 ${SUMS[total.what]} ${won(total.won)}${earn ? '에' : '에서'} ${done}`
+    : `대장의 합계에 들어 있지 않은 ${done}`;
+}
+
 // 한 사람의 숫자가 서로 맞지 않는 까닭
 export function offText({ off }) {
   const say = {
     gross: ({ there, here }) => `지급 항목을 더하면 ${won(here)}인데 대장의 지급액 계는 ${won(there)}입니다.`,
     cuts: ({ there, here }) => `공제 항목을 더하면 ${won(here)}인데 대장의 공제액 계는 ${won(there)}입니다.`,
     net: ({ there, here }) => `지급에서 공제를 빼면 ${won(here)}인데 대장의 실지급액은 ${won(there)}입니다.`,
+    minus: ({ here }) => `지급보다 공제가 많아 실지급액이 ${won(here)}이 됩니다.`,
+    lost: ({ label, text }) => `${quote(label)} 칸에 적힌 ${josa(quote(text), '을', '를')} 금액으로 읽지 못했습니다.`,
   };
   return off.map(x => say[x.what](x)).join(' ');
 }

@@ -1,11 +1,12 @@
 // 급여대장을 적는 꼴은 여럿이다. 사람마다 시트 하나, 달마다 한 줄, 명세서를 이어 붙인 것, 한 줄에 항목 하나, 다섯 명씩 토막 난 것.
 // 모두 '한 사람이 한 줄' 인 표로 바꿔 놓으면 그다음은 한 가지로 할 수 있다
+import { personLike } from '../mask/words.js';
 import { dayIn, hours, monthIn, won } from './amount.js';
 import { factsOf, yearFor } from './facts.js';
 import { bare, flat, groupOf, isTotal, labelOf, spaced } from './labels.js';
 import { MONEY, columnsOf, finish, has, headsOf, isNumber, looksName, meaning, nameOf, tablesIn, tablesOf, turned, worth } from './table.js';
 
-const NAMED = { firm: '사업장', month: '귀속월', payday: '지급일', id: '사번', name: '성명', birth: '생년월일', rrn: '주민등록번호', dept: '부서', rank: '직급' };
+const NAMED = { firm: '상호', month: '귀속월', payday: '지급일', id: '사번', name: '성명', birth: '생년월일', rrn: '주민등록번호', dept: '부서', rank: '직급' };
 const whoOf = x => labelOf(x)?.kind === 'who' ? labelOf(x).key : undefined;
 
 // ---- 여러 표를 한 표로 잇는다. 같은 이름의 칸은 한 칸이 되고, 없던 칸은 앞 칸의 뒤에 끼운다
@@ -135,6 +136,18 @@ function blocksOf({ rows, merges = [] }) {
 
 // ---- '성명 | 김보기' 처럼 한 사람의 이름이 따로 적힌 자리
 const INSIDE = /^([^:：\n]{2,10}?)\s*[:：]\s*(\S[^\n]*)$/;
+// 이름표가 없는 명세서: '김보기님 12월 급여명세서'(한 시트에 여럿을 이어 붙이기도 한다), 시트 이름이 '김보기'
+function titledOf(rows, sheet) {
+  const some = rows.flatMap((cells, r) => cells.map((x, c) => ({ r, c, name: typeof x === 'string' && x.length < 60 && /명세|급여|임금/.test(x) ? spaced(x).match(/([가-힣]{2,4}) ?님/)?.[1] : undefined })))
+    .filter(x => x.name && !/^(?:고객|사장|선생|직원|기사|강사|원장|점장|대표|임직원|여러분)$/.test(x.name))
+    .filter((x, i, all) => !i || x.name !== all[i - 1].name);
+  if (some.length) {
+    return some;
+  }
+  const name = nameOf(sheet);
+  const texts = rows.slice(0, 60).flat().filter(x => typeof x === 'string');
+  return personLike(name) && !/[직회점팀부반조]$/.test(name) && texts.some(x => /명세|급여|임금|월급/.test(x)) && !texts.some(x => whoOf(x) === 'name') ? [{ r: 0, c: 0, name }] : [];
+}
 function anchorsOf(rows) {
   const out = [];
   rows.forEach((cells, r) => cells.forEach((x, c) => {
@@ -205,6 +218,8 @@ function pairsOf(rows, low) {
     return k < 0 ? undefined : [r, k];
   };
   const text = x => typeof x === 'string' && !isNumber(x) && /[가-힣A-Za-z]/.test(x);
+  // 빈 부서 칸 아래의 '공제 항목' 은 부서가 아니다. 직급에 적은 '사원' 과 '직원' 은 값이다
+  const isValue = (x, name) => (!labelOf(x) && !groupOf(x)) || (['rank', 'type'].includes(whoOf(name)) && /^(?:사원|직원|근로자)$/.test(flat(x)));
   rows.forEach((cells, r) => cells.forEach((x, c) => {
     if (!has(x) || !text(x) || taken.has(`${r}|${c}`)) {
       return;
@@ -217,7 +232,7 @@ function pairsOf(rows, low) {
     const kind = labelOf(x)?.kind;
     const right = find(r, c);
     const value = right && rows[right[0]][right[1]];
-    if (right && !(kind === 'who' && r === low) && (isNumber(value) || (kind === 'work' && hours(value)) || (['who', 'firm'].includes(kind) && !labelOf(value) && !INSIDE.test(value)))) {
+    if (right && !(kind === 'who' && r === low) && (isNumber(value) || (kind === 'work' && hours(value)) || (['who', 'firm'].includes(kind) && isValue(value, x) && !INSIDE.test(value)))) {
       taken.add(`${right[0]}|${right[1]}`);
       const more = find(...right);
       const next = more && rows[more[0]][more[1]];
@@ -233,8 +248,8 @@ function pairsOf(rows, low) {
     const under = [1, 2, 3].slice(0, deep).map(k => r + k).find(k => has(rows[k]?.[c]));
     // '지급금액' 아래의 값 왼쪽에 '기본급' 이 적혀 있으면 그 값은 기본급이다
     const left = under === undefined ? undefined : rows[under].slice(0, c).filter(has).pop();
-    const below = under === undefined || (kind !== 'who' && MONEY.includes(labelOf(left)?.kind)) ? '' : rows[under][c];
-    if (has(below) && (isNumber(below) || (kind === 'work' && hours(below)) || (kind === 'who' && !labelOf(below)))) {
+    const below = under === undefined || (kind !== 'who' && [...MONEY, 'rate'].includes(labelOf(left)?.kind)) ? '' : rows[under][c]; // '시간급 | 924,000' 의 시간급도
+    if (has(below) && (isNumber(below) || (kind === 'work' && hours(below)) || (kind === 'who' && isValue(below, x)))) {
       taken.add(`${under}|${c}`);
       out.push({ label: x, value: below, r, c, way: 'under' });
     }
@@ -259,14 +274,17 @@ function pairsOf(rows, low) {
   }).filter(x => labelOf(x.label) || (x.groups.length && isNumber(x.value) && !groupOf(x.label)));
 }
 
+// 한 사람의 명세서에 적힌 '사업장 : 별빛상사' 는 부서가 아니라 회사 이름이다
+const isPlace = x => flat(x.label).startsWith('사업장');
+
 // 짝들을 한 줄짜리 표로 만든다
 function cardOf(rows, area, { sheet, today }) {
   const part = cut(rows, area);
   const pairs = pairsOf(part, area.under ? area.r - area.top : undefined);
   const items = pairs.filter(x => labelOf(x.label)?.kind !== 'who');
-  const who = key => pairs.find(x => whoOf(x.label) === key)?.value;
+  const who = key => pairs.find(x => whoOf(x.label) === key && !isPlace(x))?.value;
   // 입사일, 부서 이름이 급여를 준 달이나 가게 이름으로 읽히지 않게 뺀다
-  const own = new Set(pairs.filter(x => whoOf(x.label) && !['month', 'payday'].includes(whoOf(x.label))).map(x => x.value));
+  const own = new Set(pairs.filter(x => whoOf(x.label) && !isPlace(x) && !['month', 'payday'].includes(whoOf(x.label))).map(x => x.value));
   const calm = part.map(cells => cells.map(x => own.has(x) ? '' : x));
   const low = calm.filter(cells => cells.some(has)).slice(-3).filter(cells => cells.filter(has).length === 1);
   const names = new Set([flat(area.name), ...Array.from(own, flat)]);
@@ -285,8 +303,9 @@ function cardOf(rows, area, { sheet, today }) {
 // ---- 한 사람의 표에 달마다 한 줄(또는 한 칸)씩 적은 것
 const monthLike = x => typeof x === 'string' && spaced(x).length < 14 && Boolean(monthIn(x, 2026)) && !dayIn(x) && !/[가-힣]{3}/.test(spaced(x));
 function yearIn(rows, { sheet, file }) {
-  const text = [...rows.flat().filter(x => typeof x === 'string'), sheet, file].find(x => /(?:^|\D)20\d\d(?:\D|$)/.test(x ?? ''));
-  return Number(text?.match(/(?:^|\D)(20\d\d)(?:\D|$)/)?.[1] ?? 0);
+  const year = x => Number(String(x ?? '').match(/(?:^|\D)(20\d\d)(?:\D|$)/)?.[1] ?? 0);
+  const free = rows.flatMap(cells => cells.filter((x, c) => typeof x === 'string' && !dayIn(x) && !/입사|퇴사|퇴직|생년|생일|작성|출력|인쇄/.test(`${x}${cells.slice(0, c).filter(has).pop() ?? ''}`)));
+  return [...free, sheet, file].map(year).find(Boolean) ?? 0;
 }
 function monthsOf(rows, merges, area, about) {
   const whole = cut(rows, area);
@@ -318,7 +337,7 @@ function monthsOf(rows, merges, area, about) {
     if (!months.length) {
       return undefined;
     }
-    const who = key => facts.find(x => whoOf(x.label) === key)?.value ?? '';
+    const who = key => facts.find(x => whoOf(x.label) === key && !isPlace(x))?.value ?? '';
     const info = { id: who('id'), name: area.name, birth: who('birth'), rrn: who('rrn'), dept: who('dept'), rank: who('rank') };
     const own = columns.filter(x => x.c !== at.c && !(x.kind === 'who' && x.key !== 'payday'));
     return {
@@ -333,7 +352,8 @@ function monthsOf(rows, merges, area, about) {
 // 사람마다 따로 적힌 것. 달마다 한 줄이면 그대로, 아니면 명세서 모양으로 읽는다
 function apart(sheet, about) {
   const { rows, merges = [] } = sheet;
-  const anchors = anchorsOf(rows);
+  const named = anchorsOf(rows);
+  const anchors = named.length ? named : titledOf(rows, about.sheet);
   if (!anchors.length) {
     return [];
   }
@@ -365,8 +385,38 @@ function pairUp(tables) {
   }, ...tables.filter(x => x !== pay && x !== off)];
 }
 
-// 같은 제목의 표 둘을 옆으로 나란히 둔 것
-function sidesOf({ rows, merges = [], ...rest }) {
+// 표 둘을 옆으로 나란히 둔 것
+function slice({ rows, merges = [], tucked = [], ...rest }, parts) {
+  return parts.map(([a, b]) => ({
+    ...rest,
+    rows: rows.map(x => x.slice(a, b)),
+    merges: merges.filter(x => x[1] >= a && x[3] < b).map(([r, c, d, e]) => [r, c - a, d, e - a]),
+    tucked: tucked.filter(c => c >= a && c < b).map(c => c - a),
+  }));
+}
+// 빈 칸을 사이에 두고 저마다 '이름' 이 적힌 제목을 가진 것. 제목의 높이는 다를 수 있다
+function bandsOf(sheet) {
+  const { rows } = sheet;
+  const wide = Math.max(0, ...rows.map(x => x.length));
+  const names = rows.flatMap(cells => cells.map((x, c) => c).filter(c => typeof cells[c] === 'string' && whoOf(cells[c]) === 'name'));
+  if (new Set(names).size < 2 || wide > 200) {
+    return undefined;
+  }
+  const full = Array.from({ length: wide }, (_, c) => rows.some(cells => has(cells[c])));
+  const endAt = (a) => {
+    const at = full.findIndex((x, c) => c > a && !x);
+    return at < 0 ? wide : at;
+  };
+  const bands = full.map((x, c) => c).filter(c => full[c] && !full[c - 1]).map(a => [a, endAt(a)]);
+  const starts = bands.filter(([a, b]) => headsOf(rows.map(x => x.slice(a, b))).some(x => x.name)).map(([a]) => a);
+  return starts.length < 2 ? undefined : slice(sheet, starts.map((a, i) => [i ? a : 0, starts[i + 1] ?? wide]));
+}
+function sidesOf(sheet) {
+  const { rows } = sheet;
+  const bands = bandsOf(sheet);
+  if (bands) {
+    return bands;
+  }
   for (const cells of rows.slice(0, 60)) {
     const names = cells.map((x, c) => c).filter(c => typeof cells[c] === 'string' && whoOf(cells[c]) === 'name');
     if (names.length < 2) {
@@ -380,8 +430,9 @@ function sidesOf({ rows, merges = [], ...rest }) {
       return at;
     })];
     const parts = starts.map((from, i) => [from, starts[i + 1] ?? Math.max(...rows.map(x => x.length))]);
-    if (parts.every(([a, b]) => cells.slice(a, b).filter(x => MONEY.includes(labelOf(x)?.kind)).length > 1)) {
-      return parts.map(([a, b]) => ({ ...rest, rows: rows.map(x => x.slice(a, b)), merges: merges.filter(x => x[1] >= a && x[3] < b).map(([r, c, d, e]) => [r, c - a, d, e - a]) }));
+    const counts = parts.map(([a, b]) => cells.slice(a, b).filter(x => MONEY.includes(labelOf(x)?.kind)).length);
+    if (Math.min(...counts) > 0 && Math.max(...counts) > 1) {
+      return slice(sheet, parts);
     }
   }
   return undefined;
@@ -400,5 +451,8 @@ export function readSheet(sheet, about) {
   const parts = apart(sheet, about);
   const mine = parts.length ? [finish({ ...join(parts), from: 'apart', flip: false, tall: 1 })] : [];
   // 같은 사람을 한 번 읽은 것과 여러 달 읽은 것을 견줄 때, 이름이 여럿 나오는 쪽을 고른다
-  return worth(mine) > worth(best) ? { tables: mine, parts } : { tables: best };
+  // 한 분의 지급과 공제가 표 둘로 나뉘어 읽히는 것보다 한 장으로 읽는 것이 낫다. 사람마다 제목 줄을 따로 적은 대장은 표가 여럿이어도 한 분이 한 번씩만 나온다
+  const found = best.flatMap(x => x.people.map(y => flat(nameOf(y.name))));
+  const isWhole = best.length > 1 && new Set(found).size === found.length && best.every(x => x.columns.some(y => y.key === 'net'));
+  return !isWhole && (worth(mine) > worth(best) || (mine.length && best.length > 1 && worth(mine) === worth(best))) ? { tables: mine, parts } : { tables: best };
 }

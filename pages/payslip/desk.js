@@ -1,24 +1,14 @@
 // 읽은 급여대장과 손님이 고른 것을 모아 사람마다 명세서 한 장에 적을 것을 만든다. 화면과 떨어져 있어서 그대로 시험할 수 있다
 import { comma } from '../phone/core/money.js';
-import { flat } from './labels.js';
-import { countsFrom, findPair, findWay, isKin, rateFrom, sayWay, variesAt } from './ways.js';
+import { countOf, flat } from './labels.js';
+import { countsFrom, findPair, findWay, isKin, isNear, rateFrom, rateOf, sayWay, variesAt } from './ways.js';
 
 const AS_IS = ['gross', 'cuts', 'net'];
-function unit({ key, label }) {
-  const text = flat(label);
-  if (/횟수|회수|번수/.test(text)) {
-    return '회';
-  }
-  if (/공수/.test(text)) {
-    return '공수';
-  }
-  return !/시간|시수|\(h/i.test(text) && (['days', 'annual'].includes(key) || /(?:일|일수|날|날수)(?:\)|$)/.test(text)) ? '일' : '시간';
-}
 const number = n => comma(Number(n.toFixed(2)));
 
 // 일한 날과 시간 한 토막. '연장근로시간 12' → '연장근로 12시간'
 export function sayWork(x) {
-  const one = unit(x);
+  const one = countOf(x);
   const name = x.label.replace(/\((?:시간|일|h|hr|hrs|회|일수|시간수)\)/i, '').trim();
   const short = one === '시간' ? name.replace(/\s*(?:총)?(?:시간|시간수|시수)$/, '').trim() : name;
   return `${short || (one === '시간' ? '일한 시간' : '일한 날')} ${number(x.n)}${one}`;
@@ -42,7 +32,7 @@ const TIMED = ['over', 'night', 'holiday', 'holidayOver', 'weekly', 'annual', 'b
 // 이 항목과 짝이 되는, 대장에 적힌 시간(이나 날수)의 칸. 그런 칸이 여럿이면(초등 시수, 중등 시수) 이름이 이어지는 것만 쓴다
 function countIn(people, { key, label }, measure) {
   const keys = key !== 'base' ? [key] : measure === '일' ? ['days'] : ['hours'];
-  const isIt = x => keys.includes(x.key) && (unit(x) === '시간') === (measure === '시간');
+  const isIt = x => keys.includes(x.key) && (countOf(x) === '시간') === (measure === '시간');
   const names = Array.from(new Set(people.flatMap(x => x.work.filter(isIt).map(y => y.label))));
   const name = names.length > 1 ? names.find(x => isKin(x, label)) : names[0];
   return person => person.work.find(x => isIt(x) && x.label === name)?.n;
@@ -90,27 +80,36 @@ export function itemsOf(people, { items = {}, typed = {} } = {}) {
       const given = own ?? (measure === '일' ? inDays : inHours)(person);
       const count = given === undefined ? counts.get(person) : undefined; // 적힌 시간이 없으면 금액을 시급으로 나눈 것
       const n = given ?? count?.n;
-      const rate = count?.rate ?? (n && by ? rateFrom(won, n, by) : undefined);
-      return { person, won, n, rate, guess: Boolean(count), way: rate ? sayWay({ n, unit: measure, rate, by, day: count?.day }) : '' };
+      const told = count === undefined && n && by ? rateOf(person, measure, label) : undefined;
+      const isTold = Boolean(told) && isNear(n * told * by, won);
+      if (told && !isTold && own === undefined) { // 대장에 적힌 시급으로는 이 금액이 나오지 않는다. 단가를 지어내지 않고 묻는다
+        return { person, won, n, way: '', gap: { rate: told, made: Math.round(n * told * by) } };
+      }
+      const rate = count?.rate ?? (isTold ? told : undefined) ?? (n && by ? rateFrom(won, n, by) : undefined);
+      // 손님이 적은 시간으로 나눈 시급이 대장의 시급과 다르면 알린다
+      return { person, won, n, rate, guess: Boolean(count), way: rate ? sayWay({ n, unit: measure, rate, by, day: count?.day }) : '', ...(told && !isTold ? { other: told } : {}) };
     });
-    return { label, key, varies, how, by, unit: measure, text: mine.text ?? '', rows: varies ? lines : [], count: list.length, lacks: varies ? lines.filter(x => !x.way).length : 0 };
+    const off = mine.varies === false && (guess.length > 0 || sure); // 달라지는 항목으로 보이는데 꺼 둔 것
+    return { label, key, varies, off, how, by, unit: measure, text: mine.text ?? '', rows: varies ? lines : [], count: list.length, lacks: varies ? lines.filter(x => !x.way).length : 0 };
   });
 }
 
 // ---- 한 장
 // head: { month, kind, payday, firm, note, foot, example }. person 이 맞지 않거나 합계가 없으면 항목을 더한 값을 적는다
-export function slipOf(person, head, items, marks = {}) {
-  const { listed, made, state } = person;
+// 명세서에 찍는 합계. 대장에 적힌 것이 맞으면 그것을 쓰고, 없거나 맞지 않으면 항목을 더한 값을 쓴다
+export function totalOf({ listed, made, state, ...person }) {
   const over = side => person[side].filter(x => x.beyond).reduce((sum, x) => sum + x.won, 0);
   const more = { gross: over('earn'), cuts: over('cut'), net: 0 };
-  const total = Object.fromEntries(AS_IS.map(x => [x, ['off', 'bare'].includes(state) || listed[x] === null ? made[x] : listed[x] + more[x]]));
+  return Object.fromEntries(AS_IS.map(x => [x, ['off', 'bare'].includes(state) || listed[x] === null ? made[x] : listed[x] + more[x]]));
+}
+export function slipOf(person, head, items, marks = {}) {
   const facts = [['성명', person.name], ['생년월일', person.birth], ['사번', person.id], ['부서', person.dept], ['직급', person.rank], ['구별', person.id || person.birth ? '' : marks[person.i] ?? '']];
   return {
     ...head,
     facts: facts.filter(x => x[1]),
     earn: person.earn.map(x => [x.label, x.won]),
     cut: person.cut.map(x => [x.label, x.won]),
-    ...total,
+    ...totalOf(person),
     work: [...person.work.map(sayWork), ...person.rate.map(x => `${x.label} ${comma(x.won)}원`)],
     ways: items.filter(x => x.varies).flatMap(({ label, rows }) => rows.filter(x => x.person === person && x.way).map(x => [label, x.way, x.won])),
   };
@@ -119,6 +118,7 @@ export function slipOf(person, head, items, marks = {}) {
 // 이 사람의 명세서에 아직 비어 있는 것
 export function lacksOf(person, head, items) {
   return [
+    !head.firm && '회사 이름',
     !head.month && '몇 월분',
     !head.payday && '지급일',
     ...items.filter(x => x.varies && x.rows.some(y => y.person === person && !y.way)).map(x => `${x.label} 계산방법`),

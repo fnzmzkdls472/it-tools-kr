@@ -3,6 +3,12 @@
 .v-say{margin-top:12px;font-size:16px;line-height:1.6;font-weight:600}
 .v-say:empty{display:none}
 
+/* 카카오톡 같은 다른 앱 안에서 열었을 때 밖에서 열게 하는 자리 */
+.v-out{display:grid;gap:8px;width:100%;max-width:30em;margin-bottom:8px;padding:14px 16px 12px;background:var(--paper);border:2px solid var(--blue);text-align:left}
+.v-out p{max-width:none}
+.v-out .btn{justify-self:start}
+.v-out .copy{width:100%;padding:10px;border:1px solid var(--blue);border-radius:0;font:inherit;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+
 /* 파일 앞부분. 엑셀처럼 줄 번호와 열 글자를 두고, 시트 이름은 표 아래에 둔다 */
 .v-book{max-width:980px;margin-top:14px;border:1px solid var(--line);background:var(--paper)}
 .v-scroll{max-height:430px;overflow:auto;overscroll-behavior-x:contain}

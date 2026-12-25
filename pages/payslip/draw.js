@@ -33,6 +33,7 @@ function sizes(p, one, height) {
   const lines = Math.max(3, one.earn.length, one.cut.length);
   const work = one.work.length ? Math.max(1, wrapped(p, one.work.map(nbsp).join(' · '), WIDE - 34, 9.5)) : 0;
   const note = one.note ? Math.min(6, wrapped(p, one.note, WIDE - 8, 9)) : 0;
+  const over = one.ways.length > 0 ? 6 : 0; // 계산방법이 다음 쪽에 있다는 말
   const need = (row, tight, ways) => 23 - tight * 5 + 8 + facts * (8.4 - tight * 2) + 3 + 7.4 - tight + lines * row + 8.6 - tight + 12.5 - tight * 2
     + (work ? 3 - tight + 3 + work * 4.8 : 0) + (ways ? 4 - tight * 1.5 + 7 - tight + waysHigh(p, one, Math.min(row, 7.6)) : 0) + (note ? 3 + note * 4.6 + 3 : 0) + 6;
   for (const [row, tight] of [[8.6, 0], [8, 0], [7.4, 0.3], [6.8, 0.6], [6.2, 1], [5.6, 1], [5, 1], [4.4, 1]]) {
@@ -40,7 +41,7 @@ function sizes(p, one, height) {
       return { row, tight, together: true, work, note };
     }
   }
-  const row = [7.4, 6.2, 5.2, 4.4, 3.8].find(x => need(x, 1, 0) <= height) ?? 3.8;
+  const row = [7.4, 6.2, 5.2, 4.4, 3.8].find(x => need(x, 1, 0) + over <= height) ?? 3.8;
   return { row, tight: 1, together: false, work, note };
 }
 function wrapped(p, text, w, size) {
@@ -140,10 +141,10 @@ export function slip(p, one, { top, height } = SHEET) {
     text(one.note, LEFT, y, WIDE, note * 4.6 + 3, { size: 9, lines: note, pad: 1, color: SUB, lead: 1.35 });
     y += note * 4.6 + 3;
   }
-  !together && text('계산방법은 다음 쪽에 있습니다.', LEFT, y + 1, WIDE, 5, { size: 9, color: SUB, pad: 0.6 });
+  !together && one.ways.length > 0 && text('계산방법은 다음 쪽에 있습니다.', LEFT, y + 1, WIDE, 5, { size: 9, color: SUB, pad: 0.6 });
   const end = top + height - 5;
   one.example && text('이름과 금액은 모두 예시입니다.', LEFT, end, WIDE, 5, { size: 8.5, bold: true, color: SUB, align: 'center' });
-  one.foot && text('too-liz.com에서 만든 서류입니다', LEFT, end, 70, 5, { size: 7.5, pad: 0.6, color: PALE, link: 'https://too-liz.com/excel/payslips' });
+  one.foot && y <= end && text('too-liz.com에서 만든 서류입니다', LEFT, end, 70, 5, { size: 7.5, pad: 0.6, color: PALE, link: 'https://too-liz.com/excel/payslips' });
 }
 
 function ways(p, one, top, row, tight) {
@@ -170,7 +171,7 @@ function ways(p, one, top, row, tight) {
 
 // 한 사람 것이 몇 쪽인지에 따라 쪽마다 그리는 함수들
 export function pagesOf(p, one) {
-  if (sizes(p, one, SHEET.height).together) {
+  if (!one.ways.length || sizes(p, one, SHEET.height).together) {
     return [() => slip(p, one)];
   }
   return [() => slip(p, one), () => {

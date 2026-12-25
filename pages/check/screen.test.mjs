@@ -205,4 +205,12 @@ describe('고쳐 달라고 하기', () => {
     expect(text).toContain('이 파일을 고쳐 주세요.');
     expect(text).not.toMatch(/한빛|매출 장부|F46/);
   });
+  it('본보기에서 찾은 것은 넘기지 않는다', async () => {
+    const p = load({ answers: open('check-sample.xlsx') });
+    await p.press('파일이 없으면 본보기로');
+    await p.wait();
+    p.document.addEventListener('click', event => event.preventDefault());
+    await p.press('이 파일 고쳐 달라고 하기');
+    expect(p.window.sessionStorage.getItem('too-liz.say')).toBeNull();
+  });
 });

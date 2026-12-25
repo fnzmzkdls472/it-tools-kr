@@ -30,21 +30,27 @@ export function pairs(p, slips) {
   return out;
 }
 
-// 이름이 같은 파일이 있으면 번호를 붙인다
+// 이름이 같은 파일이 있으면 번호를 붙인다. 윈도우는 큰 글자와 작은 글자를 같은 이름으로 본다
 export function namesOf(names) {
-  return names.map((name, i) => {
-    const nth = names.slice(0, i).filter(x => x === name).length;
-    return `${name}${nth ? ` ${nth + 1}` : ''}.pdf`;
+  const taken = new Set();
+  return names.map((name) => {
+    let one = name;
+    for (let nth = 2; taken.has(one.toLowerCase()); nth++) {
+      one = `${name} ${nth}`;
+    }
+    taken.add(one.toLowerCase());
+    return `${one}.pdf`;
   });
 }
 
 // 여러 사람 것. how: 'each' 한 분에 PDF 하나씩 담은 압축 파일, 'join' 인쇄할 한 파일, 'two' 한 장에 두 분씩 담은 한 파일
-// calls: 사람마다 파일 이름에 쓸 말, title: '2026년 12월 임금명세서', tell(몇 쪽째, 모두), isOff() 그만둘지
-export async function allOf(slips, { how, calls, title, tell, isOff = () => false }) {
+// calls: 사람마다 파일 이름에 쓸 말, title: '2026년 12월 임금명세서', tell(몇 쪽째, 모두), isOff() 그만둘지, planned({ sheets 종이 몇 장, alone 두 분씩 담을 때 길어서 한 장을 다 쓰는 분 })
+export async function allOf(slips, { how, calls, title, tell, planned, isOff = () => false }) {
   let counts = [];
   const plan = (p) => {
     const sheets = how === 'two' ? pairs(p, slips) : slips.map(one => pagesOf(p, one));
     counts = sheets.map(x => x.length);
+    planned?.({ sheets: sheets.flat().length, alone: how === 'two' ? slips.filter(one => !isShort(p, one)).length : 0 });
     return sheets.flat().map(draw => () => {
       if (isOff()) {
         throw new Error('off');
@@ -52,7 +58,7 @@ export async function allOf(slips, { how, calls, title, tell, isOff = () => fals
       draw();
     });
   };
-  const made = await print(plan, (_, n, all) => tell?.(n, all), A4, { small: true, png: false });
+  const made = await print(plan, (_, n, all) => tell?.(n, all), A4, { small: true, png: false, single: true });
   if (how !== 'each') {
     return new File([made.pdf], fileName(`${title} ${slips.length}명 인쇄용(직원에게 보내지 마세요).pdf`), { type: PDF });
   }
@@ -63,7 +69,7 @@ export async function allOf(slips, { how, calls, title, tell, isOff = () => fals
   });
   const bytes = await Promise.all(made.each(pages).map(async blob => new Uint8Array(await blob.arrayBuffer())));
   const names = namesOf(calls.map(x => fileName(`${title} ${x}`)));
-  return new File(zip(bytes.map((x, i) => [names[i], x]), new Date()), fileName(`${title} ${slips.length}명.zip`), { type: 'application/zip' });
+  return new File(zip(bytes.map((x, i) => [names[i], x]), new Date()), fileName(`${title} ${slips.length}명(직원에게 보내지 마세요).zip`), { type: 'application/zip' });
 }
 export const fileOf = (pdf, title, call) => new File([pdf], fileName(`${title} ${call}.pdf`), { type: PDF });
 export const picturesOf = (pngs, title, call) => pngs.map((png, i) => new File([png], fileName(`${title} ${call}${pngs.length > 1 ? ` ${i + 1}쪽` : ''}.png`), { type: 'image/png' }));

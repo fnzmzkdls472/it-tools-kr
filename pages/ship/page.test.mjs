@@ -192,6 +192,16 @@ describe('주문 파일을 택배사 양식으로(/excel/orders)', () => {
     expect(p.window.sessionStorage.getItem(HANDED)).toContain('쇼핑몰 주문 파일 1개(xlsx), 주문 2줄, 택배 2건');
   });
 
+  it('본보기를 보다가 맡기는 단추를 눌러도 본보기의 개수를 넘기지 않는다', async () => {
+    const p = load(ORDERS);
+    await p.sample();
+    const link = p.all('.fixit a', p.result)[0];
+    link.addEventListener('click', event => event.preventDefault());
+    link.click();
+    await settle(5);
+    expect(p.window.sessionStorage.getItem(HANDED)).toBeNull();
+  });
+
   it('본보기를 못 받으면 그렇다고 말한다', async () => {
     const p = load(ORDERS, { offline: true });
     await p.sample();

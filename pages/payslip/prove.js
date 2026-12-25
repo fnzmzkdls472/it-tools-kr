@@ -1,9 +1,11 @@
 // 읽은 칸이 맞는지 대장의 합계로 확인한다. 지급 항목을 더하면 지급합계, 공제 항목을 더하면 공제합계, 둘을 빼면 실지급액이어야 한다
 // 이름만으로 모르는 칸은 모든 사람의 합계가 맞아떨어지는 쪽으로 정하고, 그래도 맞지 않는 사람은 맞지 않는다고 적는다
 import { won } from './amount.js';
+import { bare } from './labels.js';
 
 const NEAR = 3; // 소수점 때문에 어긋날 수 있는 돈(원)
 const SAMPLE = 60; // 칸의 뜻을 정할 때 보는 사람
+const CASH = /^(?:현금|현금(?:지급|수령)(?:액)?|현금분|계좌|통장|상품권)$/;
 const sums = (row, list) => list.reduce((n, [i, sign = 1]) => n + sign * (row[i] ?? 0), 0);
 
 // 사람마다 칸의 돈. 비었거나 글이면 null
@@ -26,6 +28,25 @@ function upright(columns, rows) {
   return rows.map(row => row.map((n, i) => turn.has(i) && n ? -n : n));
 }
 
+// '기본급 | 식대 | 월급여' 의 월급여나 '급여 | 3.3% | 월급' 의 월급처럼, 앞의 것을 더하고 뺀 것과 모두 같은 칸은 항목이 아니라 합계다
+function summed(columns, rows) {
+  const spot = x => (x.o ?? 0) * 1000 + x.c;
+  return columns.map((x, i) => {
+    if (x.kind !== 'earn' || x.key !== 'base' || x.fixed || /^(?:기본|본봉|월?기본|시급|일급)/.test(bare(x.text))) {
+      return x;
+    }
+    const list = (kind, after) => columns.map((y, k) => [k, y]).filter(([k, y]) => k !== i && y.kind === kind && !y.veiled && (after ? spot(y) > spot(x) : spot(y) < spot(x))).map(([k]) => [k]);
+    const own = rows.filter(row => row[i]);
+    const isMade = (earn, cut) => own.length > 0 && own.every(row => sums(row, earn) && Math.abs(row[i] - sums(row, earn) + sums(row, cut)) <= NEAR);
+    const [earn, cut] = [list('earn'), list('cut')];
+    if (isMade(earn, cut)) {
+      return { ...x, kind: 'sum', key: own.some(row => sums(row, cut)) ? 'net' : 'earn' };
+    }
+    const later = list('earn', true);
+    return later.length > 1 && isMade(later, []) && own.some(row => later.filter(([k]) => row[k]).length > 1) ? { ...x, kind: 'sum', key: 'earn' } : x; // 더한 것을 앞에 적은 대장
+  });
+}
+
 // ---- 합계 칸 고르기
 // 이름이 '합계' 나 '지급액' 뿐이면 무슨 합계인지 모른다. 셋(지급합계, 공제합계, 실지급액)이 가장 많은 사람에게 맞는 짝을 고른다
 function pickSums(columns, rows) {
@@ -36,8 +57,21 @@ function pickSums(columns, rows) {
     const mine = columns[i].key;
     return mine === key ? 0 : mine === 'any' ? 1 : mine === 'paid' ? (key === 'cut' ? 9 : 1) : mine === 'part' ? 4 : columns[i].soft ? 2 : 9;
   };
-  const pool = key => [undefined, ...used.filter(i => can(key, i) < 9)];
+  // 실지급액이라고 적힌 칸이 없으면, 맨 끝의 이름을 모르는 돈 칸이 보낸 돈일 수 있다
+  const money = columns.map((x, i) => i).filter(i => (['earn', 'cut', 'sum'].includes(columns[i].kind) || columns[i].unknown) && rows.some(row => Math.abs(row[i] ?? 0) > 999)).sort(order);
+  const last = money[money.length - 1];
+  const vague = columns.map((x, i) => i).filter(i => columns[i].unknown && rows.some(row => row[i]));
+  const isTail = i => columns[i].unknown || (columns[i].key === 'settle' && !/연말|중도|퇴직/.test(columns[i].text))
+    || (columns[i].kind === 'sum' && columns[i].key === 'earn' && used.some(k => k !== i && order(k, i) < 0) && [...vague, ...columns.map((x, k) => k).filter(k => columns[k].kind === 'cut')].some(k => order(k, i) < 0)); // '합계 | 월세 | 선불 | 총지급액'
+  const tail = last !== undefined && !used.some(i => columns[i].key === 'net') && isTail(last) ? [last] : [];
+  const pool = key => [undefined, ...used.filter(i => can(key, i) < 9), ...(key === 'net' ? tail : [])];
+  const clear = key => used.some(j => columns[j].key === key); // 그 합계라고 또렷이 적은 칸이 있다
   const [earn, cut] = ['earn', 'cut'].map(kind => columns.map((x, i) => [i]).filter(([i]) => columns[i].kind === kind));
+  // '실지급액 | 가불 | 이체금액' 처럼 실지급액 뒤에서 더 뺀 다음 보낸 돈을 적은 것. 보낸 돈이 실지급액이다
+  const nets = used.filter(i => columns[i].key === 'net').sort(order);
+  const [head, foot] = [nets[0], nets[nets.length - 1]];
+  const between = nets.length > 1 ? columns.map((x, i) => i).filter(i => order(head, i) < 0 && order(i, foot) < 0 && ['earn', 'cut'].includes(columns[i].kind)) : [];
+  const isLater = between.length > 0 && rows.some(row => between.some(i => row[i])) && rows.every(row => Math.abs((row[foot] ?? 0) - (row[head] ?? 0) - sums(row, between.map(i => [i, columns[i].kind === 'cut' ? -1 : 1]))) <= NEAR);
   let best = { score: Number.NEGATIVE_INFINITY };
   for (const g of pool('earn')) {
     for (const d of pool('cut')) {
@@ -46,13 +80,15 @@ function pickSums(columns, rows) {
           continue;
         }
         let good = 0;
+        // 지급합계와 실지급액 사이에 있는 이름 모를 칸은 뗀 돈이기 쉽다: '합계 | 월세 | 선불 | 지급액'
+        const between = n === undefined ? [] : vague.filter(i => i !== n && i !== g && i !== d && order(i, n) < 0 && (g === undefined || order(g, i) < 0) && (d === undefined || order(d, i) < 0));
         rows.forEach((row) => {
-          const [e, c] = [sums(row, earn), sums(row, cut)];
+          const [e, c] = [sums(row, earn.filter(([i]) => i !== n)), sums(row, cut.filter(([i]) => i !== n))];
           const [gross, cuts] = [g === undefined ? e : row[g] ?? 0, d === undefined ? c : row[d] ?? 0];
           const near = (a, b) => Math.abs(a - b) <= NEAR;
-          good += (g !== undefined && row[g] && near(row[g], e) ? 2 : 0) + (d !== undefined && near(row[d] ?? 0, c) && (row[d] || c) ? 2 : 0) + (n !== undefined && row[n] && near(row[n], gross - cuts) ? 3 : 0);
+          good += (g !== undefined && row[g] && near(row[g], e) ? 2 : 0) + (d !== undefined && near(row[d] ?? 0, c) && (row[d] || c) ? 2 : 0) + (n === undefined || !row[n] ? 0 : near(row[n], gross - cuts) ? 3 : between.length && g !== undefined && near(row[n], gross - cuts - sums(row, between.map(i => [i]))) ? 2.8 : 0);
         });
-        const cost = [['earn', g], ['cut', d], ['net', n]].reduce((sum, [key, i]) => sum + (i === undefined ? (used.some(j => columns[j].key === key) ? 2 : 0.2) : can(key, i) * 0.1), 0);
+        const cost = [['earn', g], ['cut', d], ['net', n]].reduce((sum, [key, i]) => sum + (i === undefined ? (clear(key) ? 2 : 0.2) : can(key, i) * 0.1 + (key === 'net' && can(key, i) && clear(key) ? 2 : 0) + (columns[i].veiled ? 0.3 : 0)), 0) - (isLater && n === foot ? 4 : 0);
         // 차례도 본다. 지급합계는 공제보다 앞에, 실지급액은 공제합계 뒤에 있는 것이 보통이다
         const odd = (g !== undefined && n !== undefined && order(g, n) > 0 ? 0.3 : 0) + (g !== undefined && firstCut >= 0 && order(g, firstCut) > 0 ? 0.2 : 0) + (d !== undefined && firstCut >= 0 && order(d, firstCut) < 0 ? 0.4 : 0);
         const score = good / Math.max(1, rows.length) - cost - odd;
@@ -107,7 +143,10 @@ function solve(rows, off, moves, most = 3) {
 }
 
 // 칸을 옮기는 값. 이름이 또렷할수록 비싸다
-function price({ kind, key, soft, unknown }, to) {
+function price({ kind, key, soft, unknown, veiled }, to) {
+  if (veiled && kind === to) {
+    return 0.8;
+  }
   if (soft || unknown) {
     return to === 'part' || kind === 'skip' || kind === to ? 1 : 1.5;
   }
@@ -120,27 +159,52 @@ export function prove(table, given = {}) {
   const { columns } = table;
   const rows = upright(columns, numbersOf(table));
   const some = rows.filter(row => row.some(Boolean)).slice(0, SAMPLE);
-  const kinds = columns.map((x, i) => given[i] ? { ...x, ...given[i], soft: false, unknown: false, fixed: true } : x);
+  const kinds = summed(columns.map((x, i) => given[i] ? { ...x, ...given[i], soft: false, unknown: false, fixed: true } : x), some);
   const picked = pickSums(kinds, some);
   const named = { g: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'earn'), d: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'cut'), n: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'net') };
   const { g, d, n } = Object.fromEntries(['g', 'd', 'n'].map(x => [x, named[x] >= 0 ? named[x] : picked[x]]));
   const roles = kinds.map((x, i) => ({
-    role: i === g ? 'gross' : i === d ? 'cuts' : i === n ? 'net' : x.kind === 'sum' ? 'part' : x.kind === 'either' ? 'skip' : x.kind,
+    role: i === g ? 'gross' : i === d ? 'cuts' : i === n ? 'net' : x.kind === 'sum' || (x.veiled && !x.fixed && ['earn', 'cut'].includes(x.kind)) ? 'part' : x.kind === 'either' ? 'skip' : x.kind,
     key: x.key,
     sign: 1,
     ...(x.fixed ? { fixed: true } : {}),
   }));
   const isSum = i => i === g || i === d || i === n;
+  // '통장입금 | 현금' 으로 나누어 준 것. 둘을 더한 것이 실지급액이다
+  const cash = n === undefined ? -1 : kinds.findIndex((x, i) => x.unknown && !isSum(i) && CASH.test(bare(x.text)));
+  if (cash >= 0 && some.some(row => row[cash])) {
+    const [e, c] = ['earn', 'cut'].map(role => roles.map((x, i) => [i]).filter(([i]) => i !== cash && roles[i].role === role));
+    if (some.every(row => Math.abs((g === undefined ? sums(row, e) : row[g] ?? 0) - (d === undefined ? sums(row, c) : row[d] ?? 0) - (row[n] ?? 0) - (row[cash] ?? 0)) <= NEAR)) {
+      rows.forEach((row) => {
+        row[n] = row[n] === null && row[cash] === null ? null : (row[n] ?? 0) + (row[cash] ?? 0);
+      });
+      kinds[cash] = { ...kinds[cash], kind: 'skip', key: '', fixed: true };
+      roles[cash] = { role: 'skip', key: '', sign: 1, fixed: true };
+    }
+  }
   const items = (role, beyond) => roles.map((x, i) => [i, x]).filter(([, x]) => x.role === role && Boolean(x.beyond) === beyond).map(([i, x]) => [i, x.sign]);
+  const isAbsent = i => /결근|지각|조퇴|외출|무급|미근무|미출근/.test(columns[i].text); // 일하지 않은 만큼은 떼는 돈이 아니라 덜 주는 돈으로 적기도 한다
   const free = columns.map((_, i) => i).filter(i => !isSum(i) && !kinds[i].fixed && ['earn', 'cut', 'sum', 'skip', 'rate', 'firm'].includes(kinds[i].kind));
   const change = (set, more = {}) => set.forEach(({ i, to, flip = 1 }) => {
     roles[i] = { ...roles[i], role: to, sign: flip, moved: true, ...more };
   });
 
+  // 손님이 지급이나 공제라고 알려 준 칸인데 대장의 합계에는 들어 있지 않으면, 합계에 따로 더하거나 뺀다
+  [['earn', g], ['cut', d]].forEach(([role, at]) => {
+    const rest = skip => some.filter(row => row[at] !== null && Math.abs(row[at] - sums(row, items(role, false).filter(([i]) => i !== skip))) <= NEAR).length;
+    at !== undefined && roles.forEach((x, i) => {
+      if (x.fixed && x.role === role && some.some(row => row[i]) && rest(i) * 2 > some.length && rest(i) > rest()) {
+        roles[i] = { ...x, beyond: true };
+      }
+    });
+  });
+
   // 지급 항목을 더한 값과 지급합계
   if (g !== undefined) {
     const off = some.map(row => (row[g] === null ? 0 : row[g] - sums(row, items('earn', false))));
-    change(solve(some, off, free.map(i => roles[i].role === 'earn' ? { i, to: 'part', sign: -1, cost: price(kinds[i], 'part') } : { i, to: 'earn', sign: 1, cost: price(kinds[i], 'earn') + (roles[i].role === 'cut' ? 1.5 : 0) })));
+    change(solve(some, off, free.flatMap(i => roles[i].role === 'earn'
+      ? [{ i, to: 'part', sign: -1, cost: price(kinds[i], 'part') }]
+      : [{ i, to: 'earn', sign: 1, cost: price(kinds[i], 'earn') + (roles[i].role === 'cut' ? 1.5 : 0) }, ...isAbsent(i) ? [{ i, to: 'earn', flip: -1, sign: -1, cost: 2 }] : []])));
   }
   // 공제 항목을 더한 값과 공제합계
   if (d !== undefined) {

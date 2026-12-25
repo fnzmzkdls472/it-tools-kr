@@ -109,8 +109,10 @@ describe('급여대장에서 명세서를 뽑는 식', () => {
     ['B8 세 곳', '$L$ 두 곳을 $S$로', '$Q$ 두 곳을 $X$로'].forEach(x => expect(text).toContain(x));
     expect([count(ZERO, '$B12'), count(WAY, 'B8'), count(WAY, 'B8&'), count(WAY, '1.5')]).toEqual([2, 3, 1, 1]);
     expect([PAID, PAID_NEW].map(x => [count(x, '$L$'), count(x, '$Q$')])).toEqual([[2, 2], [2, 2]]);
-    expect([count(ITEM, '$A$1:$A$100'), count(LOWER, '+1'), count(LOWER, '$A$2:$Z$2')]).toEqual([1, 1, 1]);
-    expect(ITEM.endsWith('$A$1:$Z$1,0)))')).toBe(true); // 식 끝의 제목 줄
+    expect([count(ITEM, '$A$1:$A$100'), count(ITEM, 'Z'), count(ITEM, '100'), count(LOWER, '+1'), count(LOWER, '$2:$2'), count(LOWER, 'A5')]).toEqual([1, 1, 2, 1, 1, 2]);
+    expect(ITEM.endsWith('$1:$1,0)))')).toBe(true); // 식 끝의 제목 줄
+    [ITEM, PAID].forEach(x => expect(count(x, '$1:$1')).toBe(1)); // Ctrl+H 로 모두 바꾸어도 제목 줄만 바뀐다
+    expect(count(WAY, '"#,##0"')).toBe(1);
     [ITEM, PAID, PAID_NEW].forEach(x => expect([count(x, '$B$4'), /\$B\$4\d/.test(x)]).toEqual([1, false])); // 모두 시트에서 B4 로 바꾼다
   });
 
