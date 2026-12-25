@@ -369,7 +369,8 @@ export function form(submit, ...kids) {
         .filter(el => el.offsetParent && !el.closest('details:not([open])') && !el.closest('.choice')?.querySelector(':checked'));
       if (key === 'Enter' && !isComposing && target.type === 'text' && stops.length > 2) {
         event.preventDefault();
-        stops.find(el => target.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).focus();
+        const next = stops.find(el => target.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+        next ? next.focus() : target.blur(); // 적는 대로 저장되는 화면에는 저장 단추가 없다
       }
     },
   }, ...kids);

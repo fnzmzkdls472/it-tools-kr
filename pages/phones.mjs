@@ -101,7 +101,7 @@ export const PHONES = [
   {
     path: '/phone/shop-notice',
     name: '가게 안내문',
-    part: '손님에게 보이고 받는 것',
+    part: '손님과 주고받는 것',
     line: '쉬는 날만 누르면 휴무 안내문이 나옵니다. 새해 인사와 가격표, CCTV 안내판도 만듭니다.',
     input: '쉬는 날, 바뀌는 값',
     output: '올릴 그림, 문에 붙일 A4',
@@ -110,11 +110,20 @@ export const PHONES = [
   {
     path: '/phone/consent-form',
     name: '동의서 서명받기',
-    part: '손님에게 보이고 받는 것',
+    part: '손님과 주고받는 것',
     line: '손님이 화면에서 읽고 손가락으로 서명합니다. 업종마다 문장이 들어 있습니다.',
     input: '묻는 말, 손님의 답과 서명',
     output: '서명된 A4 PDF, 빈 종이',
     page: () => import('./phone/build.mjs').then(m => m.consentPage()),
+  },
+  {
+    path: '/phone/tuition-certificate',
+    name: '교육비납입증명서',
+    part: '손님과 주고받는 것',
+    line: '학원과 태권도장의 수강료 명단을 넣으면 연말정산 증명서가 아이마다 나옵니다.',
+    input: '수강료 장부나 명단, 학원 정보',
+    output: '법에 나온 서식 그대로 A4 PDF',
+    page: () => import('./phone/build.mjs').then(m => m.tuitionPage()),
   },
   {
     path: '/phone/tbm-log',

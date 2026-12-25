@@ -11,7 +11,7 @@ const LONG = 1400; // 이보다 긴 그림(mm)은 그리지 못하는 휴대폰�
 let made = {}; // 마지막으로 만든 그림. 크게 보고 돌아왔을 때 다시 만들지 않는다
 
 // width 짜리 그림을 그린다. ready 는 { pngs, pdf } 를 준다. pdf 는 A4 로 나눈 것이 있을 때만 있다. 눕힌 A4 는 plan 이 sheet 로 알려 준다
-// 여러 쪽이면 plan 이 few 로 화면에 몇 쪽만 보일지 알려 준다(다 보이면 휴대폰이 버거워한다). 몇 쪽째 그리는지는 view.count 에 나온다
+// 사진이 없는 서류는 plan 이 small 로 알려 주면 PDF 가 작아진다. 여러 쪽이면 plan 이 few 로 화면에 몇 쪽만 보일지 알려 준다(다 보이면 휴대폰이 버거워한다). 몇 쪽째 그리는지는 view.count 에 나온다
 export function papers(key, width, plan, alt) {
   if (made.key !== key) {
     made.urls?.forEach(url => URL.revokeObjectURL(url));
@@ -35,7 +35,7 @@ export function papers(key, width, plan, alt) {
       few = one.few ?? few;
       const sheets = brush => one.pages.map(draw => () => draw(brush));
       if (one.pages && one.height > LONG) {
-        return print(sheets, show, one.sheet);
+        return print(sheets, show, one.sheet, { small: one.small });
       }
       const { pngs } = await print(brush => [() => one.draw(brush)], show, { w: width, h: one.height });
       return { pngs, pdf: one.pages && (await print(sheets)).pdf };

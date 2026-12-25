@@ -21,6 +21,7 @@ import { CLAIM_CSS, laundry, mending, repair, unclaimed } from './blank-claim.mj
 import { own, places, room } from './blank-own.mjs';
 import { FIRE_CSS, facility } from './blank-fire.mjs';
 import { LEAVE_CSS, leaveAll, leaveNotice, leaveOne, leaveRequest } from './blank-leave.mjs';
+import { PROOF_CSS, proof } from './blank-proof.mjs';
 import { SAFETY_CSS, lesson, risk, rule, tbm } from './blank-safety.mjs';
 import { SIGNUP_CSS, academy, dojang, gym, pilates, refund } from './blank-signup.mjs';
 
@@ -739,6 +740,7 @@ const FORMS = [
   ['price-change-blank.pdf', '가격 변경 안내문 빈 양식', priceChange()],
   ['price-list-blank.pdf', '가격표 빈 양식', priceList()],
   ['price-tuition-blank.pdf', '교습비 변경 안내문 빈 양식', priceTuition()],
+  ['tuition-certificate-blank.pdf', '교육비납입증명서 빈 양식(소득세법 시행규칙 별지 제44호서식)과 칸마다 적는 법', proof()],
   ['price-gym-blank.pdf', '이용요금과 환불 기준 게시물 빈 양식', priceGym()],
   ['price-kids-blank.pdf', '수업료와 환불 기준 게시물 빈 양식', priceGym(true)],
   ['away-card-blank.pdf', '잠시 외출과 재료 소진 안내문 빈 양식', awayCards()],
@@ -783,10 +785,10 @@ const FORMS = [
 const guideOf = name => `${SITE}/guide/${GUIDES.find(g => [g.paper].flat().some(key => PAPERS[key]?.file === name)).slug}`;
 
 const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
-const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
+const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${PROOF_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
 // 벽에 붙이는 것은 틀의 높이가 정해져 있어, 넘친 글이 테두리나 맨 아래 주소를 덮는다. 덮은 것이 있으면 그 글을 돌려준다
 function covered() {
-  return [...document.querySelectorAll('.sign, .letter, .facility, .leave, .leave>section')].flatMap((frame) => {
+  return [...document.querySelectorAll('.sign, .letter, .facility, .proved, .leave, .leave>section')].flatMap((frame) => {
     const foot = frame.querySelector(':scope > .foot');
     const end = foot ? foot.getBoundingClientRect().top : frame.getBoundingClientRect().bottom;
     return [...frame.children].filter(one => one !== foot && one.getBoundingClientRect().bottom > end).map(one => one.textContent.trim().slice(0, 30));

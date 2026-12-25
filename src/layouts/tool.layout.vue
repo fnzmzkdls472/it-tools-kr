@@ -75,6 +75,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/calc/withholding', text: '프리랜서 3.3%, 2.2% 계산기' },
     { href: '/calc/annual-leave', text: '직원 연차가 며칠인지, 연차수당은 얼마인지 계산하기' },
     { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
+    { href: '/guide/tuition-payment-certificate', text: '아이 학원비를 연말정산에 올릴 때 내는 교육비납입증명서' },
   ],
   '/percentage-calculator': [
     { href: '/phone/shop-notice#price', text: '값을 5%, 10% 올리면 얼마인지 보고, 가격 변경 안내문까지 만들기' },

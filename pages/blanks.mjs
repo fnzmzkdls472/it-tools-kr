@@ -11,7 +11,7 @@ import { own } from './phone/page.mjs';
 // [주소의 # 뒤, 이름, 양식들]. # 뒤는 양식의 이름(papers.mjs 의 key)과 겹치면 안 된다
 export const GROUPS = [
   ['trade', '거래처에 주는 서류', ['delivery', 'quote', 'receipt', 'work']],
-  ['signed', '손님이 적고 서명하는 것', ['join', 'pt', 'refund', 'dojang', 'academy', 'pet', 'hotel', 'beauty', 'gym', 'class', 'photo', 'info']],
+  ['signed', '손님이 적고 서명하는 것', ['join', 'pt', 'refund', 'dojang', 'academy', 'proof', 'pet', 'hotel', 'beauty', 'gym', 'class', 'photo', 'info']],
   ['claims', '물건을 맡을 때', ['laundry', 'mending', 'repair']],
   ['orders', '주문과 예약', ['rice', 'cake', 'flower', 'day']],
   ['notices', '붙이거나 나눠 주는 안내문', ['seol', 'closed', 'hours', 'away', 'rise', 'prices', 'tuition', 'rates', 'kids', 'unclaimed']],

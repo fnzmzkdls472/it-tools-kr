@@ -27,6 +27,7 @@ export const FIELDS = {
 // 양식에 찍힌 말과 같게 부른다
 const CALLED = {
   academy: { name: '학원 이름', owner: '원장', permit: '학원 등록번호' },
+  proof: { name: '상호' },
   tuition: { name: '학원 이름' },
   dojang: { name: '도장 이름', owner: '관장' },
   kids: { name: '교실 이름' },
@@ -55,6 +56,7 @@ export const neededBy = places => KEYS.filter(key => places.some(({ what }) => p
 // 다른 휴대폰 도구에 이미 적어 둔 가게 정보. read(이름) 은 localStorage 에서 꺼낸 글이다. 앞의 것이 이긴다
 const ELSEWHERE = {
   'too-liz.statement': ({ me }) => ({ name: me.name, tel: me.phone, addr: me.address, owner: me.owner, bizno: me.number }),
+  'too-liz.tuition': ({ shop }) => ({ name: shop.name, tel: shop.phone, addr: shop.address, owner: shop.owner, bizno: shop.number }),
   'too-liz.claim': ({ shop }) => ({ name: shop.name, tel: shop.phone, addr: shop.place }),
   'too-liz.order': ({ shop }) => ({ name: shop.name, tel: shop.phone }),
   'too-liz.parcel': ({ shop }) => ({ name: shop.name, tel: shop.phone, addr: shop.address }),

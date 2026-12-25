@@ -23,7 +23,7 @@ export function crc(bytes, before = 0) {
 // [숫자, 몇 바이트] 들을 작은 자리부터 적는다
 export const binary = (...list) => Uint8Array.from(list.flatMap(([n, size]) => Array.from({ length: size }, (_, i) => (n >>> (8 * i)) & 255)));
 
-// files: [[이름, 글], …]
+// files: [[이름, 글이나 파일의 바이트], …]
 export function zip(files, now) {
   const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
   const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
@@ -33,8 +33,8 @@ export function zip(files, now) {
     parts.push(part);
     at += part.length;
   });
-  for (const [title, text] of files) {
-    const [name, bytes] = [title, text].map(str => encoder.encode(str));
+  for (const [title, body] of files) {
+    const [name, bytes] = [title, body].map(one => (typeof one === 'string' ? encoder.encode(one) : one));
     const same = [[0x0800, 2], [0, 2], [time, 2], [date, 2], [crc(bytes), 4], [bytes.length, 4], [bytes.length, 4], [name.length, 2], [0, 2]];
     list.push(binary([0x02014B50, 4], [20, 2], [20, 2], ...same, [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]), name);
     put(binary([0x04034B50, 4], [20, 2], ...same), name, bytes);

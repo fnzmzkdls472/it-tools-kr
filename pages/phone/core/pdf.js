@@ -1,9 +1,10 @@
-// 그린 쪽들을 그림 파일과 PDF 하나로 만든다. PDF 는 쪽마다 JPEG 그림 한 장을 종이에 꽉 채운 것이다.
+// 그린 쪽들을 그림 파일과 PDF 하나로 만든다. PDF 는 쪽마다 그림 한 장을 종이에 꽉 채운 것이다.
+import { flat, isFlat, palette } from './flat.js';
 import { A4, paper } from './paper.js';
 
 const WIDTH = 1654; // A4 를 200dpi 로 그린 너비
 
-// jpgs: 쪽마다 JPEG 파일의 바이트. size: 그림의 너비와 높이. sheet: 종이의 크기(mm)
+// jpgs: 쪽마다 JPEG 파일의 바이트. 사진이 없는 쪽은 { flat: 압축한 점들 }(flat.js)일 수도 있다. size: 그림의 너비와 높이. sheet: 종이의 크기(mm)
 // links: 쪽마다 누르면 열리는 자리의 목록 [[왼쪽, 위, 너비, 높이, 주소], …]. 자리는 mm 로 적고, PDF 는 아래에서부터 잰다
 export function pdf(jpgs, [width, height], sheet = A4, links = []) {
   const pt = mm => (mm * 72 / 25.4).toFixed(2);
@@ -38,7 +39,8 @@ export function pdf(jpgs, [width, height], sheet = A4, links = []) {
     const notes = links[i]?.length ? `/Annots[${links[i].map(open).join('')}]` : '';
     object(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${page(i) + 2} 0 R>>>>/Contents ${page(i) + 1} 0 R${notes}>>`);
     object(`<</Length ${draw.length}>>`, draw);
-    object(`<</Type/XObject/Subtype/Image/Width ${width}/Height ${height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>`, jpg);
+    const [space, filter, bytes] = isFlat(jpg) ? [palette, 'FlateDecode', jpg.flat] : ['/DeviceRGB', 'DCTDecode', jpg];
+    object(`<</Type/XObject/Subtype/Image/Width ${width}/Height ${height}/ColorSpace${space}/BitsPerComponent 8/Filter/${filter}/Length ${bytes.length}>>`, bytes);
   });
   const table = length;
   put(`xref\n0 ${starts.length + 1}\n0000000000 65535 f \n${starts.map(at => `${String(at).padStart(10, '0')} 00000 n \n`).join('')}`);
@@ -60,12 +62,14 @@ const painted = () => new Promise(resolve => requestAnimationFrame(() => setTime
 
 // plan(붓) 은 쪽마다 그리는 함수의 목록을 돌려준다. 사진이 든 쪽은 그릴 때 사진을 열고, 다 그렸다는 약속을 준다. onPage(그림, 쪽, 모두 몇 쪽) 은 한 쪽을 그릴 때마다 부른다
 // 아이폰은 캔버스 메모리가 작아서, 캔버스 하나로 한 쪽씩 그리고 파일로 바꾼다
-export async function print(plan, onPage, sheet = A4) {
+// small: 사진이 없는 서류라서 PDF 를 작게 담을지, png: 그림 파일도 만들지
+// each() 는 쪽마다 PDF 하나씩으로 나눈 것
+export async function print(plan, onPage, sheet = A4, { small = false, png: pictures = true } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(WIDTH * sheet.w / A4.w);
   canvas.height = Math.round(canvas.width * sheet.h / sheet.w);
   const size = [canvas.width, canvas.height];
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d', { alpha: false, ...(small ? { willReadFrequently: true } : {}) });
   await painted();
   const brush = paper(ctx, canvas.width, sheet);
   const pages = plan(brush);
@@ -77,13 +81,13 @@ export async function print(plan, onPage, sheet = A4) {
     ctx.fillRect(0, 0, ...size);
     await draw(); // 사진을 여는 쪽도 있다
     links.push(brush.links.splice(0));
-    const png = new Blob([encode(canvas, 'image/png')], { type: 'image/png' });
-    pngs.push(png);
-    onPage?.(png, pngs.length, pages.length);
+    const png = pictures ? new Blob([encode(canvas, 'image/png')], { type: 'image/png' }) : null;
+    png && pngs.push(png);
+    onPage?.(png, jpgs.length + 1, pages.length);
     await painted();
-    jpgs.push(encode(canvas, 'image/jpeg', 0.92));
+    jpgs.push((small && await flat(ctx.getImageData(0, 0, ...size).data)) || encode(canvas, 'image/jpeg', 0.92));
     await painted();
   }
   canvas.width = canvas.height = 0;
-  return { pngs, pdf: pdf(jpgs, size, sheet, links) };
+  return { pngs, pdf: pdf(jpgs, size, sheet, links), each: () => jpgs.map((jpg, i) => pdf([jpg], size, sheet, [links[i]])) };
 }

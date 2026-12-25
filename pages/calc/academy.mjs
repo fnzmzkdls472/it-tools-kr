@@ -116,7 +116,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/enrollment-forms-for-academies">학원 수강신청서와 태권도 입관원서 양식</a><a href="/guide/price-change-notice-for-shops#academy">교습비 변경 안내 양식과 문구</a><a href="/calc/refund">회원권 환불금 계산기</a><a href="/guide/photo-and-privacy-consent-forms">초상권 동의서와 개인정보 동의서 양식</a><a href="/phone/consent-form">동의서 만들고 서명받기</a>${CALCS.filter(c => ![PATH, '/calc/refund'].includes(c.path)).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/guide/enrollment-forms-for-academies">학원 수강신청서와 태권도 입관원서 양식</a><a href="/guide/tuition-payment-certificate">연말정산에 내는 교육비납입증명서</a><a href="/guide/price-change-notice-for-shops#academy">교습비 변경 안내 양식과 문구</a><a href="/calc/refund">회원권 환불금 계산기</a><a href="/guide/photo-and-privacy-consent-forms">초상권 동의서와 개인정보 동의서 양식</a><a href="/phone/consent-form">동의서 만들고 서명받기</a>${CALCS.filter(c => ![PATH, '/calc/refund'].includes(c.path)).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}${more}${own}</style>\n</head>`);
 }

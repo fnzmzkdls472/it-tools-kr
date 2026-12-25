@@ -39,11 +39,11 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 // 여기에 없는 도구는 날짜 없이 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
 export const CHANGED = {
   '/': '2026-12-24',
-  '/forms': '2026-12-24',
+  '/forms': '2026-12-25',
   '/custom': '2026-12-23',
   '/custom/phone': '2026-12-23',
   '/custom/sign': '2026-12-24',
-  '/custom/excel': '2026-12-23',
+  '/custom/excel': '2026-12-25',
   '/terms': '2026-12-23',
   '/privacy': '2026-12-24',
   '/phone/monthly-statement': '2026-12-23',
@@ -82,6 +82,7 @@ export const CHANGED = {
   '/phone/fire-check': '2026-12-24',
   '/phone/vehicle-log': '2026-12-23',
   '/phone/consent-form': '2026-12-23',
+  '/phone/tuition-certificate': '2026-12-25',
   '/tools': '2026-12-23',
   '/about': '2026-12-23',
   '/korean-vat-calculator': '2026-12-23',

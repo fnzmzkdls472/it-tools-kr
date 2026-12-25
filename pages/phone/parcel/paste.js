@@ -2,6 +2,7 @@
 import { read } from '../../rescue/letters.js';
 import { korean, moveDay, today } from '../core/day.js';
 import { comma } from '../core/money.js';
+import { LONG, pasteBox as pasting } from '../core/pasting.js';
 import { back, button, check, choice, field, h, replace } from '../core/ui.js';
 import { gather } from './gather.js';
 import { fromReading, fromText, merge, nameOf, newOrder, sortFresh, withoutForm } from './model.js';
@@ -11,7 +12,6 @@ import { MYSELF, namesOf, talkOf } from './talk.js';
 
 const FULL = 5; // 이만큼까지는 칸마다 나누어 보이고, 더 많으면 한 줄씩 짧게 보인다
 const MOST = 50; // 미리 보일 줄
-const LONG = 20000; // 이보다 긴 글은 적다 만 것으로 남기지 않는다. 대화 파일은 다시 고르면 된다
 const NOBODY = '-'; // 대화에 가게가 쓴 글이 없다고 고른 것
 const DAYS = [[1, '마지막 날'], [3, '사흘'], [7, '일주일'], [0, '모두']];
 
@@ -23,59 +23,8 @@ export function paste({ to = '' }) {
   return to ? join(to) : gathering();
 }
 
-// 붙여 넣는 칸과 '복사한 글 넣기'. look(): 글이 바뀔 때마다 할 일
-// label: 무슨 글인지
-export function pasteBox({ draft, look, label = '주문 글' }) {
-  const box = h('textarea.p-box', { 'aria-label': label, 'placeholder': '여기를 길게 눌러 붙여 넣으세요', 'rows': 5, 'autocomplete': 'off', 'value': store.drafts[draft]?.text ?? '' });
-  const say = h('p.small', { role: 'status' });
-  let timer;
-  const keep = () => store.setDraft(draft, box.value.trim() && box.value.length <= LONG && { text: box.value });
-  const run = () => {
-    clearTimeout(timer);
-    timer = 0;
-    say.textContent = '';
-    keep();
-    look(box.value);
-  };
-  box.addEventListener('input', (event) => {
-    clearTimeout(timer);
-    if (event.inputType === 'insertFromPaste') { // 글자판을 내리고 읽은 것을 보인다
-      box.blur();
-      run();
-      return;
-    }
-    timer = setTimeout(run, box.value.length > 3000 ? 500 : 150);
-  });
-  function put(text) {
-    if (box.value.includes(text.trim())) {
-      say.textContent = '이미 들어 있는 글입니다.';
-      return;
-    }
-    box.value = [box.value.trim(), text.trim()].filter(Boolean).join('\n\n');
-    run();
-  }
-  async function bring() {
-    let text;
-    try {
-      text = await navigator.clipboard.readText();
-    }
-    catch {
-      say.textContent = '여기서는 저절로 넣을 수 없습니다. 노란 칸을 길게 눌러 붙여 넣으세요.';
-      return;
-    }
-    text.trim() ? put(text) : (say.textContent = '복사한 글이 없습니다. 카톡이나 문자에서 글을 길게 눌러 복사해 오세요.');
-  }
-  return {
-    box,
-    say,
-    put,
-    button: button('button.btn.line', '복사한 글 넣기', bring),
-    stop: () => clearTimeout(timer), // 다 넣었으니 이제 남기지 않는다
-    leave() {
-      timer && keep();
-    },
-  };
-}
+// 글을 붙여 넣는 칸. label: 무슨 글인지
+export const pasteBox = ({ label = '주문 글', ...options }) => pasting({ store, label, shape: 'textarea.p-box', none: '복사한 글이 없습니다. 카톡이나 문자에서 글을 길게 눌러 복사해 오세요.', ...options });
 
 // ---- 새 주문 넣기
 function gathering() {
