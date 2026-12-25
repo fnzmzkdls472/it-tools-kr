@@ -4,7 +4,7 @@ import { monthLabel } from '../phone/tuition/labels.js';
 import { isMobileish, isPhone, phoneOf } from '../ship/people.js';
 import { dayOf, wonOf } from './bank.js';
 import { countOf } from './count.js';
-import { isCommon, isCompany, isPerson, isSurname, monthsIn, onlyChaff, plain, tidy, unitOf, keysOf } from './names.js';
+import { isCommon, isCompany, isPerson, isSurname, keysOf, monthsIn, onlyChaff, plain, tidy, unitOf } from './names.js';
 
 const LOOK = 20; // 제목 줄은 이 안에 있다
 const SOME = 200;
@@ -43,7 +43,7 @@ const HEADS = [
   ['mark', /^(?:입금|납부|납입|수납|결제|수금|지불|완납)(?:방법|수단|방식|구분|종류|유형|형태|상태|여부|확인|완료|유무|현황|(?:완료|확인)여부)?$|^영수청구(?:구분)?$|^(?:카드현금|현금카드)(?:구분|여부)?$|^확인$/], // '카드', '완납', 'O' 를 적는 칸
   ['got', /^(?:총|실)?(?:입금|납부|납입|수납|받은|낸)(?:액|금액|돈|금|완료|일|일자|날짜|여부|확인)?$|^결제(?:완료|일|일자|날짜|여부|확인)?$|^(?:전월|전기|이전|이월)(?:미수|미납|이월|잔액).*$|^(?:차액|남은돈|확인|보증금)$/],
   ['due', new RegExp(`^(?:월|한달|이번달|이달|당월|금월|연|년|기본|정기|총|최종|실)*(?:${FEE}|(?:주문|청구|결제|납부|판매)(?=.))(?:금액|액)?(?:합계|총액|총계|계)?$|^${FEE}(?:(?:[+&,]|및|와|과)${FEE})+$|^(?:이번달|이달|당월|금월|기본|최종|한달|매달|매월|월)?(?:금액|청구|청구금액|청구액|미수금|미수금액|미수액|상품(?:금액|가격|대금|값)|(?:받을|낼)(?:금액|돈|액)|(?:납부|납입|입금|결제|송금|수납)(?:할|하실)금액|월(?:납입|납부)(?:금|액|금액)|보증금월세|입금예정금?액|고지금?액|부과금?액|할인후금액|주문금액|주문총액|판매금액|판매가격?|공급대가|단가|가격|정가|정상가)$`)],
-  ['day', /^(?:날짜|일자|작성일자?|발급일자?|주문일시?|주문일자|결제일시?|거래일자?)$/],
+  ['day', /^(?:날짜|일자|(?:작성|발급|지출|사용|구입|집행)일자?|주문일시?|주문일자|결제일시?|거래일자?)$/],
   ['state', /^(?:상태|재원|재원여부|재적|재적상태|회원상태|등록상태|수강상태|주문상태|재원상태)$/],
   ['note', /^(?:비고|메모|특이사항|참고)$/],
   ['since', /^(?:최초|첫)?(?:입주|입실|입소|입관|입학|입원|입회|가입|등원|수강|개강|등록|계약|임대)(?:시작)?(?:일|일자|날짜)$/], // 다달이 내는 분이 언제부터 내는지
@@ -51,11 +51,20 @@ const HEADS = [
   ['none', /^(?:순번|번호|연번|no|공급가액|세액|부가세|승인번호|주민등록번호|생년월일|주소|이메일|품목|품목명|상품|상품명|옵션)$/],
 ];
 const DUES = ['due', 'total', 'pay', 'left'];
+const [PLAIN, TOTAL] = [new RegExp(`${FEE}|미수`), /합계|총|계$/];
+// 더한 칸이 따로 없으면 더해서 받을 돈으로 보는 칸들. [바탕이 되는 돈, 함께 받는 돈]
+const VAT = '부가세|부가가치세|세액|vat';
+const ADDED = [
+  [/^(?:월세|임대료|임차료|차임)$/, new RegExp(`^(?:(?:관리|수도|전기|가스|난방|주차|청소|인터넷|유선|케이블|tv|정화조)(?:비|세|료|요금|사용료)?|공과금|${VAT})$`)],
+  [/^(?:월)?(?:수강료|원비|교육비|수업료|학원비|관비|레슨비|교습비|강습비|회비)$/, /^(?:(?:교재|재료|차량|차량운행|셔틀|급식|간식|특강|도복|방과후|교구|보충|악보|연습실|책)비?|책값|교재대|식비|식대|심사비|승급비|콩쿨비|대회비|추가|추가금|기타)$/],
+  [/^공급가액$/, new RegExp(`^(?:${VAT})$`)],
+  [/^(?:금액|주문금액|상품(?:금액|가격|대금|값))$/, /^(?:배송비|택배비|배송료|택배료)$/],
+];
 const PACKED = /^(?:(20\d\d)(0[1-9]|1[0-2])|(2\d)[.\-/](0[1-9]|1[0-2]))$/; // '202601', '26.01'
-const monthOf = (x) => { // 달만 적은 제목
+function monthOf(x) { // 달만 적은 제목
   const [, a, b, c, d] = PACKED.exec(tidy(x)) ?? [];
   return monthLabel(x) ?? (a || c ? { what: 'month', month: Number(b ?? d), year: Number(a ?? `20${c}`) } : undefined);
-};
+}
 const whatOf = text => HEADS.find(([, shape]) => shape.test(text))?.[0] ?? '';
 // '1. 성함', '입금자명을 적어 주세요' 같은 신청서의 물음은 물음을 뺀 말로 본다
 const asked = x => tidy(x).replace(/^\d{1,2}\s*[.)]\s*(?=[가-힣])/, '').replace(/[을를]\s*(?:정확히|정확하게|꼭|모두|함께)?\s*(?:적어|입력|써|기재|작성|남겨|알려).*$/, '');
@@ -158,7 +167,7 @@ function bookOf(first, second, body) {
   // 다달이 금액이 저마다 다르면(거래처 매출, 관리비) 회비처럼 어림할 수 없다. 적힌 것이 그 달에 받을 돈이다
   const steps = body.map(x => groups.map(g => sum(g.won.map(i => dueOf(x[i])))).filter(Boolean).slice(-2)).filter(x => x.length > 1).map(([a, b]) => b - a);
   const varies = steps.length > 1 && steps.filter(Boolean).length > steps.length * 0.7 && new Set(steps).size > steps.length * 0.7;
-  const exact = won === lefts || (won === owed && varies) || won === owed && groups.some(x => x.won.length > 1 || x.cols.some(i => paid.includes(i)) || /청구|받을|낼|매출|외상|미수|잔액|납품|판매|거래|대금|공급/.test(flat(when[x.won[0]].rest)));
+  const exact = won === lefts || (won === owed && (varies || groups.some(x => x.won.length > 1 || x.cols.some(i => paid.includes(i)) || /청구|받을|낼|매출|외상|미수|잔액|납품|판매|거래|대금|공급/.test(flat(when[x.won[0]].rest)))));
   return { when, what, won, groups, exact, back, owed: won !== paid, size: body.length, names: columns.map(i => ((up || when[i]?.low) && when[i] ? tidy(`${when[i].year ? `${when[i].year}년 ` : ''}${when[i].month}월 ${when[i].rest}`) : tidy(down[i]) || tidy(up?.[i]))) };
 }
 // 볼 달(view: [달, 그 달이 이번 달에서 몇 달 앞인지])의 칸만 남긴다. 그 달이 아직 비었으면 앞에서 채워진 마지막 달, 지난해 장부이거나 그 달이 없으면 채워진 마지막 달의 금액이다
@@ -309,10 +318,10 @@ const NAY = /^(?:[x×✕✖❌n]|no|아니오|아니요|(?:미|불)(?:참석?|�
 const AYE = /^(?:참석|참가|참여|신청|[oㅇ○◯y]|네|예|yes)(?:함|예정|합니다)?$/;
 // 통장에 이름이 없어도 되는 분. 카드나 현금으로 내거나, 이미 받았다고 적어 둔 분이다. '미납', '입금대기', 'X' 는 아니다
 const ELSE = /^(?:(?:신용|체크|삼성|현대|국민|신한|롯데|비씨|bc|하나|우리|농협)?카드|현금|현장|방문|지역화폐|제로페이|바우처|상품권|포인트|(?:네이버|카카오|삼성|애플|토스|쿠팡|스마일)페이|네이버페이포인트|간편결제|휴대폰결제|핸드폰결제|페이코|cms)(?:결제|납부|수납|완납|완료|단말기|자동결제|정기결제)*$/;
-const DONE = /^(?:[o\u110b○◯●◎〇◉\u2b55v✓✔☑√\u2705y]|\u110b[\u110b\u110f]|납|yes|ok|완|완납|완료|납부|납입|입금|수납|영수|결제완료|입금완료|납부완료|납입완료|수납완료|입금확인|입금됨|납부함|냄|냈음|받음|받았음|발주확인|(?:상품|배송)준비중?|배송중|배송완료|발송완료|구매확정)$/;
+const DONE = /^(?:[o\u110B○◯●◎〇◉\u2B55v✓✔☑√\u2705y]|\u110B[\u110B\u110F]|납|yes|ok|완|완납|완료|납부|납입|입금|수납|영수|결제완료|입금완료|납부완료|납입완료|수납완료|입금확인|입금됨|납부함|냄|냈음|받음|받았음|발주확인|(?:상품|배송)준비중?|배송중|배송완료|발송완료|구매확정)$/;
 // way: 내는 방법을 적는 칸이라 '입금' 은 통장으로 낸다는 말이다. note: 비고라서 'O' 만으로는 무슨 뜻인지 모른다
 function toldIn(x, { way = false, note = false } = {}) {
-  const text = flat(x).replace(/\ufe0f/g, '');
+  const text = flat(x).replace(/\uFE0F/g, '');
   return ELSE.test(text) || (DONE.test(text) && !(way && /^(?:입금|납부|납입|수납)$/.test(text)) && !(note && !/^(?:완납|영수|.{2}(?:완료|확인|됨|함))$/.test(text))) ? tidy(x) : '';
 }
 // 다음 달에도 그대로인 말. '카드' 는 그대로이고, '완납' 과 '현금 완납' 은 이번 달의 것이다
@@ -364,7 +373,6 @@ function feesOf(body, months, wonAt) {
 }
 
 // ---- 받을 돈의 칸. '공급가액, 세액, 합계금액' 처럼 돈이 여럿이면 합계나 청구한 돈을 쓴다
-const [PLAIN, TOTAL] = [new RegExp(`${FEE}|미수`), /합계|총|계$/];
 const PRICE = /^(?:단가|가격|정가|정상가|판매가격?|상품가격)$/;
 const PART = /^(?:카드|현금|이체|계좌이체|계좌|송금)$|^\d{1,2}(?:월|분기|회차?|차|주차?)|^[상하]반기/; // 이제까지 낸 돈을 나누어 적는 칸
 const LONE = /^$|(?:비|비용|료|금|액|금액|대금|가격|값|돈)$/; // 돈의 이름으로 끝나는 제목
@@ -372,14 +380,6 @@ const NOT = /^(?:입금|들어온|납부|납입|수납|결제|받은|낸|할인|
 // '월세(만원)' 칸의 50 은 50만 원이다
 const unitsOf = title => (/[([]\s*(?:단위\s*[:：]?\s*)?만\s*원?\s*[)\]]/.test(tidy(title)) ? 10000 : /[([]\s*(?:단위\s*[:：]?\s*)?천\s*원?\s*[)\]]/.test(tidy(title)) ? 1000 : 1);
 const weigh = (text, owed) => (PRICE.test(text) ? -1 : text.startsWith('상품') ? -0.5 : 0) + (TOTAL.test(text) ? (owed ? 9 : 2) : PLAIN.test(text) ? 1 : 0) + (/결제|받을|청구|낼|할금액|최종/.test(text) ? 3 : 0); // 밀린 돈의 칸(owed)이 따로 있으면 그것까지 더한 합계가 받을 돈이다
-// 더한 칸이 따로 없으면 더해서 받을 돈으로 보는 칸들. [바탕이 되는 돈, 함께 받는 돈]
-const VAT = '부가세|부가가치세|세액|vat';
-const ADDED = [
-  [/^(?:월세|임대료|임차료|차임)$/, new RegExp(`^(?:(?:관리|수도|전기|가스|난방|주차|청소|인터넷|유선|케이블|tv|정화조)(?:비|세|료|요금|사용료)?|공과금|${VAT})$`)],
-  [/^(?:월)?(?:수강료|원비|교육비|수업료|학원비|관비|레슨비|교습비|강습비|회비)$/, /^(?:(?:교재|재료|차량|차량운행|셔틀|급식|간식|특강|도복|방과후|교구|보충|악보|연습실|책)비?|책값|교재대|식비|식대|심사비|승급비|콩쿨비|대회비|추가|추가금|기타)$/],
-  [/^공급가액$/, new RegExp(`^(?:${VAT})$`)],
-  [/^(?:금액|주문금액|상품(?:금액|가격|대금|값))$/, /^(?:배송비|택배비|배송료|택배료)$/],
-];
 // 받을 돈에서 뺄 할인. 뺀 다음의 금액이 이미 적힌 칸(정가 - 할인 = 수강료)이면 다시 빼지 않는다
 const LESS = /^(?:형제|가족|추천|재등록|장기|기타)?(?:할인|감면)(?:액|금|금액|률|율)?$/;
 function lessOf(titles, dues, body, wonAt) {
@@ -480,7 +480,7 @@ function onlyMonth(rows, { head, marks, titles }, view) {
   }
   const isHead = cells => flat(cells[at]) === flat(rows[head][at]);
   const monthIn = x => monthLabel(x) ?? (/^(?:1[0-2]|0?[1-9])$/.test(tidy(x)) ? { month: Number(x) } : undefined);
-  const spot = titles.findIndex((x, i) => i !== at && /^(?:해당|납부|납입|청구|수강|교습|회비|귀속|이용)?(?:월|년월|연월|월분)$/.test(flat(x)) && rows.slice(head + 1).every((cells, n) => !tidy(cells[i]) || monthIn(cells[i]) || isHead(cells) || cells.some(isTotal)));
+  const spot = titles.findIndex((x, i) => i !== at && /^(?:해당|납부|납입|청구|수강|교습|회비|귀속|이용)?(?:월|년월|연월|월분)$/.test(flat(x)) && rows.slice(head + 1).every(cells => !tidy(cells[i]) || monthIn(cells[i]) || isHead(cells) || cells.some(isTotal)));
   let [when, own] = [undefined, []];
   const list = rows.map((cells, r) => { // [그 줄의 달, 합친 칸을 채운 줄]
     const said = cells.filter(x => tidy(x));

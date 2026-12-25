@@ -99,7 +99,7 @@ describe('첫 줄에 적은 모임 이름', () => {
 
 describe('붙여 넣은 표', () => {
   it('엑셀에서 복사한 것은 탭으로 나누고 줄마다 칸 수를 맞춘다', () => {
-    expect(rowsOf('이름\t회비\n김보기\t50,000\n이하늘', 'list')).toEqual({ name: '', state: 'visible', fee: 0, rows: [['이름', '회비'], ['김보기', '50,000'], ['이하늘', '']] });
+    expect(rowsOf('이름\t회비\n김보기\t50,000\n이하늘', 'list')).toEqual({ name: '', state: 'visible', fee: 0, rest: [], rows: [['이름', '회비'], ['김보기', '50,000'], ['이하늘', '']] });
   });
   it('글로 적은 명단은 표로 바꾸어 명단으로 읽는다', () => {
     const sheet = rowsOf('회비 5만원\n김보기\n이하늘', 'list');

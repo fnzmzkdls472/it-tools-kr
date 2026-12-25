@@ -17,7 +17,7 @@ const BARE = /(?:^|[^\d,.-]|[가-힣a-z)\s][,.]+)(\d{3,}00|\d{5}|\d{7})(?![\d\-.
 const FOUR = /(?:^|[^\d,.-]|[가-힣a-z)\s][,.]+)([1-9]\d00)(?![\d\-.년월일호번기])/; // '5000'. 전화 뒷자리일 수도 있다
 const TAIL = /(?:^|[^\d-])(\d{4})(?!\d|호|년|-)/;
 const TALK = /안녕|감사(?!\s+[가-힣]{3}(?![가-힣]))|부탁|안내|계좌|예금주|기한|마감|까지|바랍니다|드립니다|드려요|합니다|입니다|주세요|세요|https?:|(?:은행|뱅크|농협|수협|신협|우체국)\s*[\d-]{8}/;
-const MARK = '(?:입금|송금|이체|납부)?(?:완료|완납|확인|했음|함)|입금|송금|이체|납부|완|냄|냈음|미납|미입금|미납부|씩|원|[oxㅇ○◯×]';
+const MARK = '(?:입금|송금|이체|납부)\\s?(?:미확인|확인\\s?안\\s?됨|전|안\\s?함|안\\s?됨|예정|대기)|(?:입금|송금|이체|납부)?(?:완료|완납|확인|했음|함)|입금|송금|이체|납부|완|냄|냈음|미납|미입금|미납부|씩|원|[oxㅇ○◯×]';
 const MARKS = new RegExp(`\\(\\s*(?:${MARK})?\\s*\\)|(?:^|\\s)(?:${MARK})(?=[\\s!.~]|$)`, 'gi'); // '(완납)', '입금완료', 'O'
 
 // 이름 옆에 적어 둔 표시. '✅ 김보기', '이하늘 O', '박구름(완납)' 은 이미 받은 분이고, '최나무 불참' 은 받을 돈이 없는 분이다
@@ -173,7 +173,8 @@ function one(whole, tails, loose, sure) {
 const TELLS = /계좌|예금주|공지|안내|마감|보내\s?주세요|보내\s?주시|입금해\s?주|(?:은행|뱅크|농협|우체국)\s*[\d-]{8}/;
 const isOffer = text => GOODS.test(text) && Boolean(wonIn(text, true)) && !/(?:입금|송금|이체)\s?(?:했|완료(?!\s?(?:순|후|하|된|되|시))|함(?!께)|합니다|할게요|하겠|드렸|드립니다)|보냈|맞죠|맞나요/.test(text); // '귤 1박스 12,000원'. '2박스 24,000원 입금했습니다' 는 산 분의 말이다
 const EXTRA = /추가(?!\s?(?:해서|하여))|더(?=\s|요|이요|$|[.!~])|(?:^|\s)(?!저도|나도|우리도|저희도|이것도)[가-힣]{1,5}도\s*(?=(?:\d|한|두|세|네)\s?[가-힣])/; // '1박스 더요', '사과도 1박스요'
-const LESS = /취소|빼\s?(?:주|고)|줄여/;
+const INTO = /로\s?(?:줄|늘|바꾸|바꿀|바꿔|바꿉|변경|수정)/; // '1박스로 줄여 주세요' 는 한 박스다
+const isLess = x => /취소|빼\s?(?:주|고)|줄여/.test(x) && !INTO.test(x);
 const FROM = /(\d{1,3})\s?[가-힣]{1,3}에서\s*(\d{1,3})\s?[가-힣]{1,3}\s*(?:만\s?)?(?:취소|빼)/; // '3박스에서 1박스 취소'
 const IDLE = /^(?!.*(?:신청|주문|예약|구매|입금|송금|이체|보냈)).*(?:[았었했왔됐갔샀렀](?:어요|네요|습니다|는데)|얼마|몇\s|이상)/; // '한 박스 다 먹었어요'
 const MINE = /(?:^|\s)(?:저도|저두|저는|저희|제\s?(?:것|거|꺼)|우리|나도)(?=[\s\d]|$)/; // 파는 분이 저도 산다고 따로 적은 말
@@ -190,12 +191,12 @@ function speakers(messages) {
     texts.forEach((x) => {
       const n = takeCount(x).count;
       const [, from, off] = x.match(FROM) ?? [];
-      if (from || (LESS.test(x) && n < count)) { // 몇 개만 취소한 것
+      if (from || (isLess(x) && n < count)) { // 몇 개만 취소한 것
         count = from ? Number(from) - Number(off) : count - n;
         mark = '';
       }
       else if ((n !== undefined && !(count !== undefined && IDLE.test(x))) || LEFT.test(x) || DROP.test(x)) {
-        count = n === undefined || (LESS.test(x) && count !== undefined) ? count : EXTRA.test(x) ? (count ?? 0) + n : n;
+        count = n === undefined || (isLess(x) && count !== undefined) ? count : EXTRA.test(x) ? (count ?? 0) + n : n;
         mark = markOf(x) || (n === undefined && DROP.test(x) ? '취소' : '');
       }
     });
@@ -235,7 +236,10 @@ const STAYS = /못|어렵|어려|다음에|패스|불참|취소|안\s|빠질|[?�
 // 명단을 올린 뒤에 한 말
 function later({ rows: [head, ...rows], at }, lists, messages) {
   const key = x => plain(first(x));
-  const put = (row, title, value) => (head.includes(title) || head.push(title), row[head.indexOf(title)] = value);
+  const put = (row, title, value) => {
+    head.includes(title) || head.push(title);
+    row[head.indexOf(title)] = value;
+  };
   const next = lists.filter(x => x.at > at && x.no).pop();
   const less = next ? rows.filter(x => !next.rows.some(y => key(y[0]) === key(x[0]))) : [];
   less.length * 4 <= Math.max(4, rows.length) && less.length + next?.rows.length - 1 === rows.length && less.forEach(x => put(x, '비고', '취소')); // '입금하신 분' 만 다시 적은 것은 아니다
@@ -254,10 +258,11 @@ function later({ rows: [head, ...rows], at }, lists, messages) {
 }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const half = x => (/^a/i.test(x) ? '오전' : '오후');
-const korean = text => text
-  .replace(/^(\[[^\]\n]{1,40}\]) \[(\d{1,2}:\d\d)\s?([AP]M)\]/gim, (_, who, time, x) => `${who} [${half(x)} ${time}]`)
-  .replace(/^(\[[^\]\n]{1,40}\]) \[(\d\d):(\d\d)\]/gm, (_, who, h, m) => `${who} [${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${m}]`)
-  .replace(/^([A-Z][a-z]{2})[a-z]* (\d{1,2}), (\d{4})(?: at|,)? (\d{1,2}:\d\d)\s?([AP]M), /gm, (all, month, day, year, time, x) => (MONTHS.includes(month) ? `${year}년 ${MONTHS.indexOf(month) + 1}월 ${day}일 ${half(x)} ${time}, ` : all));
+function korean(text) {
+  return text.replace(/^(\[[^\]\n]{1,40}\]) \[(\d{1,2}:\d\d)\s?([AP]M)\]/gim, (_, who, time, x) => `${who} [${half(x)} ${time}]`)
+    .replace(/^(\[[^\]\n]{1,40}\]) \[(\d\d):(\d\d)\]/gm, (_, who, h, m) => `${who} [${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${m}]`)
+    .replace(/^([A-Z][a-z]{2})[a-z]* (\d{1,2}), (\d{4})(?: at|,)? (\d{1,2}:\d\d)\s?([AP]M), /gm, (all, month, day, year, time, x) => (MONTHS.includes(month) ? `${year}년 ${MONTHS.indexOf(month) + 1}월 ${day}일 ${half(x)} ${time}, ` : all));
+}
 const FORM = /^\s*(?:\d{1,2}\s*[.)]\s*)?[[(■▶*•·-]?\s*((?:이름|성함|성명|주문자|신청자|구매자)(?:\s?(?:성함|명|이름))?|연락처|전화(?:\s?번호)?|휴대폰(?:\s?번호)?|핸드폰|(?:주문\s?|신청\s?|구매\s?)?(?:수량|개수|갯수|인원)|신청|주문|입금자(?:명)?|(?:입금\s?)?금액|입금액|주소|배송지|메모|요청\s?사항|비고)\s*[\])]?\s*[:：]\s*(.*)$/;
 // 되풀이되는 주문서 → 표. 아니면 undefined
 function formsOf(text) {
@@ -280,7 +285,7 @@ function formsOf(text) {
       at.count = takeCount(said).count ?? (/^\d{1,3}$/.test(said) ? Number(said) : at.count);
       at.mark = at.mark || markOf(said);
     }
-    else if (at && /^입금자/.test(what)) {
+    else if (at && what.startsWith('입금자')) {
       at.payer = said;
     }
     else if (at && /금액|입금액/.test(what)) {
@@ -297,7 +302,7 @@ function partsOf(marked) {
   let part = { list: [] };
   const all = [part];
   marked.forEach((x) => {
-    const [, open, out, mark, n, colon, rest] = (x.no ? undefined : x.line.match(PART)) ?? [];
+    const [, open, out, , n, colon, rest] = (x.no ? undefined : x.line.match(PART)) ?? [];
     const isPart = x.line.match(PART) && !x.no && (!/^(?:미정|보류|취소)$/.test(out ?? '') || open || n || colon || all.some(y => y.named)); // '미정' 만 적은 줄은 사람일 수 있다
     if (isPart) {
       part = { named: !out, out: Boolean(out), n: Number(n ?? 0), list: tidy(rest) ? [{ ...x, line: tidy(rest) }] : [], inline: Boolean(tidy(rest)) };
@@ -313,7 +318,13 @@ function partsOf(marked) {
   const some = all.some(x => !x.out && folks(x)); // 모두 '불참' 아래에 있으면 나눈 것이 아니다
   return all.flatMap(x => x.list.map(y => ({ ...y, out: Boolean(x.out && some && (!x.n || x.inline || folks(x) === x.n)) }))); // '참석 3명, 불참 2명' 을 적고 그 아래에 온 분들만 적기도 한다
 }
-// → { rows: 표, fee: 모두가 낼 돈으로 한 번만 적힌 금액(없거나 저마다 금액이 있으면 0) }
+// 읽은 이름이 하나도 들지 않은 줄. 빠뜨린 분이 있는지 화면에 보인다
+function restOf(text, people) {
+  const packed = x => x.normalize('NFKC').replace(/[^\p{L}\d]/gu, '');
+  const names = people.map(x => packed(first(x.name).length > 1 ? first(x.name) : x.name));
+  return joined(text).filter(x => /[\p{L}\d]/u.test(x) && !names.some(y => packed(x).includes(y))).map(tidy);
+}
+// → { rows: 표, fee: 모두가 낼 돈으로 한 번만 적힌 금액(없거나 저마다 금액이 있으면 0), rest: 이름으로 읽지 않은 줄(대화와 주문서에는 없음) }
 const PER = /(?:^|[^\d.])1\s?(kg|킬로|단|부|모|되|말|대|타)\s*(?:에|당|[:=-])?\s*\(?\d[\d,.]*\s?(?:만|천)?\s?원/i; // '감자 1kg 5,000원', '시금치 1단 3,000원'
 export function readLines(given) {
   const [, unit] = given.match(PER) ?? [];
@@ -366,6 +377,6 @@ export function readLines(given) {
   const people = isHead || (isTitle && (rest.every(x => (x.won === '') !== (top.won === '')) || (isFee(top) && !rest.some(isFee)))) ? rest : all;
   const heads = found.filter(x => (x.who.length ? people === rest && x === some[0] : EACH.test(x.line) || KIND.test(x.line) || x.offer)).map(x => x.line);
   const fee = people.some(x => x.won !== '') ? 0 : feeOf(heads);
-  return { rows: tableOf(people), fee };
+  return { rows: tableOf(people), fee, rest: restOf(text, people) };
 }
 export const linesOf = text => readLines(text).rows;

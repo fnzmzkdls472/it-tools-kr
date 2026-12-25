@@ -36,6 +36,7 @@ const isLocked = x => ['password', 'wrong'].includes(x.info?.shut);
 const cut = (text, n = 28) => text.length > n ? `${text.slice(0, n - 1)}…` : text;
 const byTouch = () => matchMedia('(hover: none)').matches;
 const listing = (list, rest, most = 5) => `${list.slice(0, most).join(', ')}${list.length > most ? `, 그 밖에 ${rest(comma(list.length - most))}` : ''}`; // 앞의 몇만 적는다
+const passed = (list, most = 3) => `이름으로 읽지 않은 줄: ${listing(list.map(x => `‘${cut(x, most > 3 ? 60 : 20)}’`), n => `${n}줄`, most)}`;
 
 export function start(code) {
   const [drop, input, said, result] = ['drop', 'file', 'said', 'result'].map($);
@@ -157,12 +158,14 @@ export function start(code) {
     const people = all.flatMap(x => x.people);
     const sum = key => all.reduce((n, x) => n + (x[key] ?? 0), 0);
     const names = list => listing(list, n => `이름 ${n}개`, 3);
+    const [rest, key] = [one.typed ? one.sheets[0].rest ?? [] : [], `rest${one.id}`];
     const times = new Map();
     people.forEach(x => times.set(plain(x.name), (times.get(plain(x.name)) ?? 0) + 1));
     const [joined, twins] = [people.filter(x => x.lines > 1), Array.from(times).filter(x => x[1] > 1)];
     const [plus, less, tens, basis] = ['plus', 'less', 'tens', 'basis'].map(key => all.find(x => x[key]?.length || x[key] === true));
     const away = all.flatMap(x => x.away);
     return [
+      rest.length > 0 && told(`${passed(rest, more.has(key) ? rest.length : 3)} `, rest.length > 3 && !more.has(key) && swap(key, '모두 보기', () => more.add(key))),
       sum('hidden') > 0 && all.some(x => x.all) ? told(`엑셀에서 숨기거나 거른 ${comma(sum('hidden'))}줄도 함께 보았습니다. `, swap(`all${one.id}`, '빼고 보기', () => (one.all = false))) : sum('hidden') > 0 && told(`엑셀에서 숨기거나 거른 ${comma(sum('hidden'))}줄은 뺐습니다. `, swap(`all${one.id}`, '함께 보기', () => (one.all = true))),
       away.length > 0 && told(`쉬거나 그만둔 것, 취소한 것으로 적힌 ${comma(away.length)}줄은 뺐습니다: ${listing(away.map(x => x.name), n => `${n}줄`)}`),
       plus && told(`${plus.basis ? `‘${plus.basis}’ 칸의 ` : ''}${eul(plus.plus.join(', '))} 더한 것을 받을 돈으로 보았습니다.`),
@@ -268,8 +271,9 @@ export function start(code) {
       },
     });
     function tell() {
-      const n = list ? listOf(rowsOf(box.value, kind))?.people.length ?? 0 : 0;
-      hint.textContent = !box.value.trim() ? '' : list && n > 0 ? `${comma(n)}줄을 읽었습니다.` : list ? '이름을 찾지 못했습니다. 한 줄에 한 분씩 적어 주세요.' : '';
+      const sheet = list ? rowsOf(box.value, kind) : undefined;
+      const n = sheet ? listOf(sheet)?.people.length ?? 0 : 0;
+      hint.textContent = !box.value.trim() ? '' : list && n > 0 ? `${comma(n)}줄을 읽었습니다. ${sheet.rest.length ? passed(sheet.rest) : ''}`.trim() : list ? '이름을 찾지 못했습니다. 한 줄에 한 분씩 적어 주세요.' : '';
     }
     tell();
     const use = (event) => {
