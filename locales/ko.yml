@@ -122,7 +122,7 @@ tools:
     description: '누른 키의 자바스크립트 keycode, code, location, 수정키 정보를 확인합니다.'
   emoji-picker:
     title: '이모지 선택기'
-    description: '이모지를 쉽게 복사하고 각 이모지의 유니코드와 코드 포인트를 확인합니다.'
+    description: '하트, 케이크처럼 한국어로 이모지를 찾아 눌러서 복사합니다.'
   color-converter:
     title: '색상 변환기'
     description: '색상을 HEX, RGB, HSL, CSS 이름 등 다양한 형식으로 변환합니다.'
@@ -157,8 +157,8 @@ tools:
     title: 'YAML 정렬·포맷'
     description: 'YAML 문자열을 사람이 읽기 쉬운 형식으로 정렬합니다.'
   eta-calculator:
-    title: 'ETA(예상 시간) 계산기'
-    description: '작업의 예상 종료 시각(ETA)을 계산합니다. 예: 파일 다운로드 완료 시각·소요 시간.'
+    title: '걸리는 시간 계산기'
+    description: '할 일의 개수와 지금까지의 속도로 모두 걸리는 시간과 끝나는 때를 계산합니다.'
   roman-numeral-converter:
     title: '로마 숫자 변환기'
     description: '로마 숫자를 숫자로, 숫자를 로마 숫자로 변환합니다.'
@@ -182,7 +182,7 @@ tools:
     description: 'TOML을 파싱하여 YAML로 변환합니다.'
   math-evaluator:
     title: '수식 계산기'
-    description: 'sqrt, cos, sin, abs 등 함수를 포함한 수학 수식을 계산합니다.'
+    description: '식을 적은 대로 계산합니다. 쉼표가 든 금액, 퍼센트, 괄호, 제곱근도 됩니다.'
   json-to-yaml-converter:
     title: 'JSON → YAML 변환'
     description: 'JSON을 YAML로 실시간 변환합니다.'
@@ -212,7 +212,7 @@ tools:
     description: '"docker run" 명령을 docker-compose 파일로 변환합니다.'
   mac-address-lookup:
     title: 'MAC 주소 조회'
-    description: 'MAC 주소로 기기의 제조사·제조업체를 찾습니다.'
+    description: 'MAC 주소를 넣으면 만든 회사를 알려 줍니다. 공유기 목록을 통째로 붙여 넣어도 되고, 휴대폰이 지어낸 주소인지도 나옵니다.'
   mime-types:
     title: 'MIME 타입'
     description: 'MIME 타입을 파일 확장자로, 또는 그 반대로 변환합니다.'
@@ -233,7 +233,7 @@ tools:
     description: 'XML 문자열을 사람이 읽기 쉬운 형식으로 정렬합니다.'
   temperature-converter:
     title: '온도 변환기'
-    description: '켈빈, 섭씨, 화씨, 랭킨 등 다양한 온도 단위를 변환합니다.'
+    description: '섭씨, 화씨, 켈빈을 서로 바꿉니다. 오븐 온도표도 있습니다.'
   chmod-calculator:
     title: 'chmod 계산기'
     description: '파일 권한과 chmod 명령을 계산합니다.'
@@ -242,13 +242,13 @@ tools:
     description: '무작위로 RSA 개인키와 공개키를 PEM 형식으로 만듭니다.'
   html-wysiwyg-editor:
     title: 'HTML 위지윅 편집기'
-    description: '작성 즉시 소스 코드를 생성하는 온라인 위지윅(WYSIWYG) HTML 편집기입니다.'
+    description: '글을 쓰면 HTML로 바뀌어 나옵니다. 굵게, 제목, 목록을 단추로 넣을 수 있습니다.'
   yaml-to-toml:
     title: 'YAML → TOML'
     description: 'YAML을 파싱하여 TOML로 변환합니다.'
   mac-address-generator:
     title: 'MAC 주소 생성기'
-    description: '개수와 접두사를 입력하면 원하는 대소문자로 MAC 주소를 생성합니다.'
+    description: '시험에 쓸 MAC 주소를 개수와 앞자리를 정해 만듭니다.'
   json-diff:
     title: 'JSON 비교(diff)'
     description: '두 JSON 객체를 비교하여 차이점을 보여줍니다.'
@@ -308,7 +308,7 @@ tools:
     description: '텍스트의 글자 수, 단어 수, 바이트 크기 등 통계를 보여줍니다.'
   text-to-nato-alphabet:
     title: 'NATO 음성기호 변환'
-    description: '텍스트를 구두 전달용 NATO 음성기호로 변환합니다.'
+    description: '영문과 숫자, 한글을 적으면 알파, 브라보, 찰리처럼 전화나 무전으로 불러 주는 말로 바꿔 줍니다. A부터 Z까지의 표도 있습니다.'
   basic-auth-generator:
     title: 'Basic 인증 생성기'
     description: '사용자명과 비밀번호로 Base64 Basic 인증 헤더를 생성합니다.'
@@ -320,7 +320,7 @@ tools:
     description: '시작·끝 IPv4 주소로 유효한 서브넷과 CIDR 표기를 계산합니다.'
   text-diff:
     title: '텍스트 비교(diff)'
-    description: '두 텍스트를 비교하여 차이점을 보여줍니다.'
+    description: '두 글을 나란히 붙여 넣으면 다른 곳을 색으로 보여 줍니다.'
   otp-generator:
     title: 'OTP 코드 생성기'
     description: '다단계 인증용 시간 기반 OTP(일회용 비밀번호)를 생성·검증합니다.'

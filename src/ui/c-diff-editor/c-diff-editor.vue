@@ -56,9 +56,18 @@ onMounted(() => {
     },
   });
 
-  editor.setModel({
-    original: monaco.editor.createModel('original text', 'txt'),
-    modified: monaco.editor.createModel('modified text', 'txt'),
+  const hints = ['여기에 처음 글을 붙여 넣으세요', '여기에 고친 글을 붙여 넣으세요'];
+  const [original, modified] = hints.map(hint => monaco.editor.createModel(hint, 'txt'));
+  editor.setModel({ original, modified });
+
+  // 안내로 넣어 둔 글은 칸을 누를 때 한꺼번에 고른다. 바로 붙여 넣으면 지워진다
+  [editor.getOriginalEditor(), editor.getModifiedEditor()].forEach((side, index) => {
+    side.onDidFocusEditorText(() => {
+      const model = side.getModel();
+      if (model?.getValue() === hints[index]) {
+        side.setSelection(model.getFullModelRange());
+      }
+    });
   });
 });
 </script>

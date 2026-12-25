@@ -20,3 +20,17 @@ const html = computed(() => DomPurify.sanitize(marked(markdown.value), { ADD_ATT
 <template>
   <div v-html="html" />
 </template>
+
+<style lang="less" scoped>
+::v-deep(table) {
+  border-collapse: collapse;
+}
+
+::v-deep(th),
+::v-deep(td) {
+  padding: 7px 18px 7px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+</style>

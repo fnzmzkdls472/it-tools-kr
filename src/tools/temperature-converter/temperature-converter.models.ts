@@ -18,3 +18,6 @@ export const convertKelvinToReaumur = (temperature: number) => (temperature - 27
 
 export const convertRomerToKelvin = (temperature: number) => (temperature - 7.5) * (40 / 21) + 273.15;
 export const convertKelvinToRomer = (temperature: number) => (temperature - 273.15) * (21 / 40) + 7.5;
+
+// 25°C 가 76.99°F 로 나오지 않게 소수 둘째 자리에서 반올림한다
+export const tidyDegree = (degree: number) => Math.round(degree * 100) / 100 + 0;

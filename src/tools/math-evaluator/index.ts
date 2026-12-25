@@ -4,6 +4,7 @@ import { translate } from '@/plugins/i18n.plugin';
 
 export const tool = defineTool({
   name: translate('tools.math-evaluator.title'),
+  title: '수식 계산기, 식을 적은 대로 계산하기',
   path: '/math-evaluator',
   description: translate('tools.math-evaluator.description'),
   keywords: [
@@ -38,6 +39,9 @@ export const tool = defineTool({
     'sqrt',
     'tan',
     'tanh',
+    '계산기',
+    '수식',
+    '퍼센트',
   ],
   component: () => import('./math-evaluator.vue'),
   icon: Math,
