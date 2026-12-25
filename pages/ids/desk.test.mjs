@@ -12,6 +12,14 @@ describe('줄마다', () => {
     expect(states('person', ['900101-1234567', '901332-1234567', '210101-3234567', '270101-3234567', '900101-1******', '900101-5234567', '8.00E+12'])).toEqual(['check', 'date', 'free', 'late', 'mask', 'check', 'lost']);
   });
 
+  it('앞자리와 뒷자리가 나뉘어 있으면, 앞자리에서 빠진 0을 넣고 본다', () => {
+    const [seen, date, same] = linesOf(column('person', ['30405-3234567', '34567-3234567', '030405-3234567']), TODAY);
+    expect(seen).toMatchObject({ state: 'check', full: '0304053234567', born: '2003-04-05', foreign: false });
+    expect(date).toMatchObject({ state: 'short', digits: '345673234567' });
+    expect(tidyOf(seen, true)).toBe('030405-3234567');
+    expect(twinsOf([seen, same]).map(x => x.lines.length)).toEqual([2]);
+  });
+
   it('외국인등록번호는 따로 표시한다', () => {
     expect(linesOf(column('person', ['900101-5234567', '900101-1234567']), TODAY).map(x => x.foreign)).toEqual([true, false]);
   });

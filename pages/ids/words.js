@@ -22,7 +22,7 @@ export const REASONS = {
   many: ['한 칸에 번호가 둘 있습니다', '한 칸에 하나씩 나누어 적어 주세요.'],
   made: ['시험 삼아 적은 번호 같습니다', '같은 숫자나 차례로 이어지는 숫자입니다.'],
   text: ['번호가 아닌 글이 적혀 있습니다', ''],
-  zero: ['맨 앞의 0이 빠졌습니다', '엑셀이 숫자로 여겨 지웠습니다. 0을 넣으면 날짜와 검사 숫자가 모두 맞습니다.'],
+  zero: ['맨 앞의 0이 빠졌습니다', '엑셀이 숫자로 여겨 지웠습니다. 0을 넣으면 규칙에 맞는 번호가 됩니다.'],
   biz: ['검사 숫자가 맞지 않습니다', '잘못 적은 숫자가 있을 가능성이 큽니다. 사업자등록증과 견주어 보세요.'],
   person: ['검사 숫자가 맞지 않습니다', '신분증이나 등본과 한 자리씩 견주어 보세요. 똑같으면 그대로 두세요. 2020년 10월 뒤에 번호를 새로 받거나 바꾼 분은 바른 번호여도 이렇게 나옵니다.'],
   foreign: ['외국인등록번호의 검사 숫자가 맞지 않습니다', '외국인등록증과 견주어 보고, 똑같으면 그대로 두세요. 외국인등록번호를 셈하는 방법은 법에 적혀 있지 않아 참고로만 보시면 됩니다.'],
@@ -31,9 +31,10 @@ export const REASONS = {
 export const reasonOf = ({ state, kind, foreign }) => (state === 'check' ? (foreign ? 'foreign' : kind) : state);
 
 // 줄마다 덧붙일 말
-export function noteOf({ state, kind, digits, born, letters, other }) {
+export function noteOf({ state, kind, digits, born, letters, other, full, maybe }) {
   return {
-    short: () => `${SIZE[kind]}자리여야 하는데 ${digits.length}자리`,
+    short: () => `${SIZE[kind]}자리여야 하는데 ${digits.length}자리${maybe ? ', 맨 앞의 0이 빠졌을 수 있음' : ''}`,
+    check: () => (full ? '맨 앞의 0도 빠져 있음' : ''),
     long: () => `${SIZE[kind]}자리여야 하는데 ${digits.length}자리`,
     late: () => `${born.slice(0, 4)}년생으로 읽힘`,
     old: () => `${born.slice(0, 4)}년생으로 읽힘`,
@@ -55,24 +56,26 @@ export function mark(line, twin) {
           : `확인: ${foreign && state === 'check' ? '검사 숫자가 맞지 않습니다' : REASONS[reasonOf(line)][0]}${noteOf(line) ? ` (${noteOf(line)})` : ''}`;
   return twin ? `${text}, 같은 번호가 ${twin}줄에 또 있음` : text;
 }
-// 화면에 보일 번호. 주민등록번호의 뒷자리는 가린다. 글자가 섞인 번호는 고치지 않고 적힌 대로 보인다
-const FRONT = 7; // 일곱째 숫자까지만 보인다
-function asWritten(kind, text) {
+// 화면에 보일 번호. 주민등록번호의 뒷자리는 가린다. 글자가 섞였거나 자릿수가 다른 번호는 고치지 않고 적힌 대로 보인다
+const FRONT = 7; // 일곱째 숫자까지만 보인다. 하이픈이 있으면 그 뒤의 첫 숫자까지만
+function asWritten(person, text) {
+  if (!person) {
+    return short(text);
+  }
+  const dash = text.search(/\d\s*-/) + 1;
+  const last = dash ? text.slice(0, dash).replace(/[\s-]/g, '').length + 1 : FRONT;
   let n = 0;
-  return kind === 'person' ? text.replace(/[^\s-]/g, x => (n++ < FRONT ? x : '*')) : text;
+  return short(text.replace(/[^\s-]/g, x => (n++ < Math.min(last, FRONT) ? x : '*')));
 }
 // 글 속에 주민등록번호로 보이는 것이 있으면 뒷자리를 가린다. 이름 칸에 함께 적는 분도 있다
 export const veil = text => text.replace(/(\d{6}[\s-]{0,3}\d)[\d*]{4,}/g, '$1******');
-export function seen({ state, kind, digits, text, other }) {
-  if (state === 'letter') {
-    return asWritten(kind, text);
-  }
+export function seen({ state, kind, digits, text, other, full }) {
   if (['text', 'lost', 'mask', 'many'].includes(state)) {
     return short(veil(text));
   }
   // 사업자등록번호 칸에 적은 주민등록번호도 가린다
   const person = kind === 'person' || other === 'person' || (kind === 'biz' && digits.length > 10 && other !== 'firm' && Boolean(bornOf(digits)));
-  return shape(person ? 'person' : kind, digits, true);
+  return ['letter', 'short', 'long', 'zero'].includes(state) ? asWritten(person, text) : shape(person ? 'person' : other || kind, full || digits, true);
 }
 
 export function title(all) {

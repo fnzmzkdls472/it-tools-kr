@@ -1,6 +1,6 @@
 // 칸에 적힌 여러 모양에서 번호를 꺼낸다. 번호는 모두 지어낸 것이다
 import { describe, expect, it } from 'vitest';
-import { numberIn, shape } from './cell.js';
+import { frontless, numberIn, shape } from './cell.js';
 
 describe('번호 꺼내기', () => {
   it.each([
@@ -31,6 +31,11 @@ describe('번호 꺼내기', () => {
     expect(numberIn('Oil')).toEqual({ digits: '', state: 'text' });
   });
 
+  it('날짜는 번호가 아니다', () => {
+    ['2027-01-04', '2027.1.4', '2027. 1. 4.', '2027/01/04 09:30', '1990-01-01'].forEach(x => expect(numberIn(x), x).toEqual({ digits: '', state: 'text' }));
+    expect(numberIn('201-81-00009').digits).toBe('2018100009');
+  });
+
   it('가린 번호, 줄어든 숫자, 둘이 든 칸, 글을 가린다', () => {
     expect(['900101-1******', '900101-*******', '000-**-34560', '900101-1xxxxxx'].map(x => numberIn(x).state)).toEqual(['mask', 'mask', 'mask', 'mask']);
     expect(['8.00E+12', '9.00101E+12', '9E+12'].map(x => numberIn(x).state)).toEqual(['lost', 'lost', 'lost']);
@@ -41,6 +46,12 @@ describe('번호 꺼내기', () => {
     expect(numberIn('900101 / 1234567')).toEqual({ digits: '9001011234567' });
     expect(['미등록', '신규(발급 중)', '해당 없음', true].map(x => numberIn(x).state)).toEqual(['text', 'text', 'text', 'text']);
     expect([-5, 1.5, 1e20].map(x => numberIn(x).state)).toEqual(['text', 'text', 'text']);
+  });
+});
+
+describe('앞자리의 0', () => {
+  it('하이픈이 있어서 0을 넣을 자리를 알 때만 넣는다', () => {
+    expect(['30405-3234567', ' 101 - 3234567 ', '900101-1234567', '304053234567', '30405-323456', '30-3234567', 304053234567, ''].map(frontless)).toEqual(['0304053234567', '0001013234567', '', '', '', '', '', '']);
   });
 });
 

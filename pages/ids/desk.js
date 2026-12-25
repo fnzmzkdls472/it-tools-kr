@@ -1,5 +1,5 @@
 // 번호 칸 하나를 줄마다 본다. 규칙에 맞는지, 같은 번호가 또 있는지, 이름과 번호가 엇갈리는지
-import { numberIn, shape } from './cell.js';
+import { frontless, numberIn, shape } from './cell.js';
 import { FREE, bornOf, isForeign, judge, obeys } from './rule.js';
 
 // 열세 자리가 사람 것인지 회사 것인지. 법인등록번호는 등기소 넷(1101~22xx), 법인의 종류 둘(11~15, 21~24)로 시작해서 110111 처럼 날짜로 읽히는 것이 많다
@@ -38,6 +38,12 @@ function other(kind, digits) {
   return kind !== 'firm' ? '' : digits.length === 10 && obeys('biz', digits) ? 'biz' : digits.length === 13 && obeys('person', digits) && !isOdd(bornOf(digits), digits) ? 'person' : '';
 }
 
+// 앞자리와 뒷자리가 나뉘어 있어 0 이 빠진 것이 분명한 번호. 0 을 넣고 본다
+function filled(full, today) {
+  const seen = judge('person', full, today);
+  return { ...seen, full, state: ['ok', 'free'].includes(seen.state) ? 'zero' : seen.state };
+}
+
 const WHOLE = new Set(['ok', 'free', 'check', 'zero']); // 자릿수가 다 있는 번호
 export const plain = name => name.normalize('NFKC').replace(/주식회사|유한회사|\(주\)|\(유\)|㈜|[\s().,'"·]/g, '').toLowerCase();
 
@@ -51,10 +57,12 @@ export function linesOf({ rows, kind: first }, today, kind = first) {
       return { at, name, text, digits: '', kind: kind === 'both' ? 'biz' : kind, state };
     }
     const own = meant(kind, digits);
-    const seen = judge(own, digits, today);
+    const put = own === 'person' ? frontless(value) : '';
+    const full = /^.{6}[3478]/.test(put) && bornOf(put) ? put : ''; // 0 으로 시작하는 것은 2000년부터 2009년까지 태어난 분뿐이다
+    const seen = full ? filled(full, today) : judge(own, digits, today);
     const not = ['ok', 'zero', 'free'].includes(seen.state) ? '' : other(own, digits); // 이미 다시 볼 것으로 나온 줄에서만, 까닭을 더 알맞은 것으로 바꾼다
     // 영어 O 를 0 으로 적은 것처럼 글자가 섞인 번호는, 숫자로 바꾸어 맞을 때도 고치라고 알린다
-    return { at, name, text, digits, kind: own, ...seen, ...letters && { letters, state: 'letter', fine: seen.state === 'ok' }, ...not && { state: 'other', other: not }, foreign: own === 'person' && digits.length === 13 && isForeign(digits) };
+    return { at, name, text, digits, kind: own, ...seen, ...letters && { letters, state: 'letter', fine: seen.state === 'ok' }, ...not && { state: 'other', other: not }, foreign: own === 'person' && (full || digits).length === 13 && isForeign(full || digits) };
   });
 }
 

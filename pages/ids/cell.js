@@ -17,6 +17,9 @@ export function numberIn(value) {
   if (/^\d(?:[.,]\d+)?\s?E\s?\+?\d{1,2}$/i.test(text)) {
     return { digits: '', state: 'lost' }; // '8.00E+12' 라는 글로 저장되었다
   }
+  if (/^(?:19|20)\d\d\s?[-./]\s?(?:0?[1-9]|1[0-2])\s?[-./]\s?(?:0?[1-9]|[12]\d|3[01])\.?(?:\s+\d{1,2}:\d\d(?::\d\d)?)?$/.test(text)) {
+    return { digits: '', state: 'text' }; // 날짜
+  }
   // 한 칸에 여럿 적은 것. 번호가 하나뿐이면 나머지는 전화번호 같은 다른 글이다
   const parts = text.split(/[\n,;/·]+|\s{2,}/);
   const whole = Array.from(new Set(parts.map(bare).filter(x => /^(?:\d{10}|\d{13})$/.test(x))));
@@ -37,6 +40,12 @@ export function numberIn(value) {
   // 글 속에 번호가 든 칸: '123-45-67890 (본점)', '사업자번호: 123-45-67890'
   const found = Array.from(new Set((text.match(/\d[\d\s\-.]*\d/g) ?? []).flatMap(x => (/\n/.test(x) ? x.split(/\s*\n\s*/) : [x])).map(bare).filter(x => x.length === 10 || x.length === 13)));
   return found.length === 1 ? { digits: found[0] } : { digits: '', state: found.length ? 'many' : 'text' };
+}
+
+// '30405-3234567' 처럼 앞자리가 숫자로 저장되어 맨 앞의 0 이 빠진 것. 하이픈이 있어 0 을 넣을 자리를 안다 → 0 을 넣은 열세 자리
+export function frontless(value) {
+  const [, front, back] = /^(\d{3,5})-(\d{7})$/.exec(clean(value).replace(/\s/g, '')) ?? [];
+  return front ? front.padStart(6, '0') + back : '';
 }
 
 // 화면과 결과에 적을 모양. 주민등록번호의 뒷자리는 화면에 다 보이지 않게 한다

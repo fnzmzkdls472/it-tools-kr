@@ -23,7 +23,7 @@ export function kindOf(label) {
   const firm = /법인/.test(x) && /번호|no/.test(x);
   return biz && (person || firm) ? 'both' : firm && person ? 'both' : biz ? 'biz' : person ? 'person' : firm ? 'firm' : '';
 }
-const NAME = /성명|이름|상호|업체|거래처|회사|법인명|고객|소득자|근로자|직원|기부자|후원자|회원|사업자명|공급받는자|대표|교인|강사|name|company/;
+const NAME = /성명|이름|상호|업체|거래처|회사|법인명|고객|소득자|근로자|근무자|직원|사원|기부자|후원자|회원|조합원|사업자명|공급받는자|대표|교인|강사|신청인|신청자|가입자|대상자|수급자|입주자|계약자|예금주|name|company/;
 const SHOP = /상호|업체|거래처|회사|법인명|사업자명|공급받는자|company/; // 사업자등록번호 옆에서는 대표자보다 상호를 적는다
 const isName = label => NAME.test(flat(label)) && !/번호|코드|주소|전화|연락처|구분|일자|날짜|메일|금액|사업자등록|여부/.test(flat(label));
 const isTotal = text => typeof text === 'string' && text.length < 12 && /[계합인]/.test(text) && /^(?:합계|총계|소계|계|총합계|누계|총인원|합)$/.test(flat(text));
@@ -71,15 +71,54 @@ function nameless(rows, from, col) { // 제목이 없는 명단. 글이 가장 �
   return Array.from({ length: wide }, (_, i) => i).filter(i => i !== col && words(i) > some.length * 0.6).sort((a, b) => (a > col) - (b > col) || Math.abs(a - col) - Math.abs(b - col))[0];
 }
 
+// 한 사람이 두세 줄을 쓰는 표. 사원코드, 사원명, 주민등록번호를 한 칸에 위아래로 적는다 → 몇 줄마다 번호가 있는지. 보통 표면 0
+const TALL = 5;
+function stepOf(rows, { head, col, kind, until }) {
+  const isLabel = at => typeof rows[at]?.[col] === 'string' && rows[at][col].trim() !== '' && !/\d{4}/.test(rows[at][col]) && rows[at].filter(x => typeof x === 'string' && x.trim()).length > 2 && !rows[at].some(x => typeof x === 'number');
+  if (!isLabel(head) || (!isLabel(head - 1) && !isLabel(head + 1))) {
+    return 0;
+  }
+  const whole = ({ digits, state }) => (kind === 'biz' ? digits.length === 10 : digits.length === 13 || state === 'mask' || (kind === 'both' && digits.length === 10));
+  const at = rows.map((_, i) => i).filter(i => i > head && i < until && filled(rows[i][col]) && whole(read(rows[i][col])));
+  let [top, end] = [head, head]; // 제목이 몇 줄인지
+  while (head - top < TALL && isLabel(top - 1)) {
+    top--;
+  }
+  while (end - head < TALL && isLabel(end + 1)) {
+    end++;
+  }
+  const tall = end - top + 1;
+  const gaps = at.slice(1).map((x, i) => x - at[i]);
+  const step = tall <= TALL && at.filter(x => (x - head) % tall === 0).length > at.length * 0.6
+    ? tall
+    : Array.from({ length: TALL - 1 }, (_, i) => i + 2).find(n => gaps.length > 1 && gaps.filter(x => x === n).length > gaps.length * 0.6) ?? 0; // 부서마다 소계가 끼면 어긋난다
+  // 번호와 번호 사이의 줄에는 사원코드나 이름이 적혀 있다. 비어 있으면 번호를 안 적은 줄일 뿐이다
+  const between = step ? at.flatMap(x => Array.from({ length: step - 1 }, (_, i) => x - 1 - i)).filter(x => x > head) : [];
+  return between.filter(x => filled(rows[x][col])).length > between.length * 0.6 ? step : 0;
+}
+// 그런 표에서 이름이 적힌 자리 → [번호에서 몇 줄 떨어졌는지, 칸]
+function nameNear(rows, { head, col, kind }, step) {
+  return Array.from({ length: step * 2 - 1 }, (_, i) => i - step + 1).flatMap((by) => {
+    const at = nameAt(rows, head + by, by ? -1 : col, kind);
+    return at === undefined ? [] : [[by, at]];
+  }).sort((a, b) => Math.abs(a[1] - col) - Math.abs(b[1] - col) || Math.abs(a[0]) - Math.abs(b[0]))[0];
+}
+
 // 표 하나의 번호 칸 → { sheet, col, head, label, kind, name: 이름 칸, rows: [{ at, value, name }] }
 function gather(rows, sheet, { head, col, label, kind, until }) {
-  const name = head < 0 ? nameless(rows, 0, col) : nameAt(rows, head, col, kind) ?? nameless(rows, head + 1, col);
-  const own = at => (name === undefined ? '' : String(rows[at][name] ?? '').trim());
+  const step = head < 0 ? 0 : stepOf(rows, { head, col, kind, until });
+  const [by, name] = (step && nameNear(rows, { head, col, kind }, step)) || [0, head < 0 ? nameless(rows, 0, col) : nameAt(rows, head, col, kind) ?? nameless(rows, head + 1, col)];
+  const own = at => (name === undefined ? '' : String(rows[at + by]?.[name] ?? '').trim());
   const list = [];
   let last = -1;
+  let due = head + step; // 다음 번호가 있을 줄
   for (let at = head + 1; at < until; at++) {
     const value = rows[at][col] ?? '';
-    const total = rows[at].some((x, i) => i !== col && isTotal(x));
+    if (step && !(filled(value) && looks(value)) && (at !== due || read(value).state === 'text')) {
+      continue;
+    }
+    due = at + step;
+    const total = rows[at].some((x, i) => i !== col && isTotal(x)) || isTotal(own(at)) || /^\(?\d+\s*[명인건]\)?$/.test(own(at));
     const same = head >= 0 && flat(value) === flat(rows[head][col]) && flat(value); // 쪽마다 되풀이한 제목 줄
     if (!same && (filled(value) || (own(at) && !total))) {
       list.push({ at, value, name: own(at) });
@@ -94,6 +133,7 @@ function gather(rows, sheet, { head, col, label, kind, until }) {
 }
 
 // 주민등록번호의 앞자리와 뒷자리를 두 칸에 나누어 적은 표는 한 칸으로 붙여서 본다. 앞자리의 0 이 사라진 것도 함께 알게 된다
+const APART = /주민(?!세)|외국인|거소|[앞뒤뒷](?:자리|번호|\d|여섯|일곱)/; // '주민세' 옆에 일곱 자리 금액이 오는 급여대장이 많다
 export function joined(rows) {
   const wide = Math.max(0, ...rows.map(x => x.length));
   const front = x => (typeof x === 'number' ? x > 100 && x < 1e6 && Number.isInteger(x) : /^\s*\d{6}\s*-?\s*$/.test(x ?? ''));
@@ -101,7 +141,8 @@ export function joined(rows) {
   let made = rows;
   for (let col = 0; col < wide - 1; col++) {
     const list = rows.map((x, at) => at).filter(at => front(rows[at][col]) && back(rows[at][col + 1]));
-    const head = list.length ? [1, 2, 3].map(k => list[0] - k).find(at => at >= 0 && (typeof rows[at][col] === 'string' || typeof rows[at][col + 1] === 'string') && /주민|외국인|거소|등록번호|앞|뒤|뒷/.test(flat(`${rows[at][col] ?? ''}${rows[at][col + 1] ?? ''}`))) : undefined;
+    const dated = list.filter(at => /^\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/.test(String(rows[at][col]).replace(/\D/g, '').padStart(6, '0'))).length > list.length / 2;
+    const head = list.length ? [1, 2, 3].map(k => list[0] - k).find(at => at >= 0 && (typeof rows[at][col] === 'string' || typeof rows[at][col + 1] === 'string') && (APART.test(flat(`${rows[at][col] ?? ''}${rows[at][col + 1] ?? ''}`)) || (dated && /등록번호/.test(flat(rows[at][col]))))) : undefined;
     if (head === undefined) {
       continue;
     }

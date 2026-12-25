@@ -47,8 +47,8 @@ export function judge(kind, digits, today) {
   if (digits.length !== size) {
     const full = digits.padStart(size, '0');
     // 0 이 빠지는 것은 2000년부터 2009년까지 태어난 분의 주민등록번호뿐이다. 날짜와 검사 숫자까지 맞을 때만 그렇게 본다
-    if (kind === 'person' && digits.length >= 10 && digits.length < size && /[3478]/.test(full[6]) && bornOf(full) && obeys(kind, full)) {
-      return { state: 'zero', full, born: bornOf(full) };
+    if (kind === 'person' && digits.length >= 10 && digits.length < size && /[3478]/.test(full[6]) && bornOf(full)) {
+      return obeys(kind, full) ? { state: 'zero', full, born: bornOf(full) } : { state: 'short', maybe: true }; // 날짜만 맞으면 그럴 수 있다고만 알린다
     }
     return { state: digits.length < size ? 'short' : 'long' };
   }
