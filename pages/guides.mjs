@@ -48,6 +48,8 @@ import tracking from './guide/match-tracking-numbers-in-excel.mjs';
 import parcels from './guide/order-file-to-courier-form.mjs';
 import asking from './guide/order-text-for-parcels.mjs';
 import proof from './guide/tuition-payment-certificate.mjs';
+import deposits from './guide/match-bank-deposits-in-excel.mjs';
+import dues from './guide/unpaid-fee-message.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
@@ -61,6 +63,8 @@ export const GUIDES = [
   { ...leave, date: '2026-12-24', files: ['leave'], paper: ['dayoff', 'push', 'leave', 'leaves'], og: 'leave-forms' }, // 1월과 2027년 6월 10일 앞에 근로기준법 시행령의 '나눠 쓰는 연차'(반일, 한 해 5일)가 확정되었는지 보고 글과 휴가 신청서를 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
   { ...rise, date: '2026-12-24', files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다
+  { ...deposits, date: '2026-12-25', files: [], og: 'excel-deposits' }, // 회비와 수강료를 받는 곳을 위한 글 둘. 통장과 명단 맞춰 보기(/excel/deposits)로 이어진다
+  { ...dues, date: '2026-12-25', files: [], og: 'fee-message' },
   { ...schedule, date: '2026-12-23', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...asking, date: '2026-12-24', files: [], og: 'parcel-orders' }, // 설 선물 주문을 받을 때 쓰는 글. 해마다 11월에 season 과 closed 의 날짜를 그 해의 설날에 맞춘다
   { ...parcels, date: '2026-12-24', files: [], og: 'excel-orders' }, // 온라인에서 파는 가게를 위한 글 둘. 주문 옮기기(/excel/orders)와 송장번호 붙이기(/excel/tracking)로 이어진다
@@ -98,7 +102,7 @@ export const GUIDES = [
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
   { ...car, date: '2026-12-23', files: ['vehicle', 'ledger'], paper: ['car', 'diary'], og: 'vehicle-log' }, // 2027년 2월에 시행령이 바뀌었는지 보고 한도 글을 다시 읽는다
   { ...expense, date: '2026-12-23', files: ['ledger'], paper: 'expense', og: 'expense-report' },
-  { ...carry, date: '2026-12-23', files: ['statement'] },
+  { ...carry, date: '2026-12-23', changed: '2026-12-25', files: ['statement'] },
   { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },
   { ...quote, date: '2026-12-23', files: ['quote'], paper: 'quote' },
   { ...work, date: '2026-12-23', files: [], paper: 'work' },

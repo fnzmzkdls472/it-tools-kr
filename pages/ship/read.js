@@ -19,7 +19,7 @@ function counted() {
   };
 }
 
-function fromSheet({ name, state, row, col, kind, value, style }, looks) {
+function fromSheet({ name, state, row, col, kind, value, style, hiddenRows }, looks) {
   const [rows, count] = [[], counted()];
   for (let i = 0; i < row.length; i++) {
     const one = value[i];
@@ -31,12 +31,12 @@ function fromSheet({ name, state, row, col, kind, value, style }, looks) {
       rows[row[i] - 1][col[i] - 1] = kind[i] === NUMBER && looks[style[i]]?.date ? dayText(one, one % 1 ? 1 : 0) : kind[i] === BOOL ? String(one).toUpperCase() : one;
     }
   }
-  return { name, state, rows };
+  return { name, state, rows, hidden: Array.from(hiddenRows ?? [], r => r - 1).filter(r => rows[r]) };
 }
 // 빈 줄과 빈 칸을 채워서 고르게 한다
-const even = sheets => sheets.map(({ name, state = 'visible', rows }) => ({ name, state, rows: Array.from(rows, cells => Array.from(cells ?? [], x => x ?? '')) }));
+const even = sheets => sheets.map(({ name, state = 'visible', rows, hidden = [] }) => ({ name, state, hidden, rows: Array.from(rows, cells => Array.from(cells ?? [], x => x ?? '')) }));
 
-// { sheets: [{ name, state, rows }], type: 'xlsx' | 'xls' | 'csv', locked: 암호를 풀고 읽었는지, bytes: 엑셀 파일(암호를 푼 것), paths: 시트 조각의 이름, csv: { code, bom, sign } }
+// { sheets: [{ name, state, rows, hidden: 숨기거나 거른 줄의 번호들(xlsx 만) }], type: 'xlsx' | 'xls' | 'csv', locked: 암호를 풀고 읽었는지, bytes: 엑셀 파일(암호를 푼 것), paths: 시트 조각의 이름, csv: { code, bom, sign } }
 // 못 열면 Shut(까닭). 암호가 걸렸으면 Shut('password'), 적은 암호가 틀렸으면 Shut('wrong')
 export async function readFile(bytes, { name = '', password, rest = async () => {} } = {}) {
   const kind = kindOf(bytes, name);

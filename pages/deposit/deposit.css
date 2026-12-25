@@ -1,0 +1,35 @@
+@import "../ship/ship.css";
+/* 통장 입금내역과 명단 맞춰 보기(/excel/deposits). 이름은 모두 d- 로 시작한다. s- 와 v- 는 주문 파일 도구의 것을 함께 쓴다 */
+.d-sums{display:grid;grid-template-columns:minmax(0,1fr);max-width:820px;margin-top:20px;border-top:2px solid var(--blue)}
+.d-sums>div{padding:14px 0 16px;border-bottom:1px solid var(--line)}
+.d-sums dt{color:var(--sub);font-size:16px;line-height:1.5}
+.d-sums dd{margin:0;color:var(--sub);font-size:15.5px;line-height:1.6;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.d-sums dt+dd{color:var(--ink);font-size:25px;font-weight:800;line-height:1.4}
+.d-months{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;font-size:16px;font-weight:700}
+.d-months>span{margin-right:4px}
+.d-chip{min-height:46px;padding:6px 18px;border:1px solid var(--line);background:var(--paper);color:var(--sub);font:inherit;font-weight:600;cursor:pointer}
+.d-chip[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:#fff}
+.d-due{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;max-width:820px;margin-top:18px;padding:14px 16px 16px;border:1px solid var(--gold);background:#fffbe6}
+.d-due label{display:grid;gap:8px;flex:1 1 20em;min-width:0;font-size:16px;line-height:1.6}
+.d-in{display:flex;align-items:center;gap:8px}
+.d-in input{max-width:11em;text-align:right;background:var(--paper)}
+.d-list{max-width:820px;margin-top:12px;border-top:1px solid var(--line)}
+.d-list li{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:48px;padding:6px 0;border-bottom:1px solid var(--line);font-size:16.5px;line-height:1.55;overflow-wrap:anywhere}
+.d-list b,.d-list span{min-width:0}
+.d-list span{font-variant-numeric:tabular-nums}
+.d-list small{color:var(--sub);font-size:15px}
+.d-list .s-link{display:inline-flex;align-items:center;margin-left:auto}
+.d-pick{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px}
+.d-pick b,.d-pick span{min-width:0}
+.d-pick span{font-variant-numeric:tabular-nums}
+.d-undo{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:10px}
+.d-copies{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;margin-top:8px}
+.d-copies a.s-link{display:inline-flex;align-items:center}
+.d-copy{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+.d-copy .v-say{margin-top:0}
+.d-type{display:grid;gap:10px;max-width:820px;margin-top:12px}
+.d-type label{display:grid;gap:10px;font-size:16px;line-height:1.6}
+.d-type .v-small{margin-top:0}
+.d-type .btn{justify-self:start}
+.d-text{padding:12px;line-height:1.7;resize:vertical}
+@media (min-width:640px){.s-asks .s-ask>div{grid-template-columns:repeat(2,minmax(0,1fr))}.d-sums{grid-template-columns:repeat(3,minmax(0,1fr))}.d-sums>div{padding-right:18px}.d-sums>div+div{padding-left:18px;border-left:1px solid var(--line)}}

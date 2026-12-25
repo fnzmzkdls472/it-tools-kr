@@ -269,7 +269,8 @@ function coversOf(how, tables, rows, { year, from, to, span }) {
 export function roster(sheets, options) {
   const all = { span: '', fee: 0, from: 1, to: 12, unit: 0, kind: '', flat: false, turn: '', gap: '', ...options };
   const { year } = all;
-  const tables = tablesOf(sheets);
+  // 통장 입금내역과 명단을 맞춘 파일(/excel/deposits)이면 아이마다 한 줄인 두 시트만 읽는다. 나머지는 들어온 돈의 목록이다
+  const tables = tablesOf(sheets[0]?.name === '입금 확인' ? sheets.filter(x => ['입금 확인', '달마다'].includes(x.name)) : sheets);
   // 제목만 있는 칸은 없는 것으로 본다. 다른 달의 시트에 적은 것이 있으면, 이 달에는 아무도 안 낸 것이다
   tables.forEach(one => one.blank.filter(what => !tables.some(x => x.at[what] !== undefined && !x.blank.includes(what))).forEach(what => delete one.at[what]));
   const kinds = tables.map(({ at, months, told }) => {

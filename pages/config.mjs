@@ -38,14 +38,14 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 // 쪽마다 내용을 바꾼 날. 사이트맵에 들어간다. 글을 고치면 그 쪽의 날만 바꾼다.
 // 여기에 없는 도구는 날짜 없이 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
 export const CHANGED = {
-  '/': '2026-12-24',
+  '/': '2026-12-25',
   '/forms': '2026-12-25',
   '/custom': '2026-12-23',
   '/custom/phone': '2026-12-23',
   '/custom/sign': '2026-12-24',
   '/custom/excel': '2026-12-25',
   '/terms': '2026-12-23',
-  '/privacy': '2026-12-24',
+  '/privacy': '2026-12-25',
   '/phone/monthly-statement': '2026-12-23',
   '/phone/work-report': '2026-12-23',
   '/excel/monthly-statement': '2026-12-23',
@@ -61,6 +61,7 @@ export const CHANGED = {
   '/excel/csv': '2026-12-24',
   '/excel/orders': '2026-12-24',
   '/excel/tracking': '2026-12-24',
+  '/excel/deposits': '2026-12-25',
   '/excel/schedule': '2026-12-23',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-23',

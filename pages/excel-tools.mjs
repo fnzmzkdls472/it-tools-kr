@@ -11,11 +11,18 @@ const SELL = [
   ['/phone/parcel-orders', '카톡 주문 글을 택배 엑셀로'],
 ];
 
+const DUES = [
+  ['/excel/deposits', '통장 입금내역과 명단 맞춰 보기'],
+  ['/phone/tuition-certificate', '명단으로 교육비납입증명서 만들기'],
+];
+
 const links = (list, wide) => `<div class="links"${wide ? '' : ' style="grid-template-columns:1fr"'}>${list.map(([path, name]) => `<a href="${path}">${name}</a>`).join('')}</div>`;
 
 // 쓰던 엑셀에 탈이 났을 때. wide: 컴퓨터에서 두 줄로 늘어놓는다
 export const fixTools = wide => links(FIX, wide);
 // 온라인에서 파는 가게가 날마다 쓰는 것
 export const sellTools = wide => links(SELL, wide);
+// 회비나 수강료를 받는 곳이 달마다 쓰는 것
+export const dueTools = wide => links(DUES, wide);
 // own: 지금 보고 있는 쪽의 주소(저를 가리키지 않는다)
-export const excelTools = own => links([...FIX, ...SELL].filter(([path]) => path !== own));
+export const excelTools = own => links([...FIX, DUES[0], ...SELL].filter(([path]) => path !== own));

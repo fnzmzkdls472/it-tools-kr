@@ -20,7 +20,7 @@ export const asked = [
   ...BUSINESS ? [['직접 고치기 어려우면 맡길 수 있나요?', `네. 파일을 보고 값을 먼저 알려 드립니다. ${EXCEL_PRICE.toLocaleString('ko-KR')}원부터이고 부가세가 들어 있습니다. <a href="/custom/excel#fix">어떻게 고쳐 드리는지</a> 먼저 보세요.`]] : [],
 ];
 
-// 글 속의 식. 긴 식은 쉼표 뒤에서 줄이 바뀌고, 뒤에 붙은 '로', '를'은 떨어지지 않는다(2060번: 안 보이는 이음표)
-export const f = text => `<code>${text.length > 24 ? text.replaceAll(',', ',<wbr>') : text}</code>&#8288;`;
+// 글 속의 식. 긴 식은 쉼표와 닫는 괄호의 셈표 뒤에서 줄이 바뀌고, 뒤에 붙은 '로', '를'은 떨어지지 않는다(2060번: 안 보이는 이음표)
+export const f = text => `<code>${text.length > 24 ? text.replace(/,|\)[*+]/g, '$&<wbr>') : text}</code>&#8288;`;
 
 export const help = (path, text) => `<a href="https://support.microsoft.com/ko-kr/excel/${path}">${text}</a>`; // 마이크로소프트 도움말

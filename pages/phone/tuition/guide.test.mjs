@@ -68,7 +68,7 @@ describe('교육비납입증명서 안내 글', () => {
   it('가는 길이 있다', () => {
     const at = [...page.querySelectorAll('a')].map(a => a.getAttribute('href'));
     at.filter(href => href.startsWith('#')).forEach(href => expect(page.getElementById(href.slice(1)), href).toBeTruthy());
-    const ours = new Set([...GUIDES.map(g => `/guide/${g.slug}`), ...PHONES.map(p => p.path), '/custom/excel']);
+    const ours = new Set([...GUIDES.map(g => `/guide/${g.slug}`), ...PHONES.map(p => p.path), '/custom/excel', '/excel/deposits']);
     [...at.filter(href => href.startsWith('/')), guide.next.href, guide.phone].forEach(href => expect(ours.has(href.split('#')[0]), href).toBe(true));
     expect(GUIDES.find(g => g.slug === guide.slug)).toMatchObject({ phone: '/phone/tuition-certificate', paper: 'proof', og: 'tuition' });
     // 법과 국세청의 쪽은 모두 https 다

@@ -5,7 +5,7 @@ import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { COUNT, card } from './blanks.mjs';
 import { BUSINESS, SITE } from './config.mjs';
-import { fixTools, sellTools } from './excel-tools.mjs';
+import { dueTools, fixTools, sellTools } from './excel-tools.mjs';
 import { OWN, asset, esc, faq, faqLd, shell, won } from './lib.mjs';
 
 const D = JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf-8'));
@@ -113,6 +113,9 @@ ${phones()}
 <h3 style="margin-top:44px">쓰던 엑셀에 탈이 났나요?</h3>
 <p style="margin-top:8px">합계가 안 맞거나, 안 열리거나, 한글이 깨지는 파일을 고르면 그 자리에서 봐 드립니다. 파일은 어디로도 올라가지 않습니다.</p>
 ${fixTools(true)}
+<h3 style="margin-top:44px">회비나 수강료를 받으시나요?</h3>
+<p style="margin-top:8px">통장 입금내역과 명단을 함께 고르면 누가 냈는지 찾습니다. 부모님 이름으로 들어온 돈은 누구의 것인지 여쭙니다.</p>
+${dueTools(true)}
 <h3 style="margin-top:44px">온라인에서 파시나요?</h3>
 <p style="margin-top:8px">쇼핑몰에서 받은 주문 엑셀이나 카톡으로 받은 주문 글을 택배사 양식으로 옮기고, 송장번호를 주문마다 붙여 드립니다.</p>
 ${sellTools(true)}
