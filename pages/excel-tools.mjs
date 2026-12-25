@@ -1,11 +1,11 @@
 // 엑셀 파일을 골라서 쓰는 도구들. 첫 화면, 무료 엑셀 쪽, 서로의 아래쪽에 같은 이름으로 나온다
-const FIX = [
+export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
   ['/excel/repair', '안 열리는 엑셀 파일 살리기'],
   ['/excel/csv', 'CSV 한글 깨짐 고치기'],
   ['/excel/mask', '보내기 전에 이름과 번호 가리기'],
 ];
-const SELL = [
+export const SELL_LINKS = [
   ['/excel/orders', '주문 파일을 택배사 양식으로'],
   ['/excel/tracking', '송장번호를 주문 파일에 붙이기'],
   ['/phone/parcel-orders', '카톡 주문 글을 택배 엑셀로'],
@@ -19,10 +19,10 @@ const DUES = [
 const links = (list, wide) => `<div class="links"${wide ? '' : ' style="grid-template-columns:1fr"'}>${list.map(([path, name]) => `<a href="${path}">${name}</a>`).join('')}</div>`;
 
 // 쓰던 엑셀에 탈이 났을 때. wide: 컴퓨터에서 두 줄로 늘어놓는다
-export const fixTools = wide => links(FIX, wide);
+export const fixTools = wide => links(FIX_LINKS, wide);
 // 온라인에서 파는 가게가 날마다 쓰는 것
-export const sellTools = wide => links(SELL, wide);
+export const sellTools = wide => links(SELL_LINKS, wide);
 // 회비나 수강료를 받는 곳이 달마다 쓰는 것
 export const dueTools = wide => links(DUES, wide);
 // own: 지금 보고 있는 쪽의 주소(저를 가리키지 않는다)
-export const excelTools = own => links([...FIX, DUES[0], ...SELL].filter(([path]) => path !== own));
+export const excelTools = own => links([...FIX_LINKS, DUES[0], ...SELL_LINKS].filter(([path]) => path !== own));

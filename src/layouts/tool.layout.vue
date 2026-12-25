@@ -5,6 +5,7 @@ import type { HeadObject } from '@vueuse/head';
 
 import BaseLayout from './base.layout.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
+import { inSearch } from '@/shop-links';
 import type { Tool } from '@/tools/tools.types';
 
 const route = useRoute();
@@ -19,6 +20,10 @@ const head = computed<HeadObject>(() => ({
     {
       name: 'keywords',
       content: ((route.meta.keywords ?? []) as string[]).join(','),
+    },
+    {
+      name: 'robots',
+      content: inSearch(route.path) ? 'max-image-preview:large' : 'noindex, follow',
     },
     {
       property: 'og:title',
@@ -70,6 +75,40 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
   '/korean-business-number': [
     { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
+  ],
+  '/korean-rrn-validator': [
+    { href: '/excel/mask', text: '엑셀 파일을 보내기 전에 주민등록번호와 전화번호 가리기' },
+    { href: '/calc/withholding', text: '프리랜서에게 줄 돈에서 뗄 3.3%, 2.2% 계산하기' },
+  ],
+  '/korean-age-calculator': [
+    { href: '/guide/tuition-payment-certificate', text: '아이 학원비가 연말정산에 들어가는 나이와 서류' },
+  ],
+  '/korean-dday-calculator': [
+    { href: '/calc/annual-leave', text: '직원 연차가 며칠인지 계산하기' },
+    { href: '/guide/closing-notice-for-shops', text: '설날과 임시 휴무 안내문 만들기' },
+  ],
+  '/text-statistics': [
+    { href: '/guide/unpaid-fee-message', text: '회비와 수강료를 부탁하는 문자 글 모음' },
+    { href: '/guide/order-text-for-parcels', text: '택배 주문을 받을 때 손님에게 보내는 글 모음' },
+  ],
+  '/emoji-picker': [
+    { href: '/guide/new-year-greetings-for-shops', text: '손님과 거래처에 보내는 새해 인사말 모음' },
+  ],
+  '/html-wysiwyg-editor': [
+    { href: '/phone/shop-notice', text: '가게에 붙일 안내문을 그림과 A4로 만들기' },
+  ],
+  '/eta-calculator': [
+    { href: '/phone/vehicle-log', text: '계기판만 적으면 모이는 휴대폰 차량 운행일지' },
+  ],
+  '/math-evaluator': [
+    { href: '/calc/vat', text: '이번에 낼 부가세 어림하기' },
+    { href: '/excel/check', text: '엑셀 합계가 안 맞을 때 틀린 칸 찾기' },
+  ],
+  '/text-diff': [
+    { href: '/excel/deposits', text: '통장 입금내역과 명단을 맞춰 누가 냈는지 보기' },
+  ],
+  '/mac-address-lookup': [
+    { href: '/excel/check', text: '엑셀 파일이 느리거나 합계가 안 맞을 때 까닭 찾기' },
   ],
   '/korean-salary-calculator': [
     { href: '/calc/withholding', text: '프리랜서 3.3%, 2.2% 계산기' },

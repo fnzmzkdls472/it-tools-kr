@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CALCS } from '../pages/calcs.mjs';
-import { BUSINESS, CHANGED, FORMS, INDEXNOW_KEY, SITE } from '../pages/config.mjs';
+import { BUSINESS, CHANGED, FORMS, INDEXNOW_KEY, SITE, TOOLS_CHANGED } from '../pages/config.mjs';
 import { FILES } from '../pages/files.mjs';
 import { PHONES } from '../pages/phones.mjs';
 import { GUIDES } from '../pages/guides.mjs';
@@ -17,7 +17,7 @@ import { excelDeposits } from '../pages/excel-deposit.mjs';
 import { excelMask } from '../pages/excel-mask.mjs';
 import { excelCsv, excelRepair } from '../pages/excel-rescue.mjs';
 import { excelOrders, excelTracking } from '../pages/excel-ship.mjs';
-import { guide, guideList, guidePath } from '../pages/guide.mjs';
+import { guide, guideList, guidePath, story } from '../pages/guide.mjs';
 import { notFound } from '../pages/other.mjs';
 import { esc, whoScript } from '../pages/lib.mjs';
 import { inOrder } from '../pages/moved.mjs';
@@ -46,16 +46,19 @@ async function readTools() {
 }
 
 const when = g => g.changed ?? g.date;
+const SHOWN = JSON.parse(await readFile(new URL('../src/shown-tools.json', import.meta.url), 'utf-8'));
 
 function sitemap(paths) {
-  const days = { ...CHANGED, ...Object.fromEntries(GUIDES.map(g => [guidePath(g), when(g)])), '/guide': GUIDES.map(when).sort().at(-1) };
+  const days = { ...Object.fromEntries(SHOWN.map(x => [x, TOOLS_CHANGED])), ...CHANGED, ...Object.fromEntries(GUIDES.map(g => [guidePath(g), when(g)])), '/guide': GUIDES.map(when).sort().at(-1) };
   const urls = paths.map(p => `  <url>\n    <loc>${SITE}${p}</loc>${days[p] ? `\n    <lastmod>${days[p]}</lastmod>` : ''}\n  </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
-// 네이버 서치어드바이저가 새 글을 알아보는 데 쓴다
+// 네이버 서치어드바이저가 새 글을 알아보는 데 쓴다. 새로 쓰거나 고친 글이 앞에 오고, 글은 통째로 담는다
+// (https://searchadvisor.naver.com/guide/request-feed: '각 item의 본문은 일부가 아닌 모든 내용')
 function rss() {
-  const items = GUIDES.map(g => `<item><title>${esc(g.title)}</title><link>${SITE}${guidePath(g)}</link><guid>${SITE}${guidePath(g)}</guid><description>${esc(g.lead)}</description><pubDate>${new Date(`${g.date}T00:00:00+09:00`).toUTCString()}</pubDate></item>`);
+  const newest = [...GUIDES].sort((a, b) => when(b).localeCompare(when(a)));
+  const items = newest.map(g => `<item><title>${esc(g.title)}</title><link>${SITE}${guidePath(g)}</link><guid>${SITE}${guidePath(g)}</guid><description><![CDATA[${story(g).replaceAll(']]>', ']]&gt;')}]]></description><pubDate>${new Date(`${g.date}T00:00:00+09:00`).toUTCString()}</pubDate></item>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>too-liz 안내 글</title><link>${SITE}/guide</link><description>작은 가게에서 자주 막히는 것을 채운 예시로 보여 줍니다.</description><language>ko</language>\n${items.join('\n')}\n</channel></rss>\n`;
 }
 
@@ -142,7 +145,8 @@ export async function buildPages(toolRoutes = []) {
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
   const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), '/excel/check', '/excel/mask', '/excel/repair', '/excel/csv', '/excel/orders', '/excel/tracking', '/excel/deposits', ...CALCS.map(f => f.path), '/forms', ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/sign', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
-  await writeFile(join(dist, 'sitemap.xml'), sitemap([...own, ...rest]));
+  const listed = [...own, ...rest.filter(path => SHOWN.includes(path))]; // 검색에서 뺀 옛 도구(src/shop-links.ts)는 사이트맵에도 적지 않는다
+  await writeFile(join(dist, 'sitemap.xml'), sitemap(listed));
   if (GUIDES.length) {
     await writeFile(join(dist, 'rss.xml'), rss());
   }
@@ -201,7 +205,7 @@ export async function buildPages(toolRoutes = []) {
   if (missing.length) {
     console.warn(`글꼴에 없는 글자 ${missing.length}개: ${missing.join('')}\n  scripts/pages-font.sh 를 돌려 글꼴을 다시 만드세요.`);
   }
-  console.log(`새 화면 ${list.length}쪽, 사이트맵 ${own.length + rest.length}개 주소`);
+  console.log(`새 화면 ${list.length}쪽, 사이트맵 ${listed.length}개 주소`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

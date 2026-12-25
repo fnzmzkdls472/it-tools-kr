@@ -36,7 +36,8 @@ export const BUSINESS = OPEN ? readShop(FORMS) : null;
 export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 
 // 쪽마다 내용을 바꾼 날. 사이트맵에 들어간다. 글을 고치면 그 쪽의 날만 바꾼다.
-// 여기에 없는 도구는 날짜 없이 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
+// 여기에 없는 도구는 TOOLS_CHANGED 로 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
+export const TOOLS_CHANGED = '2026-12-25'; // 옛 도구 쪽이 함께 쓰는 틀을 바꾼 날
 export const CHANGED = {
   '/': '2026-12-25',
   '/forms': '2026-12-25',

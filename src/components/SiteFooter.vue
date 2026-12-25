@@ -1,9 +1,15 @@
+<script setup lang="ts">
+import ShopLinks from './ShopLinks.vue';
+</script>
+
 <template>
   <footer class="site-footer">
+    <ShopLinks class="shop-links" />
     <div class="links">
       <a href="/#phone">휴대폰 서류</a>
       <a href="/#files">무료 엑셀</a>
       <a href="/forms">빈 양식</a>
+      <a href="/guide">안내 글</a>
       <a href="/custom">맞춤 제작</a>
       <RouterLink to="/tools">
         도구 모두 보기
@@ -29,7 +35,7 @@
 .site-footer {
   max-width: 600px;
   margin: 72px auto 0;
-  padding: 20px 0 28px;
+  padding: 28px 0;
   border-top: 1px solid rgba(128, 128, 128, 0.3);
   font-size: 14px;
   line-height: 1.7;
@@ -46,6 +52,12 @@
       min-height: 44px;
       text-decoration: none;
     }
+  }
+
+  .shop-links {
+    margin-bottom: 28px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
   }
 
   .strong {

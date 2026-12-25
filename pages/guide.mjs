@@ -80,6 +80,23 @@ ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내
   });
 }
 
+// 글 목록(rss.xml)에 담을 글. 글과 표와 링크만 남기고, 꾸밈과 단추는 뺀다
+export function story(g) {
+  const here = SITE + guidePath(g);
+  const html = [
+    `<p>${esc(g.lead)}</p>`,
+    ...g.blocks.map(b => `<h2>${esc(b.h2)}</h2>\n${pictures(clean(b.html))}`),
+    ...(g.faq?.length ? ['<h2>자주 묻는 것</h2>', ...g.faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${clean(a)}</p>`)] : []),
+    `<p><a href="${g.next.href}">${esc(g.next.text)}</a></p>`,
+  ].join('\n');
+  return html
+    .replace(/<(button|svg)\b[^>]*>[\s\S]*?<\/\1>|<\/?(?:div|span|section|details|mark|wbr)\b[^>]*>/g, '')
+    .replace(/(<\/?)summary\b[^>]*>/g, '$1h3>')
+    .replace(/ (?:class|id|style|tabindex|loading|hidden|aria-[a-z]+|data-[a-z-]+)(?:="[^"]*")?(?=[ >])/g, '')
+    .replace(/ (href|src)="#/g, ` $1="${here}#`)
+    .replace(/ (href|src)="\//g, ` $1="${SITE}/`);
+}
+
 export function guideList() {
   return shell({
     title: '거래명세서, 견적서, 동의서, 근무표와 엑셀 오류 안내 글 | too-liz',

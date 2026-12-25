@@ -57,7 +57,9 @@ const main = ref<HTMLElement>();
         </div>
 
         <nav class="first-links" aria-label="주 메뉴">
+          <a href="/#phone">휴대폰 서류</a>
           <a href="/#files">무료 엑셀</a>
+          <a href="/guide">안내 글</a>
           <RouterLink to="/tools">
             도구 모두 보기
           </RouterLink>

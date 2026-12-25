@@ -8,6 +8,7 @@ import type { Tool, ToolCategory } from '@/tools/tools.types';
 const props = withDefaults(defineProps<{ toolsByCategory?: ToolCategory[] }>(), { toolsByCategory: () => [] });
 const { toolsByCategory } = toRefs(props);
 const route = useRoute();
+const { t } = useI18n();
 
 const makeLabel = (tool: Tool) => () => h(RouterLink, { to: tool.path }, { default: () => tool.name });
 const makeIcon = (tool: Tool) => () => h(MenuIconItem, { tool });
@@ -25,14 +26,15 @@ const collapsedCategories = useStorage<Record<string, boolean>>(
   },
 );
 
-function toggleCategoryCollapse({ name }: { name: string }) {
-  collapsedCategories.value[name] = !collapsedCategories.value[name];
-}
+// 접거나 펴 둔 적이 없으면 지금 보고 있는 도구의 갈래만 편다. 다 펴 두면 쪽마다 다른 도구로 가는 링크가 백 개씩 생겨,
+// 검색 로봇이 가게에서 쓰는 쪽까지 가지 못한다. 즐겨찾기는 늘 펴 둔다
+const favorites = computed(() => t('tools.categories.favorite-tools'));
+const isClosed = ({ name, components }: ToolCategory) => collapsedCategories.value[name] ?? (name !== favorites.value && !components.some(({ path }) => path === route.path));
 
 const menuOptions = computed(() =>
   toolsByCategory.value.map(({ name, components }) => ({
     name,
-    isCollapsed: collapsedCategories.value[name],
+    isCollapsed: isClosed({ name, components }),
     tools: components.map(tool => ({
       label: makeLabel(tool),
       icon: makeIcon(tool),
@@ -41,12 +43,16 @@ const menuOptions = computed(() =>
   })),
 );
 
+function toggleCategoryCollapse({ name, isCollapsed }: { name: string; isCollapsed: boolean }) {
+  collapsedCategories.value[name] = !isCollapsed;
+}
+
 const themeVars = useThemeVars();
 </script>
 
 <template>
   <div v-for="{ name, tools, isCollapsed } of menuOptions" :key="name">
-    <button type="button" class="category" :aria-expanded="!isCollapsed" @click="toggleCategoryCollapse({ name })">
+    <button type="button" class="category" :aria-expanded="!isCollapsed" @click="toggleCategoryCollapse({ name, isCollapsed })">
       <span :class="{ 'rotate-0': isCollapsed, 'rotate-90': !isCollapsed }" text-16px lh-1 op-50 transition-transform>
         <icon-mdi-chevron-right />
       </span>
@@ -58,7 +64,7 @@ const themeVars = useThemeVars();
 
     <n-collapse-transition :show="!isCollapsed">
       <div class="menu-wrapper">
-        <div class="toggle-bar" @click="toggleCategoryCollapse({ name })" />
+        <div class="toggle-bar" @click="toggleCategoryCollapse({ name, isCollapsed })" />
 
         <n-menu
           class="menu"

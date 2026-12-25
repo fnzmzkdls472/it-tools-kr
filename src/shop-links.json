@@ -1,0 +1,390 @@
+{
+  "groups": [
+    {
+      "title": "휴대폰에서 만드는 서류",
+      "links": [
+        [
+          "/phone/monthly-statement",
+          "월말 거래명세서"
+        ],
+        [
+          "/phone/quote",
+          "견적서"
+        ],
+        [
+          "/phone/work-report",
+          "작업확인서"
+        ],
+        [
+          "/phone/delivery-receipt",
+          "납품확인서와 인수증"
+        ],
+        [
+          "/phone/order-form",
+          "예약 주문서"
+        ],
+        [
+          "/phone/parcel-orders",
+          "택배 주문 모으기"
+        ],
+        [
+          "/phone/claim-ticket",
+          "세탁·수리 접수증"
+        ],
+        [
+          "/phone/closing-report",
+          "마감 정산표"
+        ],
+        [
+          "/phone/staff-schedule",
+          "근무표"
+        ],
+        [
+          "/phone/checklist",
+          "점검표"
+        ],
+        [
+          "/phone/shop-notice",
+          "가게 안내문"
+        ],
+        [
+          "/phone/consent-form",
+          "동의서 서명받기"
+        ],
+        [
+          "/phone/tuition-certificate",
+          "교육비납입증명서"
+        ],
+        [
+          "/phone/tbm-log",
+          "TBM 일지"
+        ],
+        [
+          "/phone/risk-assessment",
+          "위험성평가표"
+        ],
+        [
+          "/phone/fire-check",
+          "안전시설등 세부점검표"
+        ],
+        [
+          "/phone/expense-report",
+          "지출결의서"
+        ],
+        [
+          "/phone/vehicle-log",
+          "차량 운행일지"
+        ]
+      ]
+    },
+    {
+      "title": "무료 엑셀",
+      "links": [
+        [
+          "/excel/monthly-statement",
+          "월말 거래명세서"
+        ],
+        [
+          "/excel/quote",
+          "견적서와 거래명세서"
+        ],
+        [
+          "/excel/ledger",
+          "매출과 지출 장부"
+        ],
+        [
+          "/excel/daily-sales",
+          "일일 매출 마감표"
+        ],
+        [
+          "/excel/vehicle-log",
+          "업무용승용차 운행기록부"
+        ],
+        [
+          "/excel/stock",
+          "재고장"
+        ],
+        [
+          "/excel/schedule",
+          "근무표"
+        ],
+        [
+          "/excel/annual-leave",
+          "연차 관리대장"
+        ]
+      ]
+    },
+    {
+      "title": "쓰던 엑셀 파일 고치고 맞추기",
+      "links": [
+        [
+          "/excel/check",
+          "틀린 칸과 느린 까닭 찾기"
+        ],
+        [
+          "/excel/repair",
+          "안 열리는 엑셀 파일 살리기"
+        ],
+        [
+          "/excel/csv",
+          "CSV 한글 깨짐 고치기"
+        ],
+        [
+          "/excel/mask",
+          "보내기 전에 이름과 번호 가리기"
+        ],
+        [
+          "/excel/deposits",
+          "통장 입금내역과 명단 맞춰 보기"
+        ],
+        [
+          "/excel/orders",
+          "주문 파일을 택배사 양식으로"
+        ],
+        [
+          "/excel/tracking",
+          "송장번호를 주문 파일에 붙이기"
+        ]
+      ]
+    },
+    {
+      "title": "계산기와 빈 양식",
+      "links": [
+        [
+          "/calc/vat",
+          "이번에 낼 부가세 어림하기"
+        ],
+        [
+          "/calc/withholding",
+          "프리랜서 3.3%, 2.2% 계산기"
+        ],
+        [
+          "/calc/annual-leave",
+          "연차 계산기"
+        ],
+        [
+          "/calc/refund",
+          "회원권 환불금 계산기"
+        ],
+        [
+          "/calc/academy-refund",
+          "학원비 환불금 계산기"
+        ],
+        [
+          "/forms",
+          "인쇄할 빈 양식 모음"
+        ]
+      ]
+    }
+  ],
+  "guides": [
+    [
+      "/guide/new-year-greetings-for-shops",
+      "2027년 새해 인사말 모음, 손님과 거래처에 보낼 글과 그림"
+    ],
+    [
+      "/guide/january-2027-changes",
+      "2027년 달라지는 것, 작은 가게가 1월에 할 일"
+    ],
+    [
+      "/guide/tuition-payment-certificate",
+      "교육비납입증명서 양식과 쓰는 법: 학원·태권도장, 초등 저학년 학원비 연말정산"
+    ],
+    [
+      "/guide/risk-assessment-for-small-business",
+      "위험성평가표 쓰는 법과 업종별 예시, 빈 양식 PDF"
+    ],
+    [
+      "/guide/tbm-log-for-small-sites",
+      "TBM 일지 쓰는 법과 말하기 예시, 빈 양식 PDF"
+    ],
+    [
+      "/guide/annual-leave-for-small-companies",
+      "휴가 신청서와 연차 사용 촉진 통지서 양식(PDF), 작은 회사의 연차 관리"
+    ],
+    [
+      "/guide/closing-notice-for-shops",
+      "휴무 안내문 양식(PDF)과 문구 모음, 2027년 설날부터 임시 휴무까지"
+    ],
+    [
+      "/guide/price-change-notice-for-shops",
+      "가격 인상 안내문 양식(PDF)과 문구 모음, 카페부터 학원까지"
+    ],
+    [
+      "/guide/match-bank-deposits-in-excel",
+      "통장 입금내역과 회원 명단을 엑셀로 맞추는 법: 누가 냈는지 찾는 식"
+    ],
+    [
+      "/guide/unpaid-fee-message",
+      "회비·수강료 미납 문자 문구 모음, 기분 상하지 않게 입금을 부탁하는 글"
+    ],
+    [
+      "/guide/how-to-make-staff-schedule",
+      "근무표 양식(PDF), 주간 알바 스케줄표와 2027년 월간 근무표"
+    ],
+    [
+      "/guide/order-text-for-parcels",
+      "택배 주문 양식 문구, 카톡과 문자로 주문받을 때 보내는 글"
+    ],
+    [
+      "/guide/order-file-to-courier-form",
+      "쇼핑몰 주문을 택배 송장 엑셀 양식으로 옮기는 식과 합배송 묶는 법"
+    ],
+    [
+      "/guide/match-tracking-numbers-in-excel",
+      "송장번호를 주문 엑셀에 한꺼번에 붙이는 VLOOKUP 식과 동명이인 거르는 법"
+    ],
+    [
+      "/guide/excel-file-does-not-open",
+      "엑셀 파일이 안 열릴 때, 화면에 뜨는 말로 까닭 찾기"
+    ],
+    [
+      "/guide/csv-korean-garbled",
+      "CSV 한글 깨짐, 엑셀에서 바르게 여는 법과 앞자리 0 살리기"
+    ],
+    [
+      "/guide/recover-unsaved-excel-file",
+      "엑셀 저장 안 하고 껐을 때 복구, 덮어쓴 파일 되돌리는 법"
+    ],
+    [
+      "/guide/excel-total-is-wrong",
+      "엑셀 합계가 안 맞을 때, 0으로 나올 때 찾아볼 곳"
+    ],
+    [
+      "/guide/excel-error-meanings",
+      "엑셀 오류 뜻과 고치는 법: #N/A, #VALUE!, #REF!, #DIV/0!, #####"
+    ],
+    [
+      "/guide/vlookup-na-error",
+      "VLOOKUP #N/A 오류가 나는 까닭 일곱 가지와 고치는 식"
+    ],
+    [
+      "/guide/excel-circular-reference",
+      "엑셀 순환 참조 찾는 법과 없애는 법, 자주 나오는 다섯 가지"
+    ],
+    [
+      "/guide/excel-file-slow-or-large",
+      "엑셀이 느리거나 용량이 클 때 줄이는 방법 일곱 가지"
+    ],
+    [
+      "/guide/excel-break-links",
+      "엑셀 연결 끊기가 안 될 때, 남은 연결을 찾는 다섯 곳"
+    ],
+    [
+      "/guide/mask-names-in-excel",
+      "엑셀 이름 가운데 별표, 전화번호·주민번호 뒷자리 가리는 식"
+    ],
+    [
+      "/guide/price-notice-for-gyms",
+      "헬스장·필라테스·요가 가격표시제 양식(PDF)과 적는 법"
+    ],
+    [
+      "/guide/membership-contract-forms",
+      "회원가입서 양식, 필라테스·PT 계약서, 환불 신청서(PDF)"
+    ],
+    [
+      "/guide/enrollment-forms-for-academies",
+      "태권도 입관원서, 학원 수강신청서(등록원서) 양식과 환불 기준"
+    ],
+    [
+      "/guide/cctv-notice-for-shops",
+      "CCTV 안내판 양식과 운영·관리 방침 양식(PDF), 작은 가게용"
+    ],
+    [
+      "/guide/pet-shop-consent-forms",
+      "애견미용 동의서 양식과 애견호텔 위탁 계약서 양식(PDF)"
+    ],
+    [
+      "/guide/consent-forms-for-shops",
+      "시술 동의서, 필라테스 동의서, 원데이클래스 동의서 양식(PDF)"
+    ],
+    [
+      "/guide/photo-and-privacy-consent-forms",
+      "초상권 동의서 양식과 개인정보 동의서 양식(PDF), 가게용"
+    ],
+    [
+      "/guide/how-to-write-order-form",
+      "주문서 양식(PDF), 떡집과 케이크 가게, 꽃집 예약 주문서"
+    ],
+    [
+      "/guide/laundry-and-repair-receipt-forms",
+      "세탁물 인수증 양식, 수선·수리 접수증 양식(PDF) 무료"
+    ],
+    [
+      "/guide/unclaimed-laundry-notice",
+      "찾아가지 않는 세탁물 안내문(PDF)과 문자 문구, 처분하는 순서"
+    ],
+    [
+      "/guide/how-to-balance-the-till",
+      "시재 점검표 양식(PDF)과 마감 정산표, 시재가 안 맞을 때"
+    ],
+    [
+      "/guide/shop-opening-closing-checklists",
+      "매장 오픈·마감 체크리스트 양식(PDF): 카페, 음식점, 미용실, 무인 가게"
+    ],
+    [
+      "/guide/food-shop-checklists",
+      "냉장고 온도 점검표와 주방 위생 점검표 양식(PDF)"
+    ],
+    [
+      "/guide/toilet-cleaning-checklist",
+      "화장실 청소 점검표 양식(PDF)과 붙여 둘 안내 글"
+    ],
+    [
+      "/guide/vending-machine-checklist",
+      "자판기 점검표 양식(PDF)과 쓰는 법: 커피 자판기, 무인카페"
+    ],
+    [
+      "/guide/quarterly-fire-safety-checklist",
+      "안전시설등 세부점검표 작성법과 양식(PDF): 다중이용업소 분기 점검"
+    ],
+    [
+      "/guide/fire-extinguisher-checklist",
+      "소화기 점검표 양식(PDF)과 보는 법: 바늘, 바꿀 때, 버리는 법"
+    ],
+    [
+      "/guide/forklift-checklist",
+      "지게차 점검표 양식(PDF)과 작업 시작 전에 보는 법"
+    ],
+    [
+      "/guide/how-to-write-delivery-statement",
+      "거래명세서 쓰는 법, 반품과 덤, 할인까지 적은 예시"
+    ],
+    [
+      "/guide/ncr-forms-or-phone",
+      "양식지(NCR지) 인쇄 값과 크기, 맞추기 전에 정할 것"
+    ],
+    [
+      "/guide/how-to-write-delivery-receipt",
+      "납품확인서, 인수증 쓰는 법과 빈 양식(PDF)"
+    ],
+    [
+      "/guide/how-to-write-vehicle-log",
+      "차량 운행일지 양식, 업무용승용차 운행기록부 쓰는 법(PDF)"
+    ],
+    [
+      "/guide/how-to-write-expense-report",
+      "지출결의서 쓰는 법과 빈 양식, 영수증 첨부 양식(PDF)"
+    ],
+    [
+      "/guide/carry-over-unpaid-balance",
+      "전월 미수금 적는 법, 월말 거래명세서 석 달 치 예시"
+    ],
+    [
+      "/guide/vat-one-won-difference",
+      "부가세 1원 차이 나는 이유, 거래처와 맞추는 법"
+    ],
+    [
+      "/guide/how-to-write-quote",
+      "견적서 쓰는 법, 부가세와 유효 기간까지 채운 예시"
+    ],
+    [
+      "/guide/work-completion-report",
+      "작업확인서 쓰는 법, 추가 작업비와 서명까지 채운 예시"
+    ],
+    [
+      "/guide/minimum-stock-level",
+      "재고 최소 수량 정하는 법, 몇 개 남았을 때 주문할까"
+    ]
+  ]
+}
