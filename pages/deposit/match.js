@@ -115,17 +115,21 @@ function exact(won, who, dues) {
 // → { links: 들어온 돈마다 { who: [{ p, won }], how }, asks: [{ payer, list: 들어온 돈 번호들, who: 그럴듯한 사람들, sets: 함께 냈을 만한 사람들(형제), all: 모두 몇 사람, why, chosen: 이미 정한 사람들, left: 그 사람들 몫을 빼고 남은 돈, close: 앞의 몇 사람이 이름이 비슷해서 보인 것인지 }], people: 사람마다 { got, want, state, months, payers, days } }
 // how: 'answer' 사람이 고름 | 'name' 이름 | 'won' 이름이 겹쳐 금액으로 고름 | 'level' 이름이 같은 사람들에게 하나씩 | 'cut' 잘린 이름 | 'phone' 전화 끝자리 | 'none' 명단에 없는 돈 | 'machine' 이자, 카드 대금 | '' 모름
 //   | 'month' 'purpose' 'early' 이름으로 이었지만 다른 달, 다른 돈이라고 적혔거나 주문한 날보다 먼저 들어옴(그런 것이 아주 많을 때만. 몇 건이면 묻는다)
-export function match(people, deposits, { answers = {}, monthly = false, months = 1, span = [], about, away = [] } = {}) {
+export function match(people, deposits, { answers: said = {}, monthly = false, months = 1, span = [], about, away = [] } = {}) {
+  const answers = Object.assign(Object.create(null), said); // 'constructor' 라고 찍힌 돈도 있다
   const dues = people.map(x => x.due || 0);
   const index = indexOf(people);
   const gone = indexOf(away.map(name => ({ name })));
   const links = deposits.map(() => ({ who: [], how: '' }));
   const wait = new Map();
+  const added = new Map(); // 물음마다 이미 합친 목록들
   const ask = (d, who, why, alone = false, more = {}) => {
     const payer = alone ? one(deposits[d]) : payerOf(deposits[d]);
     const now = wait.get(payer) ?? { payer, list: [], who: [], sets: [], why, chosen: [], left: 0, close: 0, ...more };
     now.list.push(d);
-    now.who = unique([...now.who, ...who]);
+    const had = added.get(payer) ?? new Set();
+    had.has(who) || (now.who = unique([...now.who, ...who]));
+    added.set(payer, had.add(who));
     wait.set(payer, now);
   };
   const rest = []; // 그 사람 몫을 빼고도 남는 돈 { d, alone: 이 돈만 물을지, own: 자기 이름으로 더 보낸 것인지 }. 다른 사람 몫이 함께인지 나중에 묻는다
@@ -412,10 +416,11 @@ export function match(people, deposits, { answers = {}, monthly = false, months 
     seen.set(won, found);
     return best(found, payer);
   };
+  const nears = new Map(); // 금액과 달과 성이 같은 입금은 금액이 맞는 분들도 그 차례도 같다
   still.forEach((d) => {
     const { won, name } = deposits[d];
     const said = plain(name);
-    const near = open(unique(Array.from({ length: YEAR }, (_, i) => won / (i + 1)).filter(Number.isInteger).flatMap(due => index.dues.get(due) ?? [])).filter(p => owes(p) >= won));
+    const near = () => open(unique(Array.from({ length: YEAR }, (_, i) => won / (i + 1)).filter(Number.isInteger).flatMap(due => index.dues.get(due) ?? [])).filter(p => owes(p) >= won));
     const named = unique(textOf(d).flatMap(text => givenIn(text, index.givens))).map(x => index.givens.get(x)); // '별이맘' 은 강별이의 어머니 같다
     const calls = unique(named.flat());
     const both = named.length > 1 ? named.reduce((list, who) => list.flatMap(x => who.map(p => [...x, p])).slice(0, 60), [[]]).filter(who => together(who) && covers(won, together(who))) : []; // '보미잔디맘' 은 류보미와 류잔디의 어머니 같다
@@ -423,7 +428,10 @@ export function match(people, deposits, { answers = {}, monthly = false, months 
     const rank = p => (dues[p] === won ? 4 : 0) + (got[p].has(whenOf(deposits[d])) ? 0 : 2) + (isPerson(said) && index.mains[p][0] === said[0] ? 1 : 0); // 아이와 부모는 성이 같을 때가 많다
     const like = unique(index.cores.get(coreOf(name)) ?? []); // 지난번에 이 이름과 달만 다른 이름으로 보낸 분
     const sorted = list => list.map(p => [rank(p), p]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[1]);
-    const who = unique([calls, like, slip, near].flatMap(sorted)); // 이름이 비슷한 분이 먼저다. 우연히 비슷할 수도 있어 금액이 맞는 분도 함께 보인다
+    const key = [won, whenOf(deposits[d]), isPerson(said) ? said[0] : ''].join(' ');
+    nears.has(key) || nears.set(key, sorted(near()));
+    const first = [calls, like, slip].flatMap(sorted);
+    const who = first.length ? unique([...first, ...nears.get(key)]) : nears.get(key); // 이름이 비슷한 분이 먼저다. 우연히 비슷할 수도 있어 금액이 맞는 분도 함께 보인다
     const some = both.length ? best(both) : who.some(p => covers(won, dues[p])) ? [] : sets(won, said);
     ask(d, who, calls.length ? 'calls' : like.length ? 'like' : slip.length ? 'slip' : who.length ? 'won' : some.length ? 'sets' : '', false, { sets: some, close: calls.length || like.length || slip.length });
   });

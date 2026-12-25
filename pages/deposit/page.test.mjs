@@ -8,7 +8,7 @@ import { make, open } from '../check/make.mjs';
 import { MERGED_PRICE } from '../config.mjs';
 import { excelDeposits } from '../excel-deposit.mjs';
 import { won } from '../lib.mjs';
-import { read } from '../mask/try.mjs';
+import { inside, read } from '../mask/try.mjs';
 import { bankRows } from './crowd.mjs';
 
 const settle = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
@@ -144,9 +144,20 @@ describe('내 파일', () => {
     await p.pick(['거래내역.xlsx', BANK]);
     expect(p.title()).toBe('이제 명단을 넣어 주세요');
     await p.type('typedlist', '회비 5만원\n김보기\n이하늘\n박구름', 'input');
+    expect(p.text()).toContain('3줄을 읽었습니다. 이름으로 읽지 않은 줄: ‘회비 5만원’');
     await p.press('uselist');
     expect(p.title()).toBe('3명 모두 들어온 돈이 있고, 그 가운데 1명은 덜 들어왔습니다');
     expect(p.text()).toContain('덜 들어온 분 (1명)');
+    expect(p.text()).toContain('이름으로 읽지 않은 줄: ‘회비 5만원’');
+  }, 30000);
+  it('이름으로 읽지 않은 줄이 많으면 셋만 보이고, 누르면 모두 보인다', async () => {
+    const p = load();
+    await p.pick(['거래내역.xlsx', BANK]);
+    await p.type('typedlist', '12월 회비 안내\n회비: 50,000원\n마감: 12월 10일\n문의: 총무 정모아\n1. 김보기\n2. 이하늘\n3. 박구름', 'input');
+    await p.press('uselist');
+    expect(p.text()).toContain('‘마감: 12월 10일’, 그 밖에 1줄');
+    await p.press(p.keys().find(x => x.startsWith('rest')));
+    expect(p.text()).toContain('‘마감: 12월 10일’, ‘문의: 총무 정모아’');
   }, 30000);
   it('찾은 분, 덜 들어온 분, 못 찾은 분, 통장에 없어도 되는 분으로 나눈다', async () => {
     const p = load();
@@ -193,6 +204,55 @@ describe('내 파일', () => {
     p.by('due').form.dispatchEvent(new p.window.Event('submit', { bubbles: true, cancelable: true }));
     expect(p.text()).toContain('금액이 없는 분은 50,000원으로 보았습니다.');
     expect(p.text()).toContain('덜 들어온 분 (1명)');
+  }, 30000);
+  it('낼 돈에 말을 붙여 적어도 읽고, 읽지 못하면 지우지 않고 말해 준다', async () => {
+    const p = load();
+    await p.pick(['거래내역.xlsx', BANK], ['이름만.xlsx', make({ 회원: { rows: [['이름'], ['김보기'], ['이하늘'], ['박구름']] } })]);
+    const apply = async (text) => {
+      p.by('due').tagName === 'BUTTON' && await p.press('due'); // 이미 적었으면 '금액 바꾸기'
+      await p.type('due', text);
+      p.by('due').form.dispatchEvent(new p.window.Event('submit', { bubbles: true, cancelable: true }));
+      await settle();
+    };
+    await apply('잘 모름');
+    expect(p.text()).toContain('금액을 읽지 못했습니다. 50,000처럼 숫자로 적어 주세요.');
+    expect(p.by('due').value).toBe('잘 모름');
+    for (const text of ['5만원씩', '월 3만원', '₩50,000', '30.000', '5만']) {
+      await apply(text);
+      expect(p.text(), text).toContain(`금액이 없는 분은 ${/5/.test(text) ? '50,000' : '30,000'}원으로 보았습니다.`);
+    }
+    await p.press('due');
+    expect(p.text()).toContain('받을 금액이 적히지 않은 분이 3명 있습니다.');
+  }, 30000);
+  it('더해서 본 칸은 이름을 함께 적고, 한 칸으로 바꿨다가 되돌릴 수 있다', async () => {
+    const p = load();
+    await p.pick(['거래내역.xlsx', BANK], ['명단.xlsx', make({ 원생: { rows: [['이름', '수강료', '교재비'], ['김보기', 40000, 10000], ['이하늘', 35000, 15000], ['박구름', 25000, 5000]] } })]);
+    expect(p.title()).toBe('3명 모두의 입금을 찾았습니다');
+    await p.press(p.keys().filter(x => x.startsWith('open')).pop());
+    const key = p.keys().find(x => /^field\d+due$/.test(x));
+    const now = () => plain(p.by(key).selectedOptions[0].textContent);
+    expect(now()).toBe('수강료 + 교재비');
+    expect(plain(p.by(key).closest('tr').textContent)).toContain('50,000');
+    await p.type(key, '1');
+    expect(now()).toMatch(/수강료$/);
+    expect(p.text()).toMatch(/더 들어온 분/);
+    await p.type(key, '+');
+    expect(now()).toBe('수강료 + 교재비');
+    expect(p.title()).toBe('3명 모두의 입금을 찾았습니다');
+  }, 30000);
+  it('다섯 번 넘게 나누어 들어온 날은 더 있다고 적는다', async () => {
+    const p = load();
+    const parts = ['02', '04', '06', '08', '10'].map(d => [`2026-12-${d}`, '김보기', 10000]);
+    await p.pick(['거래내역.xlsx', make({ 거래내역: { rows: bankRows([...parts, ['2026-12-11', '이하늘', 50000]], RANGE) } })], ['명단.xlsx', LIST]);
+    expect(plain(p.by('found').textContent)).toMatch(/12월 2일.*12월 8일 …/);
+  }, 30000);
+  it('받은 파일은 가로 한 장 너비로 인쇄된다', async () => {
+    const p = load();
+    await p.pick(['거래내역.xlsx', BANK], ['명단.xlsx', LIST]);
+    const { bytes } = await p.take('get');
+    const { book } = await read(bytes);
+    const times = text => inside(bytes).split(text).length - 1;
+    expect([times('<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'), times('<pageSetUpPr fitToPage="1"/>')]).toEqual([book.sheets.length, book.sheets.length]);
   }, 30000);
   it('읽지 못하는 파일은 까닭을 말하고, 뺄 수 있다', async () => {
     const p = load();
@@ -257,6 +317,15 @@ describe('파일을 바꾸고 빼기', () => {
     expect(p.title()).toBe('5명 가운데 4명의 입금을 찾았습니다');
     await p.pick(['명단.xlsx', rows(['새사람', 10000], ...five)]);
     expect(p.title()).toBe('6명 가운데 4명의 입금을 찾았습니다');
+    expect(p.text()).toContain('이름이 같은 앞의 파일은 빼고 이것으로 바꾸었습니다.');
+    expect(p.keys().filter(x => x.startsWith('role'))).toHaveLength(2);
+  }, 30000);
+  it('통장을 고쳐서 같은 이름으로 다시 넣으면 고친 것으로 바꾼다', async () => {
+    const p = load();
+    await p.pick(['거래내역.xlsx', BANK], ['명단.xlsx', rows(...five)]);
+    expect(p.title()).toBe('5명 가운데 3명의 입금을 찾았습니다');
+    await p.pick(['거래내역.xlsx', make({ 거래내역: { rows: bankRows([...DEC.slice(0, 3), ['2026-12-04', '정바다', 70000], DEC[4]], RANGE) } })]);
+    expect(p.title()).toBe('5명 가운데 4명의 입금을 찾았습니다');
     expect(p.text()).toContain('이름이 같은 앞의 파일은 빼고 이것으로 바꾸었습니다.');
     expect(p.keys().filter(x => x.startsWith('role'))).toHaveLength(2);
   }, 30000);

@@ -108,12 +108,12 @@ function pieceIn(text) {
 }
 // all: 적힌 그대로, main: 이름만, full: 이름에 붙여 적은 말까지('김보기초3', '하늘빌라1동'), more: 괄호 안에 적힌 다른 이름
 export function keysOf(name) {
-  const all = lower(name).replace(COMPANY, ' ').replace(/^\s*\d{1,3}\s*[.)]\s*/, '').replace(/\s*외\s*\d+\s*[명인]\s*$/, ''); // '1. 김보기' 의 차례 번호와 '김보기 외 1명' 의 뒷말
+  const all = lower(name).replace(COMPANY, ' ').replace(/^\s*(?:\d{1,3}\s*[.)]|[\u119E\u110B\u1106])\s*/, '').replace(/\s*외\s*\d+\s*[명인]\s*$/, ''); // '1. 김보기' 의 차례 번호와 '김보기 외 1명' 의 뒷말
   const whole = all.replace(BRACKET, ' ');
   const full = plain(whole.replace(UNIT, ' ')) || plain(whole) || plain(name);
-  const main = personIn(whole.replace(UNIT, ' ')) || pieceIn(whole.replace(UNIT, ' ')) || full;
   const words = wordsOf(whole);
-  const men = words.filter(x => x.length === 3 && isPerson(x) && isSurname(x));
+  const men = words.filter(x => x.length === 3 && isPerson(x) && isSurname(x) && !/[반팀]$/.test(x));
+  const main = personIn(whole.replace(UNIT, ' ')) || pieceIn(whole.replace(UNIT, ' ')) || (men.length === 1 && !words.some(isFirm) ? men[0] : '') || full; // '새벽반 김보기' 에서 성이 있는 세 글자 이름은 하나뿐이다
   const both = words.length > 1 && (men.length === words.length || (words.length === 2 && men.length === 1 && isFirm(words.find(x => x !== men[0])))) ? words : []; // 한 칸에 적은 형제 '김보기, 김하늘' 과 '보기상사 김보기'
   const more = [...both, ...Array.from(all.matchAll(BRACKET)).flatMap(x => others(x[1]))].filter(x => (isPerson(x) || x.length > 3) && !/[반팀]$/.test(x) && x !== main && !isCommon(x));
   return { all: plain(all), main, full, more: Array.from(new Set(more)) };
@@ -137,7 +137,7 @@ const OTHERS = ['찬조|후원|기부|성금', '보증|예치', '축의|조의|�
 const EXTRAS = ['유니폼|단체복|티셔츠|도복', '심사|승급|승단', '교재|재료', '특강|캠프|대회', '송년|신년|망년', '여행|야유회|회식']; // 다달이 내는 돈의 명단일 때만 다른 돈이다
 export function otherIn(text, title = '') {
   const all = only(lower(text)).replace(/\d+/g, '|');
-  const words = [...OTHERS, ...FEES.test(title) ? EXTRAS : []].filter(x => !new RegExp(x).test(title));
+  const words = [...OTHERS, ...FEES.test(title) || /^(?:월|한\s?달|매달|매월)/.test(title) ? EXTRAS : []].filter(x => !new RegExp(x).test(title));
   const hit = words.map(x => new RegExp(`(?:${x})(?:회비|참가비|비용|[비금료회]|모임)?(?=$|[^가-힣])`).exec(all)).find(x => x && x[0] !== '가입' && x[0] !== '벌');
   return hit && !FEES.test(`${all.slice(0, hit.index)}|${all.slice(hit.index + hit[0].length)}`) ? hit[0] : '';
 }

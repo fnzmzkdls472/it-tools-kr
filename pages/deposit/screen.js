@@ -3,7 +3,6 @@ import { HANDED } from '../ask/rules.js';
 import { dropping } from '../check/drop.js';
 import { korean, today } from '../phone/core/day.js';
 import { eul } from '../phone/core/josa.js';
-import { read as readWon } from '../phone/core/money.js';
 import { copy, fileName } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
 import { letter } from '../phone/core/xlsx.js';
@@ -11,8 +10,8 @@ import { digits } from '../phone/core/phone.js';
 import { fileOf, take } from '../rescue/shown.js';
 import { isMobileish } from '../ship/people.js';
 import { PICK as BANK, bankOf } from './bank.js';
-import { halves, reckon, roleOf } from './desk.js';
-import { PICK as LIST, MOST, listOf } from './list.js';
+import { halves, isEdited, reckon, roleOf } from './desk.js';
+import { PICK as LIST, MOST, dueOf, listOf } from './list.js';
 import { one as spotOf } from './match.js';
 import { plain, tidy } from './names.js';
 import { book } from './out.js';
@@ -37,6 +36,7 @@ const isLocked = x => ['password', 'wrong'].includes(x.info?.shut);
 const cut = (text, n = 28) => text.length > n ? `${text.slice(0, n - 1)}…` : text;
 const byTouch = () => matchMedia('(hover: none)').matches;
 const listing = (list, rest, most = 5) => `${list.slice(0, most).join(', ')}${list.length > most ? `, 그 밖에 ${rest(comma(list.length - most))}` : ''}`; // 앞의 몇만 적는다
+const passed = (list, most = 3) => `이름으로 읽지 않은 줄: ${listing(list.map(x => `‘${cut(x, most > 3 ? 60 : 20)}’`), n => `${n}줄`, most)}`;
 
 export function start(code) {
   const [drop, input, said, result] = ['drop', 'file', 'said', 'result'].map($);
@@ -100,8 +100,7 @@ export function start(code) {
 
   // ---- 넣은 파일들
   const outButton = one => button('button.s-link', '빼기', () => {
-    one.worker?.stop();
-    files = files.filter(x => x !== one);
+    files = files.filter(x => x !== one); // 읽던 것은 다 읽고 스스로 멈춘다. 여기서 멈추면 기다리던 일이 끝나지 않는다
     say('');
     files.length ? draw().scrollIntoView({ block: 'center' }) : reset();
   }, { 'aria-label': `${one.name} 빼기`, 'data-key': `out${one.id}` });
@@ -132,17 +131,20 @@ export function start(code) {
     const body = sheet.rows.slice((table?.head ?? -1) + 1);
     const set = (what, to) => {
       const picks = { ...one.picks[role] };
-      to === '' ? picks[what] = -1 : picks[what] = Number(to);
+      to === '' ? picks[what] = -1 : to === '+' ? delete picks[what] : picks[what] = Number(to);
       one.picks = { ...one.picks, [role]: picks };
       const head = table?.head ?? -1;
       one.titles = { ...one.titles, [role]: { ...one.titles?.[role], [what]: to === '' ? '' : [head, head - 1].map(r => tidy(sheet.rows[r]?.[Number(to)])).find(Boolean) ?? '' } }; // 고쳐서 다시 넣은 파일에서도 같은 칸을 찾게
       draw();
     };
+    const adding = role === 'list' && table?.plus.length > 1; // 여러 칸을 더해 보고 있다. 한 칸으로 바꿨다가 되돌릴 수도 있게 적어 둔다
+    one.plus = adding ? table.plus.join(' + ') : 'due' in (one.picks.list ?? {}) ? one.plus : undefined;
     return h('div.s-fields', h('p.v-small', '파일의 어느 칸을 읽었는지입니다. 틀린 것만 바꿔 주세요.'),
       h('table.s-table', h('thead', h('tr', ...['찾는 것', '파일의 칸', '첫 줄에 든 것'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', ...Object.entries(role === 'bank' ? BANK : LIST).map(([what, name]) => {
         const at = table?.columns.find(x => x.what === what || (what === 'in' && x.what === 'won'))?.i;
-        const value = at === undefined ? '' : body.map(x => tidy(x[at])).find(Boolean);
-        return h('tr', h('th', { scope: 'row' }, name), h('td', h('select', { 'aria-label': `${name} 칸`, 'data-key': `field${one.id}${what}`, 'onchange': event => set(what, event.target.value) }, option('', '없음', at === undefined ? '' : undefined), ...heads.map(([i, x]) => option(i, x, String(at))))), h('td', cut(value ?? '', 24)));
+        const both = what === 'due' && role === 'list' && one.plus;
+        const value = both && adding ? `${comma(table.people[0]?.due ?? 0)}` : at === undefined ? '' : body.map(x => tidy(x[at])).find(Boolean);
+        return h('tr', h('th', { scope: 'row' }, name), h('td', h('select', { 'aria-label': `${name} 칸`, 'data-key': `field${one.id}${what}`, 'onchange': event => set(what, event.target.value) }, both && option('+', cut(both), adding ? '+' : undefined), option('', '없음', at === undefined ? '' : undefined), ...heads.map(([i, x]) => option(i, x, both && adding ? undefined : String(at))))), h('td', cut(value ?? '', 24)));
       }))));
   }
   // 명단을 어떻게 읽었는지. 달리 아셨으면 그 자리에서 바꾼다
@@ -156,12 +158,14 @@ export function start(code) {
     const people = all.flatMap(x => x.people);
     const sum = key => all.reduce((n, x) => n + (x[key] ?? 0), 0);
     const names = list => listing(list, n => `이름 ${n}개`, 3);
+    const [rest, key] = [one.typed ? one.sheets[0].rest ?? [] : [], `rest${one.id}`];
     const times = new Map();
     people.forEach(x => times.set(plain(x.name), (times.get(plain(x.name)) ?? 0) + 1));
     const [joined, twins] = [people.filter(x => x.lines > 1), Array.from(times).filter(x => x[1] > 1)];
     const [plus, less, tens, basis] = ['plus', 'less', 'tens', 'basis'].map(key => all.find(x => x[key]?.length || x[key] === true));
     const away = all.flatMap(x => x.away);
     return [
+      rest.length > 0 && told(`${passed(rest, more.has(key) ? rest.length : 3)} `, rest.length > 3 && !more.has(key) && swap(key, '모두 보기', () => more.add(key))),
       sum('hidden') > 0 && all.some(x => x.all) ? told(`엑셀에서 숨기거나 거른 ${comma(sum('hidden'))}줄도 함께 보았습니다. `, swap(`all${one.id}`, '빼고 보기', () => (one.all = false))) : sum('hidden') > 0 && told(`엑셀에서 숨기거나 거른 ${comma(sum('hidden'))}줄은 뺐습니다. `, swap(`all${one.id}`, '함께 보기', () => (one.all = true))),
       away.length > 0 && told(`쉬거나 그만둔 것, 취소한 것으로 적힌 ${comma(away.length)}줄은 뺐습니다: ${listing(away.map(x => x.name), n => `${n}줄`)}`),
       plus && told(`${plus.basis ? `‘${plus.basis}’ 칸의 ` : ''}${eul(plus.plus.join(', '))} 더한 것을 받을 돈으로 보았습니다.`),
@@ -241,6 +245,7 @@ export function start(code) {
       'onchange': (event) => {
         const picks = { ...one.picks[role], [what]: event.target.value === '' ? -1 : Number(event.target.value) };
         one.picks = { ...one.picks, [role]: picks };
+        one.titles = { ...one.titles, [role]: { ...one.titles?.[role], [what]: '' } };
         one.role = role;
         draw();
       },
@@ -266,8 +271,9 @@ export function start(code) {
       },
     });
     function tell() {
-      const n = list ? listOf(rowsOf(box.value, kind))?.people.length ?? 0 : 0;
-      hint.textContent = !box.value.trim() ? '' : list && n > 0 ? `${comma(n)}줄을 읽었습니다.` : list ? '이름을 찾지 못했습니다. 한 줄에 한 분씩 적어 주세요.' : '';
+      const sheet = list ? rowsOf(box.value, kind) : undefined;
+      const n = sheet ? listOf(sheet)?.people.length ?? 0 : 0;
+      hint.textContent = !box.value.trim() ? '' : list && n > 0 ? `${comma(n)}줄을 읽었습니다. ${sheet.rest.length ? passed(sheet.rest) : ''}`.trim() : list ? '이름을 찾지 못했습니다. 한 줄에 한 분씩 적어 주세요.' : '';
     }
     tell();
     const use = (event) => {
@@ -332,6 +338,7 @@ export function start(code) {
     const newest = months.filter(x => x.count).pop()?.key; // 이 달과 해가 다른 달에만 해를 적는다
     const hint = begin === 1 && early > 1;
     const box = h('input.s-text.d-won', { 'type': 'text', 'inputMode': 'numeric', 'autocomplete': 'off', 'value': due ? comma(due) : '', 'placeholder': '50,000', 'data-key': 'due' });
+    const unread = h('p.v-small', { role: 'status' });
     return [
       months.length > 1 && h('div.d-months', { 'role': 'group', 'aria-label': '볼 달' }, h('span', '볼 달'), ...months.map(x => button('button.d-chip', monthWord(x.key, newest), flip(x.key), { 'aria-pressed': String(now_.includes(x.key)), 'data-key': `month${x.key}` })),
         months.length > 2 && !now.split && button('button.d-chip', '모두', () => {
@@ -367,11 +374,16 @@ export function start(code) {
       nodue > 0 && h('form.d-due', {
         onsubmit: (event) => {
           event.preventDefault();
-          const won = readWon(box.value);
-          due = won > 0 ? won : 0;
+          const won = dueOf(box.value);
+          if (!(won > 0) && /[^0\s]/.test(box.value)) { // 읽지 못했으면 적은 것을 지우지 않고 말해 준다
+            unread.textContent = '금액을 읽지 못했습니다. 50,000처럼 숫자로 적어 주세요.';
+            box.focus();
+            return;
+          }
+          due = won;
           draw('due');
         },
-      }, h('label', h('span', due ? '한 분이 낼 돈' : `받을 금액이 적히지 않은 ${counting(firms).one}이 ${many(nodue)} 있습니다. 한 ${counting(firms).one}이 낼 돈을 적으면 덜 내고 더 낸 것까지 봅니다.`), h('span.d-in', box, '원')), h('button.btn.line', { type: 'submit' }, '적용')),
+      }, h('label', h('span', due ? '한 분이 낼 돈' : `받을 금액이 적히지 않은 ${counting(firms).one}이 ${many(nodue)} 있습니다. 한 ${counting(firms).one}이 낼 돈을 적으면 덜 내고 더 낸 것까지 봅니다.`), h('span.d-in', box, '원')), h('button.btn.line', { type: 'submit' }, '적용'), unread),
       people.some(x => x.lent) && told(`금액이 없는 ${counting(firms).one}은 ${comma(due)}원으로 보았습니다.${people.some(x => x.times > 1) ? ' 수량이나 인원이 적혀 있으면 그만큼 곱했습니다.' : ''} `, swap('due', '금액 바꾸기', () => (due = 0))),
     ];
   }
@@ -525,7 +537,7 @@ export function start(code) {
     const found = people.map((_, p) => p).filter(p => sums[p].got > 0);
     const rest = n => n > MANY && h('p.v-small', `앞의 ${comma(MANY)}줄만 보입니다. 받는 파일에는 모두 들어 있습니다.`);
     return [
-      found.length > 0 && h('details.s-more', { 'data-key': 'found' }, h('summary', `입금을 찾은 ${one} ${many(found.length)}`), h('ul.d-list', ...found.slice(0, MANY).map(p => rowOf(now, p, h('span', `${comma(sums[p].got)}원`), h('small', [sums[p].days.slice(0, 4).map(x => dayWord(x)).join(', '), sums[p].payers.filter(x => tidy(x) !== people[p].name).slice(0, 3).join(', ')].filter(Boolean).join(' · '))))), rest(found.length)),
+      found.length > 0 && h('details.s-more', { 'data-key': 'found' }, h('summary', `입금을 찾은 ${one} ${many(found.length)}`), h('ul.d-list', ...found.slice(0, MANY).map(p => rowOf(now, p, h('span', `${comma(sums[p].got)}원`), h('small', [sums[p].days.slice(0, 4).map(x => dayWord(x)).join(', ') + (sums[p].days.length > 4 ? ' …' : ''), sums[p].payers.filter(x => tidy(x) !== people[p].name).slice(0, 3).join(', ')].filter(Boolean).join(' · '))))), rest(found.length)),
       deposits.length > 0 && h('details.s-more', { 'data-key': 'all' }, h('summary', `통장에 들어온 돈 ${comma(deposits.length)}건`), h('p.v-small', '잘못 이은 것이 있으면 ‘바꾸기’를 누르고 위에서 다시 고르세요.'), h('ul.d-list', ...deposits.slice(0, MANY).map((_, d) => foldRow(now, d))), rest(deposits.length)),
     ];
   }
@@ -649,7 +661,7 @@ export function start(code) {
       reset();
       return;
     }
-    turn += 1;
+    made.off = true; // 함께 읽던 다른 파일까지 그만두지 않는다
     made.forEach(x => x.worker?.stop());
     files = rest;
     drop.classList.remove('busy');
@@ -672,7 +684,7 @@ export function start(code) {
   function replace(one, now) {
     const same = x => x.bytes.length === one.bytes.length && x.bytes.every((y, i) => y === one.bytes[i]);
     // 함께 넣은 것(now)끼리는 이름이 같아도 다른 명단일 수 있어서 똑같은 파일일 때만 하나로 본다
-    const old = files.includes(one) && files.find(x => x !== one && x.name === one.name && x.half === one.half && x.bytes && x.sheets && one.sheets && (same(x) || (!now.includes(x) && (one.half || (roleOf(x) === 'list' && roleOf(one) === 'list')))));
+    const old = files.includes(one) && files.find(x => x !== one && x.name === one.name && x.half === one.half && x.bytes && x.sheets && one.sheets && (same(x) || (!now.includes(x) && (one.half || (roleOf(x) === 'list' && roleOf(one) === 'list') || (roleOf(x) === 'bank' && roleOf(one) === 'bank' && isEdited(x, one))))));
     if (old) {
       [one.id, one.picks, one.titles, one.role, one.all, one.sheet, one.took] = [old.id, old.picks, old.titles, old.role, old.all, same(old) ? old.sheet : undefined, same(old) ? old.took : true];
       files = files.filter(x => x !== old);
@@ -691,7 +703,7 @@ export function start(code) {
     say(['읽고 있습니다. ', button('button', '그만두기', () => stop(made))]);
     for (const { name, load: open, password } of list) {
       const got = await open().catch(() => undefined);
-      if (mine !== turn) {
+      if (mine !== turn || made.off) {
         return;
       }
       if (!got) { // 폴더를 함께 끌어다 놓기도 한다. 나머지는 읽는다
@@ -705,7 +717,7 @@ export function start(code) {
     }
     await Promise.all(made.map(one => read(one, [one.password])));
     words.size && await others();
-    if (mine !== turn) {
+    if (mine !== turn || made.off) {
       return;
     }
     drop.classList.remove('busy');
@@ -721,7 +733,11 @@ export function start(code) {
   $('pick').addEventListener('click', pickFile);
   $('try').addEventListener('click', async ({ target: { dataset } }) => {
     const list = JSON.parse(dataset.files).map(([name, url, password]) => ({ name, password, url }));
+    const [mine, had] = [turn, count];
     const got = await Promise.all(list.map(x => fetch(x.url).then(y => y.ok ? y.arrayBuffer() : undefined, () => undefined)));
+    if (mine !== turn || had !== count) { // 받는 동안에 내 파일을 넣으셨다
+      return;
+    }
     if (got.some(x => !x)) {
       say('본보기를 받지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요.', true);
       return;

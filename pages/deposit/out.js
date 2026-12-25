@@ -64,6 +64,7 @@ export async function book(now) {
       name,
       head: 0,
       count: rows.length,
+      paper: true,
       columns: rows[0].map((_, i) => {
         const number = rows.slice(1).some(x => typeof x[i] === 'number') && rows.slice(1).every(x => typeof x[i] !== 'string' || x[i] === '');
         return { type: number ? 'number' : 'text', form: number && i ? WON : '', wide: number ? rows.slice(1).reduce((most, x) => Math.max(most, typeof x[i] === 'number' ? comma(x[i]).length : 0), wides[i]) : wides[i] };
