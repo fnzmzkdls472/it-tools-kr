@@ -111,6 +111,8 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/excel/check', text: '엑셀 파일이 느리거나 합계가 안 맞을 때 까닭 찾기' },
   ],
   '/korean-salary-calculator': [
+    { href: '/excel/payslips', text: '급여대장 엑셀로 직원마다 임금명세서 만들기' },
+    { href: '/excel/payroll', text: '명세서까지 나오는 급여대장 무료 엑셀 받기' },
     { href: '/calc/withholding', text: '프리랜서 3.3%, 2.2% 계산기' },
     { href: '/calc/annual-leave', text: '직원 연차가 며칠인지, 연차수당은 얼마인지 계산하기' },
     { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },

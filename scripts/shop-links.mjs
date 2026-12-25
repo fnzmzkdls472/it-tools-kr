@@ -6,7 +6,7 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CALCS } from '../pages/calcs.mjs';
 import { BUSINESS } from '../pages/config.mjs';
-import { FIX_LINKS, SELL_LINKS } from '../pages/excel-tools.mjs';
+import { DUES, FIX_LINKS, PAY, SELL_LINKS } from '../pages/excel-tools.mjs';
 import { FILES } from '../pages/files.mjs';
 import { guidePath } from '../pages/guide.mjs';
 import { GUIDES } from '../pages/guides.mjs';
@@ -20,7 +20,7 @@ export function shopLinks() {
     groups: [
       { title: '휴대폰에서 만드는 서류', links: named(PHONES) },
       { title: '무료 엑셀', links: named(FILES) },
-      { title: '쓰던 엑셀 파일 고치고 맞추기', links: [...FIX_LINKS, ['/excel/deposits', '통장 입금내역과 명단 맞춰 보기'], ...SELL_LINKS.filter(([path]) => path.startsWith('/excel/'))] },
+      { title: '쓰던 엑셀 파일 고치고 맞추기', links: [...FIX_LINKS, DUES[0], PAY[0], ...SELL_LINKS.filter(([path]) => path.startsWith('/excel/'))] },
       { title: '계산기와 빈 양식', links: [...named(CALCS), ['/forms', '인쇄할 빈 양식 모음']] },
     ],
     guides: GUIDES.map(g => [guidePath(g), g.title]),

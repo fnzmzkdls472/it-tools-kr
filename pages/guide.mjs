@@ -73,7 +73,7 @@ ${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper, g.paperN
 ${g.blocks.map(b => `<h2${b.id ? ` id="${b.id}"` : ''}>${keep(esc(b.h2))}</h2>\n${keep(tables(pictures(clean(b.html))))}`).join('\n')}
 ${g.faq?.length ? `<h2>자주 묻는 것</h2>\n${faq(g.faq.map(([q, a]) => [q, keep(clean(a))]))}` : ''}
 ${phone ? `<div class="next${where(phone)}">${toTool(phone)}</div>\n` : ''}<div class="next${phone && !phone.say ? ' on-pc' : ''}"><a class="btn${phone?.say ? ' line' : ''}" href="${g.next.href}">${esc(g.next.text)}</a></div>
-${BUSINESS && g.paper ? `<h2>쓰던 양식이 따로 있나요?</h2>\n<p>${g.sign ? OWN_SIGN : OWN}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="${g.sign ? '/custom/sign' : '/custom'}">${g.sign ? '회원가입서 본보기 눌러 보기' : '값과 순서 보기'}</a></div>\n` : ''}<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
+${BUSINESS && g.paper && !g.book ? `<h2>쓰던 양식이 따로 있나요?</h2>\n<p>${g.sign ? OWN_SIGN : OWN}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="${g.sign ? '/custom/sign' : '/custom'}">${g.sign ? '회원가입서 본보기 눌러 보기' : '값과 순서 보기'}</a></div>\n` : ''}${BUSINESS && g.book ? `<h2>${esc(g.book.h2)}</h2>\n<p>${g.book.html}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="/custom/excel">엑셀 예시와 값 보기</a></div>\n` : ''}<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
 </div>
 </article>
 ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내 글</h2><div class="links">${others.map(o => `<a href="${guidePath(o)}">${esc(o.h1)}</a>`).join('')}</div></div></section>` : ''}`,
@@ -100,7 +100,7 @@ export function story(g) {
 export function guideList() {
   return shell({
     title: '거래명세서, 견적서, 동의서, 근무표와 엑셀 오류 안내 글 | too-liz',
-    desc: '거래명세서, 견적서, 동의서, 회원가입서, 입관원서, 수강신청서, 교육비납입증명서, 주문서, 택배 주문 문구, 근무표, 휴가 신청서, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, 새해 인사말, CCTV 안내판, 차량 운행일지, 위험성평가표, TBM 일지, 점검표 쓰는 법과 부가세 1원 차이, 엑셀 합계와 VLOOKUP 오류, 안 열리는 엑셀 고치는 법을 채운 예시로 보여 줍니다.',
+    desc: '거래명세서, 견적서, 동의서, 회원가입서, 입관원서, 수강신청서, 교육비납입증명서, 주문서, 택배 주문 문구, 근무표, 휴가 신청서, 임금명세서, 납품확인서, 작업확인서, 지출결의서, 휴무 안내문, 새해 인사말, CCTV 안내판, 차량 운행일지, 위험성평가표, TBM 일지, 점검표 쓰는 법과 부가세 1원 차이, 엑셀 합계와 VLOOKUP 오류, 안 열리는 엑셀 고치는 법을 채운 예시로 보여 줍니다.',
     path: '/guide',
     jsonld: [crumbLd('안내 글', '/guide')],
     body: `<div class="wrap">

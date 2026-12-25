@@ -2,7 +2,7 @@
 // 적은 근거: 근로기준법 제48조 제2항, 시행령 제27조의2(명세서에 적을 여섯 가지), 별표 1(4명 이하에도 적용), 제11조(함께 사는 친족만 쓰는 곳과 가사 사용인 빼고)
 // 여기서는 손님이 정한 숫자를 사람마다 나누어 적기만 한다. 급여를 셈하거나 맞는지 보아 주는 것처럼 쓰지 않는다(공인노무사법 제2조, 제27조)
 import { BUSINESS, EXCEL_PRICE, LINKED_PRICE, MERGED_PRICE } from './config.mjs';
-import { excelTools } from './excel-tools.mjs';
+import { PAY, excelTools } from './excel-tools.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell, won } from './lib.mjs';
 import { bundle } from './phone/build.mjs';
 
@@ -42,6 +42,7 @@ const NOT = [
 ];
 const FAQ = [
   ['파일이 인터넷으로 올라가나요?', '아니요. 급여대장을 읽고 명세서를 그리는 일은 모두 이 화면 안에서 합니다. 이 쪽을 연 다음에 인터넷을 끊고 하셔도 됩니다. 직원 이름과 금액, 일한 시간, 파일의 비밀번호는 이 화면을 닫으면 사라집니다. 다음 달에 다시 묻지 않게 회사 이름과 항목, 칸마다 고르신 것만 이 브라우저에 남겨 두고, 그것도 화면 아래에서 지우실 수 있습니다.'],
+  ['급여대장이 아직 없는데요?', '이름과 일한 시간, 공제할 금액만 적는 <a href="/excel/payroll">무료 급여대장 엑셀</a>을 받으세요. 그 파일 안에서도 명세서가 한 장씩 나오고, 여기에 넣으면 직원마다 PDF가 하나씩 나옵니다. 손으로 적으시려면 <a href="/forms#payslip">빈 임금명세서 양식</a>이 있습니다.'],
   ['급여를 세무사 사무실에 맡기고 있는데 필요한가요?', '맡기신 곳에서 직원마다 명세서까지 받고 계시면 이 도구는 필요 없습니다. 급여대장만 받으신다면 그 파일을 그대로 넣으시면 됩니다. 화면 인쇄물이나 PDF로 받으셨으면 엑셀로도 보내 달라고 하세요.'],
   ['급여 계산도 해 주나요?', '아니요. 이미 정해진 금액을 사람마다 나누어 적기만 합니다. 급여 계산부터 하셔야 하면 고용노동부 누리집의 <a href="https://www.moel.go.kr/wageCalMain.do" rel="noopener" target="_blank">임금명세서 만들기</a> 같은 무료 프로그램을 먼저 보세요.'],
   ['직원이 한 명이어도 명세서를 줘야 하나요?', '네. 근로기준법 제48조 제2항의 임금명세서는 직원이 4명 이하인 곳에도 적용됩니다. 함께 사는 친족만 일하는 곳과 가사 사용인은 빠집니다. 급여를 줄 때마다 종이나 전자문서로 줍니다.'],
@@ -57,6 +58,8 @@ const PAID = [
   ['출퇴근 기록에서 연장·야간 시간을 세어 급여대장에 넣기', LINKED_PRICE],
   ['여러 매장이나 여러 파일을 하나로 모으기', MERGED_PRICE],
 ];
+
+const NEAR = [...PAY.filter(([path]) => path !== PATH), ['/guide/payslips-from-payroll-excel', '엑셀 식으로 직접 만드는 법']];
 
 const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s => `<li>${s}</li>`).join('')}</ul>`;
 
@@ -93,7 +96,7 @@ ${template()}
 <section class="sec desk"><div class="wrap">
 <h2>명세서에 적어야 하는 여섯 가지를 대장에서 이렇게 채웁니다</h2>
 <ul class="s-versus w-six">${SIX.map(([name, how]) => `<li><h3>${esc(name)}</h3><p>${esc(how)}</p></li>`).join('')}</ul>
-<p style="margin-top:20px">여섯 가지는 근로기준법 시행령 제27조의2에 적혀 있습니다.</p>
+<p style="margin-top:20px">여섯 가지는 근로기준법 시행령 제27조의2에 적혀 있습니다. 계산방법을 어떤 말로 적는지는 <a href="/guide/how-to-write-payslips#ways">항목마다 쓰는 예</a>에 모아 두었습니다.</p>
 </div></section>
 
 <section class="sec"><div class="wrap">
@@ -115,7 +118,7 @@ ${template()}
 ${BUSINESS
   ? `<div><h2>달마다 하는 일이라면</h2><p>사장님이 쓰시는 급여대장 엑셀을 고쳐서 다달이 하시던 일을 줄여 드립니다. 셈하는 규칙은 정하신 대로 넣고, 이름과 주민등록번호는 <a href="/excel/mask">가린 파일</a>로 보내 주시면 됩니다.</p><ul class="ticks">${PAID.map(([name, price]) => `<li>${name}: ${won(price)}원부터</li>`).join('')}</ul><div class="go"><a class="btn" href="/custom/excel">엑셀 예시와 값 보기</a></div></div>
 `
-  : ''}<div><h3>다른 엑셀 도구</h3>${excelTools(PATH)}</div>
+  : ''}<div><h3>함께 보실 것</h3><div class="links" style="grid-template-columns:1fr">${NEAR.map(([path, name]) => `<a href="${path}">${name}</a>`).join('')}</div><h3 style="margin-top:38px">다른 엑셀 도구</h3>${excelTools(PATH)}</div>
 </div></section>
 
 <section class="sec desk"><div class="wrap">

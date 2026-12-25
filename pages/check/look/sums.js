@@ -116,7 +116,14 @@ async function collect({ trace, only, formulas, isHead, book }, texts, rest) {
       listed(GROWS, name) && !fixed && GROWS[name].forEach(n => args[n] && grow(only(sheet, i, args[n]), user, s.row[i]));
     }
   });
-  return { skipped, totals, areas: Array.from(areas.values()) };
+  // 누계를 줄마다 $ 로 못박아 적은 것(C5 의 =SUM($B$2:$B$5), C6 의 =SUM($B$2:$B$6)). 제 줄에서 끝나고, 바로 위나 아래 줄의 식도 제 줄에서 끝난다
+  const all = Array.from(areas.values());
+  const upTo = ({ area }, n) => [area.sheet, area.c1, area.c2, area.r1, area.r2 + n].join('|');
+  const own = new Set(all.filter(x => x.rows.has(x.area.r2)).map(x => upTo(x, 0)));
+  all.forEach((x) => {
+    x.running ||= own.has(upTo(x, 0)) && [1, -1].some(n => own.has(upTo(x, n)));
+  });
+  return { skipped, totals, areas: all };
 }
 
 // ---- 글자로 적힌 숫자가 합계에서 빠진 것

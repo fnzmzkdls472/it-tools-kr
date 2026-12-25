@@ -111,6 +111,10 @@
         [
           "/excel/annual-leave",
           "연차 관리대장"
+        ],
+        [
+          "/excel/payroll",
+          "급여대장과 임금명세서"
         ]
       ]
     },
@@ -136,6 +140,10 @@
         [
           "/excel/deposits",
           "통장 입금내역과 명단 맞춰 보기"
+        ],
+        [
+          "/excel/payslips",
+          "급여대장으로 임금명세서 만들기"
         ],
         [
           "/excel/orders",
@@ -187,6 +195,10 @@
       "2027년 달라지는 것, 작은 가게가 1월에 할 일"
     ],
     [
+      "/guide/how-to-write-payslips",
+      "임금명세서(급여명세서) 양식 무료 PDF와 계산방법 쓰는 예"
+    ],
+    [
       "/guide/tuition-payment-certificate",
       "교육비납입증명서 양식과 쓰는 법: 학원·태권도장, 초등 저학년 학원비 연말정산"
     ],
@@ -217,6 +229,10 @@
     [
       "/guide/unpaid-fee-message",
       "회비·수강료 미납 문자 문구 모음, 기분 상하지 않게 입금을 부탁하는 글"
+    ],
+    [
+      "/guide/payslips-from-payroll-excel",
+      "급여대장 엑셀 하나로 임금명세서를 사람마다 뽑는 법: 찾는 식과 한 번에 인쇄"
     ],
     [
       "/guide/how-to-make-staff-schedule",

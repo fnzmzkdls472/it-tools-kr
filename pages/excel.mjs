@@ -10,11 +10,11 @@ import { asset, crumbLd, esc, faq, faqLd, kakao, mailto, shell } from './lib.mjs
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/files/${file}`, import.meta.url)).length / 1024)).toLocaleString('ko-KR')}KB`;
 
-// 그림의 너비와 높이는 PNG 파일 머리에서 읽는다. 세로로 긴 그림은 넓은 화면에서 두 줄 높이를, 가로로 아주 긴 그림은 두 칸을 차지한다
+// 그림의 너비와 높이는 PNG 파일 머리에서 읽는다. 세로로 긴 그림은 넓은 화면에서 두 줄 높이를, 가로로 아주 긴 그림은 두 칸을 차지한다. slide: 휴대폰에서만 크게 두고 옆으로 민다
 function picture(p, i) {
   const b = readFileSync(new URL(`./assets/img/${p.src}`, import.meta.url));
   const [w, h] = [b.readUInt32BE(16), b.readUInt32BE(20)];
-  return `<figure${h > w ? ' class="tall"' : w > h * 2.4 ? ' class="long"' : ''}><a class="shot" href="${asset(`img/${p.src}`)}"><img src="${asset(`img/${p.src}`)}" width="${w}" height="${h}" alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`;
+  return `<figure${h > w ? ' class="tall"' : w > h * 2.4 ? ' class="long"' : p.slide ? ' class="long slide"' : ''}><a class="shot" href="${asset(`img/${p.src}`)}"><img src="${asset(`img/${p.src}`)}" width="${w}" height="${h}" alt="${esc(p.alt)}"${i ? ' loading="lazy"' : ''}></a><figcaption>${p.cap}</figcaption></figure>`;
 }
 
 const COMMON = [

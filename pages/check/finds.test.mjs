@@ -34,6 +34,14 @@ describe('합계가 안 맞는 까닭', () => {
     expect(card.lines.join('\n')).toContain(left.toLocaleString('en-US'));
   });
 
+  it('줄마다 $ 로 못박아 적은 누계는 모자란 범위가 아니다', async () => {
+    const line = (r, f) => [`${r}일`, r % 3 ? r * 1000 : 0, { f, v: 1 }];
+    const table = by => ({ 표: { rows: [['날', '금액', '몇 번째'], ...times(12, r => line(r, by(r + 1)))] } });
+    expect(await ids(table(r => `IF($B$${r}=0,0,COUNTIF($B$2:$B$${r},"<>0"))`))).toEqual([]);
+    expect(await ids(table(r => `SUM($B$2:$B$${r})`))).toEqual([]);
+    expect(await ids({ 표: { rows: [['날', '금액'], ...times(12, r => [`${r}일`, r * 1000])], cells: { D3: { f: 'SUM($B$2:$B$11)', v: 55000 } } } })).toEqual(['short']); // 다른 줄에 하나만 있으면 누계가 아니다
+  });
+
   it('SUMIF 의 두 범위를 함께 늘린 식을 준다', async () => {
     const { 매출 } = sales();
     const sheets = { 매출, 거래처: { rows: [['거래처', '금액'], ...SHOPS.map((name, i) => [name, { f: `SUMIF(매출!$B$4:$B$13,A${i + 2},매출!$E$4:$E$13)`, v: 1000 }])] } };
@@ -168,6 +176,15 @@ describe('글자 때문에 틀리는 것', () => {
     const { 매출 } = sales();
     매출.cells.A9 = '2026.12.5';
     expect(await one({ 매출 })).toMatchObject({ id: 'dates', rank: 2 });
+  });
+
+  it('생년월일을 모두 글자로 적은 것은 짚지 않는다. 날짜와 섞여 있으면 짚는다', async () => {
+    const people = days => ({ 명부: { rows: [['이름', '생년월일이나 사번', '회비'], ...days.map((x, i) => [`회원${i + 1}`, x, 30000 + i])] } });
+    const texts = times(7, n => `199${n}-0${n}-1${n}`);
+    expect(await ids(people(texts))).toEqual([]);
+    expect(await ids(people(times(7, n => 19900100 + n)))).toEqual([]);
+    expect(await ids({ 명부: { rows: people(texts).명부.rows.map((row, i) => i ? row : ['이름', '가입한 날', '회비']) } })).toEqual(['dates']);
+    expect(await ids(people([...texts.slice(0, 3), ...times(4, n => ({ v: 33000 + n, s: 1 }))]), DAY)).toEqual(['dates']);
   });
 
   it('열여섯 자리 번호의 끝자리가 바뀌었다', async () => {

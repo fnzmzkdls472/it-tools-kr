@@ -51,11 +51,12 @@ export async function texts(tools, rest) {
       // 날짜
       const days = words.filter(i => isDay(s.value[i]));
       const real = list.filter(i => s.kind[i] === NUMBER && isDate(s, i)).length;
-      if (days.length && (real >= 3 || days.length >= 5)) {
+      const born = !real && words.some(i => /생년|생일/.test(s.value[i])); // 생년월일은 셈에 쓰지 않으니, 모두 글자로 적었으면 일부러 그렇게 한 것이다
+      if (days.length && !born && (real >= 3 || days.length >= 5)) {
         days.filter(i => !isHead(sheet, s.row[i])).forEach(i => dates.push(spot(sheet, i, { real })));
       }
       const eights = list.filter(i => typed(s, i) && !isDate(s, i) && like8(s.value[i]));
-      if (eights.length >= 5 && eights.length >= list.filter(i => typed(s, i)).length * 0.9 && alike(sheet, s.row[eights[0]], s.row[eights[1]]) >= 0.5) {
+      if (!born && eights.length >= 5 && eights.length >= list.filter(i => typed(s, i)).length * 0.9 && alike(sheet, s.row[eights[0]], s.row[eights[1]]) >= 0.5) {
         eights.forEach(i => dates.push(spot(sheet, i, { real, number: true })));
       }
 
