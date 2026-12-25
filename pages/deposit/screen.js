@@ -3,7 +3,6 @@ import { HANDED } from '../ask/rules.js';
 import { dropping } from '../check/drop.js';
 import { korean, today } from '../phone/core/day.js';
 import { eul } from '../phone/core/josa.js';
-import { read as readWon } from '../phone/core/money.js';
 import { copy, fileName } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
 import { letter } from '../phone/core/xlsx.js';
@@ -11,8 +10,8 @@ import { digits } from '../phone/core/phone.js';
 import { fileOf, take } from '../rescue/shown.js';
 import { isMobileish } from '../ship/people.js';
 import { PICK as BANK, bankOf } from './bank.js';
-import { halves, reckon, roleOf } from './desk.js';
-import { PICK as LIST, MOST, listOf } from './list.js';
+import { halves, isEdited, reckon, roleOf } from './desk.js';
+import { PICK as LIST, MOST, dueOf, listOf } from './list.js';
 import { one as spotOf } from './match.js';
 import { plain, tidy } from './names.js';
 import { book } from './out.js';
@@ -132,17 +131,20 @@ export function start(code) {
     const body = sheet.rows.slice((table?.head ?? -1) + 1);
     const set = (what, to) => {
       const picks = { ...one.picks[role] };
-      to === '' ? picks[what] = -1 : picks[what] = Number(to);
+      to === '' ? picks[what] = -1 : to === '+' ? delete picks[what] : picks[what] = Number(to);
       one.picks = { ...one.picks, [role]: picks };
       const head = table?.head ?? -1;
       one.titles = { ...one.titles, [role]: { ...one.titles?.[role], [what]: to === '' ? '' : [head, head - 1].map(r => tidy(sheet.rows[r]?.[Number(to)])).find(Boolean) ?? '' } }; // 고쳐서 다시 넣은 파일에서도 같은 칸을 찾게
       draw();
     };
+    const adding = role === 'list' && table?.plus.length > 1; // 여러 칸을 더해 보고 있다. 한 칸으로 바꿨다가 되돌릴 수도 있게 적어 둔다
+    one.plus = adding ? table.plus.join(' + ') : 'due' in (one.picks.list ?? {}) ? one.plus : undefined;
     return h('div.s-fields', h('p.v-small', '파일의 어느 칸을 읽었는지입니다. 틀린 것만 바꿔 주세요.'),
       h('table.s-table', h('thead', h('tr', ...['찾는 것', '파일의 칸', '첫 줄에 든 것'].map(x => h('th', { scope: 'col' }, x)))), h('tbody', ...Object.entries(role === 'bank' ? BANK : LIST).map(([what, name]) => {
         const at = table?.columns.find(x => x.what === what || (what === 'in' && x.what === 'won'))?.i;
-        const value = at === undefined ? '' : body.map(x => tidy(x[at])).find(Boolean);
-        return h('tr', h('th', { scope: 'row' }, name), h('td', h('select', { 'aria-label': `${name} 칸`, 'data-key': `field${one.id}${what}`, 'onchange': event => set(what, event.target.value) }, option('', '없음', at === undefined ? '' : undefined), ...heads.map(([i, x]) => option(i, x, String(at))))), h('td', cut(value ?? '', 24)));
+        const both = what === 'due' && role === 'list' && one.plus;
+        const value = both && adding ? `${comma(table.people[0]?.due ?? 0)}` : at === undefined ? '' : body.map(x => tidy(x[at])).find(Boolean);
+        return h('tr', h('th', { scope: 'row' }, name), h('td', h('select', { 'aria-label': `${name} 칸`, 'data-key': `field${one.id}${what}`, 'onchange': event => set(what, event.target.value) }, both && option('+', cut(both), adding ? '+' : undefined), option('', '없음', at === undefined ? '' : undefined), ...heads.map(([i, x]) => option(i, x, both && adding ? undefined : String(at))))), h('td', cut(value ?? '', 24)));
       }))));
   }
   // 명단을 어떻게 읽었는지. 달리 아셨으면 그 자리에서 바꾼다
@@ -332,6 +334,7 @@ export function start(code) {
     const newest = months.filter(x => x.count).pop()?.key; // 이 달과 해가 다른 달에만 해를 적는다
     const hint = begin === 1 && early > 1;
     const box = h('input.s-text.d-won', { 'type': 'text', 'inputMode': 'numeric', 'autocomplete': 'off', 'value': due ? comma(due) : '', 'placeholder': '50,000', 'data-key': 'due' });
+    const unread = h('p.v-small', { role: 'status' });
     return [
       months.length > 1 && h('div.d-months', { 'role': 'group', 'aria-label': '볼 달' }, h('span', '볼 달'), ...months.map(x => button('button.d-chip', monthWord(x.key, newest), flip(x.key), { 'aria-pressed': String(now_.includes(x.key)), 'data-key': `month${x.key}` })),
         months.length > 2 && !now.split && button('button.d-chip', '모두', () => {
@@ -367,11 +370,16 @@ export function start(code) {
       nodue > 0 && h('form.d-due', {
         onsubmit: (event) => {
           event.preventDefault();
-          const won = readWon(box.value);
-          due = won > 0 ? won : 0;
+          const won = dueOf(box.value);
+          if (!(won > 0) && /[^0\s]/.test(box.value)) { // 읽지 못했으면 적은 것을 지우지 않고 말해 준다
+            unread.textContent = '금액을 읽지 못했습니다. 50,000처럼 숫자로 적어 주세요.';
+            box.focus();
+            return;
+          }
+          due = won;
           draw('due');
         },
-      }, h('label', h('span', due ? '한 분이 낼 돈' : `받을 금액이 적히지 않은 ${counting(firms).one}이 ${many(nodue)} 있습니다. 한 ${counting(firms).one}이 낼 돈을 적으면 덜 내고 더 낸 것까지 봅니다.`), h('span.d-in', box, '원')), h('button.btn.line', { type: 'submit' }, '적용')),
+      }, h('label', h('span', due ? '한 분이 낼 돈' : `받을 금액이 적히지 않은 ${counting(firms).one}이 ${many(nodue)} 있습니다. 한 ${counting(firms).one}이 낼 돈을 적으면 덜 내고 더 낸 것까지 봅니다.`), h('span.d-in', box, '원')), h('button.btn.line', { type: 'submit' }, '적용'), unread),
       people.some(x => x.lent) && told(`금액이 없는 ${counting(firms).one}은 ${comma(due)}원으로 보았습니다.${people.some(x => x.times > 1) ? ' 수량이나 인원이 적혀 있으면 그만큼 곱했습니다.' : ''} `, swap('due', '금액 바꾸기', () => (due = 0))),
     ];
   }
@@ -525,7 +533,7 @@ export function start(code) {
     const found = people.map((_, p) => p).filter(p => sums[p].got > 0);
     const rest = n => n > MANY && h('p.v-small', `앞의 ${comma(MANY)}줄만 보입니다. 받는 파일에는 모두 들어 있습니다.`);
     return [
-      found.length > 0 && h('details.s-more', { 'data-key': 'found' }, h('summary', `입금을 찾은 ${one} ${many(found.length)}`), h('ul.d-list', ...found.slice(0, MANY).map(p => rowOf(now, p, h('span', `${comma(sums[p].got)}원`), h('small', [sums[p].days.slice(0, 4).map(x => dayWord(x)).join(', '), sums[p].payers.filter(x => tidy(x) !== people[p].name).slice(0, 3).join(', ')].filter(Boolean).join(' · '))))), rest(found.length)),
+      found.length > 0 && h('details.s-more', { 'data-key': 'found' }, h('summary', `입금을 찾은 ${one} ${many(found.length)}`), h('ul.d-list', ...found.slice(0, MANY).map(p => rowOf(now, p, h('span', `${comma(sums[p].got)}원`), h('small', [sums[p].days.slice(0, 4).map(x => dayWord(x)).join(', ') + (sums[p].days.length > 4 ? ' …' : ''), sums[p].payers.filter(x => tidy(x) !== people[p].name).slice(0, 3).join(', ')].filter(Boolean).join(' · '))))), rest(found.length)),
       deposits.length > 0 && h('details.s-more', { 'data-key': 'all' }, h('summary', `통장에 들어온 돈 ${comma(deposits.length)}건`), h('p.v-small', '잘못 이은 것이 있으면 ‘바꾸기’를 누르고 위에서 다시 고르세요.'), h('ul.d-list', ...deposits.slice(0, MANY).map((_, d) => foldRow(now, d))), rest(deposits.length)),
     ];
   }
@@ -672,7 +680,7 @@ export function start(code) {
   function replace(one, now) {
     const same = x => x.bytes.length === one.bytes.length && x.bytes.every((y, i) => y === one.bytes[i]);
     // 함께 넣은 것(now)끼리는 이름이 같아도 다른 명단일 수 있어서 똑같은 파일일 때만 하나로 본다
-    const old = files.includes(one) && files.find(x => x !== one && x.name === one.name && x.half === one.half && x.bytes && x.sheets && one.sheets && (same(x) || (!now.includes(x) && (one.half || (roleOf(x) === 'list' && roleOf(one) === 'list')))));
+    const old = files.includes(one) && files.find(x => x !== one && x.name === one.name && x.half === one.half && x.bytes && x.sheets && one.sheets && (same(x) || (!now.includes(x) && (one.half || (roleOf(x) === 'list' && roleOf(one) === 'list') || (roleOf(x) === 'bank' && roleOf(one) === 'bank' && isEdited(x, one))))));
     if (old) {
       [one.id, one.picks, one.titles, one.role, one.all, one.sheet, one.took] = [old.id, old.picks, old.titles, old.role, old.all, same(old) ? old.sheet : undefined, same(old) ? old.took : true];
       files = files.filter(x => x !== old);

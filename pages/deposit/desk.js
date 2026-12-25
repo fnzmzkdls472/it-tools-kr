@@ -282,6 +282,12 @@ function peopleOf(files, { months, sum: add, due, today, start }) {
   return { lists, used: some, people, away: some.flatMap(x => x.tables.flatMap(y => y.table.away.map(z => z.name))), lent: others.map(x => ({ file: x.file, ours: isOurs(x.file), left: isOurs(x.file) ? peopleIn(x).filter(only).map(y => y.name) : [] })) };
 }
 
+// 고쳐서 다시 넣은 통장인지. 기간이 같고 입금의 절반 넘게가 같은 줄이다. 이름이 같아도 다른 계좌나 다른 달의 것이면 겹치지 않는다
+export function isEdited(one, other) {
+  const [a, b] = [one, other].map(x => depositsOf([x], 1, dateToday()));
+  const had = new Set(a.all.map(x => x.at));
+  return a.from === b.from && a.until === b.until && b.all.filter(x => had.has(x.at)).length * 2 > Math.max(a.all.length, b.all.length);
+}
 // ---- 통장. 기간이 겹치는 파일을 두 번 넣어도 같은 입금은 한 번만 센다
 function depositsOf(files, start, today, names) {
   const banks = files.filter(x => roleOf(x) === 'bank').map(file => ({ file, tables: sheetsOf(file).map(({ sheet, i }) => ({ i, sheet, table: asBank(sheet, file, names) })).filter(x => x.table) }));

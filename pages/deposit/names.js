@@ -137,7 +137,7 @@ const OTHERS = ['찬조|후원|기부|성금', '보증|예치', '축의|조의|�
 const EXTRAS = ['유니폼|단체복|티셔츠|도복', '심사|승급|승단', '교재|재료', '특강|캠프|대회', '송년|신년|망년', '여행|야유회|회식']; // 다달이 내는 돈의 명단일 때만 다른 돈이다
 export function otherIn(text, title = '') {
   const all = only(lower(text)).replace(/\d+/g, '|');
-  const words = [...OTHERS, ...FEES.test(title) ? EXTRAS : []].filter(x => !new RegExp(x).test(title));
+  const words = [...OTHERS, ...FEES.test(title) || /^(?:월|한\s?달|매달|매월)/.test(title) ? EXTRAS : []].filter(x => !new RegExp(x).test(title));
   const hit = words.map(x => new RegExp(`(?:${x})(?:회비|참가비|비용|[비금료회]|모임)?(?=$|[^가-힣])`).exec(all)).find(x => x && x[0] !== '가입' && x[0] !== '벌');
   return hit && !FEES.test(`${all.slice(0, hit.index)}|${all.slice(hit.index + hit[0].length)}`) ? hit[0] : '';
 }

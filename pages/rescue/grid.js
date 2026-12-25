@@ -66,7 +66,7 @@ function wordList() {
 }
 
 // 시트 하나의 글을 차례로 준다. batches: 줄 묶음을 차례로 주는 것(여러 시트가 이어서 쓴다)
-async function* sheetXml({ columns, head, top, merges, count, calm }, batches, { look, words }) {
+async function* sheetXml({ columns, head, top, merges, count, calm, paper }, batches, { look, words }) {
   const names = columns.map((_, i) => letter(i));
   const marks = columns.map(({ form, type }) => look.of(form || (type === 'text' || type === 'zero' ? '@' : '')));
   const text = look.of('@');
@@ -92,7 +92,7 @@ async function* sheetXml({ columns, head, top, merges, count, calm }, batches, {
     return `${some}</row>`;
   };
   yield [
-    `${HEAD}<worksheet xmlns="${MAIN}"><sheetViews><sheetView workbookViewId="0">`,
+    `${HEAD}<worksheet xmlns="${MAIN}">${paper ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : ''}<sheetViews><sheetView workbookViewId="0">`,
     head >= 0 && head < 30 && !calm ? `<pane ySplit="${head + 1}" topLeftCell="A${head + 2}" activePane="bottomLeft" state="frozen"/>` : '',
     '</sheetView></sheetViews><sheetFormatPr defaultRowHeight="16.5"/>',
     columns.length ? `<cols>${columns.map(({ wide }, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(6, Math.min(50, wide + 2)).toFixed(1)}" customWidth="1"/>`).join('')}</cols>` : '',
@@ -109,6 +109,7 @@ async function* sheetXml({ columns, head, top, merges, count, calm }, batches, {
     head >= 0 && count > head + 1 && !merges?.length && !calm ? `<autoFilter ref="A${head + 1}:${last}"/>` : '',
     merges?.length ? `<mergeCells count="${merges.length}">${merges.map(([a, b, c, d]) => `<mergeCell ref="${letter(b)}${a + 1}:${letter(d)}${c + 1}"/>`).join('')}</mergeCells>` : '',
     '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>',
+    paper ? '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : '', // 인쇄하면 모든 칸이 가로 한 장에 들어간다
     `<ignoredErrors><ignoredError sqref="A1:${last}" numberStoredAsText="1"/></ignoredErrors></worksheet>`,
   ].join('');
 }
