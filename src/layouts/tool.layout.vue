@@ -73,10 +73,12 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/excel/monthly-statement', text: '월말 거래명세서가 저절로 나오는 무료 엑셀 받기' },
   ],
   '/korean-business-number': [
+    { href: '/excel/numbers', text: '거래처 명단 엑셀의 사업자등록번호 한꺼번에 검사하기' },
     { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
   ],
   '/korean-rrn-validator': [
+    { href: '/excel/numbers', text: '엑셀 명단의 주민등록번호 한꺼번에 검사하기' },
     { href: '/excel/mask', text: '엑셀 파일을 보내기 전에 주민등록번호와 전화번호 가리기' },
     { href: '/calc/withholding', text: '프리랜서에게 줄 돈에서 뗄 3.3%, 2.2% 계산하기' },
   ],

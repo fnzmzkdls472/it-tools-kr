@@ -21,22 +21,28 @@ const info = computed<CKeyValueListItems>(() => {
     ];
   }
 
-  const birthValid = Boolean(result.birthDate);
+  const rule = result.checksumValid
+    ? '맞습니다'
+    : result.foreigner
+      ? '맞지 않습니다. 외국인등록번호는 셈하는 방법이 법령에 나와 있지 않아 참고로만 보세요. 외국인등록증과 한 자리씩 견주어 보시면 됩니다'
+      : result.free
+        ? '이 규칙으로 볼 수 없는 번호입니다. 2020년 10월 5일부터는 뒤의 여섯 자리를 아무 숫자로나 정합니다'
+        : '맞지 않습니다. 2020년 10월부터 새로 받은 번호는 바르게 적어도 맞지 않을 수 있습니다';
 
   return [
     {
       label: '번호 규칙',
-      value: result.checksumValid ? '맞습니다' : '맞지 않습니다. 2020년 10월부터 새로 받은 번호는 바르게 적어도 맞지 않을 수 있습니다',
+      value: rule,
       showCopyButton: false,
     },
     {
       label: '생년월일',
-      value: birthValid ? result.birthDate : '없는 날짜입니다',
+      value: result.late ? `${result.birthDate} (아직 오지 않은 날입니다)` : result.birthDate ?? '없는 날짜입니다',
       showCopyButton: false,
     },
     {
       label: '만 나이',
-      value: birthValid ? `만 ${result.age}세` : undefined,
+      value: result.age === undefined ? undefined : `만 ${result.age}세`,
       hideOnNil: true,
       showCopyButton: false,
     },
@@ -58,7 +64,7 @@ const info = computed<CKeyValueListItems>(() => {
 const description = `
 ## 무엇을 확인하나요?
 
-앞의 여섯 자리는 생년월일이고, 일곱째 자리는 태어난 때와 성별입니다. 마지막 자리는 앞의 열두 자리로 계산해서 정했습니다. 그래서 숫자를 잘못 적으면 대부분 규칙에 맞지 않는다고 나옵니다. 정말 있는 번호인지, 누구의 번호인지는 알 수 없습니다.
+앞의 여섯 자리는 생년월일이고, 일곱째 자리는 태어난 때와 성별입니다. 마지막 자리는 앞의 열두 자리로 계산해서 정했습니다. 그래서 숫자를 잘못 적으면 대부분 규칙에 맞지 않는다고 나옵니다. 외국인등록번호는 셈하는 방법이 조금 달라서 따로 봅니다. 정말 있는 번호인지, 누구의 번호인지는 알 수 없습니다.
 
 ## 일곱째 자리 보는 법
 
@@ -70,7 +76,7 @@ const description = `
 
 ## 맞는 번호인데 맞지 않는다고 나올 때
 
-2020년 10월부터 새로 받거나 바꾼 번호는 뒤의 여섯 자리를 아무 숫자로나 정합니다. 이런 번호는 바르게 적어도 규칙에 맞지 않을 수 있습니다. 그 뒤에 태어난 아이의 번호가 그렇습니다. 틀렸다고 보기 전에 신분증이나 등본과 한 자리씩 견주어 보세요.
+2020년 10월부터 새로 받거나 바꾼 번호는 뒤의 여섯 자리를 아무 숫자로나 정합니다. 이런 번호는 바르게 적어도 규칙에 맞지 않을 수 있습니다. 그 뒤에 태어난 아이의 번호가 그렇습니다. 틀렸다고 보기 전에 신분증이나 등본과 한 자리씩 견주어 보세요. 급여 프로그램이나 홈택스에서 걸릴 때 무엇부터 볼지는 [맞는 주민등록번호인데 오류가 날 때](/guide/resident-number-looks-wrong)에 적어 두었습니다.
 
 ## 가게에서 주민등록번호를 받아도 되나요?
 
@@ -97,6 +103,9 @@ const description = `
       placeholder="예: 900101-1234567"
       test-id="rrn-input"
     />
+    <p class="many">
+      번호가 여러 개면 <a href="/excel/numbers">엑셀이나 번호 칸째로 한꺼번에 검사하세요</a>.
+    </p>
 
     <c-card v-if="info.length > 0" mt-5>
       <c-key-value-list :items="info" data-test-id="rrn-info" />
@@ -105,3 +114,16 @@ const description = `
     <c-markdown :markdown="description" mt-8 />
   </div>
 </template>
+
+<style scoped>
+.many {
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.many a {
+  color: #1b4c9e;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+</style>

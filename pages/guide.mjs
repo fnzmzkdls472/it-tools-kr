@@ -9,8 +9,8 @@ const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 // 좁은 화면에서 표만 옆으로 밀리게 한다
 const tables = html => html.replace(/<table/g, '<div class="table"><table').replace(/<\/table>/g, '</table></div>');
-// 글 안의 그림. 안내 글은 lib.mjs 보다 먼저 읽힐 때가 있어서 주소를 여기서 붙인다
-const pictures = html => html.replace(/ (src|href)="(img\/[^"]+)"/g, (all, key, file) => ` ${key}="${asset(file)}"`);
+// 글 안의 그림과 받을 파일. 안내 글은 lib.mjs 보다 먼저 읽힐 때가 있어서 주소를 여기서 붙인다
+const pictures = html => html.replace(/ (src|href)="((?:img|files)\/[^"]+)"/g, (all, key, file) => ` ${key}="${asset(file)}"`);
 // 식 뒤의 안 보이는 이음표(probe.mjs 의 f)는 조사가 붙을 때만 쓸모가 있다. 식만 있는 줄에 두면 줄째 골라 복사할 때 따라가서 엑셀이 식으로 읽지 못한다
 const clean = html => html.replace(/&#8288;(?=\s*<)/g, '');
 // '3월'과 '2일까지', '100만'과 '원', '10℃'와 '를' 사이에서 줄이 갈라지지 않게 한다

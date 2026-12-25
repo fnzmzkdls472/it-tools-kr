@@ -138,6 +138,10 @@
           "보내기 전에 이름과 번호 가리기"
         ],
         [
+          "/excel/numbers",
+          "잘못 적힌 사업자·주민등록번호 찾기"
+        ],
+        [
           "/excel/deposits",
           "통장 입금내역과 명단 맞춰 보기"
         ],
@@ -233,6 +237,14 @@
     [
       "/guide/payslips-from-payroll-excel",
       "급여대장 엑셀 하나로 임금명세서를 사람마다 뽑는 법: 찾는 식과 한 번에 인쇄"
+    ],
+    [
+      "/guide/resident-number-looks-wrong",
+      "맞는 주민등록번호인데 오류가 날 때 (2020년 10월 뒤 번호, 외국인등록번호)"
+    ],
+    [
+      "/guide/check-id-numbers-in-excel",
+      "엑셀로 사업자등록번호·주민등록번호 검사하는 식 (외국인등록번호, 중복, 앞의 0)"
     ],
     [
       "/guide/how-to-make-staff-schedule",
