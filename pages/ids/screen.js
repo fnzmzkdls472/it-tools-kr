@@ -18,6 +18,7 @@ import { PICKS, REASONS, closed, comma, countText, monthly, noteOf, reasonOf, se
 const FEW = 12; // 까닭마다 먼저 보일 줄
 const MOST = 500; // 다 펴도 이보다 많이 그리지 않는다. 나머지는 결과 파일에서 본다
 const PASTED = '붙여 넣은 표';
+const [ROW, HEAD, CELL] = [{ role: 'row' }, { role: 'rowheader', scope: 'row' }, { role: 'cell' }]; // 표의 줄을 접히게 해 두어서, 표라는 것을 따로 알려 준다
 const $ = id => document.getElementById(id);
 const option = (value, words, now) => h('option', { value, selected: value === now }, words);
 const isLocked = x => ['password', 'wrong'].includes(x?.info?.shut);
@@ -89,14 +90,14 @@ export function start(code) {
   // ---- 칸 하나
   const rowText = ({ at }) => `${comma(at + 1)}줄`;
   const numberOf = x => h('span.k-num', ...(x.state === 'letter' ? seen(x).split(/([^\d\s*-]+)/).map((bit, i) => (i % 2 ? h('mark', bit) : bit)) : [seen(x)])); // 섞인 글자는 0과 O처럼 닮은 것이 많아 노랗게 칠한다
-  const lineRow = x => h('tr', h('th', { scope: 'row' }, rowText(x), x.veiled && h('small', '숨긴 줄')), h('td', x.name && h('b', cut(x.name))), h('td', numberOf(x), noteOf(x) && h('small', noteOf(x))));
-  const twinRow = ({ lines }) => h('tr', h('td', { colSpan: 3 }, h('span.k-num', seen(lines[0])), h('ul.k-same', ...lines.slice(0, FEW).map(y => h('li', h('span', rowText(y)), y.name && h('b', cut(y.name, 24)))), lines.length > FEW && h('li', `밖에 ${comma(lines.length - FEW)}줄`))));
+  const lineRow = x => h('tr', ROW, h('th', HEAD, rowText(x), x.veiled && h('small', '숨긴 줄')), h('td', CELL, x.name && h('b', cut(x.name))), h('td', CELL, numberOf(x), noteOf(x) && h('small', noteOf(x))));
+  const twinRow = ({ lines }) => h('tr', ROW, h('td', { ...CELL, colSpan: 3 }, h('span.k-num', seen(lines[0])), h('ul.k-same', ...lines.slice(0, FEW).map(y => h('li', h('span', rowText(y)), y.name && h('b', cut(y.name, 24)))), lines.length > FEW && h('li', `밖에 ${comma(lines.length - FEW)}줄`))));
   function group(key, rows, make, words) {
     const open = more.has(key);
     return h('div.k-why',
       h('h4', words[0], h('span', `${comma(rows.length)}${words[2] ?? '줄'}`)),
       words[1] && h('p.v-small', words[1]),
-      h('table.k-table', h('tbody', ...rows.slice(0, open ? MOST : FEW).map((x, i) => (i === FEW ? Object.assign(make(x), { tabIndex: -1, id: `k-${key}` }) : make(x))))),
+      h('table.k-table', { role: 'table' }, h('tbody', { role: 'rowgroup' }, ...rows.slice(0, open ? MOST : FEW).map((x, i) => (i === FEW ? Object.assign(make(x), { tabIndex: -1, id: `k-${key}` }) : make(x))))),
       !open && rows.length > FEW && button('button.s-link', `나머지 ${comma(rows.length - FEW)}줄 보기`, () => {
         more.add(key);
         draw();
@@ -120,7 +121,7 @@ export function start(code) {
         },
       }, ...PICKS.map(([value, words]) => option(value, words, kind)))),
       ...reasons.map(([why, words, list]) => group(`${key}${why}`, list, lineRow, words)),
-      split.length > 0 && !repeated && kind !== 'person' && group(`${key}split`, split, ({ name, lines: list }) => h('tr', h('th', { scope: 'row' }, h('b', cut(name))), h('td', { colSpan: 2 }, ...list.slice(0, 4).map(y => h('span.k-num', `${rowText(y)} ${seen(y)}`)), list.length > 4 && h('small', `밖에 ${comma(list.length - 4)}가지`))), ['이름은 같은데 번호가 다릅니다', '지점이 따로 있는 곳이면 그대로 두세요.', '곳']),
+      split.length > 0 && !repeated && kind !== 'person' && group(`${key}split`, split, ({ name, lines: list }) => h('tr', ROW, h('th.k-who', HEAD, h('b', cut(name))), h('td', { ...CELL, colSpan: 2 }, ...list.slice(0, 4).map(y => h('span.k-num', `${rowText(y)} ${seen(y)}`)), list.length > 4 && h('small', `밖에 ${comma(list.length - 4)}가지`))), ['이름은 같은데 번호가 다릅니다', '지점이 따로 있는 곳이면 그대로 두세요.', '곳']),
       twins.length > 0 && group(`${key}twin`, twins, twinRow, twins.some(y => y.names.length > 1) ? ['같은 번호가 여러 줄에 있습니다', '이름이 다른데 번호가 같으면 한쪽을 잘못 옮긴 것일 수 있습니다.', '가지'] : ['같은 번호가 여러 줄에 있습니다', '두 번 적은 것인지 보세요.', '가지']),
       blank.length > 0 && group(`${key}blank`, blank, lineRow, ['번호가 비어 있습니다', '']),
       free > 0 && h('p.v-small.k-more', `${comma(free)}줄은 2020년 10월 5일부터 태어난 분의 번호입니다. 뒤의 여섯 숫자를 아무렇게나 정하는 번호라, 날짜와 자릿수까지만 볼 수 있습니다.`),

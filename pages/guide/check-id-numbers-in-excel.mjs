@@ -109,7 +109,7 @@ ${table(['번호', '결과', '날짜'], PEOPLE.map(([number, answer, day = '']) 
       h2: '식을 넣지 않고 한 번에 보려면',
       html: probe({
         name: 'numbers',
-        height: 716,
+        height: 698,
         alt: '거래처 명단에서 자릿수가 모자란 번호와 영어 글자가 섞인 번호를 찾아 몇째 줄인지 알려 주는 화면',
         title: '명단째로 넣으면 줄마다 봅니다',
         href: '/excel/numbers',
