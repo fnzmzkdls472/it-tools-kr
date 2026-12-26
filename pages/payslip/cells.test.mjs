@@ -154,3 +154,25 @@ describe('한 시트에 같은 분들을 두 번 적은 대장', () => {
     expect(days([...PAID, [], ...DAYS, ['최나무', 12, 60]]).map(x => x.slice(0, 2))).toEqual([['김보기', 2573000], ['이하늘', 2256500], ['박구름', 2146000]]);
   });
 });
+
+describe('급여 칸이 따로 없는 알바 표', () => {
+  const HEAD = ['이름', '시급', '근무시간', '주휴수당', '지급액'];
+  const ROWS = [['최나무', 10320, 64, 165120, 825600], ['정바다', 10320, 48, 99072, 594432], ['강새봄', 10320, 72, 185760, 928800]];
+  it('지급액에서 다른 항목을 뺀 금액이 시급 × 시간과 같으면 기본급으로 적고, 그렇게 알았다고 알린다', () => {
+    const pack = read([HEAD, ...ROWS]);
+    expect(pack.people.map(say)).toEqual(['최나무: 기본급 660480 + 주휴수당 165120 -  = 825600 ok', '정바다: 기본급 495360 + 주휴수당 99072 -  = 594432 ok', '강새봄: 기본급 743040 + 주휴수당 185760 -  = 928800 ok']);
+    expect([pack.implied, pack.people[0].earn.map(x => Boolean(x.implied))]).toEqual([[{ label: '기본급', total: '지급액', rate: '시급', count: '근무시간' }], [true, false]]);
+    const net = read([['이름', '일당', '근무일수', '식대', '3.3%', '실지급액'], ['박구름', 200000, 14, 140000, 97020, 2842980], ['한이슬', 180000, 11, 110000, 68970, 2021030]]);
+    expect(net.people.map(say)).toEqual(['박구름: 기본급 2800000 + 식대 140000 - 3.3% 97020 = 2842980 ok', '한이슬: 기본급 1980000 + 식대 110000 - 3.3% 68970 = 2021030 ok']);
+  });
+  it('시급 × 시간과 같지 않은 분은 채우지 않고, 모두 다르면 아무것도 채우지 않는다', () => {
+    const one = read([HEAD, ...ROWS, ['조여름', 10320, 50, 100000, 700000]]);
+    expect(one.people.map(x => [x.made.net, x.state])).toEqual([[825600, 'ok'], [594432, 'ok'], [928800, 'ok'], [100000, 'off']]);
+    const all = read([HEAD, ...ROWS.map(x => [...x.slice(0, 4), x[4] + 30000])]);
+    expect([all.people.map(x => x.state), all.implied]).toEqual([['off', 'off', 'off'], undefined]);
+  });
+  it('그 금액이 적힌 칸이 있으면 대장에 적힌 이름을 그대로 쓴다', () => {
+    const pack = read([['이름', '시급', '근무시간', '기본시간분', '주휴수당', '지급액'], ...ROWS.map(([name, rate, n, week, all]) => [name, rate, n, rate * n, week, all])]);
+    expect([items(pack.people[0].earn), pack.implied]).toEqual(['기본시간분 660480 + 주휴수당 165120', undefined]);
+  });
+});

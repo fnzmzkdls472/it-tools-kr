@@ -1,6 +1,6 @@
 // 읽은 칸이 맞는지 대장의 합계로 확인한다. 지급 항목을 더하면 지급합계, 공제 항목을 더하면 공제합계, 둘을 빼면 실지급액이어야 한다
 // 이름만으로 모르는 칸은 모든 사람의 합계가 맞아떨어지는 쪽으로 정하고, 그래도 맞지 않는 사람은 맞지 않는다고 적는다
-import { won } from './amount.js';
+import { hours, won } from './amount.js';
 import { bare } from './labels.js';
 
 const NEAR = 3; // 소수점 때문에 어긋날 수 있는 돈(원)
@@ -26,6 +26,43 @@ function upright(columns, rows) {
   }
   const turn = new Set(columns.map((x, i) => i).filter(i => columns[i].kind === 'cut' || (columns[i].kind === 'sum' && minus(i))));
   return rows.map(row => row.map((n, i) => turn.has(i) && n ? -n : n));
+}
+
+// ---- '이름 | 시급 | 근무시간 | 주휴수당 | 지급액' 처럼 급여 칸이 따로 없는 알바 표
+// 지급액에서 적힌 항목을 뺀 나머지가 시급 × 시간과 같으면 그것이 기본급이다. 거의 모두에게 같을 때만 칸을 만들고, 같지 않은 분은 비워 둔다
+// implied: 무엇을 보고 알았는지. 대장에 없는 칸이라서 화면에서 말해 주어야 한다
+export function withBase(table) {
+  const { columns, people } = table;
+  const at = (kind, keys) => columns.map((x, i) => i).filter(i => columns[i].kind === kind && !columns[i].veiled && (!keys || keys.includes(columns[i].key)));
+  const [plus, minus, rates] = ['earn', 'cut', 'rate'].map(kind => at(kind));
+  const [totals, counts] = [at('sum', ['earn', 'net', 'paid', 'any']), at('work', ['hours', 'days', ''])];
+  if (![people, totals, rates, counts, [...plus, ...minus]].every(x => x.length) || plus.some(i => columns[i].key === 'base')) {
+    return table;
+  }
+  const rows = upright(columns, numbersOf(table));
+  const many = people.map(({ cells }) => columns.map((_, i) => (counts.includes(i) ? hours(cells[i]) || 0 : 0)));
+  let best = { good: 0 };
+  totals.forEach(t => [minus, []].forEach(cuts => rates.forEach(r => counts.forEach((c) => {
+    const left = rows.map(row => (row[t] ?? 0) - sums(row, plus.map(i => [i])) + sums(row, cuts.map(i => [i])));
+    const isSame = left.map((n, k) => Math.abs(n - (rows[k][r] ?? 0) * many[k][c]) <= 10);
+    const good = left.filter((n, k) => isSame[k] && n > 999).length;
+    best = good > best.good ? { good, bad: isSame.filter(x => !x).length, left: left.map((n, k) => (isSame[k] && n > 999 ? n : '')), t, r, c } : best;
+  }))));
+  const { good, bad, left, t, r, c } = best;
+  const isWritten = columns.some((_, i) => i !== t && rows.every((row, k) => !left?.[k] || Math.abs((row[i] ?? 0) - left[k]) <= 10)); // 이름을 몰라도 그 금액이 적힌 칸이 있으면 그 칸이 답이다
+  if (!good || good < bad * 2 || isWritten) {
+    return table;
+  }
+  const to = Math.min(...plus, ...minus);
+  const put = (list, x) => [...list.slice(0, to), x, ...list.slice(to)];
+  const blank = list => list.map(x => ({ ...x, cells: put(x.cells, '') }));
+  return {
+    ...table,
+    columns: put(columns, { o: columns[to].o, c: columns[to].c - 0.5, text: '기본급', groups: [], kind: 'earn', key: 'base', implied: { total: columns[t], rate: columns[r], count: columns[c] } }),
+    people: people.map((x, k) => ({ ...x, cells: put(x.cells, left[k]) })),
+    totals: blank(table.totals),
+    loose: blank(table.loose),
+  };
 }
 
 // '기본급 | 식대 | 월급여' 의 월급여나 '급여 | 3.3% | 월급' 의 월급처럼, 앞의 것을 더하고 뺀 것과 같은 칸은 항목이 아니라 합계다

@@ -2,7 +2,7 @@
 import { bornIn, dayIn, hours, isBroken, monthIn, rateIn, unnumbered, won } from './amount.js';
 import { factsOf, monthNear, yearFor } from './facts.js';
 import { flat, isTail, labelOf, spaced } from './labels.js';
-import { prove } from './prove.js';
+import { prove, withBase } from './prove.js';
 import { join, readSheet } from './shapes.js';
 import { besideOf, finish, hoursOf, isExpense, leadOf, looksName, nameOf } from './table.js';
 
@@ -71,7 +71,7 @@ function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
   const { columns } = table;
   const list = role => roles.map((x, i) => ({ ...x, i })).filter(x => x.role === role);
   const keyAt = (role, i, key) => !['sum', 'rate'].includes(columns[i].kind) ? key : role === 'earn' ? 'base' : 'other'; // '노임총액', '시간급' 처럼 합계나 시급의 이름인데 항목인 것
-  const items = role => list(role).filter(({ i }) => row[i]).map(({ i, key, sign, beyond }) => ({ label: nameItem(columns[i]), won: row[i] * sign, key: keyAt(role, i, key), i, ...(beyond ? { beyond } : {}) })).sort((a, b) => columns[a.i].o - columns[b.i].o); // 한 사람이 여러 줄이면 윗줄부터
+  const items = role => list(role).filter(({ i }) => row[i]).map(({ i, key, sign, beyond }) => ({ label: nameItem(columns[i]), won: row[i] * sign, key: keyAt(role, i, key), i, ...(beyond ? { beyond } : {}), ...(columns[i].implied ? { implied: true } : {}) })).sort((a, b) => columns[a.i].o - columns[b.i].o); // 한 사람이 여러 줄이면 윗줄부터
   const [earn, cut] = [items('earn'), items('cut')];
   const listed = { gross: g === undefined ? null : row[g], cuts: d === undefined ? null : row[d], net: n === undefined ? null : row[n] };
   // 항목 없이 합계만 적은 대장(프리랜서 지급 명단)
@@ -221,14 +221,15 @@ function swapped(people) {
 // 더한 줄인지 사람인지 손님이 알려 준 줄을 부르는 이름
 export const lineOf = ({ at, name }) => `${at}|${flat(name)}`;
 
-function tableInfo(read, kinds, hidden, lines) {
+function tableInfo(seen, kinds, hidden, lines) {
+  const read = withBase(seen);
   const isSum = x => x.doubt && lines[lineOf(x)] === 'sum';
   const given = read.people.some(isSum) ? { ...read, people: read.people.filter(x => !isSum(x)), totals: [...read.totals, ...read.people.filter(isSum).map(({ at, name, cells }) => ({ at, text: name, cells }))].sort((a, b) => a.at - b.at) } : read;
-  const seen = new Map();
+  const count = new Map();
   const names = given.columns.map((x) => {
     const key = keyOf(x);
-    const nth = seen.get(key) ?? 0;
-    seen.set(key, nth + 1);
+    const nth = count.get(key) ?? 0;
+    count.set(key, nth + 1);
     return nth ? `${key}#${nth + 1}` : key;
   });
   const own = Object.fromEntries(names.map((name, i) => [i, kinds[name]]).filter(x => x[1]?.kind).map(([i, { kind, key }]) => [i, { kind, key }]));
@@ -240,7 +241,9 @@ function tableInfo(read, kinds, hidden, lines) {
   const doubts = people.filter((x, i) => x.doubt && !lines[lineOf(table.people[i])]).map(x => ({ what: 'line', name: `${x.at}`, line: lineOf({ at: x.at, name: table.people.find(y => y.at === x.at).name }), text: x.name, won: x.listed.net ?? x.made.net }));
   // 엑셀에서 숨긴 칸에 적혀 있어서 넣지 않은 돈(veiled)과, 숨긴 칸이지만 합계와 맞아서 넣은 돈(unveiled)
   const [veiled, unveiled] = [['part', 'skip'], ['earn', 'cut']].map(some => columns.filter((x, i) => x.veiled && !proof.roles[i].fixed && some.includes(proof.roles[i].role) && (['earn', 'cut'].includes(x.kind) || x.unknown) && nameItem(x) && proof.rows.some(row => Math.abs(row[i]) > 999)).map(nameItem));
-  return { table, proof, names, people, veiled, unveiled, asks: [...doubts, ...asksOf(table, proof, names, people)], sums: sumsOf(table, proof, people) };
+  // 대장에 없는 칸인데 지급액에서 알아낸 항목. 무엇(total)에서 다른 항목을 뺀 것이 무엇(rate) × 무엇(count)과 같았는지
+  const implied = columns.filter(x => x.implied).map(x => ({ label: nameItem(x), ...Object.fromEntries(Object.entries(x.implied).map(([key, y]) => [key, nameItem(y)])) }));
+  return { table, proof, names, people, veiled, unveiled, implied, asks: [...doubts, ...asksOf(table, proof, names, people)], sums: sumsOf(table, proof, people) };
 }
 
 // 모든 줄에 같은 회사 이름이 적힌 칸
@@ -432,6 +435,7 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
       loose: mine.flatMap(x => x.table.loose),
       swapped: swapped(people),
       ...Object.fromEntries(['veiled', 'unveiled'].map(key => [key, Array.from(new Set(mine.flatMap(x => x[key])))]).filter(([, some]) => some.length)),
+      ...(mine.some(x => x.implied.length) ? { implied: mine.find(x => x.implied.length).implied } : {}),
       ...(about.clash ? { clash: about.clash } : {}),
       ...(twice.length ? { twice: twice.filter(x => people.some(y => y.name === x)) } : {}),
       ...(short ? { short } : {}),
