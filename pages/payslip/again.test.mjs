@@ -122,6 +122,15 @@ describe('대장을 고쳐서 다시 넣을 때', () => {
     await p.pick('급여 고침.xlsx', make({ '12월': { rows: [TITLE, HEAD, rows[1], rows[3], line('김보기', 2900000, 160000), rows[2]], hidden: [4] } }));
     expect(['who0', 'who1', 'who2', 'who3'].map(x => p.by(x).checked)).toEqual([true, true, false, true]);
   });
+  it('뺀 분의 이름을 고쳐 적은 대장이면 말없이 넣지 않고 알린다', async () => {
+    const p = load();
+    await p.pick('급여.xlsx', LEDGER);
+    await p.press('who2');
+    await p.pick('급여 고침.xlsx', book([TITLE, HEAD, PEOPLE[0], PEOPLE[1], line('정바다', 2700000, 0)]));
+    expect(p.text()).toContain('앞에서 빼신 분 가운데 이 대장의 누구인지 알 수 없는 분이 있습니다: 박구름. 이 대장에도 있으면 아래에서 다시 빼 주세요.');
+    await p.press('who2');
+    expect([p.text().includes('누구인지 알 수 없는'), p.text().includes('만들 분 2명')]).toEqual([false, true]);
+  });
   it('다른 달이나 다른 회사 사람들의 대장이면 처음부터 시작한다', async () => {
     const p = load();
     await p.pick('급여.xlsx', LEDGER);

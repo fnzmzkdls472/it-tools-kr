@@ -86,7 +86,7 @@ export function turnTo(data, firm) {
 // ---- 읽고 쓰기
 const isText = x => typeof x === 'string' && x.length < 200;
 const isMap = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
-const isTitle = x => x.length < 120 && unnumbered(x) === x && !isCalled(x); // '김보기 대타수당' 처럼 이름이 든 칸도 있다
+const isTitle = x => x.length < 120 && unnumbered(x) === x && !isCalled(x) && !/\d[\d,]{3}/.test(x); // '김보기 대타수당' 처럼 이름이 든 칸도 있고, 제목 줄에 금액이 적힌 칸도 있다
 const some = (map, keep) => isMap(map) ? Object.fromEntries(Object.entries(map).filter(([key, x]) => isTitle(key) && isMap(x)).slice(-MOST).map(([key, x]) => [key, keep(x)]).filter(([, x]) => Object.keys(x).length)) : {};
 const pick = tests => x => Object.fromEntries(Object.entries(tests).filter(([key, test]) => x[key] !== undefined && test(x[key])).map(([key]) => [key, x[key]]));
 const isOf = (...list) => x => list.includes(x);

@@ -28,6 +28,7 @@ const option = (value, words, now) => h('option', { value, selected: value === n
 const isLocked = x => ['password', 'wrong'].includes(x?.info?.shut);
 const byTouch = () => matchMedia('(hover: none)').matches;
 const cut = (text, n = 28) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
+const fileName = name => short(unnumbered(name)); // 파일 이름에 주민등록번호를 적어 둔 것도 있다
 const toNumber = text => [hours(text)].find(n => n > 0); // '12.5', '12:30', '12시간 30분', '20일'
 // 칸의 뜻으로 고를 수 있는 것
 const MEANINGS = [
@@ -70,7 +71,7 @@ export function start(code) {
   let behind; // 새로 넣은 것을 읽지 못했을 때 하던 대장으로 돌아가는 일
   let now; // 지금 화면에 보이는 것
   let again = false; // 앞에서 적은 것을 옮겨 왔는지
-  let stayed = new Set(); // 앞 대장에서 빼신 대로 빼 둔 분
+  let [stayed, lost] = [new Set(), []]; // 앞 대장에서 빼신 대로 빼 둔 분과, 뺀 분인데 이 대장의 누구인지 모르는 이름
   let wrote = new Set(); // 이번에 계산방법을 글로 적은 항목. 나머지는 지난번에 적은 글이다
   const hint = h('p.v-say', { role: 'status' }); // 보낸 다음에 할 말
 
@@ -166,7 +167,7 @@ export function start(code) {
     // 앞 달의 시간이나 금액이 든 글은 다른 달에 쓰지 않는다
     items = isFar ? {} : lasting(items);
     head = { firm: from && flat(from.firm) === flat(pack.firm) ? firm : undefined, note: note && !isOnce(note) ? note : undefined };
-    [typed, marks, forced, given, wrote, offer, again, stayed] = [{}, asides, new Set(), new Map(), new Set(), undefined, false, new Set()];
+    [typed, marks, forced, given, wrote, offer, again, stayed, lost] = [{}, asides, new Set(), new Map(), new Set(), undefined, false, new Set(), []];
     left = new Set(people.filter(x => x.hidden).map(x => x.i));
     if (mine) {
       const to = byRow(mine.people, people);
@@ -178,7 +179,7 @@ export function start(code) {
     }
     if (old && !one.sample) {
       const [now_, all_] = [kin === 'same', true].map(isSure => carried(old, pack, isSure));
-      ({ typed, left, given, items, head } = now_);
+      ({ typed, left, given, items, head, lost } = now_);
       marks = { ...asides, ...now_.marks };
       offer = JSON.stringify([now_.head, now_.items]) === JSON.stringify([all_.head, all_.items]) ? undefined : all_;
       again = [typed, head, now_.marks].some(x => Object.values(x).some(Boolean));
@@ -242,7 +243,7 @@ export function start(code) {
     const near = people.filter(x => x.state === 'near');
     const off = people.filter(x => x.state === 'off' && !forced.has(x.i) && !left.has(x.i));
     const forcedOnes = people.filter(x => isMade(x) && !left.has(x.i));
-    const stay = people.filter(x => stayed.has(x.i) && left.has(x.i));
+    const [stay, out] = [true, false].map(is => people.filter(x => left.has(x.i) && !x.hidden && stayed.has(x.i) === is));
     const { left: missed, was: skipped, read: trusted, paid } = apartOf(pack, kinds, kept.kinds);
     const apart = leftText({ veiled: pack.veiled, left: pack.asks.length ? [] : missed, was: skipped }); // 물어보고 있는 칸은 답한 다음에 알린다
     const memos = isOurs(one.sheets) ? memosOf(pack) : [];
@@ -270,6 +271,7 @@ export function start(code) {
       near.length > 0 && h('li', `${listing(near.map(x => x.name), n => `${n}명`, 3)}: 항목을 더한 값과 합계가 1~3원 다릅니다. 끝수 때문이라서 대장에 적힌 합계를 그대로 적었습니다.`),
       pack.loose.length > 0 && h('li.s-bad', `이름 없이 금액만 적힌 줄이 있어 뺐습니다(${listing(pack.loose.map(x => `${comma(x.at + 1)}번째 줄 ${won(x.won)}`), n => `${n}줄`, 3)}). 직원의 것이면 대장에 이름을 적고 다시 넣어 주세요.`),
       stay.length > 0 && h('li', `앞에서 빼신 대로 빼 둔 분: ${listing(stay.map(x => callOf(x, twinsOf(people), marks)), n => `${n}명`)}. 아래에서 넣으실 수 있습니다.`),
+      lost.length > out.length && h('li.s-bad', `앞에서 빼신 분 가운데 이 대장의 누구인지 알 수 없는 분이 있습니다: ${listing(lost, n => `${n}명`)}. 이 대장에도 있으면 아래에서 다시 빼 주세요.`),
       hidden.length > 0 && h('li', `엑셀에서 숨긴 줄에 있어서 빼 둔 분: ${listing(hidden.map(x => x.name), n => `${n}명`)}. 아래에서 넣으실 수 있습니다.`),
       pack.short && h('li.s-bad', `엑셀의 ‘적는 곳’에 고칠 줄이 ${pack.short}개 있어서 그 줄의 직원은 급여대장에 없습니다. 고치신 다음 다시 넣어 주세요.`),
       pack.empty.length > 0 && h('li', `금액이 없어서 뺀 이름: ${listing(pack.empty, n => `${n}명`)}`),
@@ -942,7 +944,7 @@ export function start(code) {
   function filePart(view) {
     return [
       h('h3', '넣은 파일'),
-      h('ul.s-files', h('li', h('div.s-row', h('b.s-name', short(one.name)),
+      h('ul.s-files', h('li', h('div.s-row', h('b.s-name', fileName(one.name)),
         view.pack && !view.odd && button('button.s-link', open ? '칸 접기' : '읽은 칸 보기', () => {
           open = !open;
           draw();
@@ -1071,7 +1073,7 @@ export function start(code) {
   }
   function lockedPart() {
     const box = h('input.s-text', { 'type': 'text', 'autocomplete': 'off', 'autocapitalize': 'off', 'spellcheck': false, 'aria-label': '비밀번호', 'data-key': 'word' });
-    result.replaceChildren(h('div.wrap', h('h2', { tabIndex: -1 }, '비밀번호를 적어 주세요'), h('p.v-text', short(one.name)), h('form.s-lock', {
+    result.replaceChildren(h('div.wrap', h('h2', { tabIndex: -1 }, '비밀번호를 적어 주세요'), h('p.v-text', fileName(one.name)), h('form.s-lock', {
       onsubmit: async (event) => {
         event.preventDefault();
         if (box.value) {
@@ -1115,10 +1117,10 @@ export function start(code) {
   }
   // 지금 화면을 그대로 담아 둔다. 부르면 되돌아온다
   function freeze() {
-    const state = { one, packs, was, isNamed, picked, kinds, lines, head, items, typed, marks, left, forced, given, at, two, open, wide, exact, drafts, offer, again, wrote };
+    const state = { one, packs, was, isNamed, picked, kinds, lines, head, items, typed, marks, left, forced, given, at, two, open, wide, exact, drafts, offer, again, wrote, stayed, lost };
     return () => {
       clear();
-      ({ one, packs, was, isNamed, picked, kinds, lines, head, items, typed, marks, left, forced, given, at, two, open, wide, exact, drafts, offer, again, wrote } = state);
+      ({ one, packs, was, isNamed, picked, kinds, lines, head, items, typed, marks, left, forced, given, at, two, open, wide, exact, drafts, offer, again, wrote, stayed, lost } = state);
       behind = undefined;
       kept = turnTo(load(), packs.find(x => x.id === picked.id).firm);
       turned = true;
@@ -1162,7 +1164,7 @@ export function start(code) {
       lockedPart();
     }
     else if (one.info.shut) {
-      const why = `${short(one.name)}: ${closed(one.info.shut)}`;
+      const why = `${fileName(one.name)}: ${closed(one.info.shut)}`;
       if (behind) {
         behind();
         fail(why);
@@ -1224,7 +1226,7 @@ export function start(code) {
       return;
     }
     if (file.info.shut && !isLocked(file)) {
-      fail(`${short(name)}: ${closed(file.info.shut)}${more ? ' 파일은 한 번에 하나씩 넣어 주세요.' : ''}`);
+      fail(`${fileName(name)}: ${closed(file.info.shut)}${more ? ' 파일은 한 번에 하나씩 넣어 주세요.' : ''}`);
       return;
     }
     replace(file);

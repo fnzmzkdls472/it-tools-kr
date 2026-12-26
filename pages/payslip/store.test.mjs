@@ -36,10 +36,10 @@ describe('남겨 두는 것', () => {
     const { items } = clean({ items: { 연장수당: { how: 'text', text: once[0] }, 인센티브: { how: 'text', text: always[0] } } });
     expect(items).toEqual({ 연장수당: { how: 'text' }, 인센티브: { how: 'text', text: '총매출의 3%' } });
   });
-  it('사람 이름이나 주민등록번호가 든 칸에서 고른 것은 남기지 않는다', () => {
+  it('사람 이름이나 주민등록번호, 금액이 든 칸에서 고른 것은 남기지 않는다', () => {
     const [kind, by] = [{ kind: 'earn', key: 'other' }, { how: 'hours', by: 1 }];
-    const { kinds, items } = clean({ kinds: { '지급|이하늘님상여': kind, '|900101-1234567': kind, '지급|대타수당': kind }, items: { '이하늘 님 상여': by, '김씨 수당': by, '정근수당': by, '주민세': by } });
-    expect([kinds, items].map(Object.keys)).toEqual([['지급|대타수당'], ['정근수당', '주민세']]);
+    const { kinds, items } = clean({ kinds: { '지급|이하늘님상여': kind, '|900101-1234567': kind, '|5,430,000': kind, '지급|2800000': kind, '지급|대타수당': kind, '공제|4대보험(3.3%)': kind }, items: { '이하늘 님 상여': by, '김씨 수당': by, '정근수당': by, '주민세': by } });
+    expect([kinds, items].map(Object.keys)).toEqual([['지급|대타수당', '공제|4대보험(3.3%)'], ['정근수당', '주민세']]);
   });
   it('앞서 남은 이름과 시간, 주민등록번호는 읽을 때 바로 지운다', () => {
     const items = { 연장수당: { how: 'text', text: '김보기 님 10시간 × 12,000원' }, 당직수당: { how: 'text', text: '이하늘 씨 대신 나온 날' }, 인센티브: { how: 'text', text: '총매출의 3%' } };

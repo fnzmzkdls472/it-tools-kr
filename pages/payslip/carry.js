@@ -68,6 +68,8 @@ export function carried(old, pack, isSure) {
     typed,
     marks,
     given: isSure ? given : new Map(),
+    // 빼신 분이 안 보이는데 모르는 분이 있으면, 이름을 고쳐 적으신 것일 수 있다. 말없이 넣지 않게 알린다
+    lost: before.size < people.length ? old.people.filter(x => old.left.has(x.i) && !x.hidden && !to.has(x.i)).map(x => x.name) : [],
     // 뺀 분은 그대로 빼 둔다. 다만 이번에 새로 숨긴 줄의 분은 빼고, 숨겼다가 다시 보이게 한 줄의 분은 넣는다
     left: new Set(people.filter((x) => {
       const was = before.get(x.i);

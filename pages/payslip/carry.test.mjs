@@ -61,6 +61,13 @@ describe('고친 대장에 옮기는 것', () => {
     expect(carried(old, pack([{ ...LEE, i: 0 }, { ...KIM, i: 1 }, { ...PARK, hidden: true }, shown]), true).left).toEqual(new Set([0, 2]));
     expect(carried({ ...old, left: new Set() }, pack([KIM, LEE, PARK, hidden]), true).left).toEqual(new Set()); // 숨긴 줄의 분도 손님이 넣은 것은 그대로 넣는다
   });
+  it('뺀 분의 이름이 바뀌었거나 이름이 같은 분이 둘이면 누구인지 모른다고 알린다', () => {
+    const lost = (old, people) => carried(wrote(old, { left: new Set([2]) }), pack(people), true).lost;
+    expect(lost([KIM, LEE, PARK], [KIM, LEE, person(2, '정바다')])).toEqual(['박구름']);
+    expect(lost([KIM, LEE, PARK], [KIM, person(1, '박구름'), person(2, '박구름')])).toEqual(['박구름']);
+    expect(lost([KIM, LEE, PARK], [KIM, LEE])).toEqual([]); // 대장에서도 뺐다
+    expect(lost([KIM, LEE, PARK], [KIM, PARK, person(2, '정바다')])).toEqual([]);
+  });
   it('고쳐 적은 회사 이름과 준 날은 대장에 적힌 것이 그대로일 때만 쓴다', () => {
     const old = wrote([KIM, LEE], { head: { firm: '별빛상사 본점', payday: '2027-01-08', note: '궁금한 것은 사무실로' } });
     expect(carried(old, pack([KIM, LEE]), true).head).toMatchObject({ firm: '별빛상사 본점', payday: '2027-01-08', note: '궁금한 것은 사무실로' });
