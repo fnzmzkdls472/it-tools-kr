@@ -1,10 +1,12 @@
 // 읽은 표들을 '어느 달에 누구에게 무엇을 얼마' 로 만든다. 화면과 종이는 이것만 본다
-import { bornIn, dayIn, hours, isBroken, monthIn, rateIn, unnumbered, won } from './amount.js';
+import { bornIn, dayIn, isBroken, monthIn, rateIn, unnumbered, won } from './amount.js';
+import { under, worked } from './count.js';
 import { factsOf, monthNear, yearFor } from './facts.js';
 import { flat, isTail, labelOf, spaced } from './labels.js';
 import { prove } from './prove.js';
 import { join, readSheet } from './shapes.js';
 import { besideOf, finish, hoursOf, isExpense, leadOf, looksName, nameOf } from './table.js';
+import { isNear } from './ways.js';
 
 const NEAR = 3;
 const BONUS = /상여|성과급|보너스|인센티브|명절/;
@@ -15,13 +17,14 @@ const DRAFT = /초안|가안|예상|예정|복사|사본|원본|이전|수정 ?�
 export const keyOf = ({ groups, text }) => `${flat(groups.join('/'))}|${flat(text)}`;
 
 // 명세서에 적을 항목 이름. 손님이 적은 이름(called)이 먼저다. 제목 안에서 줄을 바꾼 것은 붙이고, 아랫단이 '금액' 뿐이면 윗단 이름을 쓴다
+const HEADING = /^(?:지급|공제|근태)$|^(?:지급|공제|근태|근무|근로|시간)(?:내역|항목|현황|사항|기록)$|일수(?:및|와)시간$/; // 항목의 이름이 아니라 여러 칸의 제목
 export function nameItem({ text, groups, called }) {
   if (called) {
     return called;
   }
   const clean = x => spaced(String(x ?? '').replace(/([가-힣])[ \t]*[\r\n]+[ \t]*(?=[가-힣])/g, '$1')).replace(/^[*·ㆍ•▶■□○●-]+\s*|^\d{1,2}[.)]\s*(?=\D)|\s*[:：]$/g, '').replace(/\s*\((?:원|₩|단위 ?: ?원)\)$/, '');
   const [own, near] = [clean(text), clean(groups[groups.length - 1])];
-  return isTail(own) && near && !/^(?:지급|공제|근태)(?:내역|항목)?$/.test(flat(near)) ? near : own;
+  return isTail(own) && near && !HEADING.test(flat(near)) ? near : own;
 }
 
 // ---- 그분이 누구인지: 생년월일과 사번
@@ -66,12 +69,25 @@ function isLost(x) {
 const APART = /^(?:준 ?날|지급일)\s*[:：]?\s*(20\d\d\D{1,2}\d{1,2}\D{1,2}\d{1,2})(?!\d)/;
 const apartOf = cells => cells.map(x => dayIn(typeof x === 'string' ? spaced(x).match(APART)?.[1] ?? '' : '')).find(Boolean) ?? '';
 
+// 시급과 일급. '연장근로 | 단가' 는 '연장근로 단가' 이고, 이름이 같은 칸이 둘이면 앞에 묶음 이름을 붙인다: '평일 시급', '주말 시급'
+function ratesIn(columns, cells, some) {
+  const nameOfRate = x => under(x.over, flat(nameItem(x)) === flat(x.text) || !isTail(x.text) ? nameItem(x) : `${nameItem(x)} ${spaced(x.text)}`);
+  const isBoth = x => /^(?:시급\W*월급|월급\W*시급)$/.test(x.label) && x.won < 100000; // '시급/월급' 칸에 시급을 적은 분
+  return some.map(({ i, key }) => ({ label: nameOfRate(columns[i]), key, won: rateIn(cells[i]), i })).filter(x => x.won > 0).map(x => isBoth(x) ? { ...x, label: '시급' } : x);
+}
+// 시급제와 월급제가 섞인 대장은 '시급' 이나 '단가' 칸에 월급제인 분의 월급을 적기도 한다. 그것을 시급이라고 찍으면 안 된다
+// 일한 시간이나 날과 곱해 금액이 되면 정말 그만큼 주는 분이다
+function isSalary({ key, won: rate }, earn, work) {
+  const isMade = work.some(x => earn.some(y => isNear(x.n * rate, y.won)));
+  return !isMade && (rate >= (key === 'day' ? 1000000 : 500000) || (rate >= 100000 && work.length > 0 && earn.some(x => x.key === 'base' && x.won === rate)));
+}
+
 // 한 사람. columns 의 뜻대로 나눈다
 function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
   const { columns } = table;
   const list = role => roles.map((x, i) => ({ ...x, i })).filter(x => x.role === role);
   const keyAt = (role, i, key) => !['sum', 'rate'].includes(columns[i].kind) ? key : role === 'earn' ? 'base' : 'other'; // '노임총액', '시간급' 처럼 합계나 시급의 이름인데 항목인 것
-  const items = role => list(role).filter(({ i }) => row[i]).map(({ i, key, sign, beyond }) => ({ label: nameItem(columns[i]), won: row[i] * sign, key: keyAt(role, i, key), i, ...(beyond ? { beyond } : {}) })).sort((a, b) => columns[a.i].o - columns[b.i].o); // 한 사람이 여러 줄이면 윗줄부터
+  const items = role => list(role).filter(({ i }) => row[i]).map(({ i, key, sign, beyond }) => ({ label: nameItem(columns[i]), won: row[i] * sign, key: keyAt(role, i, key), i, groups: columns[i].groups, ...(beyond ? { beyond } : {}) })).sort((a, b) => columns[a.i].o - columns[b.i].o); // 한 사람이 여러 줄이면 윗줄부터
   const [earn, cut] = [items('earn'), items('cut')];
   const listed = { gross: g === undefined ? null : row[g], cuts: d === undefined ? null : row[d], net: n === undefined ? null : row[n] };
   // 항목 없이 합계만 적은 대장(프리랜서 지급 명단)
@@ -109,6 +125,7 @@ function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
   const id = roles.findIndex(x => x.role === 'who' && x.key === 'rrn');
   const beside = besideOf(name);
   const title = columns.find((_, i) => roles[i].role === 'who' && roles[i].key === 'name')?.text;
+  const work = worked(columns, cells, list('work').map(x => x.i), nameItem);
   return {
     name: nameOf(name),
     raw: spaced(name),
@@ -122,9 +139,9 @@ function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
     payday: dayIn(who.payday) || apartOf(list('skip').map(({ i }) => cells[i])),
     earn,
     cut,
-    work: list('work').map(({ i, key }) => ({ label: nameItem(columns[i]), key, n: hours(cells[i]), i, groups: columns[i].groups })).filter(x => x.n),
+    work,
     extra,
-    rate: list('rate').map(({ i, key }) => ({ label: nameItem(columns[i]), key, won: rateIn(cells[i]), i })).filter(x => x.won > 0),
+    rate: ratesIn(columns, cells, list('rate')).filter(x => !isSalary(x, earn, work)),
     listed,
     made,
     off: [...lost, ...off],
@@ -313,7 +330,8 @@ function bind(given) {
   return out;
 }
 
-// 일한 날과 시간이 다른 시트에 있으면 사번이나 이름으로 찾아 붙인다
+// 일한 날과 시간이 다른 시트에 있으면 사번이나 이름으로 찾아 붙인다. 시급도 그 시트에만 적혀 있으면 함께 가져온다
+const APART_AT = 10000; // 다른 시트의 칸 번호가 급여 시트의 칸 번호와 겹치지 않게 한다
 function addWork(packs, sheets, { file, today }) {
   if (packs.every(x => x.people.some(p => p.work.length))) {
     return packs;
@@ -324,16 +342,22 @@ function addWork(packs, sheets, { file, today }) {
     if (pack.people.some(p => p.work.length) || !some.length) {
       return pack;
     }
-    const lines = some.flatMap(({ columns, people }) => people.map(x => ({
-      name: flat(nameOf(x.name)),
-      id: flat(x.cells[columns.findIndex(y => y.key === 'id')]),
-      work: columns.map((y, i) => ({ label: nameItem(y), key: y.key, n: y.kind === 'work' ? hours(x.cells[i]) : 0, i })).filter(y => y.n),
-    })));
+    const lines = some.flatMap(({ columns, people }, k) => {
+      const list = kind => columns.map(({ key }, i) => ({ key, i })).filter(x => columns[x.i].kind === kind);
+      const apart = x => ({ ...x, i: x.i + APART_AT * (k + 1) });
+      return people.map(x => ({
+        name: flat(nameOf(x.name)),
+        id: flat(x.cells[columns.findIndex(y => y.key === 'id')]),
+        work: worked(columns, x.cells, list('work').map(y => y.i), nameItem).map(apart),
+        rate: ratesIn(columns, x.cells, list('rate')).map(apart),
+      }));
+    });
     return {
       ...pack,
       people: pack.people.map((p) => {
         const mine = lines.filter(x => p.id && x.id ? x.id === flat(p.id) : x.name === flat(p.name));
-        return mine.length === 1 ? { ...p, work: mine[0].work } : p;
+        const [{ work, rate } = {}] = mine;
+        return mine.length === 1 ? { ...p, work, rate: p.rate.length ? p.rate : rate.filter(x => !isSalary(x, p.earn, work)) } : p;
       }),
       also: some[0].sheet,
     };

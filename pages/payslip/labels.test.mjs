@@ -1,6 +1,6 @@
 // 급여대장의 칸 이름을 알아보는지. 이름은 가게마다 다르게 적는다
 import { describe, expect, it } from 'vitest';
-import { bare, flat, groupOf, isTail, isTotal, labelOf } from './labels.js';
+import { bare, flat, groupOf, isTail, isTotal, labelOf, unitIn, unitsOf, withoutUnit } from './labels.js';
 
 function kind(x) {
   const { kind: a, key } = labelOf(x) ?? {};
@@ -64,6 +64,28 @@ describe('칸 이름', () => {
 
   it('아랫단의 시간, 금액 같은 말', () => {
     expect(['시간', '금액', '근로자', '회사부담', '기본급', '시급제'].map(isTail)).toEqual([true, true, true, true, false, false]);
+    expect(['분', '일수', '횟수', '주휴', '부분'].map(isTail)).toEqual([true, true, true, false, false]);
+  });
+
+  it('제목에 단위를 적으면 돈인지 시간인지 안다. 수당의 이름에 시간을 적은 칸은 숫자를 보아야 안다', () => {
+    const want = { '연장': 'either.over', '연장(시간)': 'work.over', '연장(분)': 'work.over', '연장 [단위: 분]': 'work.over', '야간(h)': 'work.night', '휴일(일)': 'work.holiday', '출근(시간)': 'work.hours', '연장(원)': 'earn.over', '연장수당(시간)': 'either.over', '기본근로': 'either.hours' };
+    Object.entries(want).forEach(([name, x]) => expect(kind(name), name).toBe(x));
+    expect(['연장(분)', '연장 [단위: 분]', '야간(hr)', '휴일(일수)', '배송(회)', '연장', '기본급(시급제)', '연장(고정)'].map(unitIn)).toEqual(['분', '분', '시간', '일', '회', '', '', '']);
+    expect(['연장(분)', '연장 [단위: 분]', '휴일 (일)', '연장(고정)'].map(withoutUnit)).toEqual(['연장', '연장', '휴일', '연장(고정)']);
+  });
+
+  it('시급과 월급을 함께 적는 칸', () => {
+    ['시급', '시급/월급', '월급/시급', '시급(월급)', '시급 또는 월급'].forEach(name => expect(kind(name), name).toBe('rate.hour'));
+    ['일급', '일급/월급', '일당'].forEach(name => expect(kind(name), name).toBe('rate.day'));
+    ['월급', '월급여'].forEach(name => expect(kind(name), name).toBe('earn.base'));
+  });
+
+  it('제목이 휴일이나 주휴뿐이면 시간인지 날인지 모른다고 한다. 값이 소수이거나 한 달의 날보다 많으면 시간이다', () => {
+    const unit = (label, n, key = 'holiday', groups = []) => Object.values(unitsOf({ key, label, groups, n }));
+    ['휴일', '주휴', '주말', '특근', '공휴일'].forEach(x => expect(unit(x, 2), x).toEqual(['', true]));
+    expect([unit('휴일', 4.5), unit('휴일', 40), unit('휴일', 2.33)]).toEqual([['시간', true], ['시간', false], ['시간', false]]); // 반나절이 있어서 4.5일일 수도 있다
+    expect([unit('휴일', 2, 'holiday', ['근로시간']), unit('휴일', 2, 'holiday', ['근무일수']), unit('휴일시간', 2), unit('휴일일수', 2)]).toEqual([['시간', false], ['일', false], ['시간', false], ['일', false]]);
+    expect([unit('연장', 2, 'over'), unit('근무일수', 22, 'days'), unit('연차', 2, 'annual'), unit('지각', 2, 'late'), unit('지각횟수', 2, 'late')]).toEqual([['시간', false], ['일', false], ['일', true], ['', false], ['회', false]]);
   });
 
   it('합계 줄의 이름. 사람 이름은 합계가 아니다', () => {

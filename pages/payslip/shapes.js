@@ -1,9 +1,10 @@
 // 급여대장을 적는 꼴은 여럿이다. 사람마다 시트 하나, 달마다 한 줄, 명세서를 이어 붙인 것, 한 줄에 항목 하나, 다섯 명씩 토막 난 것.
 // 모두 '한 사람이 한 줄' 인 표로 바꿔 놓으면 그다음은 한 가지로 할 수 있다
 import { personLike } from '../mask/words.js';
-import { dayIn, hours, monthIn, won } from './amount.js';
+import { dayIn, hours, monthIn, won, writtenUnit } from './amount.js';
+import { MOST } from './count.js';
 import { factsOf, yearFor } from './facts.js';
-import { bare, flat, groupOf, isTotal, labelOf, spaced } from './labels.js';
+import { bare, flat, groupOf, isTotal, labelOf, spaced, unitIn } from './labels.js';
 import { MONEY, columnsOf, finish, has, headsOf, isNumber, looksName, meaning, nameOf, tablesIn, tablesOf, turned, worth } from './table.js';
 
 const NAMED = { firm: '상호', month: '귀속월', payday: '지급일', id: '사번', name: '성명', birth: '생년월일', rrn: '주민등록번호', dept: '부서', rank: '직급' };
@@ -49,6 +50,12 @@ export function join(tables) {
 const ITEM = /^(?:급여|임금|지급|공제|수당|항목)?(?:항목|항목명|항목명칭|내역|내역명|과목|과목명|수당명|명칭)$/;
 const COST = /^(?:금액|항목금액|지급금액|지급액|급여액|금액원)$/;
 const SPAN = /^(?:시간|시간수|일수|수량)$/;
+// 같은 항목이 두 줄이면 더한다. 시간은 '4시간' 이라고 적혀 있기도 하다
+function added(list) {
+  const unit = list.map(writtenUnit).find(Boolean);
+  const sum = list.reduce((n, x) => n + ((unit ? hours(x) : won(x)) || 0), 0);
+  return unit ? `${Number(sum.toFixed(4))}${unit}` : sum;
+}
 const SIDE = /^(?:구분|항목구분|지급공제구분|지급\/공제|지급공제|급여구분|종류|유형)$/;
 function longOf({ rows }) {
   const at = rows.slice(0, 40).findIndex((cells) => {
@@ -60,6 +67,9 @@ function longOf({ rows }) {
   }
   const texts = rows[at].map(bare);
   const [item, cost, span] = [ITEM, COST, SPAN].map(shape => texts.findIndex(x => shape.test(x)));
+  // '일수' 칸의 숫자를 시간이라고 적으면 안 된다. '수량' 은 연장과 야간일 때만 시간이다
+  const unit = texts[span] === '일수' ? '일수' : unitIn(rows[at][span]) === '분' ? '분' : '시간';
+  const isCounted = x => texts[span] !== '수량' || ['over', 'night', 'holidayOver'].includes(labelOf(x)?.key);
   const side = texts.findIndex((x, c) => SIDE.test(x) && rows.slice(at + 1, at + 60).some(cells => /지급|공제/.test(cells[c] ?? '')));
   const who = rows[at].map(whoOf);
   const shop = rows[at].findIndex(x => /^(?:사업장|회사|상호|업체|법인)명?$/.test(bare(x)));
@@ -81,7 +91,7 @@ function longOf({ rows }) {
     };
     const [text, under] = [spaced(cells[item]), /합계|총계|^계$/.test(flat(group)) ? [] : group ? [group] : []];
     put(text, under, cells[cost]);
-    span >= 0 && has(cells[span]) && hours(cells[span]) && put('시간', [...under, text], cells[span]);
+    span >= 0 && has(cells[span]) && hours(cells[span]) && isCounted(text) && put(unit, [...under, text], cells[span]);
     people.set(key, one);
   });
   if (body.length < people.size * 2 || !people.size) {
@@ -102,7 +112,7 @@ function longOf({ rows }) {
       name: spaced(f.name ?? f.id),
       cells: [...facts.map(x => f[x] ?? ''), ...order.map(([name]) => {
         const got = list.filter(x => x[0] === name).map(x => x[1]);
-        return got.length > 1 ? got.reduce((sum, x) => sum + (won(x) || 0), 0) : got[0] ?? '';
+        return got.length > 1 ? added(got) : got[0] ?? '';
       })],
     })),
     totals: [],
@@ -232,11 +242,12 @@ function pairsOf(rows, low) {
     const kind = labelOf(x)?.kind;
     const right = find(r, c);
     const value = right && rows[right[0]][right[1]];
-    if (right && !(kind === 'who' && r === low) && (isNumber(value) || (kind === 'work' && hours(value)) || (['who', 'firm'].includes(kind) && isValue(value, x) && !INSIDE.test(value)))) {
+    const more = right && find(...right);
+    const next = more && rows[more[0]][more[1]];
+    const isTimed = more && ['earn', 'cut', 'either'].includes(kind) && (typeof value === 'number' ? Math.abs(value) <= MOST : writtenUnit(value)) && isNumber(next) && Math.abs(won(next)) > 999; // '연장수당 | 12시간 | 198,000'
+    if (right && !(kind === 'who' && r === low) && (isNumber(value) || isTimed || (['work', 'either'].includes(kind) && hours(value)) || (['who', 'firm'].includes(kind) && isValue(value, x) && !INSIDE.test(value)))) {
       taken.add(`${right[0]}|${right[1]}`);
-      const more = find(...right);
-      const next = more && rows[more[0]][more[1]];
-      if (more && ['earn', 'cut', 'either'].includes(kind) && typeof value === 'number' && Math.abs(value) < 745 && isNumber(next) && Math.abs(won(next)) > 999) { // '연장수당 | 12 | 198,000'
+      if (isTimed) {
         taken.add(`${more[0]}|${more[1]}`);
         out.push({ label: '시간', upper: x, value, r, c, way: 'side' }, { label: x, value: next, r, c, way: 'side' });
         return;
@@ -249,7 +260,7 @@ function pairsOf(rows, low) {
     // '지급금액' 아래의 값 왼쪽에 '기본급' 이 적혀 있으면 그 값은 기본급이다
     const left = under === undefined ? undefined : rows[under].slice(0, c).filter(has).pop();
     const below = under === undefined || (kind !== 'who' && [...MONEY, 'rate'].includes(labelOf(left)?.kind)) ? '' : rows[under][c]; // '시간급 | 924,000' 의 시간급도
-    if (has(below) && (isNumber(below) || (kind === 'work' && hours(below)) || (kind === 'who' && isValue(below, x)))) {
+    if (has(below) && (isNumber(below) || (['work', 'either'].includes(kind) && hours(below)) || (kind === 'who' && isValue(below, x)))) {
       taken.add(`${under}|${c}`);
       out.push({ label: x, value: below, r, c, way: 'under' });
     }
