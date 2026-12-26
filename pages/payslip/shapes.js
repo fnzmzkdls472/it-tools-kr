@@ -362,27 +362,131 @@ function apart(sheet, about) {
   return areas.map(area => monthsOf(rows, merges, area, about) ?? cardOf(rows, area, about)).filter(Boolean).map(x => ({ ...x, around, totals: [], loose: [] }));
 }
 
-// 지급내역과 공제내역을 위아래 두 표로 나누어 적은 것. 같은 사람들이면 이름으로 잇는다
+// ---- 한 시트에 같은 분들을 두 번 적은 것
+const holds = (table, kind, key) => table.columns.some(x => x.kind === kind && (!key || x.key === key));
+const spots = table => table.columns.map((x, i) => ({ ...x, i }));
+const paidIn = (cells, i) => won(cells[i]) || 0;
+// 표 바로 위에 적은 달이 다르면 같은 분들이어도 다른 달의 대장이다
+const titled = table => (table.above ?? []).flat().map(x => (typeof x === 'string' ? monthIn(x, 2026) : '')).find(Boolean);
+const isApart = (a, b) => a.when !== b.when || Boolean(titled(a) && titled(b) && titled(a) !== titled(b));
+// one 의 사람마다 other 에서 같은 분의 줄을 찾는다. 나란한 줄에 적힌 것부터, 그다음은 적은 글이 같은 것, 이름만 같은 것의 차례로
+function matesOf(one, other, taken = new Set()) {
+  const keysOf = ({ people, columns }) => {
+    const at = columns.findIndex(x => x.key === 'id');
+    return people.map(x => ({ x, text: flat(x.name), name: flat(nameOf(x.name)), id: flat(x.cells[at] ?? '') }));
+  };
+  const [mine, rest, mates] = [keysOf(one), new Map(), new Map()];
+  keysOf(other).filter(y => !taken.has(y.x)).forEach((y) => {
+    rest.has(y.name) || rest.set(y.name, []);
+    rest.get(y.name).push(y);
+  });
+  [(a, b) => !one.flip && !other.flip && a.x.at === b.x.at, (a, b) => a.text === b.text, () => true].forEach((isClose) => {
+    mine.filter(a => !mates.has(a.x)).forEach((a) => {
+      const list = rest.get(a.name) ?? [];
+      const at = list.findIndex(b => (!a.id || !b.id || a.id === b.id) && isClose(a, b));
+      at >= 0 && mates.set(a.x, list.splice(at, 1)[0].x);
+    });
+  });
+  return mates;
+}
+// other 의 칸들(more)을 같은 분의 줄 뒤에 붙인다. alone: other 에만 있는 사람
+function glue(one, other, { mates, more, alone = [] }) {
+  const own = cells => more.map(x => cells?.[x.i] ?? '');
+  const none = one.columns.map(() => '');
+  const far = one.columns.reduce((n, x) => Math.max(n, x.c), 0) + 1000; // 앞 표의 칸들보다 뒤에 있는 것으로 본다
+  const last = other.totals[other.totals.length - 1];
+  const totals = one.totals.length || !last ? one.totals : [{ ...last, cells: none }];
+  return {
+    ...one,
+    columns: [...one.columns, ...more.map(({ i: _, ...x }) => ({ ...x, c: x.c + far }))],
+    people: [...one.people.map(x => ({ ...x, cells: [...x.cells, ...own(mates.get(x)?.cells)] })), ...alone.map(x => ({ ...x, cells: [...none, ...own(x.cells)] }))],
+    totals: totals.map((x, k) => ({ ...x, cells: [...x.cells, ...own(k === totals.length - 1 ? last?.cells : undefined)] })),
+    loose: one.loose.map(x => ({ ...x, cells: [...x.cells, ...own()] })),
+  };
+}
+
+// 두 표의 항목을 더하고 빼면 거의 모두에게 뒤 표의 실지급액이 되는지
+function isWhole(one, other, mates) {
+  const net = other.columns.findIndex(x => x.kind === 'sum' && x.key === 'net');
+  const add = ({ columns }, { cells }) => columns.reduce((sum, x, i) => sum + ({ earn: 1, cut: -1 }[x.kind] ?? 0) * paidIn(cells, i), 0);
+  return Array.from(mates).filter(([a, b]) => Math.abs(add(one, a) + add(other, b) - paidIn(b.cells, net)) <= 3).length * 4 > mates.size * 3;
+}
+// 지급내역과 공제내역을 위아래나 옆의 두 표로 나누어 적은 것. 따로 읽으면 공제가 빠진 명세서가 나간다
+// 옆으로 긴 대장의 가운데에 이름을 한 번 더 적은 것도 둘로 나뉘어 읽힌다. 이것은 이어서 실지급액이 맞을 때만 잇는다
+function halvesOf(off, tables, joined) {
+  const isOff = holds(off, 'cut') && !holds(off, 'earn') && !(off.above ?? []).flat().some(x => groupOf(x) === 'firm'); // '사업주 부담금' 표는 뗀 돈이 아니다
+  const isSame = (x, y) => MONEY.includes(x.kind) && x.kind === y.kind && flat(x.text) === flat(y.text);
+  const isPay = x => x !== off && !isApart(x, off) && holds(x, 'earn') && !x.columns.some(y => off.columns.some(z => isSame(y, z)))
+    && (isOff ? joined.has(x) || !holds(x, 'cut') : holds(off, 'sum', 'net') && !holds(x, 'sum', 'net'));
+  const taken = new Set();
+  const found = tables.filter(isPay).map((one) => {
+    const mates = matesOf(one, off, taken);
+    const isFit = mates.size * 2 >= Math.min(one.people.length, off.people.length) && (isOff || isWhole(one, off, mates));
+    isFit && mates.forEach(x => taken.add(x));
+    return { one, mates, isFit };
+  });
+  // 이름을 다르게 적어서 아무도 찾지 못했지만 사람 수가 같으면, 공제가 없는 것처럼 넘기지 않고 뗀 돈만 있는 분들로 보인다
+  const like = isOff && !taken.size ? found.find(x => x.one.people.length > 1 && x.one.people.length === off.people.length) : undefined;
+  return new Map((like ? [like] : found.filter(x => x.isFit)).map(x => [x.one, x.mates]));
+}
 function pairUp(tables) {
-  const sided = kind => x => x.columns.some(y => y.kind === kind);
-  const [pay, off] = [tables.find(x => sided('earn')(x) && !sided('cut')(x)), tables.find(x => sided('cut')(x) && !sided('earn')(x))];
-  if (!pay || !off) {
-    return tables;
+  const joined = new Set();
+  let out = tables;
+  tables.forEach((off) => {
+    const halves = halvesOf(off, out, joined);
+    if (!halves.size) {
+      return;
+    }
+    const taken = new Set(Array.from(halves.values()).flatMap(x => Array.from(x.values())));
+    const rest = off.people.filter(x => !taken.has(x));
+    let alone = !taken.size || rest.length <= taken.size ? rest : []; // 지급 쪽에 이름이 없는 분도 버리지 않는다
+    out = out.filter(x => x !== off).map((one) => {
+      if (!halves.has(one)) {
+        return one;
+      }
+      const whole = glue(one, off, { mates: halves.get(one), alone, more: spots(off).filter(x => x.kind !== 'who' || !holds(one, 'who', x.key)) });
+      alone = [];
+      joined.add(whole);
+      return whole;
+    });
+  });
+  return out;
+}
+
+// 대장 옆이나 아래에 같은 분들만 다시 적은 계산표: '성명 | 연장시간 | 시급 | 연장수당'. 다른 급여대장으로 읽으면 모두가 두 번 나온다
+// 대장에 적힌 금액을 또 적은 칸은 빼고, 시간과 시급처럼 대장에 없는 것만 그분의 줄에 붙인다
+function noted(main, side) {
+  if (main === side || isApart(main, side) || !holds(main, 'earn') || !(holds(main, 'sum') || holds(main, 'cut'))) {
+    return undefined;
   }
-  const idOf = (x, table) => flat(x.cells[table.columns.findIndex(y => y.key === 'id')] ?? '');
-  const find = one => off.people.filter(x => flat(nameOf(x.name)) === flat(nameOf(one.name)) && (!idOf(one, pay) || !idOf(x, off) || idOf(one, pay) === idOf(x, off)));
-  if (pay.people.some(x => find(x).length !== 1) || off.people.length > pay.people.length * 1.5) {
-    return tables;
+  const mates = matesOf(main, side);
+  const pairs = Array.from(mates, ([a, b]) => [a.cells, b.cells]);
+  const isPaid = i => pairs.some(([, b]) => paidIn(b, i));
+  const isAgain = (x, y) => pairs.every(([a, b]) => Math.abs(paidIn(a, y.i) - paidIn(b, x.i)) <= 3);
+  const alike = (x, y) => flat(x.text) === flat(y.text) ? 3 : x.key === y.key && x.key !== 'other' ? 2 : new Set(pairs.map(([, b]) => paidIn(b, x.i))).size > 1 ? 1 : 0; // 이름이 달라도 사람마다 다른 금액이 모두 같으면 그 칸이다
+  const twinOf = x => spots(main).filter(y => (MONEY.includes(y.kind) || y.unknown) && alike(x, y) && isAgain(x, y)).sort((a, b) => alike(x, b) - alike(x, a))[0];
+  const items = spots(side).filter(x => x.kind === 'earn' && isPaid(x.i)).map(x => ({ ...x, twin: twinOf(x) }));
+  const isCopy = items.length > 0 && items.every(x => x.twin);
+  if (mates.size * 2 <= side.people.length || (!isCopy && (mates.size < side.people.length || holds(side, 'sum')))) {
+    return undefined;
   }
-  const own = off.columns.map((x, i) => i).filter(i => !['who', 'skip'].includes(off.columns[i].kind));
-  const more = list => own.map(i => list?.[i] ?? '');
-  const total = off.totals[off.totals.length - 1];
-  return [{
-    ...pay,
-    columns: [...pay.columns, ...own.map(i => ({ ...off.columns[i], c: off.columns[i].c + 1000 }))],
-    people: pay.people.map(x => ({ ...x, cells: [...x.cells, ...more(find(x)[0].cells)] })),
-    totals: pay.totals.map((x, i) => ({ ...x, cells: [...x.cells, ...more(i === pay.totals.length - 1 ? total?.cells : undefined)] })),
-  }, ...tables.filter(x => x !== pay && x !== off)];
+  // '성명 | 시간 | 시급 | 금액' 의 금액이 대장의 연장수당이면 그 시간은 연장한 시간이다
+  const only = items.length === 1 && items[0].twin?.kind === 'earn' && items[0].twin.key !== 'base' ? items[0].twin : undefined;
+  const named = x => (only && x.kind === 'work' && x.key === 'hours' ? { ...x, key: only.key, text: '시간', groups: [flat(only.text).replace(/(?:수당|금액)$/, '')] } : x);
+  const isKnown = x => holds(main, x.kind, x.key);
+  const isTold = x => main.columns.some(y => flat(y.text) === flat(x.text));
+  const isNew = { earn: x => items.some(y => y.i === x.i && !y.twin), skip: x => !isTold(x), work: x => !isKnown(x), rate: x => !isKnown(x), who: x => !isKnown(x) };
+  const more = spots(side).map(named).filter(x => isNew[x.kind]?.(x));
+  return glue(main, side, { mates, more: more.map(x => (x.kind === 'earn' && !holds(main, 'sum') ? { ...x, soft: true, unknown: true } : x)) }); // 맞춰 볼 합계가 없으면 넣을지 묻는다
+}
+function tuckIn(tables) {
+  let out = tables;
+  tables.filter(x => !holds(x, 'cut') && !holds(x, 'sum', 'net')).forEach((side) => {
+    const next = out.map(x => noted(x, side));
+    const at = out.includes(side) ? next.findIndex(Boolean) : -1;
+    out = at < 0 ? out : out.map((x, k) => (k === at ? next[k] : x)).filter(x => x !== side);
+  });
+  return out;
 }
 
 // 표 둘을 옆으로 나란히 둔 것
@@ -443,7 +547,7 @@ export function readSheet(sheet, about) {
   const sides = sidesOf(sheet);
   if (sides) {
     const around = sheet.rows.slice(0, 12);
-    return { tables: sides.flatMap(x => tablesOf(x)).map(x => ({ ...x, around: x.around.length ? x.around : around })) };
+    return { tables: tuckIn(pairUp(sides.flatMap(x => tablesOf(x)).map(x => ({ ...x, around: x.around.length ? x.around : around })))) };
   }
   const plain = pairUp(tablesOf(sheet));
   const long = longOf(sheet);
@@ -454,5 +558,5 @@ export function readSheet(sheet, about) {
   // 한 분의 지급과 공제가 표 둘로 나뉘어 읽히는 것보다 한 장으로 읽는 것이 낫다. 사람마다 제목 줄을 따로 적은 대장은 표가 여럿이어도 한 분이 한 번씩만 나온다
   const found = best.flatMap(x => x.people.map(y => flat(nameOf(y.name))));
   const isWhole = best.length > 1 && new Set(found).size === found.length && best.every(x => x.columns.some(y => y.key === 'net'));
-  return !isWhole && (worth(mine) > worth(best) || (mine.length && best.length > 1 && worth(mine) === worth(best))) ? { tables: mine, parts } : { tables: best };
+  return !isWhole && (worth(mine) > worth(best) || (mine.length && best.length > 1 && worth(mine) === worth(best))) ? { tables: mine, parts } : { tables: best === plain ? tuckIn(plain) : best };
 }

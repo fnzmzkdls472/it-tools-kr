@@ -432,8 +432,22 @@ function sift({ people, totals, columns, ...rest }) {
 const same = (a, b) => a.length > 1 && a.every(([r, c, text], i) => b[i] && b[i][1] === c && b[i][2] === text && b[i][0] - b[0][0] === r - a[0][0]);
 const written = (rows, { from, to }) => rows.slice(from, to + 1).flatMap((cells, r) => cells.map((x, c) => [r, c, flat(x)]).filter(x => x[2]));
 
+// 오른쪽에 같은 사람들의 이름을 다시 적은 칸(옆에 붙인 근태표). '영문 이름' 처럼 이름이 겹치지 않는 칸은 아니다
+function againOf(rows, { columns, name, from, to }) {
+  const some = columns.filter(x => x.kind === 'who' && x.key === 'name' && x.o === name.o && x.c > name.c).map(x => x.c);
+  const namesIn = c => rows.slice(from, to).map(cells => cells[c] ?? '').filter(looksName).map(x => flat(nameOf(x)));
+  const own = new Set(some.length ? namesIn(name.c) : []);
+  return some.filter((c) => {
+    const list = namesIn(c);
+    return list.filter(x => own.has(x)).length * 2 > list.length;
+  });
+}
 function peopleOf(rows, { columns, tall, name, from, to }) {
   const [people, totals, loose] = [[], [], []];
+  const again = againOf(rows, { columns, name, from, to });
+  // 아래에 이어 적은 다른 표의 제목 줄: '성명 | 근무일수 | 근무시간'. 거기부터는 이 대장의 사람이 아니다
+  const isOther = r => labelOf(cellOf(rows, r, name.c))?.key === 'name' && [1, 2].some(k => looksName(cellOf(rows, r + k, name.c)))
+    && rows[r].some((x, c) => has(x) && c !== name.c && !columns.some(y => y.c === c && [y.text, ...y.groups].some(z => flat(z) === flat(x))));
   const totalIn = cells => cells.slice(0, Math.max(name.c + 1, 3)).find(x => typeof x === 'string' && isTotal(x));
   // 두세 줄짜리 표에 한 줄만 끼어들면(부서 이름, 한 줄짜리 소계) 그 뒤로 모두 밀린다. 지급에서 공제를 뺀 것이 실지급액인 자리를 보아 어디서 다시 시작할지 안다
   const net = columns.findIndex(x => x.kind === 'sum' && x.key === 'net');
@@ -447,7 +461,8 @@ function peopleOf(rows, { columns, tall, name, from, to }) {
   while (r < to) {
     const cells = rows[r] ?? [];
     const own = cellOf(rows, r + name.o, name.c);
-    const line = columns.map(x => cellOf(rows, r + x.o, x.c));
+    const wrong = again.find(c => looksName(cellOf(rows, r + name.o, c)) && flat(nameOf(cellOf(rows, r + name.o, c))) !== flat(nameOf(own))); // 다른 분의 이름이 적힌 자리. 그 뒤는 남의 것이다
+    const line = columns.map(x => (x.c >= wrong ? '' : cellOf(rows, r + x.o, x.c)));
     const numbers = columns.filter((x, i) => ['earn', 'cut', 'sum', 'either', 'firm', undefined].includes(x.kind) && isNumber(line[i])).length;
     if (totalIn(cells) !== undefined) {
       numbers && totals.push({ at: r, text: spaced(totalIn(cells)), cells: line });
@@ -459,6 +474,9 @@ function peopleOf(rows, { columns, tall, name, from, to }) {
     else if (isPerson(own) && (numbers || looksName(own))) {
       people.push({ at: r, name: spaced(own), cells: line });
       r += tall;
+    }
+    else if (isOther(r)) {
+      break;
     }
     else {
       // 한 사람이 두세 줄인 표에서 빈 줄 바로 다음이 사람이면, 그 사람의 줄을 이름 없는 줄로 보지 않는다

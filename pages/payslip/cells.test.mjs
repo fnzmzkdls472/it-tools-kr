@@ -93,3 +93,64 @@ describe('엑셀에서 접어 둔 칸', () => {
     expect([pack.people.map(x => [x.made.cuts, x.state])[0], pack.veiled]).toEqual([[0, 'bare'], HEAD.slice(5, 11)]);
   });
 });
+
+describe('한 시트에 같은 분들을 두 번 적은 대장', () => {
+  const PAID = [['성명', '기본급', '연장수당', '지급합계', '국민연금', '실지급액'], ['김보기', 2600000, 90000, 2690000, 117000, 2573000], ['이하늘', 2300000, 60000, 2360000, 103500, 2256500], ['박구름', 2200000, 45000, 2245000, 99000, 2146000]];
+  const OVER = [['이름', '연장시간', '시급', '연장수당'], ['김보기', 5, 12000, 90000], ['이하늘', 4, 10000, 60000], ['박구름', 3, 10000, 45000]];
+  // 두 표를 옆으로 나란히(gap 칸 띄고 오른쪽 표를 down 줄 내려) 놓는다
+  const aside = (left, right, gap = 1, down = 0) => Array.from({ length: Math.max(left.length, right.length + down) }, (_, r) => [...left[r] ?? left[0].map(() => ''), ...Array.from({ length: gap }, () => ''), ...right[r - down] ?? right[0].map(() => '')]);
+  const works = pack => pack.people.map(x => [x.name, x.made.net, x.state, x.work.map(y => `${y.label} ${y.n}`).join(), x.rate.map(y => y.won).join()]);
+  const DONE = [['김보기', 2573000, 'ok', '연장시간 5', '12000'], ['이하늘', 2256500, 'ok', '연장시간 4', '10000'], ['박구름', 2146000, 'ok', '연장시간 3', '10000']];
+  it('옆이나 아래에 붙인 연장수당 계산표는 두 번 읽지 않고, 시간과 시급만 그분의 줄에 붙인다', () => {
+    const mixed = [OVER[0], OVER[3], OVER[1], OVER[2]];
+    [aside(PAID, OVER), aside(PAID, OVER, 0), aside(PAID, mixed), aside(PAID, OVER, 2, 1), aside(OVER, PAID), [...PAID, [], ['연장수당 계산'], ...mixed]].forEach((rows) => {
+      const pack = read(rows);
+      expect([works(pack), pack.people[0].earn.map(x => x.label), asked(pack)]).toEqual([DONE, ['기본급', '연장수당'], []]);
+    });
+  });
+  it('계산표에 시간과 금액이라고만 적혀 있으면, 금액이 같은 항목의 시간이다', () => {
+    const [pack] = [read(aside(PAID, [['성명', '시간', '금액'], ...OVER.slice(1).map(x => [x[0], x[1], x[3]])]))];
+    expect(pack.people.map(x => x.work.map(y => [y.label, y.key, y.n]))).toEqual([[['연장', 'over', 5]], [['연장', 'over', 4]], [['연장', 'over', 3]]]);
+  });
+  it('옆 표의 금액이 대장에 없는 것이면 더 준 돈인지 묻는다', () => {
+    const bonus = [['성명', '상여금'], ['김보기', 500000], ['이하늘', 400000], ['박구름', 300000]];
+    const pack = read(aside(PAID, bonus));
+    expect([pack.people.map(x => [x.made.net, x.state])[0], asked(pack)]).toEqual([[2573000, 'ok'], [['상여금', 'gone']]]);
+    const bare = read(aside(PAID.map(x => x.filter((_, i) => i !== 3 && i !== 5)), bonus));
+    expect(asked(bare)).toEqual([['상여금', 'side']]);
+  });
+  it('다른 분들의 대장이나 다른 달의 대장을 나란히 적은 것은 합치지 않는다', () => {
+    const others = read(aside(PAID, [['성명', '시급', '시간', '급여'], ['최나무', 11000, 60, 660000], ['정바다', 11000, 50, 550000]]));
+    expect(others.people.map(x => x.name)).toEqual(['김보기', '이하늘', '박구름', '최나무', '정바다']);
+    const month = [['성명', '기본급', '식대', '지급합계'], ['김보기', 2600000, 200000, 2800000], ['이하늘', 2300000, 200000, 2500000]];
+    const months = packs([sheet([['2026년 11월 급여'], ...month, [], ['2026년 12월 급여'], ...month])]);
+    expect(months.map(x => [x.month, x.people.length])).toEqual([['2026-12', 2], ['2026-11', 2]]);
+  });
+
+  const PAY = [['성명', '기본급', '식대', '지급합계'], ['김보기', 2600000, 200000, 2800000], ['이하늘', 2300000, 200000, 2500000], ['최나무', 500000, '', 500000]];
+  const CUT = [['성명', '국민연금', '소득세', '공제합계', '실지급액'], ['이하늘', 103500, 30000, 133500, 2366500], ['김보기', 117000, 40000, 157000, 2643000]];
+  it('지급과 공제를 두 표로 나누어 적었으면, 차례가 다르거나 공제가 없는 분이 있어도 이어서 읽는다', () => {
+    [aside(PAY, CUT), aside(PAY, CUT, 0), [...PAY, [], ['공제내역'], ...CUT]].forEach((rows) => {
+      expect(read(rows).people.map(say)).toEqual(['김보기: 기본급 2600000 + 식대 200000 - 국민연금 117000 + 소득세 40000 = 2643000 ok', '이하늘: 기본급 2300000 + 식대 200000 - 국민연금 103500 + 소득세 30000 = 2366500 ok', '최나무: 기본급 500000 -  = 500000 ok']);
+    });
+  });
+  it('공제 표에만 있는 이름은 버리지 않고 맞지 않는 분으로 보이고, 사업주 부담금 표는 떼지 않는다', () => {
+    const typo = read([...PAY, [], CUT[0], CUT[1], ['김보거', ...CUT[2].slice(1)]]);
+    expect(typo.people.map(x => [x.name, x.made.cuts, x.state])).toEqual([['김보기', 0, 'ok'], ['이하늘', 133500, 'ok'], ['최나무', 0, 'ok'], ['김보거', 157000, 'off']]);
+    const masked = read([...PAY.slice(0, 3), [], CUT[0], ['이*늘', ...CUT[1].slice(1)], ['김*기', ...CUT[2].slice(1)]]);
+    expect(masked.people.map(x => [x.name, x.state])).toEqual([['김보기', 'ok'], ['이하늘', 'ok'], ['이*늘', 'off'], ['김*기', 'off']]);
+    const firm = read([...PAY, [], ['사업주 부담금'], ['성명', '국민연금', '고용보험'], ['김보기', 117000, 30000], ['이하늘', 103500, 27000]]);
+    expect(firm.people.map(x => x.made.cuts)).toEqual([0, 0, 0]);
+  });
+  it('옆으로 긴 대장의 가운데에 이름을 한 번 더 적었어도 한 표로 읽는다', () => {
+    const wide = read([['성명', '기본급', '식대', '국민연금', '성명', '상여금', '소득세', '실지급액'], ['김보기', 2600000, 200000, 117000, '김보기', 300000, 40000, 2943000], ['이하늘', 2300000, 200000, 103500, '이하늘', 200000, 30000, 2566500]]);
+    expect(wide.people.map(say)).toEqual(['김보기: 기본급 2600000 + 식대 200000 + 상여금 300000 - 국민연금 117000 + 소득세 40000 = 2943000 ok', '이하늘: 기본급 2300000 + 식대 200000 + 상여금 200000 - 국민연금 103500 + 소득세 30000 = 2566500 ok']);
+  });
+  it('근태표를 옆에 다른 차례로 붙였으면 남의 시간을 적지 않고, 아래에 붙였으면 직원으로 읽지 않는다', () => {
+    const DAYS = [['성명', '근무일수', '근무시간'], ['김보기', 21, 168], ['이하늘', 20, 160], ['박구름', 19, 152]];
+    const days = rows => read(rows).people.map(x => [x.name, x.made.net, x.work.map(y => y.n).join()]);
+    expect(days(aside(PAID, DAYS))).toEqual([['김보기', 2573000, '21,168'], ['이하늘', 2256500, '20,160'], ['박구름', 2146000, '19,152']]);
+    expect(days(aside(PAID, [DAYS[0], DAYS[2], DAYS[1], DAYS[3]]))).toEqual([['김보기', 2573000, ''], ['이하늘', 2256500, ''], ['박구름', 2146000, '19,152']]);
+    expect(days([...PAID, [], ...DAYS, ['최나무', 12, 60]]).map(x => x.slice(0, 2))).toEqual([['김보기', 2573000], ['이하늘', 2256500], ['박구름', 2146000]]);
+  });
+});
