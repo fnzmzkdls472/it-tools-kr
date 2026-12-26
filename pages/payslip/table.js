@@ -224,7 +224,9 @@ export function columnsOf(given, joined, head, own = false, one = false) {
     }
   }
   const lines = Array.from(new Set(names.flatMap(x => x.map(([r]) => r)))).sort((a, b) => a - b);
-  const cross = names.some((list, c) => list.length && [...groups[c], ...list.slice(0, -1)].some(([, text]) => crossed(text, list[list.length - 1][1])));
+  // '상여 | 상여' 아래에 '지급액 | 소득세' 가 함께 있으면 '상여' 는 항목이 아니라 묶음이다
+  const isBlock = ([at, text], c) => names.some((list, k) => list.length && groups[k].some(x => x[0] === at && x[1] === text) && groups[c].some(x => x[0] === at) && /^(?:earn|paid|net)$/.test(labelOf(list[list.length - 1][1])?.kind === 'sum' ? labelOf(list[list.length - 1][1]).key : ''));
+  const cross = names.some((list, c) => list.length && [...groups[c], ...list.slice(0, -1)].some(x => crossed(x[1], list[list.length - 1][1]) && !isBlock(x, c)));
   const stacked = own || pairs > 2 || cross || (lines.length > 1 && names.filter(x => x.filter(([, text]) => labelOf(text) && !isTail(text)).length > 1).length > 1);
   const above = (c, r) => groups[c].filter(([at]) => at < r).map(([, text]) => text);
   if (stacked && !own && !one) {

@@ -1,5 +1,6 @@
 // 급여대장의 칸 하나하나가 항목인지 합계인지, 이름이 무엇인지 알아보기
 import { describe, expect, it } from 'vitest';
+import { itemsOf, slipOf } from './desk.js';
 import { packsOf } from './pay.js';
 
 const TITLE = ['별빛상사 2026년 12월 급여대장'];
@@ -13,7 +14,7 @@ const asked = pack => pack.asks.map(x => [x.text, x.what]);
 describe('금액이 같은 급여 칸', () => {
   it('같은 이름의 급여를 두 번에 나누어 똑같이 주었으면 둘 다 적는다', () => {
     const half = read([['성명', '1~15일', '16~31일', '소득세', '실지급액'], ['', '급여', '급여', '', ''], ['김보기', 1300000, 1300000, 35000, 2565000], ['이하늘', 1150000, 1150000, 30000, 2270000]]);
-    expect(half.people.map(say)).toEqual(['김보기: 급여 1300000 + 급여 1300000 - 소득세 35000 = 2565000 ok', '이하늘: 급여 1150000 + 급여 1150000 - 소득세 30000 = 2270000 ok']);
+    expect(half.people.map(say)).toEqual(['김보기: 1~15일 급여 1300000 + 16~31일 급여 1300000 - 소득세 35000 = 2565000 ok', '이하늘: 1~15일 급여 1150000 + 16~31일 급여 1150000 - 소득세 30000 = 2270000 ok']);
     const weeks = read([['성명', '1주 주급', '2주 주급', '3주 주급', '합계'], ['김보기', 300000, 300000, 300000, 900000], ['이하늘', 250000, 250000, 250000, 750000]]);
     expect([weeks.people.map(x => [x.made.gross, x.state]), asked(weeks)]).toEqual([[[900000, 'ok'], [750000, 'ok']], []]);
   });
@@ -265,5 +266,67 @@ describe('성과 이름을 나누어 적은 대장', () => {
   it('다른 시트의 근태표에 나누어 적은 이름도 찾는다', () => {
     const [pack] = packs([sheet([TITLE, ['성명', ...PAY], ['서노을', ...pay], ['강새봄', ...pay]]), sheet([['성', '이름', '근무일수', '연장시간'], ['강', '새봄', 21, 4], ['서', '노을', 20, 3]], { name: '근태' })]);
     expect(pack.people.map(x => [x.name, x.work.map(y => y.n)])).toEqual([['서노을', [20, 3]], ['강새봄', [21, 4]]]);
+  });
+});
+
+describe('이름이 같은 항목', () => {
+  const slip = (pack, i = 0) => slipOf(pack.people[i], {}, itemsOf(pack.people));
+  it('윗제목으로 가르고, 저마다 제 시간으로 셈한다', () => {
+    const pay = [['김보기', 12000, 16, 288000, 4, 96000, 2800000, 3184000], ['이하늘', 11000, 10, 165000, '', '', 2500000, 2665000], ['박구름', 11500, 8, 138000, 2, 46000, 2600000, 2784000]];
+    const one = slip(read([['성명', '통상시급', '평일', '평일', '휴일', '휴일', '기본급', '실지급액'], ['', '', '연장시간', '연장수당', '연장시간', '연장수당', '', ''], ...pay]));
+    expect(one.earn).toEqual([['평일 연장수당', 288000], ['휴일 연장수당', 96000], ['기본급', 2800000]]);
+    expect(one.work).toEqual(['평일 연장 16시간', '휴일 연장 4시간', '통상시급 12,000원']);
+    expect(one.ways).toEqual([['평일 연장수당', '16시간 × 12,000원 × 1.5', 288000], ['휴일 연장수당', '4시간 × 12,000원 × 2', 96000]]);
+    // 시간이 다른 시트의 근태표에 있을 때
+    const [two] = packs([sheet([TITLE, ['성명', '통상시급', '평일', '휴일', '기본급', '실지급액'], ['', '', '연장수당', '연장수당', '', ''], ...pay.map(x => [0, 1, 3, 5, 6, 7].map(i => x[i]))]), sheet([['성명', '평일', '휴일'], ['', '연장시간', '연장시간'], ...pay.map(x => [0, 2, 4].map(i => x[i]))], { name: '근태' })]);
+    expect(slip(two).ways).toEqual(one.ways);
+  });
+  it('윗제목도 같으면 번호를 붙이고, 지급과 공제는 따로 센다', () => {
+    const pack = read([['성명', '지급내역', '지급내역', '지급내역', '공제내역', '공제내역', '실지급액'], ['', '기본급', '기타', '기타', '기타', '소득세', ''], ['김보기', 2000000, 50000, 30000, 10000, 35000, 2035000], ['이하늘', 1900000, 40000, 20000, 10000, 30000, 1920000]]);
+    expect(pack.people.map(say)).toEqual(['김보기: 기본급 2000000 + 기타 50000 + 기타(2) 30000 - 기타 10000 + 소득세 35000 = 2035000 ok', '이하늘: 기본급 1900000 + 기타 40000 + 기타(2) 20000 - 기타 10000 + 소득세 30000 = 1920000 ok']);
+    const care = read([['성명', '지급', '4대보험', '4대보험', '보험료 정산', '실지급액'], ['', '기본급', '국민연금', '건강보험', '건강보험', ''], ['김보기', 2000000, 95000, 71900, -12000, 1845100], ['이하늘', 1900000, 90250, 68300, 9500, 1731950]]);
+    expect(items(care.people[0].cut)).toBe('국민연금 95000 + 건강보험 71900 + 보험료 정산 건강보험 -12000');
+  });
+});
+
+describe('급여와 상여라는 큰 제목', () => {
+  // [큰 제목, 제목, 사람마다의 금액]
+  const pay = [2400000, 2500000, 2600000];
+  const bonus = [500000, 0, 700000];
+  const [tax, more] = [[32000, 35000, 43000], [35000, 0, 49000]];
+  const four = [226000, 235000, 245000];
+  const off = pay.map((_, i) => tax[i] + four[i]);
+  const minus = (a, ...b) => a.map((x, i) => b.reduce((n, y) => n - y[i], x));
+  const net = minus(pay, off, more, bonus.map(x => -x));
+  const NET = ['', '실지급액', net];
+  const table = (...cols) => read([['성명', ...cols.map(x => x[0])], ['', ...cols.map(x => x[1])], ...['김보기', '이하늘', '박구름'].map((name, i) => [name, ...cols.map(x => x[2][i])]), ['합계', ...cols.map(x => x[2].reduce((a, b) => a + b))]]);
+  const items1 = [['급여', '지급액', pay], ['급여', '4대보험', four], ['급여', '소득세', tax]];
+  const items2 = [['상여', '지급액', bonus], ['상여', '소득세', more]];
+  const own1 = [['급여', '지급액', pay], ['급여', '공제액', off], ['급여', '실지급액', minus(pay, off)]];
+  const own2 = [['상여', '지급액', bonus], ['상여', '공제액', more], ['상여', '실지급액', minus(bonus, more)]];
+  const rename = (cols, name) => cols.map(x => [name, x[1], x[2]]);
+  it('둘의 지급액을 급여와 상여라는 항목으로 적고, 세금은 저마다 적는다', () => {
+    const all = '김보기: 급여 2400000 + 상여 500000 - 4대보험 226000 + 급여 소득세 32000 + 상여 소득세 35000 = 2607000';
+    expect(say(table(...items1, ...items2, NET).people[0])).toBe(`${all} ok`);
+    expect(table(...items1, ...items2, NET).people.map(x => x.name)).toEqual(['김보기', '이하늘', '박구름']);
+    expect(say(table(...items1, ...items2, ['합계', '지급합계', minus(pay, bonus.map(x => -x))], ['합계', '공제합계', minus(off, more.map(x => -x))], ['합계', '실지급액', net]).people[0])).toBe(`${all} ok`);
+    expect(say(table(...items1, ...items2).people[0])).toBe(`${all} bare`); // 둘을 더한 합계가 대장에 없다
+    expect(say(table(...items1, ['급여', '공제계', off], ['급여', '실지급액', minus(pay, off)], ...items2, ['상여', '공제계', more], ['상여', '실지급액', minus(bonus, more)], ['', '총 실지급액', net]).people[0])).toBe(`${all} ok`);
+  });
+  it('묶음마다 합계만 적었으면 공제액에도 큰 제목을 붙인다', () => {
+    const pack = table(...own1, ...own2, NET);
+    expect(pack.people.map(say)).toEqual(['김보기: 급여 2400000 + 상여 500000 - 급여 공제액 258000 + 상여 공제액 35000 = 2607000 ok', '이하늘: 급여 2500000 - 급여 공제액 270000 = 2230000 ok', '박구름: 급여 2600000 + 상여 700000 - 급여 공제액 288000 + 상여 공제액 49000 = 2963000 ok']);
+    expect(pack.passed).toBeUndefined();
+  });
+  it('무엇을 나눈 것인지 모르면 하나만 적고, 넣지 않은 묶음을 알린다', () => {
+    const pack = table(...rename(own1, '변경 전'), ...rename(own2, '변경 후'));
+    expect(pack.people[0].made.net).toBe(2142000);
+    expect(pack.passed.map(x => [x.why, x.some[0].won, x.count])).toEqual([['second', 500000, 2], ['second', 35000, 2]]);
+  });
+  it('세 벌의 급여를 가르지 못했을 때, 다른 벌의 실지급액을 떼는 돈으로 넣어서 숫자를 맞추지 않는다', () => {
+    const all = [[304540, 225880, 217850], [309840, 230040, 211200], [302580, 224760, 211260]].flatMap(cut => [['급여', pay], ['공제', cut], ['실지급액', minus(pay, cut)]]);
+    const pack = read([['성명', ...'가가가나나나다다다'], ['', ...all.map(x => x[0])], ...['김보기', '이하늘', '박구름'].map((name, i) => [name, ...all.map(x => x[1][i])])]);
+    expect(pack.people.map(x => x.state)).toEqual(['off', 'off', 'off']);
+    expect(pack.people.flatMap(x => x.cut.map(y => y.label)).filter(x => !x.startsWith('공제'))).toEqual([]);
   });
 });

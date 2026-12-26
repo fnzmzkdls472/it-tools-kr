@@ -15,13 +15,51 @@ const DRAFT = /초안|가안|예상|예정|복사|사본|원본|이전|수정 ?�
 export const keyOf = ({ groups, text }) => `${flat(groups.join('/'))}|${flat(text)}`;
 
 // 명세서에 적을 항목 이름. 손님이 적은 이름(called)이 먼저다. 제목 안에서 줄을 바꾼 것은 붙이고, 아랫단이 '금액' 뿐이면 윗단 이름을 쓴다
-export function nameItem({ text, groups, called }) {
-  if (called) {
-    return called;
+const cleaned = x => spaced(String(x ?? '').replace(/([가-힣])[ \t]*[\r\n]+[ \t]*(?=[가-힣])/g, '$1')).replace(/^[*·ㆍ•▶■□○●-]+\s*|^\d{1,2}[.)]\s*(?=\D)|\s*[:：]$/g, '').replace(/\s*\((?:원|₩|단위 ?: ?원)\)$/, '');
+const SIDE = /^(?:(?:지급|공제|근태)(?:내역|항목|사항)?|근무(?:내역|항목|사항))$/;
+export function nameItem({ text, groups, called, label }) {
+  if (label || called) {
+    return label || called;
   }
-  const clean = x => spaced(String(x ?? '').replace(/([가-힣])[ \t]*[\r\n]+[ \t]*(?=[가-힣])/g, '$1')).replace(/^[*·ㆍ•▶■□○●-]+\s*|^\d{1,2}[.)]\s*(?=\D)|\s*[:：]$/g, '').replace(/\s*\((?:원|₩|단위 ?: ?원)\)$/, '');
-  const [own, near] = [clean(text), clean(groups[groups.length - 1])];
-  return isTail(own) && near && !/^(?:지급|공제|근태)(?:내역|항목)?$/.test(flat(near)) ? near : own;
+  const [own, near] = [text, groups[groups.length - 1]].map(cleaned);
+  return isTail(own) && near && !SIDE.test(flat(near)) ? near : own;
+}
+// 이름이 같은 항목이 둘이면 윗제목으로 가르고('평일 연장수당', '휴일 연장수당'), 그래도 같으면 '연장수당(2)' 로 센다. 같은 이름으로 두면 둘의 계산방법이 하나로 뭉친다
+// 지급과 공제는 따로 본다. 돌려주는 값: 칸마다 새 이름이나 undefined
+const PLAIN = /^(?:지급|공제|근태|근무|법정공제|세금|(?:4대|사대|사회|4대사회)?보험(?:료)?|(?:제|각종)?수당)(?:내역|항목|사항)?$/; // 붙여도 가르는 말이 되지 않는 윗제목
+function labelsOf({ columns, people }, { roles }) {
+  const out = columns.map((x, i) => (roles[i].named && !x.called ? cleaned(roles[i].named) : undefined)); // 급여와 상여라는 큰 제목 아래의 '지급액' 은 큰 제목이 이름이다
+  const nameAt = i => out[i] ?? nameItem(columns[i]);
+  ['earn', 'cut', 'work', 'rate'].forEach((role) => {
+    const mine = columns.map((_, i) => i).filter(i => roles[i].role === role && nameAt(i));
+    const names = new Map();
+    mine.forEach(i => names.set(flat(nameAt(i)), [...names.get(flat(nameAt(i))) ?? [], i]));
+    Array.from(names.values()).filter(x => x.length > 1).forEach((list) => {
+      // 안쪽 윗제목부터 붙여 보고, 가장 많이 갈리는 것을 쓴다
+      const tops = list.map(i => (columns[i].called ? [] : columns[i].groups.map(cleaned).reverse().filter(x => x.length < 17 && flat(x) !== flat(nameAt(i)))));
+      const tries = Array.from({ length: Math.max(...tops.map(x => x.length)) }, (_, k) => list.map((i, j) => [PLAIN.test(flat(tops[j][k] ?? '')) ? '' : tops[j][k], nameAt(i)].filter(Boolean).join(' ')));
+      const count = some => new Set(some.map(flat)).size;
+      const best = tries.reduce((a, b) => (count(b) > count(a) ? b : a), list.map(nameAt));
+      list.forEach((i, j) => {
+        out[i] = best[j];
+      });
+    });
+    const seen = new Map();
+    mine.filter(i => people.some(x => !['', '0', '-'].includes(flat(x.cells[i] ?? '')))).forEach((i) => {
+      const label = nameAt(i);
+      const nth = (seen.get(flat(label)) ?? 0) + 1;
+      seen.set(flat(label), nth);
+      out[i] = nth > 1 ? `${label}(${nth})` : out[i];
+    });
+  });
+  // 넣지 않은 칸은 묻거나 알릴 때만 이름을 쓴다. 다른 칸과 이름이 같으면 윗제목을 붙인다
+  columns.forEach((x, i) => {
+    const [top, own] = [cleaned(x.groups[x.groups.length - 1]), nameItem(x)];
+    if (['part', 'skip'].includes(roles[i].role) && !x.called && top && own && flat(top) !== flat(own) && columns.some((y, k) => k !== i && flat(nameItem(y)) === flat(own))) {
+      out[i] = `${top} ${own}`;
+    }
+  });
+  return out;
 }
 
 // ---- 그분이 누구인지: 생년월일과 사번
@@ -70,7 +108,7 @@ const apartOf = cells => cells.map(x => dayIn(typeof x === 'string' ? spaced(x).
 function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
   const { columns } = table;
   const list = role => roles.map((x, i) => ({ ...x, i })).filter(x => x.role === role);
-  const keyAt = (role, i, key) => !['sum', 'rate'].includes(columns[i].kind) ? key : role === 'earn' ? 'base' : 'other'; // '노임총액', '시간급' 처럼 합계나 시급의 이름인데 항목인 것
+  const keyAt = (role, i, key) => !['sum', 'rate'].includes(columns[i].kind) || roles[i].named ? key : role === 'earn' ? 'base' : 'other'; // '노임총액', '시간급' 처럼 합계나 시급의 이름인데 항목인 것
   const items = role => list(role).filter(({ i }) => row[i]).map(({ i, key, sign, beyond }) => ({ label: nameItem(columns[i]), won: row[i] * sign, key: keyAt(role, i, key), i, ...(beyond ? { beyond } : {}), ...(columns[i].implied ? { implied: true } : {}) })).sort((a, b) => columns[a.i].o - columns[b.i].o); // 한 사람이 여러 줄이면 윗줄부터
   const [earn, cut] = [items('earn'), items('cut')];
   const listed = { gross: g === undefined ? null : row[g], cuts: d === undefined ? null : row[d], net: n === undefined ? null : row[n] };
@@ -208,21 +246,27 @@ function passedOf({ columns }, { roles, rows, g, d, n }, names, people) {
     if (fixed || x.veiled || ASIDE.test(flat(x.text)) || ['earn', 'cut'].includes(role)) {
       return '';
     }
+    if (x.kind === 'sum' && ['earn', 'paid', 'cut', 'net'].includes(x.key) && role === 'part' && why !== 'block') {
+      return 'second';
+    }
     return why === 'agreed' ? why : !x.unknown || why === 'twin' ? '' : why === 'sum' ? (rows.length < 2 ? why : '') : ['part', 'skip'].includes(role) ? 'apart' : '';
   };
   const some = columns.map((x, i) => ({ x, i, why: reason(x, roles[i]) })).filter(({ i, why }) => why && rows.some(row => Math.abs(row[i] ?? 0) > 999));
   // 다른 칸을 더하고 뺀 것은 빠진 돈이 아니다: '1주차 | 2주차 | 급여', '실지급액 | 1차 | 2차', '실지급액 | 경비정산 | 총입금액', '가불금 | 기숙사비 | 기타공제계'
   const add = (row, list, sign = () => 1) => list.reduce((sum, i) => sum + sign(i) * (row[i] ?? 0), 0);
-  const isMade = (one, list, sign) => list.length > 0 && rows.every(row => one.every(i => row[i] === null) || Math.abs(add(row, one) - add(row, list, sign)) <= NEAR);
+  const isMade = (one, list, sign) => one.length > 0 && list.length > 0 && rows.every(row => one.every(i => row[i] === null) || Math.abs(add(row, one) - add(row, list, sign)) <= NEAR);
   const at = roles.map((_, i) => i);
   const totals = [g, d, n].filter(k => k !== undefined);
   const [items, rest] = [['earn', 'cut'], ['part', 'skip']].map(kinds => at.filter(i => kinds.includes(roles[i].role)));
   const isSplit = totals.some(k => isMade(some.filter(x => x.why === 'apart').map(x => x.i), [k]));
   const isAgain = i => isSplit || [1, 2, 3, 4, 5, 6, 7, 8].some(most => isMade([i], items.filter(y => y < i).slice(-most))) || totals.some((k) => {
     const list = [k, ...rest.filter(y => y > k && y < i)];
-    return isMade([i], [k]) || isMade([i], list, y => (columns[y].kind === 'cut' ? -1 : 1)) || isMade([i], list, y => (y === k ? 1 : -1));
+    const back = [k, ...items.filter(y => y > i && y < k)]; // '실지급액 | 선지급 | 송금액' 의 실지급액
+    return isMade([i], [k]) || isMade([i], list, y => (columns[y].kind === 'cut' ? -1 : 1)) || isMade([i], list, y => (y === k ? 1 : -1)) || isMade([i], back, y => (y === k || roles[y].role === 'cut' ? 1 : -1));
   });
-  return some.filter(({ i, why }) => why !== 'apart' || !isAgain(i)).map(({ x, i, why }) => {
+  const left = some.filter(({ i, why }) => !['apart', 'second'].includes(why) || !isAgain(i));
+  const isNet = ({ x, why }) => why === 'second' && x.key === 'net';
+  return left.filter(y => !isNet(y) || !left.some(z => z.why === 'second' && !isNet(z))).map(({ x, i, why }) => { // 지급액과 공제액을 알리면 그 둘을 뺀 실지급액은 알리지 않는다
     const mine = rows.map((row, k) => ({ won: row[i], name: people[k].name })).filter(y => y.won);
     return { name: names[i], text: nameItem(x), why, some: mine.slice(0, 3), count: mine.length };
   });
@@ -268,13 +312,14 @@ function tableInfo(seen, kinds, hidden, lines) {
   const columns = given.columns.map((x, i) => (kinds[names[i]]?.called ? { ...x, called: kinds[names[i]].called } : x));
   const proof = prove({ ...given, columns }, own);
   const { totals, loose } = unnamed({ ...given, columns }, proof);
-  const table = { ...given, columns, totals, loose };
+  const labels = labelsOf({ ...given, columns }, proof);
+  const table = { ...given, columns: columns.map((x, i) => (labels[i] ? { ...x, label: labels[i] } : x)), totals, loose };
   const people = table.people.map((x, i) => ({ ...personOf(x, table, proof, proof.rows[i]), hidden: table.flip ? Boolean(x.hidden) : hidden.has(x.at) }));
   const doubts = people.filter((x, i) => x.doubt && !lines[lineOf(table.people[i])]).map(x => ({ what: 'line', name: `${x.at}`, line: lineOf({ at: x.at, name: table.people.find(y => y.at === x.at).name }), text: x.name, won: x.listed.net ?? x.made.net }));
   // 엑셀에서 숨긴 칸에 적혀 있어서 넣지 않은 돈(veiled)과, 숨긴 칸이지만 합계와 맞아서 넣은 돈(unveiled)
-  const [veiled, unveiled] = [['part', 'skip'], ['earn', 'cut']].map(some => columns.filter((x, i) => x.veiled && !proof.roles[i].fixed && some.includes(proof.roles[i].role) && (['earn', 'cut'].includes(x.kind) || x.unknown) && nameItem(x) && proof.rows.some(row => Math.abs(row[i]) > 999)).map(nameItem));
+  const [veiled, unveiled] = [['part', 'skip'], ['earn', 'cut']].map(some => table.columns.filter((x, i) => x.veiled && !proof.roles[i].fixed && some.includes(proof.roles[i].role) && (['earn', 'cut'].includes(x.kind) || x.unknown) && nameItem(x) && proof.rows.some(row => Math.abs(row[i]) > 999)).map(nameItem));
   // 대장에 없는 칸인데 지급액에서 알아낸 항목. 무엇(total)에서 다른 항목을 뺀 것이 무엇(rate) × 무엇(count)과 같았는지
-  const implied = columns.filter(x => x.implied).map(x => ({ label: nameItem(x), ...Object.fromEntries(Object.entries(x.implied).map(([key, y]) => [key, nameItem(y)])) }));
+  const implied = table.columns.filter(x => x.implied).map(x => ({ label: nameItem(x), ...Object.fromEntries(Object.entries(x.implied).map(([key, y]) => [key, nameItem(y)])) }));
   return { table, proof, names, people, veiled, unveiled, implied, passed: passedOf(table, proof, names, people), asks: [...doubts, ...asksOf(table, proof, names, people)], sums: sumsOf(table, proof, people) };
 }
 
@@ -359,11 +404,14 @@ function addWork(packs, sheets, { file, today }) {
     if (pack.people.some(p => p.work.length) || !some.length) {
       return pack;
     }
-    const lines = some.flatMap(({ columns, people }) => people.map(x => ({
-      name: flat(nameOf(x.name)),
-      id: flat(x.cells[columns.findIndex(y => y.key === 'id')]),
-      work: columns.map((y, i) => ({ label: nameItem(y), key: y.key, n: y.kind === 'work' ? hours(x.cells[i]) : 0, i })).filter(y => y.n),
-    })));
+    const lines = some.flatMap(({ columns, people }) => {
+      const labels = labelsOf({ columns, people }, { roles: columns.map(y => ({ role: y.kind })) });
+      return people.map(x => ({
+        name: flat(nameOf(x.name)),
+        id: flat(x.cells[columns.findIndex(y => y.key === 'id')]),
+        work: columns.map((y, i) => ({ label: labels[i] ?? nameItem(y), key: y.key, n: y.kind === 'work' ? hours(x.cells[i]) : 0, i })).filter(y => y.n),
+      }));
+    });
     return {
       ...pack,
       people: pack.people.map((p) => {
