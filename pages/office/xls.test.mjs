@@ -71,6 +71,17 @@ describe('읽기', () => {
     expect(cells).toEqual([46380 - 1462, ...want.slice(1), '2026-12-24 12:00']);
   });
 
+  it('0만 이어 적은 모양의 숫자에는 빠진 0을 채우고, 시각만 적은 칸은 시각으로 읽는다', () => {
+    const codes = ['0000', '000000-0000000', 'h:mm', '[h]:mm', '000-00-00000', '#,##0'];
+    const style = id => record(0x00E0, ...two(0), ...two(id), ...Array.from({ length: 16 }, () => 0));
+    const before = [style(0), ...codes.map((code, i) => record(0x041E, ...two(170 + i), ...two(code.length), 1, ...wide(code))), ...codes.map((_, i) => style(170 + i)), style(20)].flat();
+    const line = list => [SHEET, ...list.map(([value, x], c) => record(0x0203, ...two(0), ...two(c), ...two(x), ...eight(value))), END].flat();
+    const read = list => readXls(book([['값', line(list)]], { before })).sheets[0].rows[0];
+    expect(read([[7, 1], [304053234567, 2], [1234560, 5], [1200, 6]])).toEqual(['0007', '0304053234567', '0001234560', 1200]);
+    expect(read([[1.5, 1], [-7, 1], [0, 1]])).toEqual([1.5, -7, '0000']);
+    expect(read([[545 / 1440, 3], [0, 3], [545 / 1440, 7], [9750 / 1440, 4]])).toEqual(['09:05', '00:00', '09:05', '162:30']);
+  });
+
   it('1995년 엑셀의 한글(CP949)을 읽는다', () => {
     const old = text => Array.from(toKorean(text).bytes);
     const label = (r, c, text) => record(0x0204, ...two(r), ...two(c), ...two(0), ...two(old(text).length), ...old(text));

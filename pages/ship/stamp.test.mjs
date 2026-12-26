@@ -79,4 +79,14 @@ describe('받은 엑셀에 적기', () => {
     expect([value('A2'), value('B2'), value('C2'), value('B4')]).toEqual([1001, '홍길동', '568012340001', '박셋']);
     await expect(stamp(make(LIST), PATH, [[9, 3, '1']])).rejects.toThrow('row');
   });
+
+  it('넣으라고 하면 파일에 없는 줄을 제자리에 새로 넣는다', async () => {
+    const bytes = make({ 주문: { rows: [['주문번호', '송장번호'], [], [1002], [], [1004]], head: '<dimension ref="A1:B5"/>' } });
+    const xml = inside(join(await stamp(bytes, PATH, [[2, 2, '가'], [3, 2, '나'], [4, 2, '다'], [7, 2, '라'], [6, 2, '마']], true)));
+    expect(Array.from(xml.matchAll(/<row r="(\d+)"/g), x => Number(x[1]))).toEqual([1, 2, 3, 4, 5, 6, 7]); // 차례가 어긋나면 엑셀이 열지 못한다
+    expect(xml).toContain('<dimension ref="A1:B7"/>');
+    const bare = edit(bytes, { [PATH]: text => text.replace(/<sheetData>[\s\S]*<\/sheetData>/, '<sheetData></sheetData>') });
+    const { value } = await read(join(await stamp(bare, PATH, [[3, 1, '가']], true)));
+    expect(value('A3')).toBe('가');
+  });
 });

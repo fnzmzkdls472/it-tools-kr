@@ -45,7 +45,7 @@ describe('주민등록번호와 외국인등록번호', () => {
 
   it('2020년 10월 5일부터 태어난 분은 검사 숫자로 틀렸다고 하지 않는다', () => {
     expect(FREE).toBe('2020-10-05');
-    expect(state('person', '2010053000000')).toBe('free');
+    expect(state('person', '2010054000000')).toBe('free');
     expect(state('person', '2010043000000')).toBe('check');
     expect(state('person', '2101014000000')).toBe('free');
     expect(state('person', '9801013000000', '2099-12-31')).toBe('ok');
@@ -69,6 +69,6 @@ describe('법인등록번호', () => {
 });
 
 it('돌려주는 것에 맞는 끝자리가 들어 있지 않다', () => {
-  const all = [judge('biz', '0001234561', TODAY), judge('person', '9001011234567', TODAY), judge('firm', '0000110000002', TODAY), judge('person', '2010053000000', TODAY)];
+  const all = [judge('biz', '0001234561', TODAY), judge('person', '9001011234567', TODAY), judge('firm', '0000110000002', TODAY), judge('person', '2010054000000', TODAY)];
   expect(all.flatMap(Object.keys).filter((x, i, list) => list.indexOf(x) === i).sort()).toEqual(['born', 'sort', 'state']);
 });

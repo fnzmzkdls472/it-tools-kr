@@ -46,6 +46,25 @@ describe('결과 적기', () => {
     expect(pasted.info.sheets[0].rows[1]).toEqual(['별빛상사', '0001234560', '맞음']);
   });
 
+  it('CSV의 금액은 숫자로 옮긴다. 번호와 코드, 글이 섞인 칸은 글 그대로다', async () => {
+    const rows = [['상호', '사업자번호', '공급가액', '거래처코드', '비고 금액'], ['별빛상사', '0001234560', '"1,200,000"', '0012', '100'], ['하늘공방', '0001234561', '-3500', '0013', '없음'], ['구름식품', '0008100009', '0', '0014', '']];
+    const s = await session(text(rows), { name: '명단.csv' });
+    const again = await session(await bytesOf((await s.make({ plans: [{ sheet: 0, head: 0, cells: [[0, 5, '검사 결과'], [1, 5, '맞음']] }] })).parts), { name: '명단.xlsx' });
+    expect(again.info.sheets[0].rows.map(x => [1, 2, 3, 4].map(i => x[i] ?? ''))).toEqual([['사업자번호', '공급가액', '거래처코드', '비고 금액'], ['0001234560', 1200000, '0012', '100'], ['0001234561', -3500, '0013', '없음'], ['0008100009', 0, '0014', '']]);
+  });
+
+  it('번호가 없는 시트도 함께 옮기고, 숨긴 시트와 빈 시트는 옮기지 않는다', async () => {
+    const sheets = [{ name: '명단', state: 'visible', rows: ROWS }, { name: '안내', state: 'visible', rows: [['분기마다 봅니다']] }, { name: '옛것', state: 'hidden', rows: ROWS }, { name: '빈것', state: 'visible', rows: [['', '']] }];
+    const { info } = await session(await bytesOf((await fresh(sheets, plan)).parts), { name: '명단.xlsx' });
+    expect(info.sheets.map(x => [x.name, x.rows.length])).toEqual([['명단', 3], ['안내', 1]]);
+  });
+
+  it('파일에 없던 줄에도 적는다', async () => {
+    const s = await session(make({ 명단: { rows: [ROWS[0], [], ROWS[1]] } }), { name: '명단.xlsx' });
+    const again = await session(await bytesOf((await s.make({ plans: [{ sheet: 0, head: 0, cells: [[0, 2, '검사 결과'], [1, 2, '비어 있음'], [2, 2, '맞음'], [4, 2, '비어 있음']] }] })).parts), { name: '명단.xlsx' });
+    expect(again.info.sheets[0].rows.map(x => x[2] ?? '')).toEqual(['검사 결과', '비어 있음', '맞음', '', '비어 있음']);
+  });
+
   it('원래 줄을 고치지 않는다', async () => {
     const sheets = [{ name: '명단', rows: ROWS.map(x => x.slice()) }];
     await fresh(sheets, plan);
@@ -60,5 +79,7 @@ describe('읽지 못한 것', () => {
     const locked = open('orders-smart.xlsx');
     expect((await session(locked, { name: '주문.xlsx' })).info.shut).toBe('password');
     expect((await session(locked, { name: '주문.xlsx', password: '0' })).info.shut).toBe('wrong');
+    const cut = make({ 명단: { rows: ROWS } }); // 받다가 끊긴 엑셀
+    expect((await session(cut.slice(0, cut.length * 0.6), { name: '명단.xlsx' })).info.shut).toBe('torn');
   });
 });

@@ -1,6 +1,6 @@
 // 칸 하나를 줄마다 본 결과. 이름과 번호는 모두 지어낸 것이다
 import { describe, expect, it } from 'vitest';
-import { linesOf, plain, reckon, splitOf, tidyOf, twinsOf } from './desk.js';
+import { likeFirm, linesOf, plain, probed, reckon, splitOf, tidyOf, twinsOf } from './desk.js';
 
 const TODAY = '2026-12-26';
 const column = (kind, list) => ({ kind, rows: list.map((x, at) => ({ at, value: Array.isArray(x) ? x[1] : x, name: Array.isArray(x) ? x[0] : '' })) });
@@ -42,6 +42,12 @@ describe('줄마다', () => {
     expect(linesOf(column('person', ['110111-0000001']), TODAY)[0].state).toBe('old');
   });
 
+  it('법인등록번호는 등기소와 법인의 종류를 적은 앞자리로 알아본다', () => {
+    expect(['110111-0000002', '200111-0000001', '284411-0000001', '110111-3000003'].map(x => likeFirm(x.replace('-', '')))).toEqual([true, true, true, true]);
+    // 사람의 번호로 읽히는 것: 2011년 12월 21일, 2020년 1월 13일에 태어난 아이, 등기소가 없는 앞자리
+    expect(['111221-3000000', '200113-4000000', '900101-1234567', '000011-0000007'].map(x => likeFirm(x.replace('-', '')))).toEqual([false, false, false, false]);
+  });
+
   it('검사 숫자가 없는 번호를 우연히 맞는 다른 규칙으로 걸지 않는다', () => {
     const list = Array.from({ length: 60 }, (_, i) => `980101-3${String(234500 + i * 7)}`); // 2098년생이라 아직 없는 번호다
     ['person', 'both'].forEach((kind) => {
@@ -62,6 +68,10 @@ describe('끝자리를 알아내려는 것', () => {
     expect(seen(['980101-3000000', '980101-3000001'])).toEqual(['ok', 'free']);
     expect(seen(['980101-3000000', '980101-3000001', '980101-3000002', '900101-1234567'])).toEqual(['made', 'made', 'made', 'check']);
     expect(reckon(column('firm', ['000011-0000007', '000011-0000006', '000011-0000005']), TODAY).lines.map(x => x.state)).toEqual(['check', 'check', 'check']); // 차례로 받은 번호일 수 있다. 어느 것이 맞는지만 답하지 않는다
+    // 여러 칸에 나누어 적거나, 맨 앞의 0 을 빼고 적어도 함께 센다
+    const rest = probed([['980101-3000000'], ['980101-3000001'], ['980101-3000002']].flatMap(list => linesOf(column('both', list), '2099-12-31')));
+    expect(rest.map(x => x.state)).toEqual(['made', 'made', 'made']);
+    expect(seen(['30405-3234567', '304053234568', '030405-3234569']).every(x => ['made', 'short'].includes(x))).toBe(true);
     // 사업자등록번호는 끝자리만 다른 것이 나란히 있을 수 있다
     expect(reckon(column('biz', ['000-12-34560', '000-12-34561', '000-12-34562']), TODAY).lines.map(x => x.state)).toEqual(['ok', 'check', 'check']);
   });
@@ -85,6 +95,13 @@ describe('같은 번호와 같은 이름', () => {
     expect([calm.repeated, calm.twins]).toEqual([true, []]);
     const odd = reckon(column('biz', [...list, ['바다', '000-12-34560']]), TODAY);
     expect(odd.twins.map(x => x.names)).toEqual([['별빛', '바다']]);
+  });
+
+  it('줄마다 우리 가게를 적은 칸은 몇 줄이든 탈로 보지 않는다. 이름이 다르면 알린다', () => {
+    const mine = reckon(column('biz', [['별빛상사', '000-12-34560'], ['별빛상사', '000-12-34560'], ['(주)별빛상사', '0001234560']]), TODAY);
+    expect([mine.repeated, mine.twins]).toEqual([true, []]);
+    const two = reckon(column('biz', [['별빛상사', '000-12-34560'], ['별빛상사', '000-12-34560'], ['하늘공방', '000-12-34560']]), TODAY);
+    expect(two.twins.map(x => x.names)).toEqual([['별빛상사', '하늘공방']]);
   });
 });
 

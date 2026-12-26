@@ -165,7 +165,7 @@ describe('읽지 못하는 파일', () => {
     p.by('word').value = '0';
     p.result.querySelector('form').dispatchEvent(new p.window.Event('submit', { bubbles: true, cancelable: true }));
     await p.until(() => p.text().includes('비밀번호가 맞지 않습니다.'));
-  });
+  }, 60000); // 비밀번호를 십만 번 섞어 보는 파일이라, 컴퓨터가 바쁘면 오래 걸린다
 });
 
 describe('휴대폰', () => {

@@ -49,7 +49,7 @@ describe('주민등록번호 검사', () => {
 
   it('2020년 10월 5일부터 태어난 분의 번호는 규칙으로 볼 수 없다고 한다', () => {
     expect(analyzeRrn('201004-3000000')).toMatchObject({ birthDate: '2020-10-04', free: false });
-    expect(analyzeRrn('201005-3000000')).toMatchObject({ birthDate: '2020-10-05', free: true });
+    expect(analyzeRrn('201005-4000000')).toMatchObject({ birthDate: '2020-10-05', free: true });
     expect(analyzeRrn('201005-7000000')).toMatchObject({ birthDate: '2020-10-05', free: false, foreigner: true });
   });
 

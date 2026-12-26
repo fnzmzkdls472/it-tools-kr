@@ -57,6 +57,19 @@ describe('찾기: 머리글을 보고', () => {
     expect(found(info).sort()).toEqual(['귀하 1', '담당자 1', '받는 곳 주소 1', '받는 분 1', '전화 1', '주문자 1']);
   });
 
+  it('거래처 카드: 법인등록번호가 옆에 있어도 이름표 줄을 표의 제목 줄로 보지 않는다', async () => {
+    const cards = {
+      가: [['상호', '별빛상사', '법인등록번호', '000011-0000007'], ['개업일', '2020-01-02', '업태', '도매']],
+      나: [['상호', '별빛상사', '법인등록번호'], ['개업일', '2020-01-02', '000011-0000007']],
+      다: [['대표자', '김보기', '법인등록번호', '000011-0000007'], ['자본금', '5000만', '종업원', '6명']],
+    };
+    for (const [name, rows] of Object.entries(cards)) {
+      const { value } = await coverSheets({ [name]: { rows } });
+      expect([value('A1'), value('A2'), value('B2')], name).toEqual([rows[0][0], rows[1][0], rows[1][1]]);
+      expect(value('B1'), name).not.toBe(rows[0][1]);
+    }
+  });
+
   it('근무표: 이름이 옆으로 늘어선 줄', async () => {
     const { info } = await coverSheets({ 근무표: { rows: [['날짜', ...PEOPLE.slice(0, 5)], ...times(7, r => [r, '9-18', '휴무', '9-18', '12-21', '휴무'])] } });
     expect(found(info)).toEqual(['옆으로 적힌 이름 5']);

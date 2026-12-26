@@ -80,8 +80,8 @@ export async function stamp(bytes, path, cells, grow = false) { // grow: 파일�
   if (rows.size) { // 적을 줄이 파일에 없다
     throw new Error('row');
   }
-  const wide = cells.reduce((n, x) => Math.max(n, x[1]), 0);
-  changed.set(key, made.replace(/(<dimension ref="[A-Z]+\d+:)([A-Z]+)(\d+")/, (all, a, end, b) => column(end) < wide ? a + letter(wide - 1) + b : all));
+  const [deep, wide] = [0, 1].map(k => cells.reduce((n, x) => Math.max(n, x[k]), 0));
+  changed.set(key, made.replace(/(<dimension ref="[A-Z]+\d+:)([A-Z]+)(\d+)/, (_, a, end, last) => `${a}${letter(Math.max(column(end), wide) - 1)}${Math.max(Number(last), deep)}`));
   if (added.size) {
     const list = Array.from(added.keys(), text => `<si><t xml:space="preserve">${inText(text)}</t></si>`).join('');
     const head = old.replace(/(<sst\b[^>]*?)\s(?:count|uniqueCount)="\d*"/g, '$1').replace(/(<sst\b[^>]*?)\s(?:count|uniqueCount)="\d*"/g, '$1');
