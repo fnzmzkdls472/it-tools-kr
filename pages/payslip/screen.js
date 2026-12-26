@@ -146,13 +146,16 @@ export function start(code) {
   function enter(first, from) {
     kept = one.sample ? kept : turnTo(kept, first.firm);
     read(); // 회사가 바뀌었으면 그 회사에서 고른 칸의 뜻으로 다시 읽는다
+    const nameless = some => Object.fromEntries(Object.entries(some).filter(([label]) => !isNamed(label)));
+    const rest = { kinds: nameless(kept.kinds), items: nameless(lasting(kept.items)) };
+    if (!one.sample && JSON.stringify([kept.kinds, kept.items]) !== JSON.stringify([rest.kinds, rest.items])) { // 앞서 남은 것에 이 대장에 있는 분의 이름이 들었다
+      kept = clean({ ...kept, ...rest });
+      save(kept);
+      read();
+    }
     const pack = packs.find(x => x.id === first.id) ?? packs[0];
     if (!pack) {
       return undefined;
-    }
-    if (!one.sample && Object.values(kept.items).some(x => x.text && isNamed(x.text))) { // 앞서 남은 글에 이 대장에 있는 분의 이름이 들었다
-      kept = clean({ ...kept, items: lasting(kept.items) });
-      save(kept);
     }
     const { people } = pack;
     const isFar = !from || isOther(from.firm, pack.firm);

@@ -86,7 +86,8 @@ export function turnTo(data, firm) {
 // ---- 읽고 쓰기
 const isText = x => typeof x === 'string' && x.length < 200;
 const isMap = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
-const some = (map, keep) => isMap(map) ? Object.fromEntries(Object.entries(map).filter(([key, x]) => key.length < 120 && isMap(x)).slice(-MOST).map(([key, x]) => [key, keep(x)]).filter(([, x]) => Object.keys(x).length)) : {};
+const isTitle = x => x.length < 120 && unnumbered(x) === x && !isCalled(x); // '김보기 대타수당' 처럼 이름이 든 칸도 있다
+const some = (map, keep) => isMap(map) ? Object.fromEntries(Object.entries(map).filter(([key, x]) => isTitle(key) && isMap(x)).slice(-MOST).map(([key, x]) => [key, keep(x)]).filter(([, x]) => Object.keys(x).length)) : {};
 const pick = tests => x => Object.fromEntries(Object.entries(tests).filter(([key, test]) => x[key] !== undefined && test(x[key])).map(([key]) => [key, x[key]]));
 const isOf = (...list) => x => list.includes(x);
 const isYes = x => typeof x === 'boolean';
@@ -96,7 +97,7 @@ function cleanOne(data) {
   return {
     firm: isText(firm) ? unnumbered(firm) : '',
     from: isText(from) ? unnumbered(from) : '',
-    kinds: some(kinds, pick({ kind: isText, key: isText, called: isText, beyond: isYes })),
+    kinds: some(kinds, pick({ kind: isText, key: isText, called: x => isText(x) && isLasting(x), beyond: isYes })),
     items: some(items, pick({ varies: isYes, how: isOf('hours', 'text'), by: isOf(1.5, 1, 2, 0.5, 2.5), unit: isOf('시간', '일'), text: x => isText(x) && isLasting(x) })),
   };
 }

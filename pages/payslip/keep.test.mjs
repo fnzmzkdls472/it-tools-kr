@@ -52,6 +52,13 @@ describe('글로 적은 계산방법', () => {
     await p.type('text|연장수당', '연장 시간 × 통상시급 × 1.5');
     expect(p.text()).not.toMatch(/모두의 명세서에 찍힙니다|똑같이 찍힙니다/);
   });
+  it('직원 이름이 든 칸에서 전에 고른 것도 대장을 넣을 때 지운다', async () => {
+    const old = { firm: '', from: '별빛상사', kinds: { '|김보기대타수당': { kind: 'skip', key: '' }, '|기타': { kind: 'cut', key: 'other' } }, items: { '김보기 대타수당': { varies: true }, '식대': { varies: false } } };
+    const p = load({ kept: JSON.stringify(old) });
+    await p.pick('급여.xlsx', book([TITLE, ['성명', '기본급', '김보기 대타수당', '지급합계', '국민연금', '실지급액'], ['김보기', 2800000, 80000, 2880000, 133000, 2747000], ['이하늘', 2500000, 50000, 2550000, 118750, 2431250]]));
+    expect([p.kept().includes('김보기'), Object.keys(JSON.parse(p.kept()).kinds), Object.keys(JSON.parse(p.kept()).items)]).toEqual([false, ['|기타'], ['식대']]);
+    expect(p.text()).toContain('지급액 계5,430,000원'); // 지운 뜻으로 읽은 것이 남아 있지 않다
+  });
 });
 
 describe('주민등록번호', () => {
