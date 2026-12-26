@@ -3,6 +3,8 @@ import { Blob } from 'node:buffer';
 import { describe, expect, it, vi } from 'vitest';
 import { make, open } from '../check/make.mjs';
 import { openZip } from '../check/zip.js';
+import { xls } from '../office/xls-write.js';
+import { readFile } from '../ship/read.js';
 import { fresh, session } from './session.js';
 
 vi.stubGlobal('Blob', Blob);
@@ -44,6 +46,16 @@ describe('결과 적기', () => {
     expect(again.info.sheets[0].rows.map(x => x[1])).toEqual(['사업자번호', '0001234560', '0001234561']);
     const pasted = await session(await bytesOf((await fresh([{ name: '', rows }], plan)).parts), { name: '명단.xlsx' });
     expect(pasted.info.sheets[0].rows[1]).toEqual(['별빛상사', '0001234560', '맞음']);
+  });
+
+  it('옛 엑셀도 새 엑셀로 준다. 거기에는 숨긴 칸이 없으니 숨긴 자리를 건너뛰지 않는다', async () => {
+    const bytes = xls([{ name: '명단', rows: ROWS, head: 0, wide: [18, 18] }]);
+    const at = Array.from(bytes, (_, i) => i).filter(i => [0x7D, 0, 12, 0, 1, 0, 1, 0].every((x, k) => bytes[i + k] === x)); // 둘째 칸의 너비를 적은 곳
+    expect(at).toHaveLength(1);
+    bytes[at[0] + 12] |= 1;
+    expect((await readFile(bytes, { name: '명단.xls' })).sheets[0].shut).toEqual([[2, 2]]);
+    const s = await session(bytes, { name: '명단.xls' });
+    expect([s.info.type, s.info.own, s.info.sheets[0].shut]).toEqual(['xls', false, []]);
   });
 
   it('원래 줄을 고치지 않는다', async () => {

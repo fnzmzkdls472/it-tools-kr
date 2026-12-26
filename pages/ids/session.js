@@ -52,7 +52,7 @@ export async function session(bytes, { name = '', password, rest = async () => {
     return { info: { shut: 'blank' }, make: async () => undefined };
   }
   return {
-    info: { type, locked, sheets, own: Boolean(paths) },
+    info: { type, locked, sheets: paths ? sheets : sheets.map(x => ({ ...x, shut: [] })), own: Boolean(paths) }, // 새 파일로 옮겨 적으면 숨긴 칸도 펴진다
     make: async ({ plans }) => {
       if (!paths) {
         return fresh(sheets, plans);

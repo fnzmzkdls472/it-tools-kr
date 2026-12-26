@@ -60,6 +60,17 @@ describe('읽기', () => {
     expect(merges).toEqual([[0, 0, 1, 2]]);
   });
 
+  it('숨기거나 거른 줄과 접어 둔 칸을 xlsx 와 같은 모양으로 알린다', () => {
+    const row = (r, flags) => record(0x0208, ...two(r), ...two(0), ...two(4), ...two(300), 0, 0, 0, 0, ...two(flags), 15, 0);
+    const width = (a, b, flags) => record(0x007D, ...two(a), ...two(b), ...two(2048), ...two(15), ...two(flags), 0, 0);
+    const cells = [0, 1, 2, 3].flatMap(r => [0, 1, 2, 3].map(c => record(0x0203, ...two(r), ...two(c), 0, 0, ...eight(r * 10 + c)))).flat();
+    const body = [SHEET, width(0, 0, 0), width(1, 2, 1), width(3, 3, 0x1002), width(9, 255, 1), row(0, 0x0100), row(1, 0x0120), row(2, 0x0140), row(3, 0x0121), row(7, 0x0120), cells, END].flat();
+    const [{ rows, hidden, tucked, shut }] = readXls(book([['값', body]])).sheets;
+    expect(rows).toHaveLength(4);
+    expect([hidden, tucked, shut]).toEqual([[1, 3], [1, 2], [[2, 3], [10, 16384]]]); // 글이 없는 줄과 칸은 세지 않는다. shut 은 1부터 센다
+    expect(back([{ name: '표', rows: [['가', 1]] }])[0]).toMatchObject({ hidden: [], tucked: [], shut: [] });
+  });
+
   it('날짜 모양인 숫자만 날짜로 읽고, 1904년부터 센 파일도 맞춘다', () => {
     const style = id => record(0x00E0, ...two(0), ...two(id), ...Array.from({ length: 16 }, () => 0));
     const code = 'yyyy"년" m"월"';

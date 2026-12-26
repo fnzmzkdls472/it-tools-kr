@@ -6,6 +6,7 @@ import { dayText } from '../rescue/view.js';
 import { openXls } from './xls-lock.js';
 
 const [BOF, EOF, CONTINUE] = [0x0809, 0x000A, 0x003C];
+const COLS = 256; // 옛 엑셀의 칸 수
 const ERRORS = { 0: '#NULL!', 7: '#DIV/0!', 15: '#VALUE!', 23: '#REF!', 29: '#NAME?', 36: '#NUM!', 42: '#N/A' };
 
 // 숫자를 네 바이트에 줄여 적은 것
@@ -118,7 +119,7 @@ function safely(read) {
 }
 
 function readSheet(b, start, { strings, dates, old, letters }) {
-  const [rows, merges] = [[], []];
+  const [rows, merges, low, shut] = [[], [], [], []]; // low: 숨기거나 거른 줄, shut: 숨긴 칸들의 [처음, 끝]
   let [depth, last] = [0, undefined]; // depth: 시트 안에 든 차트도 시트처럼 적혀 있다
   const put = (row, col, value) => {
     rows[row] ??= [];
@@ -186,8 +187,15 @@ function readSheet(b, start, { strings, dates, old, letters }) {
         merges.push([r1, c1, r2, c2]);
       }
     }
+    else if (kind === 0x0208) { // 줄 하나의 높이
+      data.length > 13 && u16(data, 12) & 0x20 && low.push(row);
+    }
+    else if (kind === 0x007D) { // 이어진 칸들의 너비. 앞의 두 수가 처음 칸과 끝 칸이다
+      data.length > 9 && u16(data, 8) & 1 && shut.push([row + 1, col < COLS - 1 ? col + 1 : 16384]); // 끝까지 숨긴 것은 xlsx 처럼 적는다
+    }
   }
-  return { rows, merges };
+  const wide = rows.reduce((n, x) => Math.max(n, x.length), 0);
+  return { rows, merges, hidden: low.filter(r => rows[r]), tucked: shut.flatMap(([a, b]) => Array.from({ length: Math.max(0, Math.min(b, wide) - a + 1) }, (_, k) => a - 1 + k)), shut };
 }
 
 // 'Workbook' 을 읽는다. files: openOle 이 준 것. password: 암호를 건 파일이면

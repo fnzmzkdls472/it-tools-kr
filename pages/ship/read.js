@@ -44,7 +44,7 @@ const even = sheets => sheets.map(({ name, state = 'visible', rows, hidden = [],
 
 // 묶음의 첫 조각 이름이 엑셀의 것인지
 const isExcel = bytes => /^(?:\[Content_Types\]\.xml|_rels\/|docProps\/|xl\/)/.test(String.fromCharCode(...bytes.subarray(30, 60)));
-// { sheets: [{ name, state, rows, hidden: 숨기거나 거른 줄의 번호들(xlsx 만), tucked: 숨긴 칸의 번호들(xlsx 만), merges: 합친 칸들 [위, 왼쪽, 아래, 오른쪽] }], type: 'xlsx' | 'xls' | 'csv', locked: 암호를 풀고 읽었는지, bytes: 엑셀 파일(암호를 푼 것), paths: 시트 조각의 이름, csv: { code, bom, sign } }
+// { sheets: [{ name, state, rows, hidden: 숨기거나 거른 줄의 번호들, tucked: 숨긴 칸의 번호들, shut: 숨긴 칸들의 [처음, 끝](1부터), merges: 합친 칸들 [위, 왼쪽, 아래, 오른쪽] }], type: 'xlsx' | 'xls' | 'csv', locked: 암호를 풀고 읽었는지, bytes: 엑셀 파일(암호를 푼 것), paths: 시트 조각의 이름, csv: { code, bom, sign } }
 // 못 열면 Shut(까닭). 암호가 걸렸으면 Shut('password'), 적은 암호가 틀렸으면 Shut('wrong')
 export async function readFile(bytes, { name = '', password, rest = async () => {} } = {}) {
   const kind = kindOf(bytes, name);
