@@ -71,7 +71,7 @@ const apartOf = cells => cells.map(x => dayIn(typeof x === 'string' ? spaced(x).
 
 // 시급과 일급. '연장근로 | 단가' 는 '연장근로 단가' 이고, 이름이 같은 칸이 둘이면 앞에 묶음 이름을 붙인다: '평일 시급', '주말 시급'
 function ratesIn(columns, cells, some) {
-  const nameOfRate = x => under(x.over, flat(nameItem(x)) === flat(x.text) || !isTail(x.text) ? nameItem(x) : `${nameItem(x)} ${spaced(x.text)}`);
+  const nameOfRate = x => x.label ?? under(x.over, flat(nameItem(x)) === flat(x.text) || !isTail(x.text) ? nameItem(x) : `${nameItem(x)} ${spaced(x.text)}`);
   const isBoth = x => /^(?:시급\W*월급|월급\W*시급)$/.test(x.label) && x.won < 100000; // '시급/월급' 칸에 시급을 적은 분
   return some.map(({ i, key }) => ({ label: nameOfRate(columns[i]), key, won: rateIn(cells[i]), i, groups: columns[i].groups })).filter(x => x.won > 0).map(x => isBoth(x) ? { ...x, label: '시급' } : x);
 }

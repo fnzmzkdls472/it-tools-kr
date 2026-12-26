@@ -20,6 +20,11 @@ describe('적는 말', () => {
     const say = (label, n, unit) => sayWork({ label, n, unit });
     expect([say('연장근로시간', 12, '시간'), say('연장(분)', 12.5, '시간'), say('휴일 (일)', 1, '일'), say('근무일수', 22, '일'), say('시간', 160, '시간')]).toEqual(['연장근로 12시간', '연장 12.5시간', '휴일 1일', '근무일수 22일', '일한 시간 160시간']);
   });
+  it('이름이 같은 칸을 가르려고 앞에서 붙인 이름은 그대로 쓰고, 짝을 지을 때 쓸 본디 이름도 남긴다', () => {
+    const columns = settleWork(['연장시간', '연장시간'].map(text => ({ text, groups: [], kind: 'work', key: 'over', o: 0 })), [{ cells: [16, 4] }]).map((x, i) => i ? { ...x, label: '연장시간(2)' } : x);
+    const both = worked(columns, [16, 4], [0, 1], x => x.label ?? x.text);
+    expect(both.map(x => [x.label, x.name, sayWork(x)])).toEqual([['연장시간', undefined, '연장 16시간'], ['연장시간(2)', '연장시간', '연장(2) 4시간']]);
+  });
   it('윗제목이 이름에 벌써 들어 있으면 두 번 붙이지 않는다', () => {
     expect([under('평일', '연장시간'), under('평일', '평일 연장시간'), under(undefined, '연장시간')]).toEqual(['평일 연장시간', '평일 연장시간', '연장시간']);
   });

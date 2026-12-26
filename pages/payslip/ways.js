@@ -2,7 +2,7 @@
 // 대장에 시간과 시급이 있으면 곱해 보고 금액이 맞을 때만 저절로 적는다. 맞지 않으면 짐작하지 않고 손님에게 묻는다
 import { comma } from '../phone/core/money.js';
 import { countText, timeText } from './count.js';
-import { countOf, flat, unitsOf } from './labels.js';
+import { countOf, flat, labelOf, unitsOf } from './labels.js';
 
 export const TIMES = [1.5, 1, 2, 0.5, 2.5]; // 곱하는 값
 const BONUS = /상여|보너스|명절|떡값/;
@@ -69,19 +69,24 @@ function tablesOf(people) {
   });
   return tables;
 }
-// 이름이 같은 시간 칸이 여럿이면('평일' 과 '휴일' 아래의 '연장시간') 그 가운데 하나만 이 항목의 짝이다. 같은 묶음 아래의 것, 묶음으로 모르면 차례가 같은 것
-// 다른 칸의 시간으로도 금액이 맞아떨어지기도 해서(16시간 × 0.5 와 4시간 × 2) 짝이 아닌 것은 해 보지도 않는다
-function othersOf({ work, earn }, item) {
+// 이름이 같은 시간 칸이 여럿이면('평일' 과 '휴일' 아래의 '연장시간') 이 항목에서 그 칸들을 무엇으로 볼지: Map(칸의 자리 → 뜻. 남의 것이면 null)
+// 항목이 같은 윗제목 아래에 있으면 그것만 쓰고, 항목도 그만큼 되풀이되면 차례대로 짝짓는다
+// 둘 다 아니면 윗제목까지 붙인 이름으로 본다. 근태의 '휴일 > 연장시간' 은 연장수당이 아니라 휴일연장수당의 시간이다
+// 다른 칸의 시간으로도 금액이 맞아떨어지기도 해서(16시간 × 0.5 와 4시간 × 2) 남의 것은 해 보지도 않는다
+function sensesOf({ work, earn }, item) {
   const order = list => list.sort((a, b) => a.i - b.i);
-  const shared = x => (x.groups ?? []).filter(y => (item.groups ?? []).some(z => flat(y) === flat(z))).length;
+  const isFit = key => item.key === 'base' ? ['hours', 'days'].includes(key) : key === item.key;
   const siblings = order(Array.from(earn.values()).filter(x => x.key === item.key && (x.key !== 'other' || x.label === item.label))).map(x => x.i);
   const names = new Map();
   work.forEach(x => names.set(`${x.key}|${nameIn(x)}`, [...names.get(`${x.key}|${nameIn(x)}`) ?? [], x]));
-  return new Set(Array.from(names.values()).filter(x => x.length > 1).flatMap((twins) => {
-    const most = twins.reduce((n, x) => Math.max(n, shared(x)), 0);
-    const near = twins.filter(x => shared(x) === most);
-    const mine = near.length > 1 && siblings.length === twins.length ? [order(twins)[siblings.indexOf(item.i)]] : near;
-    return twins.filter(x => !mine.includes(x)).map(x => x.i);
+  return new Map(Array.from(names.values()).filter(x => x.length > 1 || x[0].over).flatMap((twins) => {
+    const near = twins.filter(x => x.over && (item.groups ?? []).some(y => flat(y) === flat(x.over)));
+    const mine = near.length ? near : twins.length > 1 && siblings.length === twins.length ? [order(twins)[siblings.indexOf(item.i)]] : [];
+    if (mine.length) {
+      return twins.map(x => [x.i, mine.includes(x) ? x.key : null]);
+    }
+    const kin = twins.filter(x => isKin(x.label, item.label)); // '1주 연장수당' 과 '1주 연장시간'
+    return twins.map(x => [x.i, kin.length && !kin.includes(x) ? null : kin.length && isFit(x.key) ? x.key : labelOf(x.label)?.key ?? x.key]);
   }));
 }
 // '평일' 과 '주말' 아래마다 '시급 | 시간 | 급여' 가 따로 적힌 대장에서, 급여마다 같은 묶음 아래의 시간과 시급: Map(급여의 자리 → { work, rate 그 칸들의 자리 })
@@ -120,10 +125,11 @@ export function rowsOf(people) {
     if (!known.has(spot)) {
       const one = tables.get(person.table);
       one.blocks = one.blocks ?? blocksOf(one);
-      known.set(spot, { others: othersOf(one, item), share: shareOf(one.blocks, item), lane: Array.from(one.earn.values()).filter(x => x.label === item.label && x.i < item.i).length });
+      known.set(spot, { senses: sensesOf(one, item), share: shareOf(one.blocks, item), lane: Array.from(one.earn.values()).filter(x => x.label === item.label && x.i < item.i).length });
     }
-    const { others, share, lane } = known.get(spot);
-    return { person, item, won: item.won, work: share.work(others.size ? person.work.filter(x => !others.has(x.i)) : person.work), rate: share.rate(person.rate), lane };
+    const { senses, share, lane } = known.get(spot);
+    const work = senses.size ? person.work.map(x => senses.has(x.i) ? { ...x, key: senses.get(x.i) } : x).filter(x => x.key !== null) : person.work;
+    return { person, item, won: item.won, work: share.work(work), rate: share.rate(person.rate), lane };
   }));
 }
 // 이름이 같은 칸이 한 분에게 둘 남았으면 어느 것인지 모른다

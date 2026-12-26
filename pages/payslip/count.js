@@ -23,7 +23,7 @@ export const countText = (n, unit) => unit === '시간' ? timeText(n) : `${comma
 // 일한 날과 시간 한 토막. '연장근로시간 12' → '연장근로 12시간'. 시간인지 날인지 모르면 '휴일 8' 까지만 적는다
 export function sayWork(x, unit = countOf(x)) {
   const name = withoutUnit(x.label);
-  const short = unit === '시간' ? name.replace(/\s*(?:총)?(?:시간|시간수|시수)$/, '').trim() : name;
+  const short = unit === '시간' ? name.replace(/\s*총?(?:시간|시간수|시수)(\(\d+\))?$/, '$1').trim() : name; // '연장시간(2)' 는 '연장(2)'
   return `${short || (unit === '시간' ? '일한 시간' : '일한 날')} ${countText(x.n, unit)}`;
 }
 
@@ -120,10 +120,11 @@ export function settleWork(given, people) {
 // 한 사람이 일한 날과 시간. at: 볼 칸들, nameOf: 칸의 이름
 export function worked(columns, cells, at, nameOf) {
   return at.filter(i => !columns[i].rest).map((i) => {
-    const { key, unit, vague, over, more, groups } = columns[i];
+    const { label: given, key, unit, vague, over, more, groups } = columns[i]; // label 은 이름이 같은 칸을 가르려고 앞에서 벌써 붙인 이름
     const own = writtenUnit(cells[i]) || unit; // '2일' 이라고 적었으면 그것을 따른다
     const n = countAt(columns[i], cells[i]) + (more === undefined ? 0 : (hours(cells[more]) || 0) / 60);
-    const name = nameOf(columns[i]);
-    return { label: under(over, name), key, n: Number(n.toFixed(4)), i, groups, ...(own === undefined ? {} : { unit: own }), ...(vague && own === unit ? { vague } : {}), ...(over ? { name } : {}) };
+    const name = nameOf({ ...columns[i], label: undefined });
+    const label = given ?? under(over, name);
+    return { label, key, n: Number(n.toFixed(4)), i, groups, ...(own === undefined ? {} : { unit: own }), ...(vague && own === unit ? { vague } : {}), ...(over ? { over } : {}), ...(label === name ? {} : { name }) };
   }).filter(x => x.n);
 }
