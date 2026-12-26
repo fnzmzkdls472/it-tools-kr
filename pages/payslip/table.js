@@ -306,6 +306,16 @@ export function meaning({ text, groups }) {
   return one;
 }
 
+// '12월 급여' 나 '급여내역' 아래에 뗀 돈과 실지급액까지 모두 적은 대장에서는 그 묶음이 지급이라는 뜻이 아니다
+export function meanings(columns) {
+  const isWide = (name) => {
+    const own = columns.filter(x => x.groups.includes(name)).map(x => labelOf(x.text));
+    return own.some(x => x?.kind === 'sum' && x.key === 'net') || own.filter(x => x?.kind === 'cut').length > (isPeriod(name) ? 0 : 1);
+  };
+  const wide = new Set(Array.from(new Set(columns.flatMap(x => x.groups))).filter(x => groupOf(x) === 'earn' && isWide(x)));
+  return columns.map(x => ({ ...x, kind: undefined, ...meaning({ ...x, groups: x.groups.filter(y => !wide.has(y)) }) }));
+}
+
 // ---- 사람의 줄
 const NAME = /^[가-힣]{2,5}(?:\s?[A-Za-z0-9가-힣]{1,3})?$|^[A-Za-z][A-Za-z .,'-]{1,40}$|^[가-힣](?: [가-힣]){1,3}$/;
 const RANK = '(?:대표|대표이사|이사|상무|전무|부사장|사장|부장|차장|과장|대리|주임|사원|팀장|실장|점장|부점장|매니저|부매니저|소장|원장|부원장|반장|조장|계장|선임|책임|수석|기사|강사|선생님|선생|쌤|인턴|셰프|주방장|조리장|조리사|캡틴|간호사|직원|알바)';
@@ -458,7 +468,7 @@ function sift({ people, totals, columns, ...rest }) {
         rows[k].forEach((n, j) => {
           add[j] += n;
         });
-        count += 1;
+        count += rows[k].some(Boolean) ? 1 : 0; // 쉬어서 금액이 없는 분은 더한 것이 아니다
         sum[r] = (count > 1 || (named && /(?:계|합|명)$/.test(uncounted(people[r].name)))) && fits(add, count);
       }
     }
@@ -772,7 +782,7 @@ export function tablesIn(sheet, flip) {
   const rows = heads.reduce((list, head, i) => snap(list, merges, head, heads[i + 1]?.from ?? list.length), given);
   const out = [];
   const readBy = (head, end, { tall, columns: raw }) => {
-    const known = swung(raw).map(x => ({ ...x, kind: undefined, ...meaning(x) }));
+    const known = meanings(swung(raw));
     const columns = tall === 1 && known.some(x => MONEY.includes(x.kind)) ? nameless(rows, known, { from: head.to + 1, to: end }) : known;
     const name = findName(rows, columns, { to: head.to, end, tall });
     if (!name) {

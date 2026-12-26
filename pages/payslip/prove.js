@@ -360,7 +360,8 @@ function price({ kind, key, soft, unknown, veiled }, to) {
 export function prove(table, given = {}) {
   const { columns } = table;
   const rows = upright(columns, numbersOf(table));
-  const some = rows.filter(row => row.some(Boolean)).slice(0, SAMPLE);
+  const isIdle = i => ['who', 'skip'].includes(columns[i].kind) && !columns[i].unknown && !given[i]; // 번호나 비고에만 숫자가 있는 줄은 맞춰 볼 것이 없다
+  const some = rows.filter(row => row.some((n, i) => n && !isIdle(i))).slice(0, SAMPLE);
   const kinds = summed(columns.map((x, i) => given[i] ? { ...x, ...given[i], soft: false, unknown: false, fixed: true } : x), some);
   const picked = unveil(kinds, some);
   const named = { g: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'earn'), d: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'cut'), n: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'net') };
