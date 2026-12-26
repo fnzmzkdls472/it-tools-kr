@@ -16,9 +16,13 @@ const FIRST = '첫 줄'; // 줄 이름을 적지 않은 첫 줄
 const ROUND = /^(?:제?\d{1,2}(?:차|회|회차|주|주차|번째)|[상하]반월?|[전후]반기?|선지급|선급|잔액|잔금|중간정산)(?:분|지급|지급분|급여)?$|^(?:정기|기본|고정|월|본)(?:급여|월급|임금|급)분?$/;
 function sortOf(x) {
   const text = bare(x);
-  return PAST.test(text) ? 'past' : stampOf(x) || (NOW.test(text) ? 'now' : isTotal(x) ? 'sum' : ROUND.test(text) || labelOf(x)?.kind === 'earn' ? 'part' : '');
+  const own = PAST.test(text) ? 'past' : stampOf(x) || (NOW.test(text) ? 'now' : '');
+  const base = text.replace(/(?:합계|총계|소계|계)$/, '');
+  const led = !own && base && base !== text ? sortOf(base) : ''; // '상여 계', '1차 계', '전월 계'
+  return own || (led && (led === 'past' ? led : 'sum')) || (isTotal(x) ? 'sum' : ROUND.test(text) || labelOf(x)?.kind === 'earn' ? 'part' : '');
 }
 const isSum = x => sortOf(x) === 'sum';
+const baseOf = label => label.replace(/\s*(?:합계|총계|소계|계)$/, '');
 // '기본급', '식대', '국민연금' 이 줄 이름이면 한 줄에 항목 하나씩 적은 자료다
 const isItem = x => labelOf(x)?.kind === 'cut' || ['food', 'car'].includes(labelOf(x)?.key);
 
@@ -42,19 +46,23 @@ export function linesOf(rows, { columns, name, from, to }, { nameAt, isPerson })
   const isDated = c => isKey(c, 'month', 'payday');
   const labelAt = (r, c) => {
     const x = cell(r, c);
-    const date = isKey(c, 'month') || (typeof x === 'string' && !isDated(c) && /^(?:$|.*-01$)/.test(dayIn(x))) ? writtenMonth(x) : undefined;
-    return date && (date.y || isKey(c, 'month')) ? `${date.y ? `${date.y}년 ` : ''}${date.m}월` : typeof x === 'string' && x.length < 20 ? spaced(x) : '';
+    const text = typeof x === 'string' && x.length < 20 ? spaced(x) : '';
+    const base = baseOf(text) || x; // '2026-11 계' 의 '2026-11'
+    const date = isKey(c, 'month') || (text && !isDated(c) && /^(?:$|.*-01$)/.test(dayIn(base))) ? writtenMonth(base) : undefined;
+    return date && (date.y || isKey(c, 'month')) ? `${date.y ? `${date.y}년 ` : ''}${date.m}월${text.slice(base.length)}` : text;
   };
   const ids = columns.filter(x => ['id', 'birth', 'rrn'].includes(x.key)).map(x => x.c);
   const isOther = (r, top) => ids.some(c => has(cell(r, c)) && has(cell(top, c)) && flat(cell(r, c)) !== flat(cell(top, c)));
-  const blocksBy = (c) => {
+  // ends: 사람의 줄이 아니라 아래에 따로 적은 합계의 줄 이름
+  const blocksBy = (c, ends) => {
     const blocks = [];
     body.forEach(({ r, own }) => {
       const label = labelAt(r, c);
       const last = blocks[blocks.length - 1];
+      const isFoot = last && !(last.own && isPerson(nameAt(last.top)));
       const isSame = last && label && (!own || own === last.own) && !last.lines.has(label) && !isOther(r, last.top)
         && !rows[r].slice(0, first).some((x, k) => k !== c && typeof x === 'string' && isTotal(x)) // '합계' 는 다른 분들의 줄이다
-        && !(isSum(label) && (Array.from(last.lines.keys()).some(isSum) || (last.lines.size < 2 && !money.every(k => isNear(won(cell(r, k)) || 0, won(cell(last.top, k)) || 0)))));
+        && (isFoot || (!ends.has(label) && !(isSum(label) && (Array.from(last.lines.keys()).some(isSum) || (last.lines.size < 2 && !money.every(k => isNear(won(cell(r, k)) || 0, won(cell(last.top, k)) || 0)))))));
       isSame || blocks.push({ own, top: r, lines: new Map() });
       blocks[blocks.length - 1].lines.set(label, r);
     });
@@ -67,11 +75,27 @@ export function linesOf(rows, { columns, name, from, to }, { nameAt, isPerson })
     const { count, at } = wrongIn(reads, k => cell(x.lines.get(sumOf(x)), k), money);
     return count > 1 && at === undefined;
   };
+  const plain = x => keysOf(x).filter(y => !isSum(y));
+  const manyOf = list => list.filter(x => plain(x).length > 1 || (x.lines.size > 1 && plain(x).every(Boolean))); // 한 줄뿐인 분에게도 '계' 를 적는다
+  const someoneOf = blocks => blocks.filter(x => x.own && isPerson(nameAt(x.top)));
+  // 맨 아래의 '합계' 를 마지막 분의 '계' 로 보지 않는다. 나누어 적은 줄을 더한 것과 같거나, 거의 모두에게 있는 것만 그분의 것이다
+  // '급여 | 상여 | 급여 계 | 상여 계' 의 '급여 계' 는 사람들의 '급여' 줄을 더한 것이다
+  const endsOf = (blocks) => {
+    const many = manyOf(someoneOf(blocks));
+    const having = label => many.filter(x => x.lines.has(label));
+    const isEcho = (x, label) => x.lines.has(baseOf(label)) && money.every(k => isNear(won(cell(x.lines.get(label), k)) || 0, won(cell(x.lines.get(baseOf(label)), k)) || 0));
+    return new Set(uniq(many.flatMap(keysOf)).filter((label) => {
+      const own = having(label);
+      const isMost = own.length * 2 > many.length;
+      return baseOf(label) !== label && having(baseOf(label)).length ? !isMost || own.every(x => isEcho(x, label)) : isSum(label) && !isMost && !own.some(x => sumOf(x) === label && isFit(x));
+    }));
+  };
   const judge = (c) => {
-    const blocks = blocksBy(c);
-    const someone = blocks.filter(x => x.own && isPerson(nameAt(x.top)));
-    const plain = x => keysOf(x).filter(y => !isSum(y));
-    const many = someone.filter(x => plain(x).length > 1 || (x.lines.size > 1 && plain(x).every(Boolean))); // 한 줄뿐인 분에게도 '계' 를 적는다
+    const all = blocksBy(c, new Set());
+    const ends = endsOf(all);
+    const blocks = ends.size ? blocksBy(c, ends) : all;
+    const someone = someoneOf(blocks);
+    const many = manyOf(someone);
     const labels = uniq(many.flatMap(plain));
     if (!many.length || (many.length < 2 && someone.length > 1 && plain(many[0]).length < 2) || labels.some(isItem) || (isDated(c) && many.every(x => Array.from(x.lines.values()).every(r => has(nameAt(r)))))) { // 줄마다 이름과 귀속월이 있으면 그것만으로 안다
       return undefined;
@@ -82,21 +106,22 @@ export function linesOf(rows, { columns, name, from, to }, { nameAt, isPerson })
     const sets = new Map();
     many.forEach(x => sets.set(plain(x).join('|'), (sets.get(plain(x).join('|')) ?? 0) + 1));
     const top = Array.from(sets.values()).reduce((a, b) => Math.max(a, b), 0);
-    return isKnown || (labels.every(Boolean) && top * 2 > someone.length && (top > 1 || many.some(x => x.lines.size > 2 && sumOf(x) && isFit(x)))) ? { c, blocks, many, isKnown } : undefined;
+    return isKnown || (labels.every(Boolean) && top * 2 > someone.length && (top > 1 || many.some(x => x.lines.size > 2 && sumOf(x) && isFit(x)))) ? { c, blocks, labels, isKnown } : undefined;
   };
   const found = Array.from({ length: first }, (_, c) => c).filter(c => c !== name.c && c !== name.sur && !isKey(c, 'id', 'name', 'birth', 'rrn', 'join', 'leave')).map(judge).filter(Boolean);
-  const { c, blocks, many } = found.find(x => x.isKnown) ?? found[0] ?? {};
+  const { c, blocks, labels } = found.find(x => x.isKnown) ?? found[0] ?? {};
   if (!blocks) {
     return undefined;
   }
-  // 맨 아래의 '합계' 를 마지막 분의 '계' 로 보지 않는다. 나누어 적은 줄을 더한 것과 같거나, 거의 모두에게 있는 것만 그분의 것이다
-  const summed = many.filter(sumOf);
-  const words = new Set(uniq(summed.map(sumOf)).filter(y => summed.some(x => sumOf(x) === y && isFit(x)) || summed.filter(x => sumOf(x) === y).length * 2 > many.length));
   const who = new Set(columns.filter(x => x.kind === 'who').map(x => x.c));
   const [out, of] = [[...rows], new Map()];
-  blocks.forEach(({ own, top, lines }) => Array.from(lines).filter(([label]) => (label || lines.size > 1) && !(own && isSum(label) && !words.has(label))).forEach(([label, r]) => {
-    of.set(r, { label: label || FIRST, top });
+  blocks.forEach(({ own, top, lines }) => Array.from(lines).filter(([label]) => label || lines.size > 1).forEach(([label, r]) => {
+    const isOwn = own && isPerson(nameAt(top));
+    of.set(r, { label: (!isOwn && labels.find(x => x === baseOf(label))) || label || FIRST, top });
     out[r] = Array.from({ length: Math.max(rows[r].length, rows[top].length) }, (_, k) => (k === c && !isDated(c) ? '' : has(cell(r, k)) || !(k < first || who.has(k)) ? cell(r, k) : cell(top, k)));
+    if (!own && baseOf(label) !== label) { // 이름 칸을 비워 두고 '급여 계' 라고 적은 줄
+      out[r][name.c] = isTotal(label) ? label : '합계';
+    }
   }));
   return { rows: out, of };
 }
@@ -156,7 +181,9 @@ export function byStrip(given) {
     const tops = uniq(list.map(x => x.line?.top ?? x.at));
     const own = new Map(tops.map(top => [top, []]));
     list.forEach(x => own.get(x.line?.top ?? x.at).push(x));
-    return Array.from(own.values(), lines => (lines[0].line ? merge(lines) : { ...lines[0], cells: spots.map(({ i, label }) => (label ? '' : lines[0].cells[i])) }));
+    // 지난달 줄뿐인 분은 빼고, 사람의 줄에는 없는 이름이 적힌 합계는 그대로 둔다
+    return Array.from(own.values()).filter(lines => !lines.every(x => x.line && sortOf(x.line.label) === 'past'))
+      .map(lines => (lines.some(x => [...parts, ...sums].includes(x.line?.label)) ? merge(lines) : { ...lines[0], cells: spots.map(({ i, label }) => (label ? '' : lines[0].cells[i])) }));
   };
   const strip = { labels: parts, isSure: people.some(x => sums.includes(x.line?.label)) };
   const whole = { ...given, columns: spots.map(({ i, label }) => (label ? { ...columns[i], ...nameFor(label) } : columns[i])), people: all(people), totals: all(totals), loose: all(loose), strip: { ...strip, label: '' } };

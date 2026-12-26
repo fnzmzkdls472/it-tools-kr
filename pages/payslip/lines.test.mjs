@@ -185,6 +185,19 @@ describe('한 분이 여러 줄인 대장', () => {
     const pack = read([HEAD, ...lines, sum('', '합계', lines)]);
     expect([nets(pack), pack.total.ok, pack.total.won]).toEqual([[['김보기', 3247000, 'ok'], ['이하늘', 3342500, 'ok'], ['박구름', 3438000, 'ok']], true, 10027500]);
   });
+  it('이름 칸을 비우고 급여 계, 상여 계, 총계로 적은 합계를 마지막 분의 줄로 보지 않는다', () => {
+    const [pay, bonus] = [(name, base) => line(name, '급여', base), () => line('', '상여', 1000000)];
+    const people = [['김보기', 2400000], ['이하늘', 2500000]].map(x => [pay(...x), bonus()]);
+    const foot = name => [sum(name, '급여 계', people.map(x => x[0])), sum('', '상여 계', people.map(x => x[1])), sum('', '총계', people.flat())];
+    ['', '합계'].forEach((name) => {
+      const pack = read([HEAD, ...people.flat(), ...foot(name)]);
+      expect([nets(pack), pack.total.ok, pack.total.won, pack.loose.length]).toEqual([[['김보기', 3247000, 'ok'], ['이하늘', 3342500, 'ok']], true, 6589500, 0]);
+    });
+  });
+  it('이번 달 줄이 없는 분은 만들지 않는다', () => {
+    const both = (name, base) => [line(name, '급여', base), line('', '상여', 1000000)];
+    expect(nets(read([HEAD, ...both('김보기', 2400000), line('박구름', '전월', 2600000), ...both('이하늘', 2500000)])).map(x => x[0])).toEqual(['김보기', '이하늘']);
+  });
   it('한 줄뿐인 분이 섞여 있어도, 한 분뿐인 대장이어도 읽는다', () => {
     const both = (name, base) => [line(name, '급여', base), line('', '상여', 1000000)];
     const mixed = read([HEAD, ...both('김보기', 2400000), line('이하늘', '급여', 2500000), ...both('박구름', 2600000)]);
