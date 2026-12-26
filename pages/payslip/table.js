@@ -292,20 +292,36 @@ const RANK = '(?:대표|대표이사|이사|상무|전무|부사장|사장|부�
 const PLACE = '(?:홀|주방|조리|서빙|홀서빙|카운터|캐셔|배달|청소|미화|바리스타|제빵|제과|설거지|세척|포장|생산|생산직|사무|사무직|영업|영업직|총무|경리|관리|관리직|운전|물류|창고|매장|현장|보조|주방보조)';
 const TITLED = new RegExp(`^(.{2,20}?)[ /,·|]+(${RANK}|${PLACE})님?$`);
 const JOB = new RegExp(`^(?:${RANK}|${PLACE}|오전|오후|저녁|새벽|심야|주간|야간|주말|평일|오픈|마감|단기|장기|고정|파트|파트타임|정규직|계약직|일용직|시급|월급)$`);
-const PLACED = new RegExp(`^${PLACE}$`);
+const LED_JOB = new RegExp(`^(${RANK}|${PLACE}|[가-힣]{1,6}(?:부|팀|과|실|점))[ /,·|]+([가-힣]{2,4})$`);
+const PLACED = new RegExp(`^(?:${PLACE}|[가-힣]{1,6}(?:부|팀|과|실|점))$`);
 const PLAIN_JOB = new RegExp(`^(?:${RANK}|${PLACE})$`);
 // '이하늘 실장' → ['이하늘', '실장']. '주말 알바', '주방 보조' 처럼 이름 대신 적은 말은 나누지 않는다
 function parted(x) {
   const [, name = '', job = ''] = x.match(TITLED) ?? [];
-  return name && !JOB.test(flat(name)) ? [name, job] : [x, ''];
+  if (name && !JOB.test(flat(name))) {
+    return [name, job];
+  }
+  const [, first, last = ''] = x.match(LED_JOB) ?? []; // '대리 김보기', '영업부 / 김보기'
+  return personLike(last) && !JOB.test(last) ? [last, first] : [x, ''];
 }
 // 이름 옆에 적은 말. 직급이면 rank, 하는 일이면 dept, 괄호 안의 글은 이름이 같은 분을 가르는 데 쓴다: '이하늘(A)', '이하늘(영업)'
 export function besideOf(x) {
   const aside = spaced(x).match(/\(([^()]{1,12})\)/)?.[1] ?? '';
   const job = parted(spaced(x))[1] || (PLAIN_JOB.test(aside) ? aside : ''); // '김보기 / 홀', '김보기(주방)'
-  return { rank: PLACED.test(job) ? '' : job, dept: PLACED.test(job) ? job : '', aside: /\d{5}/.test(aside) || unnumbered(aside) !== aside ? '' : aside };
+  return { rank: PLACED.test(job) ? '' : job, dept: PLACED.test(job) ? job : '', aside: /\d{5}|\d\d[./-]\d{1,2}[./-]\d/.test(aside) || unnumbered(aside) !== aside ? '' : aside };
 }
-export const nameOf = x => parted(unnumbered(x).replace(/^\d{1,3} ?[.)] ?(?=[가-힣A-Za-z])/, ''))[0].replace(/\s*\([^)]*\)\s*/g, '').replace(/^([가-힣]) (?=[가-힣](?: |$))/, '$1').replace(/ (?=[가-힣]$)/, '').trim(); // '김보기(점장)', '김 보 기'
+const TRAIL = /[\s/,|·:_-]*\d[\d\s*xX●○•.\-–—]{4,}$/; // '김보기 900101-1***', '김보기 010-0000-0000'
+// 이름 앞에 적은 번호: '1. 김보기', '1990-01-05 김보기', '1001 김보기', '1001김보기'. 짧은 번호는 뒤에 사람 이름이 남을 때만 뗀다. '1팀', '3층 홀' 은 그대로 둔다
+function led(x) {
+  const [all, no = ''] = x.match(/^(\d{1,3}) ?[.)] ?(?=[가-힣A-Za-z])/) ?? x.match(/^(\d[\d\s*.\-–—]{4,}?)[\s/,|·:_-]*(?=[가-힣A-Za-z])/) ?? [];
+  if (all) {
+    return [no.trim(), x.slice(all.length)];
+  }
+  const [, few, rest = ''] = x.match(/^(\d{1,4})[\s/,|·:_-]*([가-힣A-Za-z].*)$/) ?? [];
+  return few && (personLike(parted(rest)[0].replace(/\([^)]*\)/g, '').trim()) || /^[A-Za-z][A-Za-z .,'-]{4,40}$/.test(rest)) ? [few, rest] : ['', x];
+}
+export const leadOf = x => led(unnumbered(x).replace(TRAIL, ''))[0];
+export const nameOf = x => parted(led(unnumbered(x).replace(TRAIL, ''))[1])[0].replace(/\s*\([^)]*\)\s*/g, '').replace(/^([가-힣]) (?=[가-힣](?: |$))/, '$1').replace(/ (?=[가-힣]$)/, '').trim(); // '김보기(점장)', '김 보 기'
 // '류상환', '임금희', '이시수' 처럼 항목 이름의 꼴과 겹치는 사람 이름
 const isOddName = name => personLike(name) && /^(?:.(?:상환|시수|경비|상여|일비|단가|공제|회비|지급|수당|급여|임금)|임금[가-힣]|공제[가-힣])$/.test(name) && !/^(?:임금[계액표률율분란]|공제[계액일란표분율]|(?:기|미|총|월|주|제|선|현|차|연|소|추)(?:상환|공제|시수|지급|급여|상여|수당|회비|경비))$/.test(name);
 // 급여 아래에 이어 적은 다른 지출. 사람이 아니다

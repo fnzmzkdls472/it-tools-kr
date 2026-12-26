@@ -102,10 +102,11 @@ export function monthIn(given, fallback) {
 }
 const CENTURY = { 9: 1800, 0: 1800, 1: 1900, 2: 1900, 5: 1900, 6: 1900, 3: 2000, 4: 2000, 7: 2000, 8: 2000 };
 // 주민등록번호처럼 생긴 것: '900101-1234567', '900101–1******', '(900101 1234567)', '9001011234567'. 어느 칸에 적혀 있든 명세서와 파일 이름에 들어가면 안 된다
-const NUMBER = /\(?(?:^|[^\d])(\d\d)(0[1-9]|1[0-2])([0-2]\d|3[01])(?: ?[-\u2010-\u2015\u2212~∼_./·ㆍ,] ?| )?([\dxX*●○•])([\dxX*●○•]{6})(?!\d)\)?/;
-const loose = /(?:^|[^\d])\d{6} ?[-\u2010-\u2015\u2212~∼_./·ㆍ,]? ?[\dxX*●○•]{7}(?!\d)/; // 달과 날이 이상해도 여섯 자리와 일곱 자리면
+const NUMBER = /\(?(^|[^\d])(\d\d)(0[1-9]|1[0-2])([0-2]\d|3[01])(?: ?[-\u2010-\u2015\u2212~∼_./·ㆍ,] ?| )?([\dxX*●○•])([\dxX*●○•]{6})(?!\d)\)?/;
+const loose = /(^|[^\d])\d{6} ?[-\u2010-\u2015\u2212~∼_./·ㆍ,]? ?[\dxX*●○•]{7}(?!\d)/; // 달과 날이 이상해도 여섯 자리와 일곱 자리면
 // 숫자로 담으면 앞의 0 이 사라진다. 2001년 10월 10일에 태어난 분의 번호는 열두 자리가 된다
 const digits = x => typeof x !== 'number' ? spaced(x) : x > 0 && x < 1e5 ? String(x).padStart(6, '0') : x >= 1e9 && x < 1e13 ? String(x).padStart(13, '0') : String(x);
+const keep = (_, before) => `${/[가-힣A-Za-z)\]]/.test(before) ? before : ''} `; // 번호 바로 앞의 글자는 이름의 끝 글자일 수 있다
 // 글에서 그런 번호를 뺀다. '김보기/900101-1234567' → '김보기'
 export function unnumbered(x) {
   let text = digits(x);
@@ -113,9 +114,9 @@ export function unnumbered(x) {
     return typeof x === 'number' ? String(x) : text;
   }
   while (loose.test(text)) {
-    text = text.replace(NUMBER, ' ').replace(loose, ' ');
+    text = text.replace(NUMBER, keep).replace(loose, keep);
   }
-  return text.replace(/\(\s*\)/g, ' ').replace(/^[\s/,|·:-]+|[\s/,|·:(-]+$/g, '').replace(/\s+/g, ' ').replace(/^(?:주민(?:등록)?|외국인(?:등록)?)번호$/, '');
+  return text.replace(/[([]\s*(?:(?:주민|외국인)(?:등록)?(?:번호)?)?\s*[:：]?\s*(?:[)\]]|$)/g, ' ').replace(/^[^([]*[)\]]\s*$/, all => all.replace(/[)\]]/g, ' ')).replace(/^[\s/,|·:-]+|[\s/,|·:(-]+$/g, '').replace(/\s+/g, ' ').replace(/^(?:주민(?:등록)?|외국인(?:등록)?)번호$/, '');
 }
 // 생년월일. 1990-01-01, 900101, '90.1.1', 주민등록번호의 앞 일곱 자리로 세기를 안다. 모르면 빈 글
 export function bornIn(x) {
@@ -126,7 +127,7 @@ export function bornIn(x) {
   }
   const whole = digits(x).match(NUMBER);
   if (whole) { // 번호 앞뒤에 다른 글이 있거나 줄표가 다른 것
-    const [, yy, mm, dd, first] = whole;
+    const [, , yy, mm, dd, first] = whole;
     return real((CENTURY[first] ?? (Number(yy) > 30 ? 1900 : 2000)) + Number(yy), Number(mm), Number(dd));
   }
   const [, y, m, d] = text.match(/^((?:19|20)\d\d)[.\-/년](\d{1,2})[.\-/월](\d{1,2})일?\.?$/) ?? text.match(/^((?:19|20)\d\d)(\d\d)(\d\d)$/) ?? text.match(/^(\d\d)[.\-/년]?(\d{1,2})[.\-/월]?(\d{1,2})일?\.?$/) ?? [];

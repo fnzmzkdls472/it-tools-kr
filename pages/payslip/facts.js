@@ -69,7 +69,7 @@ function firmIn(texts, file, names) {
     return { firm: legal, sure: true };
   }
   const isCounted = ({ cells, i }) => /^[\d.,]+ ?(?:일|시간|시|h|원|%|명)/i.test(spaced(cells.slice(i + 1).find(x => x !== '' && x !== undefined) ?? '')); // '일한 날, 시간 | 21일, 178시간'
-  const isWho = text => names.has(flat(text).replace(/님$/, '')); // '김보기님 12월 급여명세서' 의 김보기
+  const isWho = text => names.has(flat(text)) || names.has(flat(text).replace(/님$/, '')); // '김보기님 12월 급여명세서' 의 김보기
   const alone = texts.filter(x => !SPAN.test(x.text)).map(x => ({ ...x, text: unpaged(x.text) })).filter(x => x.text.length < 20 && !/기간/.test(x.text) && nameLike(x.text) && nameLike(rest(x.text)) && !isWho(x.text) && !isCounted(x)); // 가게 이름만 적힌 칸
   const shop = alone.find(x => SHOP.test(x.text)) // 가게 이름처럼 끝나는 것
     ?? [...words.filter(x => (/급여|임금|월급|노임|노무비|인건비|알바비|강사료/.test(x) || /\d ?월/.test(x)) && x.length < 60 && !labelOf(x))].map(x => ({ text: rest(x) })).find(x => nameLike(x.text) && !isWho(x.text)) // 제목에서 달과 '급여대장' 을 빼고 남은 말

@@ -4,7 +4,7 @@ import { factsOf, monthNear, yearFor } from './facts.js';
 import { flat, isTail, labelOf, spaced } from './labels.js';
 import { prove } from './prove.js';
 import { join, readSheet } from './shapes.js';
-import { besideOf, finish, hoursOf, isExpense, looksName, nameOf } from './table.js';
+import { besideOf, finish, hoursOf, isExpense, leadOf, looksName, nameOf } from './table.js';
 
 const NEAR = 3;
 const BONUS = /상여|성과급|보너스|인센티브|명절/;
@@ -24,11 +24,39 @@ export function nameItem({ text, groups, called }) {
   return isTail(own) && near && !/^(?:지급|공제|근태)(?:내역|항목)?$/.test(flat(near)) ? near : own;
 }
 
+// ---- 그분이 누구인지: 생년월일과 사번
+const GROWN = '2013'; // 이해부터 태어난 사람은 아직 일할 나이가 아니다. 이보다 늦은 날짜는 사번이거나 입사일이다
+// 이름 옆에 적은 태어난 날: '이하늘(900101)', '김보기 / 900101-1***', 제목이 '성명 생년월일' 인 칸의 '김보기 1990-01-05'
+function besideBorn(name, title) {
+  const head = flat(title ?? '');
+  const text = spaced(name);
+  const [, brief, full] = text.match(/[(\s/,|·:](?:(\d{6}(?:-[\d*xX●○]{1,7})?)|((?:19|20)?\d\d[./-]\d{1,2}[./-]\d{1,2}))\.?\)?$/) ?? text.match(/^(?:(\d{6})|((?:19|20)?\d\d[./-]\d{1,2}[./-]\d{1,2}))[\s/,|·:]/) ?? [];
+  const day = /입사|채용|사번|사원번호/.test(head) ? '' : bornIn(brief ?? (/생년|생일|주민/.test(head) ? full : '') ?? '');
+  return day < GROWN ? day : '';
+}
 // 주민등록번호가 적혀 있으면 사번으로 쓰지 않는다
 function idOf(x) {
   const text = unnumbered(x);
   return text === spaced(x) || /\d/.test(text) ? text : '';
 }
+// 숫자로 담긴 사번. 열 자리가 넘는 숫자는 앞의 0 이 사라진 주민등록번호일 수 있다. 그 칸에 그런 것이 하나도 없을 때만 그대로 쓴다
+function idText(x, column) {
+  const isRrn = y => typeof y === 'number' && y >= 1e10 && Boolean(bornIn(y));
+  return typeof x === 'number' && (x < 1e10 || (x < 1e12 && !bornIn(x))) && !column.some(isRrn) ? String(x) : x;
+}
+// '생년월일이나 사번' 이라고 함께 적게 한 칸에서 사번을 가린다. 일할 나이의 날짜가 아니면 사번이다
+const BORN = /^(?:\d{6}(?:-\d[\d*xX●○]{0,6})?|(?:19|20)\d{6}|(?:19|20)?\d\d[./년 -]+\d{1,2}[./월 -]+\d{1,2}일?\.?)$/;
+function tagIn(x) {
+  const text = spaced(x ?? '');
+  return text && text.length < 13 && unnumbered(x) === text && !(BORN.test(text) && bornIn(x) < GROWN) ? text : '';
+}
+// '1001 김보기' 처럼 이름 앞에 적은 사번. 한두 자리는 차례를 적은 것이다
+function leadId(name) {
+  const lead = leadOf(name);
+  return /^\d{3,10}$/.test(lead) && !([6, 8].includes(lead.length) && bornIn(lead) && bornIn(lead) < GROWN) ? lead : '';
+}
+// 제목이 '성명 사번' 인 칸의 '김보기 2026001', '김보기(2026001)'
+const tailId = (name, title) => /사번|사원번호/.test(flat(title ?? '')) ? unnumbered(name).match(/[(\s/,|·:_-](\d[\d-]{2,11})\)?$/)?.[1] ?? '' : '';
 // 돈을 적는 칸에 있는데 금액으로 읽지 못한 것: '#REF!', '150,000+30,000'
 function isLost(x) {
   return typeof x === 'string' && (isBroken(x) || (/\d{3}/.test(x) && Number.isNaN(won(x)) && !dayIn(x)));
@@ -72,16 +100,21 @@ function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
   const extra = list('skip').map(({ i }) => ({ label: nameItem(columns[i]), n: typeof cells[i] === 'string' && /^\s*\d+(?:\.\d+)?\s*%\s*$/.test(cells[i]) ? Number.parseFloat(cells[i]) / 100 : won(cells[i]) === null ? 0 : typeof cells[i] === 'number' ? cells[i] : won(cells[i]) })).filter(x => x.n > 0 && x.label && !/번호|No|주민|계좌|전화|연락|은행|년|월$/i.test(x.label));
   const own = list('who').filter(({ i }) => cells[i] !== '' && cells[i] !== undefined);
   const who = Object.fromEntries(own.map(({ i, key }) => [key, cells[i]]).reverse());
-  const dept = own.find(({ i, key }) => key === 'dept' && !flat(columns[i].text).startsWith('사업장')); // '사업장 | 부서' 가 함께 있으면 부서를 적는다
-  const first = typeof who.birth === 'string' ? who.birth.split(',')[0] : who.birth; // '1990-01-01, 2021-03-02 입사' 처럼 한 칸에 이어 적은 것
+  const spot = own.find(x => x.key === 'id')?.i;
+  who.id = idText(who.id, table.people.map(x => x.cells[spot]));
+  const dept = own.find(({ i, key }) => key === 'dept' && /부서/.test(columns[i].text)) ?? own.find(({ i, key }) => key === 'dept' && !flat(columns[i].text).startsWith('사업장')); // '사업장 | 부서' 가 함께 있으면 부서를 적는다
+  const given = typeof who.birth === 'string' ? who.birth.split(',')[0] : who.birth; // '1990-01-01, 2021-03-02 입사' 처럼 한 칸에 이어 적은 것
+  const tagged = own.some(x => x.key === 'birth' && /사번|사원번호|직원번호/.test(flat(columns[x.i].text))) ? tagIn(given) : '';
+  const first = tagged ? '' : given;
   const id = roles.findIndex(x => x.role === 'who' && x.key === 'rrn');
   const beside = besideOf(name);
+  const title = columns.find((_, i) => roles[i].role === 'who' && roles[i].key === 'name')?.text;
   return {
     name: nameOf(name),
     raw: spaced(name),
     at,
-    id: idOf(who.id) || (first && !bornIn(first) && /\d/.test(first) && first.length < 16 ? idOf(first) : ''),
-    birth: bornIn(first) || (id >= 0 ? bornIn(cells[id]) : '') || [name, who.id].filter(x => unnumbered(x) !== spaced(x)).map(bornIn).find(Boolean) || '',
+    id: idOf(who.id) || tagged || (first && !bornIn(first) && /\d/.test(first) && first.length < 16 ? idOf(first) : '') || leadId(name) || tailId(name, title),
+    birth: bornIn(first) || (id >= 0 ? bornIn(cells[id]) : '') || [name, who.id].filter(x => unnumbered(x) !== spaced(x)).map(bornIn).find(Boolean) || besideBorn(name, title),
     dept: unnumbered(dept ? cells[dept.i] : who.dept) || beside.dept,
     rank: unnumbered(who.rank) || beside.rank,
     aside: beside.aside,

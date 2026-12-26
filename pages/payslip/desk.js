@@ -23,7 +23,7 @@ export function twinsOf(people) {
 // 이름이 같은데 사번도 생년월일도 없어서 누구 것인지 모르는 사람
 export function unclear(people, marks) {
   const twins = twinsOf(people);
-  const tag = x => flat(x.id || x.birth || marks[x.i] || '');
+  const tag = x => flat([x.id || x.birth, marks[x.i]].filter(Boolean).join(' ')); // 사번까지 같게 적힌 두 분은 손님이 적은 말로 가른다
   return people.filter(x => twins.has(x) && (!tag(x) || people.some(y => y !== x && flat(y.name) === flat(x.name) && tag(y) === tag(x))));
 }
 
@@ -105,7 +105,7 @@ export function totalOf({ listed, made, state, ...person }) {
   return Object.fromEntries(AS_IS.map(x => [x, ['off', 'bare'].includes(state) || listed[x] === null ? made[x] : listed[x] + more[x]]));
 }
 export function slipOf(person, head, items, marks = {}) {
-  const facts = [['성명', person.name], ['생년월일', person.birth], ['사번', person.id], ['부서', person.dept], ['직급', person.rank], ['구별', person.id || person.birth ? '' : marks[person.i] ?? '']];
+  const facts = [['성명', person.name], ['생년월일', person.birth], ['사번', person.id], ['부서', person.dept], ['직급', person.rank], ['구별', marks[person.i] ?? '']];
   return {
     ...head,
     facts: facts.filter(x => x[1]),
@@ -129,6 +129,6 @@ export function lacksOf(person, head, items) {
 
 // 파일 이름에 쓸 말. 이름이 같은 사람은 사번이나 생년월일을 붙인다
 export function callOf(person, twins, marks = {}) {
-  const more = twins.has(person) ? person.id || person.birth || marks[person.i] || '' : '';
+  const more = twins.has(person) ? [person.id || person.birth, marks[person.i]].filter(Boolean).join(' ') : '';
   return more ? `${person.name} ${more}` : person.name;
 }
