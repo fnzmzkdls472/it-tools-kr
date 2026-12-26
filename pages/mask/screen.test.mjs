@@ -140,6 +140,13 @@ describe('파일을 고르면', () => {
     expect(p.all('.x-warn', p.result)).toEqual([]);
   });
 
+  it('시트 이름이 길어도 어느 칸에 남았는지는 줄이지 않는다', async () => {
+    const p = await choose('명단.xlsx', make({ '2026년 상반기 현장 일용직 노무비 지급 명단': { rows: [['연번', '인적사항', '성명'], [1, '김보기 9001011234567 반장', '김보기']] } }));
+    await p.press('가린 파일 만들기');
+    await p.done();
+    expect(p.result.querySelector('.x-warn').textContent).toMatch(/1칸에 남아 있습니다\(2026년 상반기 현장 .*… B2\)/);
+  });
+
   it('더 가릴 말을 적어 넣고, 켜고 끈다', async () => {
     const p = await choose('장부.xlsx', make({ 장부: { rows: [['날짜', '내용'], ['12/1', '두리네 외상 3만 원'], ['12/2', '홍길동님 회비']] } }));
     expect(p.all('.x-chips button', p.result).map(x => [x.textContent, x.getAttribute('aria-pressed')])).toEqual([['홍길동', 'true']]);
