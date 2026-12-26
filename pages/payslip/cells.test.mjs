@@ -330,3 +330,27 @@ describe('급여와 상여라는 큰 제목', () => {
     expect(pack.people.flatMap(x => x.cut.map(y => y.label)).filter(x => !x.startsWith('공제'))).toEqual([]);
   });
 });
+
+describe('제목이 빈 칸에 손님이 지어 준 이름', () => {
+  const rows = [['성명', '기본급', '연장수당', '', '지급합계', '국민연금', '', '공제합계', '실지급액'], ['김보기', 2800000, 288000, 72000, 3160000, 133000, 42000, 175000, 2985000], ['이하늘', 2500000, 90000, 36000, 2626000, 118000, 36000, 154000, 2472000]];
+  const [earn, cut] = ['|', '|#2'];
+  const got = (kinds) => {
+    const pack = read(rows, { kinds });
+    return { asks: pack.asks.map(x => [x.name, x.what]), sides: ['earn', 'cut'].map(side => pack.people[0][side].map(x => [x.label, x.key])), varies: itemsOf(pack.people).filter(x => x.varies).map(x => x.label) };
+  };
+  it('이름을 물은 다음, 지어 준 이름의 뜻을 쓴다', () => {
+    expect(got({}).asks).toEqual([[earn, 'name'], [cut, 'name']]);
+    const named = got({ [earn]: { called: '야간수당' }, [cut]: { called: '소득세' } });
+    expect(named.asks).toEqual([]);
+    expect(named.sides).toEqual([[['기본급', 'base'], ['연장수당', 'over'], ['야간수당', 'night']], [['국민연금', 'pension'], ['소득세', 'tax']]]);
+    expect(named.varies).toEqual(['연장수당', '야간수당']); // 일한 만큼 달라지는 수당이니 계산방법도 적어야 한다
+  });
+  it('더 준 돈이라고 먼저 알려 준 칸도 같고, 있는 이름과 같으면 번호를 붙인다', () => {
+    const { sides, varies } = got({ [earn]: { kind: 'earn', key: 'other', called: '연장수당' }, [cut]: { called: '상조회비' } });
+    expect(sides).toEqual([[['기본급', 'base'], ['연장수당', 'over'], ['연장수당(2)', 'over']], [['국민연금', 'pension'], ['상조회비', 'other']]]);
+    expect(varies).toEqual(['연장수당', '연장수당(2)']);
+  });
+  it('이름이 지급이나 공제와 어긋나면 뜻은 쓰지 않고 이름만 적는다', () => {
+    expect(got({ [earn]: { called: '소득세' }, [cut]: { called: '연장수당' } }).sides).toEqual([[['기본급', 'base'], ['연장수당', 'over'], ['소득세', 'other']], [['국민연금', 'pension'], ['연장수당', 'other']]]);
+  });
+});

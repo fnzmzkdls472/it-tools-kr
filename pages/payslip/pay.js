@@ -311,6 +311,13 @@ function tableInfo(seen, kinds, hidden, lines) {
   const own = Object.fromEntries(names.map((name, i) => [i, kinds[name]]).filter(x => x[1]?.kind).map(([i, { kind, key }]) => [i, { kind, key }]));
   const columns = given.columns.map((x, i) => (kinds[names[i]]?.called ? { ...x, called: kinds[names[i]].called } : x));
   const proof = prove({ ...given, columns }, own);
+  // 제목이 빈 칸에 손님이 지어 준 이름도 대장에 적힌 이름처럼 뜻을 알아본다. '연장수당' 이라고 지었으면 계산방법도 적어야 한다
+  columns.forEach(({ called }, i) => {
+    const [was, told] = [proof.roles[i], called ? labelOf(called) : undefined];
+    if (told && !(was.key && was.key !== 'other') && (told.kind === was.role || (told.kind === 'either' && was.role === 'earn'))) {
+      proof.roles[i] = { ...was, key: told.key };
+    }
+  });
   const { totals, loose } = unnamed({ ...given, columns }, proof);
   const labels = labelsOf({ ...given, columns }, proof);
   const table = { ...given, columns: columns.map((x, i) => (labels[i] ? { ...x, label: labels[i] } : x)), totals, loose };
