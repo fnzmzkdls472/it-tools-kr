@@ -190,17 +190,17 @@ describe('잘못 고르거나 그만둘 때', () => {
   });
   it('칸의 뜻을 잘못 골라 대장을 읽지 못하게 되면 처음대로 되돌릴 수 있고, 다음에 넣는 대장은 그대로 읽는다', async () => {
     const p = load();
-    const lessons = no => book([[`하늘학원 2026년 ${no}월 급여대장`], ['성명', '강사료', '소득세', '실지급액'], ['김보기', 1000000, 33000, 967000], ['이하늘', 800000, 26400, 773600]]);
+    const lessons = no => book([[`하늘학원 2026년 ${no}월 급여대장`], ['성명', '강사료'], ['김보기', 1000000], ['이하늘', 800000]]);
     await p.pick('강사료.xlsx', lessons(11));
     await p.press('cols');
-    await p.type('col|실지급액', 'sum.cut');
+    await p.type('col|강사료', 'skip'); // 하나뿐인 돈 칸
     expect([p.title(), p.text().includes('고르신 칸의 뜻대로 읽으면 급여대장이 되지 않습니다. 처음대로 되돌린 다음 다시 골라 주세요.')]).toEqual(['급여대장을 알아보지 못했습니다', true]);
     expect(JSON.parse(p.kept()).kinds).toEqual({});
     expect(plain(p.document.activeElement.textContent)).toBe('급여대장을 알아보지 못했습니다'); // 아래쪽에서 골랐으니 까닭이 적힌 위로 옮겨 간다
     await p.press('undo');
     expect(p.document.activeElement.dataset.key).toBe('cols');
-    await p.show('김보기 님의 2026년 11월 임금명세서. 지급액 계 1,000,000원, 공제액 계 33,000원, 실지급액 967,000원');
-    await p.type('col|실지급액', 'sum.cut');
+    await p.show('김보기 님의 2026년 11월 임금명세서. 지급액 계 1,000,000원');
+    await p.type('col|강사료', 'skip');
     await p.pick('강사료 12월.xlsx', lessons(12));
     expect(p.title()).toBe('12월 급여대장에서 2명을 읽었습니다');
   });
