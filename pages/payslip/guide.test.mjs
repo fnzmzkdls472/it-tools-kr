@@ -77,6 +77,15 @@ describe('임금명세서 쓰는 법', () => {
     });
   });
 
+  it('연장 16시간의 예가 무엇인지 보이고, 직원이 4명 이하인 가게의 예는 지어낸 것이라고 적혀 있다', () => {
+    const [official, small] = ['16시간 × 12,000원 × 1.5', '16시간 × 12,000원'];
+    expect(WAYS.filter(x => x[2].startsWith(small))).toEqual([['연장근로수당', '직원이 5명 이상인 가게', official, 288000], ['연장근로수당', '직원이 4명 이하인 가게', small, 192000]]);
+    const text = [...of(payslip).querySelectorAll('figcaption')].map(x => written(x.textContent)).find(x => x.startsWith('한 사람의 명세서가 아니라'));
+    const [real, made] = [text.indexOf(`'${official}'로 적은 연장근로수당`), text.indexOf('직원이 4명 이하인 가게의 예와 나머지는 같은 방법으로 저희가 지어냈습니다.')];
+    expect(real).toBeGreaterThan(0);
+    expect(text.slice(real, made)).toContain('고용노동부의 임금명세서 만들기에');
+  });
+
   it('표에 그대로 나오고, 시급은 어느 예에서나 2027년 최저임금보다 높다', () => {
     const rows = [...of(payslip).querySelectorAll('.table')].find(x => x.textContent.includes('계산방법에 적는 말')).querySelectorAll('tbody tr');
     expect(rows).toHaveLength(WAYS.length);
