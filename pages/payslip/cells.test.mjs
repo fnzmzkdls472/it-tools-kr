@@ -329,6 +329,20 @@ describe('급여와 상여라는 큰 제목', () => {
       expect(pack.people.map(x => [x.name, x.made.net])).toEqual([['김보기', 2138070], ['이하늘', 2225090], ['박구름', 2953240]]);
     });
   });
+  it('상여에서 뗀 4대보험은 상여의 공제로 적고, 실지급액 뒤에 따로 적은 회사 부담금은 떼지 않는다', () => {
+    const [first, second] = [[108000, 112500, 117000], [22500, 0, 31500]];
+    const mine = [['급여', '지급합계', pay], ['급여', '국민연금', first], ['급여', '공제액', first], ['급여', '실지급액', minus(pay, first)]];
+    const both = table(...mine, ['상여', '지급합계', bonus], ['상여', '국민연금', second], ['상여', '공제액', second], ['상여', '실지급액', minus(bonus, second)], ['', '차인지급액', minus(pay, first, second, bonus.map(x => -x))]);
+    expect(both.people.map(say)).toEqual(['김보기: 급여 2400000 + 상여 500000 - 급여 국민연금 108000 + 상여 국민연금 22500 = 2769500 ok', '이하늘: 급여 2500000 - 급여 국민연금 112500 = 2387500 ok', '박구름: 급여 2600000 + 상여 700000 - 급여 국민연금 117000 + 상여 국민연금 31500 = 3151500 ok']);
+    const firm = table(['', '기본급', pay], ['', '국민연금', first], ['', '실지급액', minus(pay, first)], ['회사 부담', '국민연금', first], ['회사 부담', '퇴직금', [200000, 208330, 216670]]);
+    expect(say(firm.people[0])).toBe('김보기: 기본급 2400000 - 국민연금 108000 = 2292000 ok');
+  });
+  it('급여 아래에는 항목만, 상여 아래에는 지급액만 적었어도 둘 다 적는다', () => {
+    const food = [200000, 200000, 200000];
+    expect(say(table(['급여', '기본급', pay], ['급여', '식대', food], ['급여', '소득세', tax], ['상여', '지급합계', bonus], ['상여', '소득세', more]).people[0])).toBe('김보기: 기본급 2400000 + 식대 200000 + 상여 500000 - 급여 소득세 32000 + 상여 소득세 35000 = 3033000 bare');
+    // 상여금 아래에 상여금과 지급액을 함께 적은 것은 하나다
+    expect(say(table(['급여', '기본급', pay], ['급여', '식대', food], ['급여', '지급액', pay.map(x => x + 200000)], ['상여금', '상여금', bonus], ['상여금', '지급액', bonus], ['공제', '소득세', tax]).people[0])).toBe('김보기: 기본급 2400000 + 식대 200000 + 상여금 500000 - 소득세 32000 = 3068000 bare');
+  });
   it('위아래 두 줄로 적은 대장에서는 야간수당 아래에 공제 합계가 있어도 묶음이 아니라 항목이다', () => {
     const pack = read([['번호', '성명', '급여', '야간수당', ''], ['', '', '국민연금', '공제계', '실지급액'], [1, '김보기', 1650000, '', ''], ['', '', 74250, 74250, 1575750], [2, '이하늘', 2210000, 145000, ''], ['', '', 99450, 99450, 2255550]]);
     expect(pack.people.map(say)).toEqual(['김보기: 급여 1650000 - 국민연금 74250 = 1575750 ok', '이하늘: 급여 2210000 + 야간수당 145000 - 국민연금 99450 = 2255550 ok']);
@@ -354,6 +368,31 @@ describe('큰 제목마다 칸이 하나뿐인 작은 대장', () => {
       const pack = read([['성명', '기본급', '소득세'], ['', '식대', '지방소득세'], ...who.flatMap(([name, won, tax]) => [[name, won, tax], [under, 200000, tax / 10]])]);
       expect(pack.people.map(say)).toEqual(who.map(([name, won, tax]) => `${name}: 기본급 ${won} + 식대 200000 - 소득세 ${tax} + 지방소득세 ${tax / 10} = ${won + 200000 - tax * 1.1} bare`));
     });
+  });
+});
+
+describe('묶음마다 적은 소계', () => {
+  const [pay, food] = [[2400000, 2500000, 2600000], [200000, 200000, 200000]];
+  const [pension, health, tax, local] = [[108000, 112500, 117000], [85080, 88620, 92170], [32000, 35000, 43000], [3200, 3500, 4300]];
+  const add = (...lists) => lists[0].map((_, i) => lists.reduce((n, x) => n + x[i], 0));
+  const table = (...cols) => read([['성명', ...cols.map(x => x[0])], ['', ...cols.map(x => x[1])], ...['김보기', '이하늘', '박구름'].map((name, i) => [name, ...cols.map(x => x[2][i])])]);
+  const four = [['4대보험', '국민연금', pension], ['4대보험', '건강보험', health], ['4대보험', '합계', add(pension, health)]];
+  const taxes = [['세금', '소득세', tax], ['세금', '지방소득세', local], ['세금', '합계', add(tax, local)]];
+  it('4대보험과 세금의 합계를 대장의 합계로 보거나 돌려준 돈으로 넣지 않는다', () => {
+    const all = '김보기: 기본급 2400000 + 식대 200000 - 국민연금 108000 + 건강보험 85080 + 소득세 32000 + 지방소득세 3200 = 2371720';
+    const [earn, cuts] = [[['급여', '기본급', pay], ['급여', '식대', food]], add(pension, health, tax, local)];
+    [[], [['', '지급합계', add(pay, food)], ['', '공제합계', cuts]], [['', '실지급액', add(pay, food, cuts.map(x => -x))]]].forEach((ends) => {
+      const pack = table(...earn, ...four, ...taxes, ...ends);
+      expect([say(pack.people[0]), asked(pack)]).toEqual([`${all} ${ends.length ? 'ok' : 'bare'}`, []]);
+    });
+  });
+  it('실지급액 칸이 없는 대장에서 두 번 적은 지급합계를 실지급액으로 보아 공제를 지우지 않는다', () => {
+    const pack = table(['급여내역', '기본급', pay], ['급여내역', '식대', food], ['급여내역', '지급액', add(pay, food)], ['', '합계', add(pay, food)], ['공제', '국민연금', pension], ['공제', '소득세', tax], ['공제', '공제계', add(pension, tax)], ['', '공제합계', add(pension, tax)]);
+    expect(pack.people.map(x => [x.made.net, x.cut.length, x.state])).toEqual([[2460000, 2, 'ok'], [2552500, 2, 'ok'], [2640000, 2, 'ok']]);
+  });
+  it('모두를 더한 것일 수 있는 합계면, 거기에 들지 않은 항목을 넣을지 묻는다', () => {
+    const pack = table(['급여', '기본급', pay], ['급여', '식대', food], ['급여', '합계', add(pay, food)], ['상여금', '상여금', [500000, 0, 0]], ['공제', '소득세', tax]);
+    expect([pack.people[0].made.gross, asked(pack)]).toEqual([2600000, [['상여금', 'gone']]]);
   });
 });
 

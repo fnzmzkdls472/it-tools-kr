@@ -586,8 +586,11 @@ function settleKinds(columns, people) {
     return x;
   });
   const net = columns.every(x => !x.o) ? all.findIndex(x => x.kind === 'sum' && x.key === 'net') : -1;
+  // '상여' 라는 묶음 안에 지급액과 함께 있는 것은 상여에서 뗀 돈이다
+  const isPaid = x => (x.kind === 'sum' ? ['earn', 'paid'].includes(x.key) : x.kind === 'earn' && !/퇴직/.test(x.text));
+  const isApart = x => all.some((y, k) => k > net && isPaid(y) && y.groups.some(z => x.groups.includes(z)));
   all.forEach((x, i) => { // 실지급액 뒤에 같은 이름으로 다시 나오는 4대보험은 회사가 내는 몫이다
-    if (net > 0 && i > net && x.kind === 'cut' && ['pension', 'health', 'care', 'employ', 'four'].includes(x.key) && all.slice(0, net).some(y => y.kind === 'cut' && y.key === x.key)) {
+    if (net > 0 && i > net && x.kind === 'cut' && ['pension', 'health', 'care', 'employ', 'four'].includes(x.key) && all.slice(0, net).some(y => y.kind === 'cut' && y.key === x.key) && !isApart(x)) {
       all[i] = { ...x, kind: 'firm', key: '' };
     }
   });

@@ -77,7 +77,10 @@ function grouped(columns, rows) {
   const isSame = (row, a, b) => !a.length || !b.length || Math.abs(sums(row, a) - sums(row, b)) <= NEAR;
   const isMost = isOk => rows.filter(isOk).length * 5 >= rows.length * 4;
   const seek = (k, most) => {
-    const topAt = i => (foot.slice(foot.length - most).includes(i) ? '' : spaced(columns[i].groups?.[k] ?? ''));
+    const above = i => (foot.slice(foot.length - most).includes(i) ? '' : spaced(columns[i].groups?.[k] ?? ''));
+    // '상여금' 아래의 '상여금 | 지급액' 에서 앞의 것은 큰 제목과 이름이 같아 윗제목이 없다. 바로 옆 묶음의 항목이다
+    const beside = i => [i - 1, i + 1].filter(x => columns[x] && columns[x].o === columns[i].o).map(above).find(x => x && bare(x) === bare(columns[i].text));
+    const topAt = i => above(i) || (columns[i].kind === 'earn' && !columns[i].groups?.length && beside(i)) || '';
     const tops = Array.from(new Set(columns.map((_, i) => topAt(i)))).filter(x => x && labelOf(x)?.kind !== 'sum');
     const blocks = tops.map((top) => {
       const own = isOf => columns.map((x, i) => [i]).filter(([i]) => topAt(i) === top && !columns[i].veiled && isOf(columns[i]));
@@ -86,7 +89,9 @@ function grouped(columns, rows) {
       return { top, earn, cut, paid, cuts, nets, plus: earn.length ? earn : paid, minus: cut.length ? cut : cuts };
     }).filter(x => x.plus.length);
     const isTwice = ['paid', 'cuts', 'nets'].some(x => blocks.filter(y => y[x].length).length > 1);
-    if (!isTwice || blocks.some(x => [x.paid, x.cuts, x.nets].some(y => y.length > 1)) || isDated(blocks.map(x => x.top))) {
+    // '급여' 아래에는 항목만, '상여' 아래에는 지급액만 적은 것. 그 지급액이 급여의 항목을 더한 것이면 상여가 아니라 대장의 합계다
+    const isOnly = blocks.some(x => !x.earn.length && blocks.some(y => y.earn.length) && !isMost(row => Math.abs(sums(row, x.paid) - sums(row, blocks.flatMap(y => y.earn))) <= NEAR));
+    if (!(isTwice || isOnly) || blocks.some(x => [x.paid, x.cuts, x.nets].some(y => y.length > 1)) || isDated(blocks.map(x => x.top))) {
       return undefined;
     }
     const isIn = i => blocks.some(x => x.top === topAt(i));
@@ -113,13 +118,39 @@ function grouped(columns, rows) {
   return to.size ? columns.map((x, i) => (to.has(i) && !x.fixed ? { ...x, ...to.get(i) } : x)) : columns;
 }
 
+// '4대보험' 아래의 '합계' 나 '상여금 | 계' 의 계처럼 몇 항목만 더한 것은 대장의 합계가 아니라 소계다. 합계로 보면 나머지 항목이 갈 곳을 잃는다
+// 묶음 안의 항목이나 바로 앞에 이어진 항목을 더한 것과 같고, 그 밖에도 같은 쪽 항목이 적혀 있을 때만 그렇게 본다
+const ALL = /^(?:지급|공제|급여|임금)(?:내역|항목|사항)?$/; // 이 아래의 '계' 는 모두를 더한 것일 수 있어서 두고 묻는다
+function partial(columns, rows) {
+  const chains = columns.map(x => (x.groups ?? []).map(bare));
+  const [spots, kindOf] = [columns.map((_, k) => k), k => (columns[k].veiled ? '' : columns[k].kind)];
+  return columns.map((x, i) => {
+    if (x.kind !== 'sum' || x.fixed || x.why) {
+      return x;
+    }
+    const chain = chains[i];
+    const { key } = labelOf(x.text) ?? {};
+    const again = spots.filter(k => k !== i && kindOf(k) === 'sum' && bare(columns[k].text) === bare(x.text));
+    const isMine = chain.length > 0 && (key === 'part' || (key === 'any' && !ALL.test(chain[chain.length - 1])) || again.some(k => chains[k].join('/') !== chain.join('/')));
+    const last = spots.filter(k => k < i && kindOf(k) === 'sum').pop() ?? -1;
+    const sets = [isMine ? spots.filter(k => chain.every((y, n) => chains[k][n] === y)) : [], again.length ? spots.filter(k => k > last && k < i) : []];
+    const isMade = (set) => {
+      const list = (kind, isInside) => spots.filter(k => kindOf(k) === kind && set.includes(k) === isInside && rows.some(row => row[k])).map(k => [k]);
+      const [kind, more] = ['earn', 'cut'].filter(y => list(y, true).length);
+      const own = rows.filter(row => row[i] || sums(row, list(kind, true)));
+      return kind && !more && list(kind, false).length > 0 && own.filter(row => Math.abs((row[i] ?? 0) - sums(row, list(kind, true))) <= NEAR).length * 5 >= own.length * 4;
+    };
+    return sets.some(isMade) ? { ...x, key: 'part', soft: false, why: 'block' } : x;
+  });
+}
+
 // '기본급 | 식대 | 월급여' 의 월급여나 '급여 | 3.3% | 월급' 의 월급처럼, 앞의 것을 더하고 뺀 것과 같은 칸은 항목이 아니라 합계다
 // 다만 급여를 두 번에 똑같이 나누어 주었거나 두 과목의 강의료가 같은 것일 수도 있다. 그때 합계로 보면 반만 적힌 명세서가 나간다
 const WHOLE = /^(?:월|\d{1,2}월|당월|금월)?(?:급여|급료|월급|임금|보수|봉급|노임|인건비|노무비|페이|pay)(?:액|총액)?$/; // 한 달 것을 통틀어 부르는 이름
 const BASIC = /^(?:월?기본급(?:여|액)?|본봉)$/;
 const AGREED = /^(?:약정|계약|책정|협의)?(?:월급여?액?|연봉월액|포괄임금)$/; // 기본급 칸이 따로 있으면, 정해 둔 한 달 금액을 참고로 적은 것이다
 function summed(given, rows) {
-  const columns = grouped(given, rows);
+  const columns = partial(grouped(given, rows), rows);
   const spot = x => (x.o ?? 0) * 1000 + x.c;
   const isNear = (a, b) => Math.abs(a - b) <= NEAR;
   const called = x => bare(x.text).replace(/\d+/g, '');
@@ -212,10 +243,12 @@ function pickSums(columns, rows) {
   const [head, foot] = [nets[0], nets[nets.length - 1]];
   const between = nets.length > 1 ? columns.map((x, i) => i).filter(i => order(head, i) < 0 && order(i, foot) < 0 && ['earn', 'cut'].includes(columns[i].kind)) : [];
   const isLater = between.length > 0 && rows.some(row => between.some(i => row[i])) && rows.every(row => Math.abs((row[foot] ?? 0) - (row[head] ?? 0) - sums(row, between.map(i => [i, columns[i].kind === 'cut' ? -1 : 1]))) <= NEAR);
+  // 뗀 돈이 있는데도 지급합계와 모두 같은 '합계' 는 실지급액이 아니라 지급합계를 한 번 더 적은 것이다
+  const isCopy = (g, n) => g !== undefined && n !== undefined && columns[n].key !== 'net' && rows.some(row => sums(row, cut)) && rows.every(row => Math.abs((row[g] ?? 0) - (row[n] ?? 0)) <= NEAR);
   let best = { score: Number.NEGATIVE_INFINITY };
   for (const g of pool('earn')) {
-    for (const d of pool('cut')) {
-      for (const n of pool('net')) {
+    for (const n of pool('net').filter(x => !isCopy(g, x))) {
+      for (const d of pool('cut')) {
         if ((g !== undefined && (g === d || g === n)) || (d !== undefined && d === n)) {
           continue;
         }
@@ -344,10 +377,14 @@ export function prove(table, given = {}) {
   }
   const items = (role, beyond) => roles.map((x, i) => [i, x]).filter(([, x]) => x.role === role && Boolean(x.beyond) === beyond).map(([i, x]) => [i, x.sign]);
   const isAbsent = i => /결근|지각|조퇴|외출|무급|미근무|미출근/.test(columns[i].text); // 일하지 않은 만큼은 떼는 돈이 아니라 덜 주는 돈으로 적기도 한다
-  const free = columns.map((_, i) => i).filter(i => !isSum(i) && !kinds[i].fixed && ['earn', 'cut', 'sum', 'skip', 'rate', 'firm'].includes(kinds[i].kind));
+  const free = columns.map((_, i) => i).filter(i => !isSum(i) && !kinds[i].fixed && kinds[i].why !== 'block' && ['earn', 'cut', 'sum', 'skip', 'rate', 'firm'].includes(kinds[i].kind));
   // 합계가 여럿인 대장(10월 | 11월 | 12월)에서 다른 달의 기본급이나 실지급액을 떼는 돈으로 넣으면 숫자가 저절로 맞아 버린다. 그렇게 옮기지 않는다
-  const isAble = ({ i, to }) => {
+  // 한 번 더 적은 공제합계를 돌려준 돈으로 보면 뗀 돈이 모두 없던 일이 된다. 합계는 거꾸로 넣지 않는다
+  const isAble = ({ i, to, flip }) => {
     const { kind, key, soft } = kinds[i];
+    if (kind === 'sum' && flip === -1) {
+      return false;
+    }
     return to === 'part' || soft || (kind === 'sum' ? !['earn', 'paid', 'cut', 'net'].includes(key) || (to === 'cut' ? ['cut'] : ['earn', 'paid']).includes(key) : to === 'earn' || kind !== 'earn' || key !== 'base');
   };
   const change = (set, more = {}) => set.forEach(({ i, to, flip = 1 }) => {
