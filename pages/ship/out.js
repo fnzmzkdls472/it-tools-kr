@@ -5,7 +5,7 @@ import { inBatches, write } from '../rescue/grid.js';
 import { toKorean } from '../rescue/letters.js';
 
 const sizeOf = value => Array.from(String(value)).reduce((n, c) => n + (c > '\u1100' ? 2 : 1), 0);
-export const widths = rows => Array.from({ length: Math.max(1, ...rows.map(x => x.length)) }, (_, i) => Math.min(44, Math.max(6, ...rows.slice(0, 200).map(x => sizeOf(x[i] ?? '')))));
+export const widths = rows => Array.from({ length: rows.reduce((n, x) => Math.max(n, x.length), 1) }, (_, i) => Math.min(44, Math.max(6, ...rows.slice(0, 200).map(x => sizeOf(x[i] ?? '')))));
 function line(cells, sign) {
   return `${cells.map((x) => {
   const text = String(x ?? '');

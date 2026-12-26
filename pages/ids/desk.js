@@ -2,8 +2,9 @@
 import { frontless, numberIn, shape } from './cell.js';
 import { FREE, bornOf, isForeign, judge, obeys } from './rule.js';
 
-// 열세 자리가 사람 것인지 회사 것인지. 법인등록번호는 등기소 넷(1101~22xx), 법인의 종류 둘(11~15, 21~24)로 시작해서 110111 처럼 날짜로 읽히는 것이 많다
-export const likeFirm = digits => /^(?:1[1-9]|2[0-2])\d\d(?:1[1-5]|2[1-4])/.test(digits);
+// 열세 자리가 사람 것인지 회사 것인지. 법인등록번호는 등기소 넷(11xx~28xx), 법인의 종류 둘(11~15, 21~24)로 시작해서 110111 처럼 날짜로 읽히는 것이 많다
+// 그 뒤의 차례가 십만을 넘어 일곱째 숫자가 1~8 이 되는 것은 주식회사(11)로 본다. 다른 종류까지 그렇게 보면 2011년 뒤에 태어난 아이의 번호와 헷갈린다
+export const likeFirm = digits => /^(?:1[1-9]|2[0-8])\d\d(?:11|(?:1[2-5]|2[1-4])(?![1-8]))/.test(digits);
 const isOdd = (born, digits) => /[09]/.test(digits[6]) || (likeFirm(digits) && (!born || born < FREE)); // 사람의 번호로 보기 어려운 것. 날짜가 없다고 회사 번호로 보면, 달이나 날을 잘못 적은 주민등록번호 열에 하나가 맞는 번호가 된다
 function thirteen(digits) {
   const born = bornOf(digits);
@@ -115,7 +116,8 @@ export const LEVEL = { ok: 'ok', free: 'none', mask: 'none', blank: 'blank', che
 // 칸 하나에서 본 것 모두
 export function reckon(column, today, kind, lines = probed(linesOf(column, today, kind))) {
   const twins = twinsOf(lines);
-  const repeated = lines.length > 8 && twins.reduce((n, x) => n + x.lines.length, 0) > lines.length * 0.4; // 거래마다 한 줄씩 적는 표. 같은 번호가 되풀이되는 것이 당연하다
+  const mine = lines.length > 2 && twins.length === 1 && twins[0].lines.length === lines.length && twins[0].names.length === 1; // 세금계산서 목록의 ‘공급자’ 칸. 줄마다 우리 가게다
+  const repeated = mine || (lines.length > 8 && twins.reduce((n, x) => n + x.lines.length, 0) > lines.length * 0.4); // 거래마다 한 줄씩 적는 표. 같은 번호가 되풀이되는 것이 당연하다
   const count = level => lines.filter(x => LEVEL[x.state] === level).length;
   return {
     lines,

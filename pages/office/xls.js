@@ -124,7 +124,11 @@ function readSheet(b, start, { strings, dates, old, letters }) {
     rows[row] ??= [];
     rows[row][col] = value;
   };
-  const day = (value, style) => dates.has(style) && value >= 0 && value < 2958466 ? dayText(value + dates.shift, value % 1 ? 1 : 0) : value;
+  const two = n => String(n).padStart(2, '0');
+  const clock = (n = 0) => `${two(Math.floor(n / 60))}:${two(n % 60)}`; // 날짜 없이 시각이나 시간만 적은 칸
+  const day = (value, style) => dates.has(style) && value >= 0 && value < 2958466
+    ? value < 1 || dates.long.has(style) ? clock(Math.round(value * 1440)) : dayText(value + dates.shift, value % 1 ? 1 : 0)
+    : dates.zeros.has(style) && Number.isInteger(value) && value >= 0 ? String(value).padStart(dates.zeros.get(style), '0') : value; // '0000' 서식의 7 은 0007 이다
   const words = (parts, from) => old ? letters(parts[0].subarray(from + 2, from + 2 + u16(parts[0], from))) : safely(reader([parts[0].subarray(from), ...parts.slice(1)]).string) ?? '';
   for (const [kind, data, parts] of records(b, start)) {
     if (kind === BOF) {
@@ -234,6 +238,10 @@ export function readXls(files, password) {
     }
   }
   const isDate = id => codes.has(id) ? Boolean(look(codes.get(id)).date) : (id > 13 && id < 23) || (id > 26 && id < 37) || (id > 44 && id < 48) || (id > 49 && id < 59);
-  const dates = Object.assign(new Set(styles.flatMap((id, i) => isDate(id) ? [i] : [])), { shift });
+  const dates = Object.assign(new Set(styles.flatMap((id, i) => isDate(id) ? [i] : [])), {
+    shift,
+    long: new Set(styles.flatMap((id, i) => id === 46 || /\[h+\]/i.test(codes.get(id) ?? '') ? [i] : [])),
+    zeros: new Map(styles.flatMap((id, i) => codes.has(id) && look(codes.get(id)).zeros ? [[i, look(codes.get(id)).zeros]] : [])),
+  });
   return { sheets: sheets.filter(x => x.kind === 0).map(({ at, name, state }) => ({ name, state, ...readSheet(b, at, { strings, dates, old, letters }) })) };
 }

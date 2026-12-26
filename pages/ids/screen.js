@@ -9,10 +9,11 @@ import { copy } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
 import { fileOf, moveOut, take } from '../rescue/shown.js';
 import { short } from '../ship/words.js';
-import { linesOf, probed, reckon, tidyOf } from './desk.js';
+import { linesOf, probed, reckon } from './desk.js';
 import { columnsOf } from './find.js';
+import { markOf, plansOf } from './plan.js';
 import { fresh, hire } from './session.js';
-import { KINDS, PICKS, REASONS, closed, comma, countText, mark, monthly, noteOf, reasonOf, seen, title, veil, veilName } from './words.js';
+import { PICKS, REASONS, closed, comma, countText, monthly, noteOf, reasonOf, seen, title, veil, veilName } from './words.js';
 
 const FEW = 12; // 까닭마다 먼저 보일 줄
 const MOST = 500; // 다 펴도 이보다 많이 그리지 않는다. 나머지는 결과 파일에서 본다
@@ -144,43 +145,13 @@ export function start(code) {
   }
 
   // ---- 결과를 적은 파일
-  const markOf = (x) => {
-    const again = new Map(x.twins.flatMap(({ lines }) => lines.map(y => [y.at, lines.length - 1])));
-    return y => mark(y, again.get(y.at));
-  };
-  // 표의 오른쪽 첫 빈 칸부터 적는다
-  function plansOf({ columns }) {
-    const next = new Map();
-    const plans = new Map();
-    columns.forEach((x) => {
-      const { rows } = one.sheets[x.sheet];
-      const list = [x.head, ...x.lines.map(y => y.at)].filter(at => at >= 0);
-      const [from, to] = [Math.min(...list), Math.max(...list)];
-      const free = Math.max(0, ...rows.slice(from, to + 1).map(cells => cells.reduce((n, y, i) => (y === '' ? n : i + 1), 0)));
-      const at = Math.max(next.get(x.sheet) ?? 0, free);
-      const said_ = markOf(x);
-      const wide = how === 'mark' ? 1 : 2;
-      next.set(x.sheet, at + wide);
-      plans.has(x.sheet) || plans.set(x.sheet, { sheet: x.sheet, head: Math.max(0, x.head), cells: [] });
-      const { cells } = plans.get(x.sheet);
-      if (x.head >= 0) {
-        cells.push([x.head, at, columns.length > 1 ? `검사 결과(${KINDS[x.kind]})` : '검사 결과']);
-        wide > 1 && cells.push([x.head, at + 1, `${how === 'dash' ? '하이픈을 넣은 번호' : '숫자만 남긴 번호'}${columns.length > 1 ? `(${KINDS[x.kind]})` : ''}`]);
-      }
-      x.lines.forEach((y) => {
-        cells.push([y.at, at, said_(y)]);
-        wide > 1 && y.state !== 'blank' && cells.push([y.at, at + 1, tidyOf(y, how === 'dash')]);
-      });
-    });
-    return Array.from(plans.values());
-  }
   let making = 0;
   async function make(now) {
     making += 1;
     const mine = making;
     spot.replaceChildren(h('p.v-say', { role: 'status' }, '만들고 있습니다.'));
-    const plans = plansOf(now);
-    const own = one.worker && one.info.type === 'xlsx';
+    const plans = plansOf(one.sheets, now.columns, how);
+    const own = one.worker && one.info.own;
     const made = await (one.worker ? one.worker.make({ plans }) : fresh(one.sheets, plans)).catch(() => undefined);
     if (mine !== making) {
       return;
@@ -191,14 +162,20 @@ export function start(code) {
     }
     const stem = one.text === undefined ? one.name.replace(/\.[a-z0-9]{1,10}$/i, '') : '번호 명단';
     const file = fileOf({ name: `${stem} (번호 검사).${own && /\.xlsm$/i.test(one.name) ? 'xlsm' : 'xlsx'}`, parts: made.parts });
-    spot.replaceChildren(h('p.v-small.s-made', veilName(file.name)), ...take(file, !matchMedia('(hover: none)').matches).filter(Boolean), ...one.info?.locked ? [h('p.v-small', '받은 파일에는 비밀번호가 걸려 있지 않습니다. 엑셀에서 다시 걸어 두세요.')] : []);
+    const where = plans.map(({ sheet, spots }) => `${plans.length > 1 ? `‘${cut(one.sheets[sheet].name, 16)}’ 시트의 ` : ''}${spots.map(([at, hidden]) => `${letter(at)}열${hidden ? '(숨긴 열이라 펼쳐야 보입니다)' : ''}`).join(', ')}`).join(', ');
+    spot.replaceChildren(
+      h('p.v-small.s-made', veilName(file.name)),
+      h('p.v-small', `결과는 ${where}부터 적었습니다.`),
+      ...take(file, !matchMedia('(hover: none)').matches).filter(Boolean),
+      ...one.info?.locked ? [h('p.v-small', '받은 파일에는 비밀번호가 걸려 있지 않습니다. 엑셀에서 다시 걸어 두세요.')] : [],
+    );
   }
   function getPart(now) {
     const { columns } = now;
     if (!columns.length) {
       return [];
     }
-    const own = one.info?.type === 'xlsx';
+    const own = one.info?.own;
     const pick = (value, words) => h('label.s-one', h('input', {
       'type': 'radio',
       'name': 'how',
@@ -225,7 +202,7 @@ export function start(code) {
     }, { 'data-key': `copy${x.key}` }));
     return [
       h('h3', '줄마다 결과를 적은 엑셀 받기'),
-      h('p.v-text', own ? '넣으신 파일의 표 오른쪽 빈 칸에 적어 드립니다. 다른 칸은 그대로입니다.' : '값만 옮긴 새 엑셀 파일로 드립니다. 맨 앞의 0은 사라지지 않습니다.'),
+      h('p.v-text', own ? '넣으신 파일의 표 오른쪽 빈 칸에 적어 드립니다. 다른 칸은 그대로입니다.' : one.info?.type === 'xls' ? '값만 옮긴 새 엑셀 파일로 드립니다. 색과 금액·날짜 서식은 옮기지 못합니다. 원래 모양까지 두시려면 엑셀에서 .xlsx로 저장한 다음 넣어 주세요.' : '값만 옮긴 새 엑셀 파일로 드립니다. 맨 앞의 0은 사라지지 않습니다.'),
       h('div.k-how', { 'role': 'radiogroup', 'aria-label': '적을 것' }, pick('mark', '검사 결과만'), pick('dash', '검사 결과와, 하이픈을 넣은 번호'), pick('bare', '검사 결과와, 숫자만 남긴 번호')),
       h('div.go', button('button.btn', '결과 파일 만들기', () => make(now), { 'data-key': 'make' })),
       spot, ...copies, told, area,
@@ -343,7 +320,15 @@ export function start(code) {
       return;
     }
     else {
-      const { columns, left } = draw();
+      let now;
+      try {
+        now = draw();
+      }
+      catch {
+        say(`${nameOf(one.name)}: ${closed('other')}`, true); // 까닭을 모를 때도 ‘읽고 있습니다’로 멈춰 있지 않는다
+        return;
+      }
+      const { columns, left } = now;
       say(columns.length ? '읽었습니다. 아래에 적었습니다.' : left.length ? '아래에서 볼 칸을 골라 주세요.' : '번호가 든 칸을 찾지 못했습니다. 아래를 보아 주세요.', !columns.length);
       one.rest && say(`한 번에 한 파일만 봅니다. ‘${nameOf(one.name)}’만 읽었고, 나머지 ${comma(one.rest)}개는 읽지 않았습니다. 하나씩 넣어 주세요.`, true);
       result.querySelector('h2').focus({ preventScroll: true });

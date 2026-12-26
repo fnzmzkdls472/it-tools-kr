@@ -1,6 +1,6 @@
 // 칸에 적힌 것에서 번호를 꺼낸다. 하이픈과 띄어쓰기, 전각 숫자는 여러 사람이 여러 모양으로 적는다
 const EMPTY = /[\u00AD\u200B-\u200F\u2060\uFEFF]/g;
-const DASH = /[\u2010-\u2015\u2212\u30FC\u3161\u1173\u02D7~]/g; // NFKC 가 한글 ㅡ(3161)를 1173 으로 바꾼다
+const DASH = /[\u2010-\u2015\u2043\u2212\u223C\u30FC\u3161\u1173\u2500\u2501\u02D7~]/g; // 한글 모음 ㅡ(3161)는 NFKC 를 지나면 1173 이 된다
 const clean = value => String(value ?? '').normalize('NFKC').replace(EMPTY, '').replace(DASH, '-').trim();
 const LETTERS = { 'o': '0', 'q': '0', 'i': '1', 'l': '1', '|': '1', 's': '5', 'b': '8', 'z': '2' }; // 숫자로 잘못 적기 쉬운 글자
 const bare = text => text.replace(/[\s\-._/'"`]/g, '');

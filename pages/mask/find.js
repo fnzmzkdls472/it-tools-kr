@@ -126,7 +126,7 @@ export async function find(book, rest = async () => {}) {
         kind && kinds.set(i, kind);
       }
     });
-    const marks = row => rows.get(row).filter(isMark).length;
+    const marks = row => rows.get(row).filter(i => isMark(i) && !/^법인(?:등록)?번호$/.test(flat(s.value[i]))).length;
     // 머리글 줄인지. 글자만 셋 넘게 늘어서 있고, 바로 아래에도 그 칸들이 거의 채워져 있다
     const isHead = (row) => {
       const list = rows.get(row);

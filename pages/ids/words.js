@@ -82,9 +82,9 @@ export const veil = text => half(text).replace(LOST, '$1$2******').replace(LONG,
 const EXACT = new RegExp(`(^|\\D)(${BORN}${BIT}{0,8}[1-8])\\d{6}(?!\\d)`, 'g');
 export const veilName = name => half(name).replace(EXACT, '$1$2******');
 // 다른 칸에 적은 주민등록번호도 가린다. 어느 칸이든 법인등록번호로 보이는 것만 다 보인다
-function mayBePerson(digits, text) {
+function mayBePerson(kind, digits, text) {
   const n = digits.length;
-  if (n < 11 || likeFirm(digits) || /^\s*\d{3}\s*-\s*\d\d\s*-/.test(text)) { // 123-45-678901 처럼 한 자리 더 적은 사업자등록번호
+  if (n < 11 || ((n === SIZE.firm || kind === 'firm') && likeFirm(digits)) || /^\s*\d{3}\s*-\s*\d\d\s*-/.test(text)) { // 123-45-678901 처럼 한 자리 더 적은 사업자등록번호
     return false;
   }
   const full = digits.padStart(SIZE.person, '0');
@@ -94,7 +94,7 @@ export function seen({ state, kind, digits, text, other, full }) {
   if (['text', 'lost', 'mask', 'many'].includes(state)) {
     return short(veil(text));
   }
-  const person = kind === 'person' || other === 'person' || mayBePerson(full || digits, text);
+  const person = kind === 'person' || other === 'person' || mayBePerson(kind, full || digits, text);
   return ['letter', 'short', 'long', 'zero'].includes(state) ? asWritten(person, text) : shape(person ? 'person' : other || kind, full || digits, true);
 }
 

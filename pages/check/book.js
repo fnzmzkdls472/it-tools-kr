@@ -114,8 +114,8 @@ export function look(code) {
   if (/E[+-]|\?\/|General|G\/표준/i.test(first)) {
     return {};
   }
-  if (/^\s*0{2,}\s*$/.test(first)) { // '0000': 7 이 0007 로 보인다. 사번이나 우편번호다
-    return { places: 0, zeros: first.trim().length };
+  if (/^\s*0[0-]*0\s*$/.test(first)) { // '0000': 7 이 0007 로 보인다. 사번이나 우편번호다. '000000-0000000' 은 주민등록번호다
+    return { places: 0, zeros: first.replace(/[^0]/g, '').length };
   }
   const thousands = /,+(?=[^0#?,]*$)/.exec(first.split('.')[0]) && !/[0#?],[0#?]/.test(first) ? 3 : /,(?=\s*$)/.test(first) ? 3 : 0;
   return { places: (/\.([0#?]+)/.exec(first)?.[1].length ?? 0) + (first.includes('%') ? 2 : 0) - thousands };

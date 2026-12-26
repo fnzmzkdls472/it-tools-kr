@@ -22,10 +22,11 @@ function counted() {
 // 엑셀 화면에 보이는 대로. 날짜는 글로, '0000' 서식의 7 은 '0007' 로. late: 날짜를 1904년부터 세는 파일. 시각과 몇 백 시간까지의 길이는 어느 쪽이나 같다
 const shown = (one, look, late) => look?.date ? dayText(late && one >= 366 ? one + 1462 : one, one % 1 ? 1 : 0) : look?.zeros && Number.isInteger(one) && one >= 0 ? String(one).padStart(look.zeros, '0') : one;
 
-function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, hiddenCols, merges }, looks, late) {
-  const [rows, count] = [[], counted()];
+function fromSheet({ name, state, row, col, kind, value, style, formula, hiddenRows, hiddenCols, merges }, looks, late) {
+  const [rows, count, blind] = [[], counted(), []];
   for (let i = 0; i < row.length; i++) {
     const one = value[i];
+    formula?.[i] >= 0 && one === '' && blind.push([row[i] - 1, col[i] - 1]);
     if (one !== '') {
       if (!rows[row[i] - 1]) {
         rows[row[i] - 1] = [];
@@ -36,10 +37,10 @@ function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, hidd
   }
   const wide = rows.reduce((n, x) => Math.max(n, x?.length ?? 0), 0);
   const tucked = (hiddenCols ?? []).flatMap(([a, b]) => Array.from({ length: Math.max(0, Math.min(b, wide) - a + 1) }, (_, k) => a - 1 + k));
-  return { name, state, rows, merges, hidden: Array.from(hiddenRows ?? [], r => r - 1).filter(r => rows[r]), tucked };
+  return { name, state, rows, merges, hidden: Array.from(hiddenRows ?? [], r => r - 1).filter(r => rows[r]), tucked, blind, shut: hiddenCols ?? [] };
 }
 // 빈 줄과 빈 칸을 채워서 고르게 한다
-const even = sheets => sheets.map(({ name, state = 'visible', rows, hidden = [], tucked = [], merges = [] }) => ({ name, state, hidden, tucked, merges, rows: Array.from(rows, cells => Array.from(cells ?? [], x => x ?? '')) }));
+const even = sheets => sheets.map(({ name, state = 'visible', rows, hidden = [], tucked = [], merges = [], blind = [], shut = [] }) => ({ name, state, hidden, tucked, merges, blind, shut, rows: Array.from(rows, cells => Array.from(cells ?? [], x => x ?? '')) }));
 
 // 묶음의 첫 조각 이름이 엑셀의 것인지
 const isExcel = bytes => /^(?:\[Content_Types\]\.xml|_rels\/|docProps\/|xl\/)/.test(String.fromCharCode(...bytes.subarray(30, 60)));
