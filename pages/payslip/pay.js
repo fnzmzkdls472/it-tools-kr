@@ -14,9 +14,10 @@ const DRAFT = /초안|가안|예상|예정|복사|사본|원본|이전|수정 ?�
 // 칸을 부르는 이름. 고친 뜻을 다른 달의 같은 칸에도 쓰려고 자리가 아니라 이름으로 부른다
 export const keyOf = ({ groups, text }) => `${flat(groups.join('/'))}|${flat(text)}`;
 
-// 명세서에 적을 항목 이름. 손님이 적은 이름(called)이 먼저다. 제목 안에서 줄을 바꾼 것은 붙이고, 아랫단이 '금액' 뿐이면 윗단 이름을 쓴다
+// 제목 안에서 줄을 바꾼 것은 붙이고, 앞에 붙인 번호와 뒤에 붙인 '(원)' 은 뗀다
 const cleaned = x => spaced(String(x ?? '').replace(/([가-힣])[ \t]*[\r\n]+[ \t]*(?=[가-힣])/g, '$1')).replace(/^[*·ㆍ•▶■□○●-]+\s*|^\d{1,2}[.)]\s*(?=\D)|\s*[:：]$/g, '').replace(/\s*\((?:원|₩|단위 ?: ?원)\)$/, '');
-const SIDE = /^(?:(?:지급|공제|근태)(?:내역|항목|사항)?|근무(?:내역|항목|사항))$/;
+const SIDE = /^(?:(?:지급|공제|근태)(?:내역|항목|사항)?|근무(?:내역|항목|사항))$/; // '금액' 위에 적혀 있어도 항목의 이름이 아닌 윗제목
+// 명세서에 적을 항목 이름. 이름이 같은 것을 가른 이름(label)과 손님이 적은 이름(called)이 먼저다. 아랫단이 '금액' 뿐이면 윗단 이름을 쓴다
 export function nameItem({ text, groups, called, label }) {
   if (label || called) {
     return label || called;
@@ -239,7 +240,7 @@ function asksOf({ columns }, { roles, rows }, names, people) {
 }
 
 // 돈이 적혀 있는데 명세서에 넣지 않은 칸. 막고 물을 일은 아니지만 말해 주어야 한다
-// why: 'apart' 처음 보는 이름이고 대장의 합계에도 들어 있지 않음, 'agreed' 기본급 칸이 따로 있어서 정해 둔 한 달 금액으로 봄, 'sum' 처음 보는 이름이지만 한 분뿐인 대장에서 앞의 것을 더한 금액과 같아 합계로 봄
+// why: 'apart' 처음 보는 이름이고 대장의 합계에도 들어 있지 않음, 'agreed' 기본급 칸이 따로 있어서 정해 둔 한 달 금액으로 봄, 'sum' 처음 보는 이름이지만 한 분뿐인 대장에서 앞의 것을 더한 금액과 같아 합계로 봄, 'second' 합계가 한 벌 더 있는데(1차 | 2차, 변경 전 | 변경 후) 그 묶음은 넣지 않음
 const ASIDE = /번호|계좌|전화|연락|주민|생년|날짜|일자|비고|메모|시급|일급|단가|시간|기준|매출|판매|수주|율$|%/;
 function passedOf({ columns }, { roles, rows, g, d, n }, names, people) {
   const reason = (x, { role, fixed, why }) => {
