@@ -10,6 +10,9 @@ function thirteen(digits) {
   if (born >= '1900' && (born >= FREE || obeys('person', digits))) {
     return 'person';
   }
+  if (!born && /[1-8]/.test(digits[6]) && !/^(?:1[1-9]|2[0-8])\d\d(?:1[1-5]|2[1-4])/.test(digits)) { // 없는 날짜이고 등기소 번호의 꼴도 아니다. 열에 하나는 법인등록번호의 식에도 우연히 맞는다
+    return 'person';
+  }
   return obeys('firm', digits) ? (isOdd(born, digits) ? 'firm' : 'person') : /[09]/.test(digits[6]) ? 'firm' : 'person';
 }
 

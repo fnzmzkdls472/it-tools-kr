@@ -36,7 +36,7 @@ describe('화면에 보일 번호', () => {
     expect(seen(line('biz', '000-2-34560'))).toBe('000-2-34560');
     expect(seen(line('person', '900101-12345678'))).toBe('900101-1*******');
     expect(seen(line('person', '90010-1234567'))).toBe('90010-1******');
-    expect(seen(line('person', '900101123456'))).toBe('9001011*****');
+    expect(seen(line('person', '900101123456'))).toBe('900101******');
   });
 
   it('글자가 섞인 번호는 적힌 대로 보인다', () => {
@@ -74,7 +74,7 @@ describe('까닭', () => {
   it('맨 앞의 0이 빠진 것이 분명하면 그렇게 적고, 그럴 수 있으면 그럴 수 있다고 적는다', () => {
     const [apart, joint] = of('person', '30405-3234567', 304053234567).lines;
     expect([apart.state, seen(apart), mark(apart)]).toEqual(['check', '030405-3******', '확인: 검사 숫자가 맞지 않습니다 (맨 앞의 0도 빠져 있음)']);
-    expect([joint.state, seen(joint), mark(joint)]).toEqual(['short', '3040532*****', '확인: 자릿수가 모자랍니다 (13자리여야 하는데 12자리, 맨 앞의 0이 빠졌을 수 있음)']);
+    expect([joint.state, seen(joint), mark(joint)]).toEqual(['short', '304053******', '확인: 자릿수가 모자랍니다 (13자리여야 하는데 12자리, 맨 앞의 0이 빠졌을 수 있음)']);
     // 0 을 넣어도 있는 날짜가 되지 않으면 그런 말을 하지 않는다
     expect(of('person', '34567-3234567', '30405-1234567', 345673234567).lines.map(x => mark(x))).toEqual(Array.from({ length: 3 }, () => '확인: 자릿수가 모자랍니다 (13자리여야 하는데 12자리)'));
   });

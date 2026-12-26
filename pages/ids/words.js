@@ -63,24 +63,32 @@ function asWritten(person, text) {
     return short(text);
   }
   const dash = text.search(/\d\s*-/) + 1;
-  const last = dash ? text.slice(0, dash).replace(/[\s-]/g, '').length + 1 : FRONT;
+  const all = (text.match(/[^\s-]/g) ?? []).length;
+  const last = dash ? text.slice(0, dash).replace(/[\s-]/g, '').length + 1 : all < 10 ? FRONT : all - 6; // 하이픈이 없고 맨 앞의 0이 빠졌으면 일곱째 숫자가 이미 뒷자리다
   let n = 0;
   return short(text.replace(/[^\s-]/g, x => (n++ < Math.min(last, FRONT) ? x : '*')));
 }
 // 글 속에 주민등록번호로 보이는 것이 있으면 뒷자리를 가린다. 이름 칸에 함께 적는 분도 있다
-export const veil = text => text.replace(/(\d{6}[\s-]{0,3}\d)[\d*]{4,}/g, '$1******');
+// 여섯 자리와 일곱 자리 사이에 무엇이 끼었어도(ㅡ · / 전각) 가린다
+export const veil = text => text.replace(/(\p{Nd}{6}(?:[^\p{L}\p{N}\n]|[ㅡᅳ]){0,3}\p{Nd})[\p{Nd}*]{4,}/gu, '$1******');
 export function seen({ state, kind, digits, text, other, full }) {
   if (['text', 'lost', 'mask', 'many'].includes(state)) {
     return short(veil(text));
   }
   // 사업자등록번호 칸에 적은 주민등록번호도 가린다
-  const person = kind === 'person' || other === 'person' || (kind === 'biz' && digits.length > 10 && other !== 'firm' && Boolean(bornOf(digits)));
+  const whole = digits.padStart(13, '0');
+  const odd = kind === 'firm' && state !== 'ok' && digits.length === 13 && /[1-8]/.test(digits[6]) && Boolean(bornOf(digits)) && !/^(?:1[1-9]|2[0-8])\d\d(?:1[1-5]|2[1-4])/.test(digits); // 날짜로 읽히고 등기소 번호의 꼴이 아니다
+  const person = kind === 'person' || other === 'person' || odd || (kind === 'biz' && other !== 'firm' && (digits.length > 11 || (digits.length > 10 && (Boolean(bornOf(digits)) || (/[3478]/.test(whole[6]) && Boolean(bornOf(whole)))))));
   return ['letter', 'short', 'long', 'zero'].includes(state) ? asWritten(person, text) : shape(person ? 'person' : other || kind, full || digits, true);
 }
 
 export function title(all) {
   const sum = key => all.reduce((n, x) => n + x.counts[key], 0);
   const [bad, blank, count] = [sum('bad') + sum('look') + sum('fix'), sum('blank'), sum('all') - sum('blank')];
+  const hid = all.reduce((n, x) => n + x.lines.filter(y => y.state === 'mask').length, 0);
+  if (hid && !bad) {
+    return count === hid ? `번호 ${comma(hid)}개를 모두 가려 두어서 볼 수 없습니다` : `번호 ${comma(count - hid)}개는 규칙에 맞고, 가린 번호 ${comma(hid)}개는 볼 수 없습니다`;
+  }
   return bad ? `번호 ${comma(count)}개 가운데 ${comma(bad)}개를 다시 보세요` : blank ? `적힌 번호 ${comma(count)}개는 규칙에 맞고, ${comma(blank)}줄은 비어 있습니다` : `번호 ${comma(count)}개가 모두 규칙에 맞습니다`;
 }
 export function countText({ ok, none, blank, look, fix, bad }) {

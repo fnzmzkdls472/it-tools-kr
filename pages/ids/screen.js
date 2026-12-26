@@ -129,24 +129,48 @@ export function start(code) {
   function plansOf({ columns }) {
     const next = new Map();
     const plans = new Map();
+    const nameOf = (x) => {
+      const same = columns.filter(y => y.kind === x.kind && y.sheet === x.sheet);
+      return same.length < 2 ? KINDS[x.kind] : same.filter(y => y.label === x.label).length > 1 || !x.label ? `${letter(x.col)}열 ${KINDS[x.kind]}` : cut(x.label, 20);
+    };
     columns.forEach((x) => {
-      const { rows } = one.sheets[x.sheet];
+      const { rows, merges = [], blind = [], shut = [] } = one.sheets[x.sheet];
       const list = [x.head, ...x.lines.map(y => y.at)].filter(at => at >= 0);
-      const [from, to] = [Math.min(...list), Math.max(...list)];
-      const free = Math.max(0, ...rows.slice(from, to + 1).map(cells => cells.reduce((n, y, i) => (y === '' ? n : i + 1), 0)));
-      const at = Math.max(next.get(x.sheet) ?? 0, free);
+      const [from, to] = list.reduce(([a, b], at) => [Math.min(a, at), Math.max(b, at)], [Infinity, 0]);
+      const free = rows.slice(from, to + 1).reduce((most, cells) => Math.max(most, cells.reduce((n, y, i) => (y === '' ? n : i + 1), 0)), 0);
+      // 값이 빈 식과, 옆으로 합친 칸도 찬 것으로 본다. 두 줄짜리 제목은 윗줄까지 본다
+      const high = [from - 1, from - 2].filter(at => at >= 0 && rows[at].filter(y => y !== '').length > 1).reduce((a, b) => Math.min(a, b), from);
+      const more_ = [
+        ...rows.slice(high, from).map(cells => cells.reduce((n, y, i) => (y === '' ? n : i + 1), 0)),
+        ...blind.filter(([row]) => row >= high && row <= to).map(([, col]) => col + 1),
+        ...merges.filter(([a,, b, right]) => a <= to && b >= high && right < 16000).map(([,,, right]) => right + 1),
+      ].reduce((a, b) => Math.max(a, b), 0);
+      let at = Math.max(next.get(x.sheet) ?? 0, free, more_);
+      const closedCol = col => shut.find(([a, b]) => col + 1 >= a && col + 1 <= b);
+      while (closedCol(at) && closedCol(at)[1] < 16000) { // 숨긴 열은 건너뛴다. 끝까지 숨겼으면 그 자리에 적고 알린다
+        at = closedCol(at)[1];
+      }
       const said_ = markOf(x);
       const wide = how === 'mark' ? 1 : 2;
+      if (at + wide > 16384) { // 엑셀의 마지막 칸(XFD)을 넘는다. 제목 오른쪽의 첫 빈 자리에 적는다
+        const busy = col => rows.slice(from, to + 1).some(cells => (cells[col] ?? '') !== '');
+        at = Math.max(next.get(x.sheet) ?? 0, rows[from].findIndex((y, i) => i > x.col && y === ''));
+        while (busy(at) || busy(at + wide - 1)) {
+          at++;
+        }
+      }
       next.set(x.sheet, at + wide);
-      plans.has(x.sheet) || plans.set(x.sheet, { sheet: x.sheet, head: Math.max(0, x.head), cells: [] });
-      const { cells } = plans.get(x.sheet);
+      plans.has(x.sheet) || plans.set(x.sheet, { sheet: x.sheet, head: Math.max(0, x.head), cells: [], spots: [] });
+      const { cells, spots } = plans.get(x.sheet);
+      spots.push([at, Boolean((one.sheets[x.sheet].shut ?? []).some(([a, b]) => at + 1 >= a && at + 1 <= b))]);
       if (x.head >= 0) {
-        cells.push([x.head, at, columns.length > 1 ? `검사 결과(${KINDS[x.kind]})` : '검사 결과']);
-        wide > 1 && cells.push([x.head, at + 1, columns.length > 1 ? `고친 번호(${KINDS[x.kind]})` : '고친 번호']);
+        cells.push([x.head, at + wide - 1, columns.length > 1 ? `검사 결과(${nameOf(x)})` : '검사 결과']);
+        const fixed = { person: '주민등록번호(고친 번호)', both: '사업자·주민등록번호(고친 번호)' }[x.kind] ?? (columns.length > 1 ? `고친 번호(${nameOf(x)})` : '고친 번호'); // 가리기 도구가 제목으로 알아본다
+        wide > 1 && cells.push([x.head, at, fixed]);
       }
       x.lines.forEach((y) => {
-        cells.push([y.at, at, said_(y)]);
-        wide > 1 && y.state !== 'blank' && cells.push([y.at, at + 1, tidyOf(y, how === 'dash')]);
+        cells.push([y.at, at + wide - 1, said_(y)]);
+        wide > 1 && y.state !== 'blank' && cells.push([y.at, at, tidyOf(y, how === 'dash')]);
       });
     });
     return Array.from(plans.values());
@@ -157,7 +181,7 @@ export function start(code) {
     const mine = making;
     spot.replaceChildren(h('p.v-say', { role: 'status' }, '만들고 있습니다.'));
     const plans = plansOf(now);
-    const own = one.worker && one.info.type === 'xlsx';
+    const own = one.worker && one.info.own;
     const made = await (one.worker ? one.worker.make({ plans }) : fresh(one.sheets, plans)).catch(() => undefined);
     if (mine !== making) {
       return;
@@ -168,14 +192,15 @@ export function start(code) {
     }
     const stem = one.text === undefined ? one.name.replace(/\.[a-z0-9]{1,10}$/i, '') : '번호 명단';
     const file = fileOf({ name: `${stem} (번호 검사).${own && /\.xlsm$/i.test(one.name) ? 'xlsm' : 'xlsx'}`, parts: made.parts });
-    spot.replaceChildren(h('p.v-small.s-made', file.name), ...take(file, !matchMedia('(hover: none)').matches).filter(Boolean), ...one.info?.locked ? [h('p.v-small', '받은 파일에는 비밀번호가 걸려 있지 않습니다. 엑셀에서 다시 걸어 두세요.')] : []);
+    const where = plans.map(({ sheet, spots }) => `${plans.length > 1 ? `‘${cut(one.sheets[sheet].name, 16)}’ 시트의 ` : ''}${spots.map(([at, hid]) => `${letter(at)}열${hid ? '(숨긴 열이라 펼쳐야 보입니다)' : ''}`).join(', ')}`).join(', ');
+    spot.replaceChildren(h('p.v-small.s-made', file.name), h('p.v-small', `결과는 ${where}부터 적었습니다.`), ...take(file, !matchMedia('(hover: none)').matches).filter(Boolean), ...one.info?.locked ? [h('p.v-small', '받은 파일에는 비밀번호가 걸려 있지 않습니다. 엑셀에서 다시 걸어 두세요.')] : []);
   }
   function getPart(now) {
     const { columns } = now;
     if (!columns.length) {
       return [];
     }
-    const own = one.info?.type === 'xlsx';
+    const own = one.info?.own;
     const pick = (value, words) => h('label.s-one', h('input', {
       'type': 'radio',
       'name': 'how',
@@ -202,7 +227,7 @@ export function start(code) {
     }, { 'data-key': `copy${x.key}` }));
     return [
       h('h3', '줄마다 결과를 적은 엑셀 받기'),
-      h('p.v-text', own ? '넣으신 파일의 표 오른쪽 빈 칸에 적어 드립니다. 다른 칸은 그대로입니다.' : '값만 옮긴 새 엑셀 파일로 드립니다. 맨 앞의 0은 사라지지 않습니다.'),
+      h('p.v-text', own ? '넣으신 파일의 표 오른쪽 빈 칸에 적어 드립니다. 다른 칸은 그대로입니다.' : one.info?.type === 'xls' ? '값만 옮긴 새 엑셀 파일로 드립니다. 색과 금액·날짜 서식은 옮기지 못합니다. 원래 모양까지 두시려면 엑셀에서 .xlsx로 저장한 다음 넣어 주세요.' : '값만 옮긴 새 엑셀 파일로 드립니다. 맨 앞의 0은 사라지지 않습니다.'),
       h('div.k-how', { 'role': 'radiogroup', 'aria-label': '적을 것' }, pick('mark', '검사 결과만'), pick('dash', '검사 결과와, 하이픈을 넣어 고친 번호'), pick('bare', '검사 결과와, 숫자만 남겨 고친 번호')),
       h('div.go', button('button.btn', '결과 파일 만들기', () => make(now), { 'data-key': 'make' })),
       spot, ...copies, told, area,
@@ -313,7 +338,15 @@ export function start(code) {
       return;
     }
     else {
-      const { columns, left } = draw();
+      let now;
+      try {
+        now = draw();
+      }
+      catch {
+        say(`${short(one.name)}: ${closed('other')}`, true); // 까닭을 모를 때도 ‘읽고 있습니다’로 멈춰 있지 않는다
+        return;
+      }
+      const { columns, left } = now;
       say(columns.length ? '읽었습니다. 아래에 적었습니다.' : left.length ? '아래에서 볼 칸을 골라 주세요.' : '번호가 든 칸을 찾지 못했습니다. 아래를 보아 주세요.', !columns.length);
       result.querySelector('h2').focus({ preventScroll: true });
     }

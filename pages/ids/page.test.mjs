@@ -49,9 +49,9 @@ describe('손님의 명단', () => {
     await p.press('howdash');
     const rows = await rowsOf(await p.take());
     expect(rows.map(x => x.slice(0, 3))).toEqual(SHOPS);
-    expect(rows.map(x => [x[3], x[4] ?? ''])).toEqual([['검사 결과', '고친 번호'], ['맞음', '000-12-34560'], ['확인: 검사 숫자가 맞지 않습니다', '000-12-34561'], ['확인: 자릿수가 모자랍니다 (10자리여야 하는데 9자리)', '000-12-3456'], ['비어 있음', '']]);
+    expect(rows.map(x => [x[4], x[3] ?? ''])).toEqual([['검사 결과', '고친 번호'], ['맞음', '000-12-34560'], ['확인: 검사 숫자가 맞지 않습니다', '000-12-34561'], ['확인: 자릿수가 모자랍니다 (10자리여야 하는데 9자리)', '000-12-3456'], ['비어 있음', '']]);
     await p.press('howbare');
-    expect((await rowsOf(await p.take())).map(x => x[4] ?? '')).toEqual(['고친 번호', '0001234560', '0001234561', '000-12-3456', '']);
+    expect((await rowsOf(await p.take())).map(x => x[3] ?? '')).toEqual(['고친 번호', '0001234560', '0001234561', '000-12-3456', '']);
     expect(p.asked).toEqual([]);
   });
 
@@ -81,7 +81,7 @@ describe('손님의 명단', () => {
     await p.choose('add', add.value);
     expect(p.all('.k-part h3', p.result)).toHaveLength(4);
     const file = await p.take();
-    expect((await rowsOf(file))[0]).toEqual(['상호', '사업자등록번호', '법인등록번호', '관리번호', '검사 결과(사업자등록번호)', '검사 결과(법인등록번호)', '검사 결과(사업자등록번호)']);
+    expect((await rowsOf(file))[0]).toEqual(['상호', '사업자등록번호', '법인등록번호', '관리번호', '검사 결과(사업자등록번호)', '검사 결과(법인등록번호)', '검사 결과(관리번호)']);
     expect((await rowsOf(file, 1))[0]).toEqual(['상호', '사업자등록번호', '검사 결과(사업자등록번호)']);
     await p.choose(p.keys().find(x => x.startsWith('kind')), 'skip');
     expect(p.all('.k-part h3', p.result)).toHaveLength(3);

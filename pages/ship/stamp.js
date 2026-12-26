@@ -31,7 +31,7 @@ function line(marks, body, row, todo, cell) {
 }
 
 // cells: [[줄, 칸, 글], …] 줄과 칸은 1부터. path: 시트 조각의 이름. 고친 파일의 조각들을 준다
-export async function stamp(bytes, path, cells) {
+export async function stamp(bytes, path, cells, grow = false) { // grow: 파일에 없는 줄은 새로 넣는다
   const files = openZip(bytes);
   const [key, pool, chain] = [path.toLowerCase(), ...[/sharedstrings[^/]*\.xml$/, /calcchain[^/]*\.xml$/].map(test => Array.from(files.keys()).find(x => test.test(x)))];
   const xml = open(files.get(key));
@@ -55,21 +55,32 @@ export async function stamp(bytes, path, cells) {
     rows.get(row).set(col, text);
   });
   let [at, formula] = [0, false];
+  const order = Array.from(rows.keys()).sort((a, b) => a - b);
+  const until = (end) => { // 줄이 통째로 비어 파일에 없는 것은 새로 넣는다
+    let some = '';
+    while (grow && order.length && order[0] < end) {
+      const row = order.shift();
+      some += rows.has(row) ? line(` r="${row}"`, '', row, rows.get(row), cell) : '';
+      rows.delete(row);
+    }
+    return some;
+  };
   const made = xml.replace(/(<sheetData\b[^>]*>)([\s\S]*?)(<\/sheetData>)/, (_, a, inner, b) => a + inner.replace(ROW, (whole, marks, body = '') => {
     const r = /\br="(\d+)"/.exec(marks);
     at = r ? Number(r[1]) : at + 1;
+    const before = until(at);
     const todo = rows.get(at);
     if (!todo) {
-      return whole;
+      return before + whole;
     }
     rows.delete(at);
     formula ||= body.includes('<f');
-    return line(marks, body, at, todo, cell);
-  }) + b);
+    return before + line(marks, body, at, todo, cell);
+  }) + until(Infinity) + b);
   if (rows.size) { // 적을 줄이 파일에 없다
     throw new Error('row');
   }
-  const wide = Math.max(...cells.map(x => x[1]));
+  const wide = cells.reduce((n, x) => Math.max(n, x[1]), 0);
   changed.set(key, made.replace(/(<dimension ref="[A-Z]+\d+:)([A-Z]+)(\d+")/, (all, a, end, b) => column(end) < wide ? a + letter(wide - 1) + b : all));
   if (added.size) {
     const list = Array.from(added.keys(), text => `<si><t xml:space="preserve">${inText(text)}</t></si>`).join('');
