@@ -30,6 +30,12 @@ describe('결과 적기', () => {
     expect([sheet.includes('COUNTA(B2:B3)'), sheet.includes('width="30"')]).toEqual([true, true]);
   });
 
+  it('번호가 든 칸도 작업자가 찾아서 보낸다. 칸이 많은 파일에서 화면이 멈추지 않는다', async () => {
+    const { info } = await session(make({ 명단: { rows: ROWS } }), { name: '명단.xlsx' });
+    const { found, others, tried } = structuredClone(info).found; // 작업자가 화면에 보낼 때처럼 베낀다
+    expect([found.map(x => [x.sheet, x.col, x.kind, x.rows.length]), others, tried]).toEqual([[[0, 1, 'biz', 2]], [], new Set()]);
+  });
+
   it('시트 둘에 함께 적는다', async () => {
     const s = await session(make({ 가: { rows: ROWS }, 나: { rows: ROWS } }), { name: '명단.xlsx' });
     const again = await session(await bytesOf((await s.make({ plans: [plan[0], { ...plan[0], sheet: 1 }] })).parts), { name: '명단.xlsx' });
@@ -51,6 +57,20 @@ describe('결과 적기', () => {
     const s = await session(text(rows), { name: '명단.csv' });
     const again = await session(await bytesOf((await s.make({ plans: [{ sheet: 0, head: 0, cells: [[0, 5, '검사 결과'], [1, 5, '맞음']] }] })).parts), { name: '명단.xlsx' });
     expect(again.info.sheets[0].rows.map(x => [1, 2, 3, 4].map(i => x[i] ?? ''))).toEqual([['사업자번호', '공급가액', '거래처코드', '비고 금액'], ['0001234560', 1200000, '0012', '100'], ['0001234561', -3500, '0013', '없음'], ['0008100009', 0, '0014', '']]);
+  });
+
+  it('원 표시가 붙은 금액, 쉼표를 찍은 칸, 0을 줄표로 적은 칸도 숫자로 옮긴다. 계좌번호와 날짜는 글 그대로다', async () => {
+    const rows = [
+      ['사업자번호', '배달료', '실지급액', '전월미수', '원천세(3.3%)', '출자좌수', '12월', '계좌번호', '급여통장', '매출일', '비고'],
+      ['0001234560', '"312,000"', '"₩299,208"', '6171000', '"-10,296"', '100', '"3,300"', '110123000000', '110123000000', '20261226', '1'],
+      ['0001234561', '0', '"\\ 1,000"', ' - ', '-2496', '0', '80', '110123000001', '110123000001', '20261201', '없음'],
+    ];
+    const s = await session(text(rows), { name: '정산.csv' });
+    const again = await session(await bytesOf((await s.make({ plans: [{ sheet: 0, head: 0, cells: [[0, 11, '검사 결과'], [1, 11, '맞음']] }] })).parts), { name: '정산.xlsx' });
+    expect(again.info.sheets[0].rows.slice(1).map(x => x.slice(1, 11))).toEqual([
+      [312000, 299208, 6171000, -10296, 100, 3300, '110123000000', '110123000000', '20261226', '1'],
+      [0, 1000, ' - ', -2496, 0, 80, '110123000001', '110123000001', '20261201', '없음'],
+    ]);
   });
 
   it('번호가 없는 시트도 함께 옮기고, 숨긴 시트와 빈 시트는 옮기지 않는다', async () => {

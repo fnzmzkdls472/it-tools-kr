@@ -101,6 +101,43 @@ describe('화면', () => {
     expect((await read(file))[0].rows[1]).toEqual(['별빛상사', '000-12-34560', '맞음']);
   });
 
+  it('끝자리만 바꾼 번호를 여러 칸에 적고 한 칸만 남겨 보아도, 맞는지 틀린지 답하지 않는다', async () => {
+    const p = load();
+    await p.pick('직원.xlsx', book([['성명', '주민등록번호 1', '주민등록번호 2', '주민등록번호 3'], ['김보기', '900101-1234565', '900101-1234566', '900101-1234567']]));
+    for (const key of p.keys().filter(x => x.startsWith('kind')).slice(1)) {
+      await p.choose(key, 'skip');
+    }
+    expect(p.all('.k-part', p.result)).toHaveLength(1);
+    expect(p.groups().map(([name]) => name)).toEqual(['시험 삼아 적은 번호 같습니다']);
+  });
+
+  it('한 시트에 같은 제목의 칸이 둘이면 몇째 열인지도 적는다', async () => {
+    const p = load();
+    await p.pick('강사.xlsx', book([['성명', '주민등록번호', '보호자', '주민등록번호'], ['김보기', '900101-1234567', '이하늘', '901332-1234567'], ['박구름', '901332-2234567', '최나무', '901332-2234567']]));
+    expect(p.all('.k-part h3', p.result).map(x => x.textContent)).toEqual(['‘주민등록번호’ 칸(B열)', '‘주민등록번호’ 칸(D열)']);
+    expect(p.keys().filter(x => x.startsWith('copy')).map(x => p.by(x).textContent)).toEqual(['‘주민등록번호’ 칸(B열)의 결과만 복사하기', '‘주민등록번호’ 칸(D열)의 결과만 복사하기']);
+  });
+
+  it('번호 칸에 적은 긴 글은 좁은 화면에서 줄을 바꾼다', async () => {
+    const p = load();
+    await p.pick('거래처.xlsx', book([...SHOPS, ['구름식품', '사업자등록증을 다시 받아서 적기로 함']]));
+    expect(p.all('.k-num.k-long', p.result).map(x => x.textContent)).toEqual(['사업자등록증을 다시 받아서 적기로 함']);
+  });
+
+  it('파일을 읽는 사이에 붙여 넣기 화면을 열면, 다 읽은 다음에도 적던 글이 그대로 있다', async () => {
+    const p = load();
+    const [input] = p.all('#file');
+    Object.defineProperty(input, 'files', { configurable: true, value: [Object.assign(new Blob([book(SHOPS)]), { name: '거래처.xlsx' })] });
+    input.dispatchEvent(new p.window.Event('change', { bubbles: true }));
+    expect(p.said()).toContain('읽고 있습니다.');
+    p.document.getElementById('paste').click();
+    p.by('pasted').value = '000-81-00009';
+    await settle(500);
+    expect([p.by('pasted')?.value, p.said(), p.all('#drop.busy').length]).toEqual(['000-81-00009', '', 0]);
+    await p.paste('000-81-00009');
+    expect(p.title()).toBe('번호 1개가 모두 규칙에 맞습니다');
+  });
+
   it('모두 가린 번호이면 맞다고도 틀렸다고도 하지 않는다', async () => {
     const p = load();
     await p.pick('직원.xlsx', book([['성명', '주민등록번호'], ['김보기', '900101-1******'], ['이하늘', '910202-2******']]));

@@ -1,8 +1,9 @@
 // 칸에 적힌 것에서 번호를 꺼낸다. 하이픈과 띄어쓰기, 전각 숫자는 여러 사람이 여러 모양으로 적는다
 const EMPTY = /[\u00AD\u200B-\u200F\u2060\uFEFF]/g;
 const DASH = /[\u2010-\u2015\u2043\u2212\u223C\u30FC\u3161\u1173\u2500\u2501\u02D7~]/g; // 한글 모음 ㅡ(3161)는 NFKC 를 지나면 1173 이 된다
-const ORDER = /^\(?\d{1,3}[.)]\s*(?=\d{5,6}\s?-\s?\d|\d{3}-\d\d-\d|(?:\d{10}|\d{13})(?!\d))/; // 번호 앞에 붙인 차례: '1. 000-12-34560'
-export const clean = value => String(value ?? '').replace(/[①-⑳]/g, ' ').normalize('NFKC').replace(EMPTY, '').replace(DASH, '-').trim().replace(ORDER, '');
+const ORDER = /^\(?\d{1,3}(?:[.)]\s*(?=\d{5,6}\s?-\s?\d|\d{3}-\d\d-\d)|(?:\)|\.\s)\s*(?=(?:\d{10}|\d{13})(?!\d)))/; // 번호 앞에 붙인 차례: '1. 000-12-34560'. '12.3456789012345' 는 비율이다
+const RING = /(^|[^①-⑳])[①-⑳](?![①-⑳])/g; // 하나만 있으면 순번이고, 이어져 있으면 번호의 숫자다
+export const clean = value => String(value ?? '').replace(RING, '$1 ').normalize('NFKC').replace(EMPTY, '').replace(DASH, '-').trim().replace(ORDER, '');
 const DATE = /^(?:19|20)\d\d\s?[-./]\s?(?:0?[1-9]|1[0-2])\s?[-./]\s?(?:0?[1-9]|[12]\d|3[01])\.?(?:\s\d{1,2})?$/; // 뒤의 두 자리는 '출력일시: 2026-12-26 09:12' 에서 잘린 시각
 const PHONE = /^\s*\(?0\d{1,2}[-.\s)]{1,3}\d{3,4}[-.\s]{1,3}\d{4}\s*$/;
 export const isPhone = value => PHONE.test(clean(value)); // 031-000-0000 도 사업자등록번호처럼 열 자리다
@@ -16,6 +17,9 @@ const once = list => Array.from(new Set(list));
 export function numberIn(value) {
   if (typeof value === 'number') {
     return Number.isInteger(value) && value > 0 && value < 1e15 ? { digits: String(value) } : { digits: '', state: value === 0 ? 'blank' : 'text' };
+  }
+  if (/^\d[\d-]*$/.test(value) && !DATE.test(value)) { // 숫자와 하이픈뿐인 글. 큰 파일의 칸이 거의 이렇다
+    return { digits: value.replaceAll('-', '') };
   }
   const text = clean(value);
   if (!text || /^[-\s.]+$/.test(text)) {

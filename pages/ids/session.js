@@ -5,16 +5,21 @@ import { write } from '../rescue/grid.js';
 import { sheetOf } from '../ship/out.js';
 import { readFile } from '../ship/read.js';
 import { stamp } from '../ship/stamp.js';
+import { columnsOf } from './find.js';
 
 // 금액 칸의 글을 수로 바꾼다. CSV 와 붙여 넣은 표에서는 모두 글이라서, 그대로 두면 엑셀에서 합계가 0 이 된다. 번호와 코드는 건드리지 않는다
-const MONEY = /금액|지급액|수령액|공급가|세액|부가세|단가|수량|합계|급여|수당|잔액/;
-const NUMBER = /^-?(?:\d{1,3}(?:,\d{3})+|0|[1-9]\d{0,11})$/;
+// 세 자리마다 쉼표를 찍은 칸은 제목이 무엇이든 금액이다. 쉼표가 없으면 제목으로 안다
+const MONEY = /금액|지급액|수령액|공급가|세액|부가세|단가|수량|합계|급여|수당|잔액|매출|매입|미수|미지급|월세|보험|연금|기본급|식대|[건일횟좌]수|[료비세금액](?:$|[\s(])/;
+const NOT = /번호|코드|계좌|통장|사번/;
+const WHEN = /(?:일자?|날짜|일시)$/; // ‘매출일’에 20261226 이라고 적은 것
+const NUMBER = /^[₩￦\\]?\s?-?[₩￦\\]?\s?(?:\d{1,3}(?:,\d{3})+|0|[1-9]\d{0,11})$/;
+const isEmpty = x => typeof x === 'string' && /^\s*-?\s*$/.test(x); // 회계 서식의 0 은 '-' 로 나온다
 function amounts(rows, head) {
   rows[head]?.forEach((title, col) => {
-    const list = rows.slice(head + 1).filter(x => x[col] !== '');
-    const isMoney = MONEY.test(title) && !/번호|코드/.test(title) && list.length > 0 && list.every(x => typeof x[col] === 'number' || NUMBER.test(String(x[col]).trim()));
-    isMoney && list.forEach((x) => {
-      x[col] = Number(String(x[col]).replaceAll(',', ''));
+    const list = rows.slice(head + 1).filter(x => !isEmpty(x[col]));
+    const isMoney = list.length > 0 && !NOT.test(title) && ((MONEY.test(title) && !WHEN.test(String(title).trim())) || list.some(x => /\d,\d{3}/.test(x[col])));
+    isMoney && list.every(x => typeof x[col] === 'number' || NUMBER.test(String(x[col]).trim())) && list.forEach((x) => {
+      x[col] = Number(String(x[col]).replace(/[,₩￦\\\s]/g, ''));
     });
   });
 }
@@ -52,7 +57,7 @@ export async function session(bytes, { name = '', password, rest = async () => {
     return { info: { shut: 'blank' }, make: async () => undefined };
   }
   return {
-    info: { type, locked, sheets, own: Boolean(paths) },
+    info: { type, locked, sheets, own: Boolean(paths), found: columnsOf(sheets) }, // 칸이 많은 파일에서는 몇 초가 걸린다. 여기서 찾아야 화면이 멈추지 않는다
     make: async ({ plans }) => {
       if (!paths) {
         return fresh(sheets, plans);

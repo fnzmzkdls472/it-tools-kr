@@ -20,6 +20,7 @@
 .k-table b{font-weight:700;color:var(--ink)}
 .k-table small{display:block;color:var(--sub);font-size:14.5px;line-height:1.5}
 .k-num{display:block;white-space:nowrap;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.k-num.k-long{white-space:normal;overflow-wrap:anywhere}
 .k-num mark{padding:0 .14em;background:var(--yellow);color:inherit}
 .k-same{display:flex;flex-wrap:wrap;gap:2px 22px;margin:4px 0 0;padding:0;list-style:none}
 .k-same li{display:flex;flex-wrap:wrap;gap:0 8px;color:var(--sub);font-variant-numeric:tabular-nums}
@@ -28,4 +29,5 @@
 .k-how .s-one{margin-top:0;border-radius:0}
 .k-paste{display:grid;gap:12px;max-width:820px;margin-top:14px}
 .k-paste textarea{font-variant-numeric:tabular-nums;line-height:1.6}
+#result .s-link{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .hero h1{overflow-wrap:anywhere}

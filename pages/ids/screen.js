@@ -16,6 +16,7 @@ import { fresh, hire } from './session.js';
 import { PICKS, REASONS, closed, comma, countText, monthly, noteOf, reasonOf, seen, title, veil, veilName } from './words.js';
 
 const FEW = 12; // 까닭마다 먼저 보일 줄
+const LONG = 16; // 번호보다 긴 글은 좁은 화면에서 줄을 바꾼다
 const MOST = 500; // 다 펴도 이보다 많이 그리지 않는다. 나머지는 결과 파일에서 본다
 const PASTED = '붙여 넣은 표';
 const [ROW, HEAD, CELL] = [{ role: 'row' }, { role: 'rowheader', scope: 'row' }, { role: 'cell' }]; // 표의 줄을 접히게 해 두어서, 표라는 것을 따로 알려 준다
@@ -64,12 +65,12 @@ export function start(code) {
   const keyOf = x => `${x.sheet}.${x.col}.${x.head}.${x.rows[0].at}`;
   function work() {
     const day = today();
-    one.found ??= columnsOf(one.sheets, one.text !== undefined); // 큰 파일은 한 번만 찾는다
-    const { found, others } = one.found;
+    one.found ??= one.info.found ?? columnsOf(one.sheets, true); // 파일은 작업자가 찾아 둔다. 붙여 넣은 것은 여기서 찾는다
+    const { found, others, tried } = one.found;
     const all = [...found, ...others.map(x => ({ ...x, kind: '', aside: true }))].map(x => ({ ...x, key: keyOf(x) }));
     const picked = all.map(x => ({ ...x, kind: kinds[x.key] ?? x.kind }));
     const looked = picked.filter(x => x.kind && x.kind !== 'skip').map(x => [x, linesOf(x, day, x.kind)]);
-    probed(looked.flatMap(([, lines]) => lines)); // 끝자리만 바꾼 것을 여러 칸에 나누어 적어도 함께 센다
+    probed(looked.flatMap(([, lines]) => lines), tried); // 끝자리만 바꾼 것을 여러 칸에 나누어 적어도 함께 센다
     const columns = looked.map(([x, lines]) => ({ ...x, ...reckon(x, day, x.kind, lines) }));
     columns.forEach(({ sheet, lines }) => {
       const hidden = new Set(one.sheets[sheet].hidden);
@@ -77,7 +78,13 @@ export function start(code) {
     });
     return { columns, left: picked.filter(x => !x.kind || x.kind === 'skip') };
   }
-  const placeOf = ({ sheet, col, label }) => [one.sheets.filter(x => x.state === 'visible').length > 1 && `‘${cut(one.sheets[sheet].name, 16)}’ 시트`, label ? `‘${cut(label.replace(/\s+/g, ' '), 24)}’ 칸` : `${letter(col)}열`].filter(Boolean).join('의 ');
+  function placeOf({ sheet, col, label }) {
+    const isTwin = [...one.found.found, ...one.found.others].some(x => x.sheet === sheet && x.col !== col && x.label === label); // 한 시트에 같은 제목의 칸이 둘이면 몇째 열인지도 적는다
+    return [
+      one.sheets.filter(x => x.state === 'visible').length > 1 && `‘${cut(one.sheets[sheet].name, 16)}’ 시트`,
+      label ? `‘${cut(label.replace(/\s+/g, ' '), 24)}’ 칸${isTwin ? `(${letter(col)}열)` : ''}` : `${letter(col)}열`,
+    ].filter(Boolean).join('의 ');
+  }
 
   // ---- 위: 몇 개를 보았고 몇 개를 다시 볼지
   function topPart({ columns }) {
@@ -89,7 +96,7 @@ export function start(code) {
 
   // ---- 칸 하나
   const rowText = ({ at }) => `${comma(at + 1)}줄`;
-  const numberOf = x => h('span.k-num', ...(x.state === 'letter' ? seen(x).split(/([^\d\s*-]+)/).map((bit, i) => (i % 2 ? h('mark', bit) : bit)) : [seen(x)])); // 섞인 글자는 0과 O처럼 닮은 것이 많아 노랗게 칠한다
+  const numberOf = x => h(`span.k-num${seen(x).length > LONG ? '.k-long' : ''}`, ...(x.state === 'letter' ? seen(x).split(/([^\d\s*-]+)/).map((bit, i) => (i % 2 ? h('mark', bit) : bit)) : [seen(x)])); // 섞인 글자는 0과 O처럼 닮은 것이 많아 노랗게 칠한다
   const lineRow = x => h('tr', ROW, h('th', HEAD, rowText(x), x.veiled && h('small', '숨긴 줄')), h('td', CELL, x.name && h('b', cut(x.name))), h('td', CELL, numberOf(x), noteOf(x) && h('small', noteOf(x))));
   const twinRow = ({ lines }) => h('tr', ROW, h('td', { ...CELL, colSpan: 3 }, h('span.k-num', seen(lines[0])), h('ul.k-same', ...lines.slice(0, FEW).map(y => h('li', h('span', rowText(y)), y.name && h('b', cut(y.name, 24)))), lines.length > FEW && h('li', `밖에 ${comma(lines.length - FEW)}줄`))));
   function group(key, rows, make, words) {
@@ -198,7 +205,7 @@ export function start(code) {
       const from = x.lines[0].at;
       const text = Array.from({ length: last - from + 1 }, (_, i) => (by.has(from + i) ? said_(by.get(from + i)) : '')).join('\r\n');
       told.textContent = await copy(text, area)
-        ? one.text === undefined ? `복사했습니다. 원래 엑셀의 ${comma(from + 1)}줄에 맞춰 빈 칸에 붙여 넣으세요.` : `복사했습니다. 번호를 복사해 온 곳의 ${from ? `위에서 ${comma(from + 1)}번째` : '첫'} 줄에 맞춰 빈 칸에 붙여 넣으세요.`
+        ? one.text === undefined ? `복사했습니다. 원래 엑셀의 ${comma(from + 1)}번째 줄에 맞춰 빈 칸에 붙여 넣으세요.` : `복사했습니다. 번호를 복사해 온 곳의 ${from ? `위에서 ${comma(from + 1)}번째` : '첫'} 줄에 맞춰 빈 칸에 붙여 넣으세요.`
         : '여기서는 저절로 복사되지 않습니다. 아래 글을 길게 눌러 모두 고른 다음 복사하세요.';
     }, { 'data-key': `copy${x.key}` }));
     return [
@@ -236,7 +243,7 @@ export function start(code) {
   function lostPart({ left }) {
     return [
       h('h2', { tabIndex: -1 }, left.length ? '어느 칸을 볼지 골라 주세요' : '번호가 든 칸을 찾지 못했습니다'),
-      h('p.v-text', left.length ? '무슨 번호인지 알 수 없는 칸만 있습니다. 아래에서 칸과 번호의 종류를 고르시면 봅니다.' : '사업자등록번호나 주민등록번호가 줄마다 하나씩 적힌 엑셀이면 읽습니다. 번호가 든 칸만 복사해서 붙여 넣으셔도 됩니다.'),
+      h('p.v-text', left.length ? '무슨 번호인지 알 수 없는 칸만 있습니다. 아래에서 칸과 번호의 종류를 고르시면 봅니다.' : '사업자등록번호나 주민등록번호가 줄마다 하나씩 적힌 엑셀이면 읽습니다. 번호가 든 칸만 복사해서 붙여 넣으셔도 됩니다. 번호 하나를 여러 칸에 나누어 적으셨으면 한 칸에 이어 적어 넣어 주세요.'),
     ];
   }
 
@@ -275,7 +282,7 @@ export function start(code) {
         if (box.value) {
           Object.assign(event.target.querySelector('button'), { disabled: true, textContent: '여는 중' });
           await readFile(one, box.value);
-          after();
+          find('pasted') || after(); // 그 사이에 붙여 넣기 화면을 열었으면 덮지 않는다
         }
       },
     }, h('label', h('span', one.info.shut === 'wrong' ? '비밀번호가 맞지 않습니다. 다시 적어 주세요.' : '파일을 열 때 쓰는 비밀번호입니다. 이 화면 안에서만 쓰고 남기지 않습니다.'), box), h('button.btn', { type: 'submit' }, '열기'))));
@@ -389,6 +396,12 @@ export function start(code) {
 
   // ---- 표나 번호를 붙여 넣기
   function pasting(text = '') {
+    if (drop.classList.contains('busy')) { // 읽던 큰 파일이 뒤늦게 이 화면을 덮어, 적던 글을 지우지 않게 한다
+      turn += 1;
+      reading?.worker?.stop();
+      drop.classList.remove('busy');
+      say('');
+    }
     const box = h('textarea.s-text', { 'rows': 8, 'spellcheck': false, 'autocomplete': 'off', 'aria-label': PASTED, 'data-key': 'pasted', 'value': text });
     const warn = h('p.v-say.s-bad', { role: 'status' });
     const back = () => { // 하던 것이 있으면 그 자리로 돌아간다

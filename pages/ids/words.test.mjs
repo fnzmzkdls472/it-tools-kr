@@ -1,7 +1,7 @@
 // 화면과 결과 파일에 적을 말. 번호는 모두 지어낸 것이다
 import { describe, expect, it } from 'vitest';
 import { reckon } from './desk.js';
-import { REASONS, countText, mark, monthly, noteOf, reasonOf, seen, title, veil } from './words.js';
+import { REASONS, closed, countText, mark, monthly, noteOf, reasonOf, seen, title, veil } from './words.js';
 
 const TODAY = '2026-12-26';
 const of = (kind, ...values) => reckon({ kind, rows: values.map((value, at) => ({ at, value, name: '김보기' })) }, TODAY);
@@ -89,8 +89,15 @@ describe('까닭', () => {
 
   it('결과 칸의 말. 주민등록번호가 결과 칸에 다시 적히지 않는다', () => {
     expect([mark(line('biz', '000-12-34560')), mark(line('biz', '')), mark(line('person', '210101-3000000')), mark(line('person', '900101-1******'))]).toEqual(['맞음', '비어 있음', '날짜와 자릿수 맞음(검사 숫자가 없는 번호)', '가린 번호']);
-    expect(mark(line('biz', '000-12-34560'), 2)).toBe('맞음, 같은 번호가 2줄에 또 있음');
+    expect(mark(line('biz', '000-12-34560'), 2)).toBe('맞음, 같은 번호가 모두 3번 적혀 있음'); // 2: 같은 번호가 적힌 다른 줄의 수. '2줄' 이라고 하면 둘째 줄로 읽는다
     expect(mark(line('person', '900101-1234567'))).not.toMatch(/\d{6}/);
+  });
+});
+
+describe('읽지 못한 파일', () => {
+  it('거래처나 직원 명단에는 없는 기간을 바꾸라고 하지 않는다', () => {
+    expect([closed('long'), closed('blank')]).toEqual(['글이 든 줄이 6만 줄을 넘는 파일입니다. 파일을 나누어 넣어 주세요.', '적힌 것이 없는 파일입니다. 다른 파일인지 보아 주세요.']);
+    ['xls', 'cipher', 'zip', 'torn', 'empty', 'zeros', 'packed', 'other', 'json', 'blank', 'page', 'xlsb', 'long', 'big'].forEach(why => expect(closed(why), why).not.toMatch(/기간|undefined/));
   });
 });
 

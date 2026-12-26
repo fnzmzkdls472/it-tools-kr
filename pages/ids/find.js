@@ -35,7 +35,7 @@ export function kindOf(label) {
 const NAME = /성명|이름|상호|업체|거래처|회사|법인명|고객|소득자|근로자|근무자|직원|사원|기부자|후원자|회원|조합원|사업자명|공급받는자|대표|교인|강사|신청인|신청자|가입자|대상자|수급자|입주자|계약자|예금주|매장|가맹점|사업장|협력사|매입처|매출처|납품처|공급처|기관|단체|지점|원생|원아|학생|아동|성함|임차인|임대인|차주|기사|name|company/;
 const SHOP = /상호|업체|거래처|회사|법인명|사업자명|공급받는자|매장|가맹점|사업장|협력사|매입처|매출처|납품처|공급처|기관|단체|지점|company/; // 사업자등록번호 옆에서는 대표자보다 상호를 적는다
 const isName = label => NAME.test(flat(label)) && !/번호|주민(?!성?명|이름)|코드|주소|소재지|전화|연락처|구분|유형|등급|분류|그룹|종류|담당|관계|은행|계좌|카드|직위|직급|일자|날짜|메일|금액|사업자등록|여부/.test(flat(label));
-const isTotal = text => typeof text === 'string' && text.length < 30 && (/^(?:.{0,10}(?:합계|총계|소계|누계|월계|총인원)(?:\d+[명인건곳개])?|계|합|total|subtotal|이하여백|끝|(?:총|이상)\d+[명인건곳개])$/.test(flat(text)) || /^\S.{0,10}\s계$/.test(text.trim()));
+const isTotal = text => typeof text === 'string' && text.length < 30 && /[계합끝백총상]|total|[\u1100-\u11FF\uFF00-\uFFEF]/i.test(text) && (/^(?:.{0,10}(?:합계|총계|소계|누계|월계|총인원)(?:\d+[명인건곳개])?|계|합|total|subtotal|이하여백|끝|(?:총|이상)\d+[명인건곳개])$/.test(flat(text)) || /^\S.{0,10}\s계$/.test(text.trim()));
 
 const filled = x => x !== '' && x !== undefined;
 const widest = rows => rows.reduce((n, x) => Math.max(n, x.length), 0); // 줄이 십만이 넘으면 Math.max(...) 는 넘친다
@@ -50,12 +50,14 @@ function usedOf(rows) {
 }
 const EIGHT = 8; // 숫자가 이보다 적으면 번호로 보지 않는다
 const read = value => numberIn(value);
+// 숫자가 여섯 자리도 안 되는 글은 번호가 아니다. 주소가 많은 큰 파일에서 칸마다 풀어 보면 몇 초가 더 걸린다. 가린 표시와 전각, 꾸민 숫자가 있으면 풀어 본다
+const ENOUGH = /(?:\d\D*){6}|^\s*\d[\d.,]*\s?e|x[^a-z\d]*x|[*#\u00B2-\u00BE\u2022\u2070-\u33FF\uD800-\uDFFF\uFF00-\uFFEF]/i;
 // 큰 파일에서 칸마다 부른다. 숫자가 없거나 짧은 글은 풀어 보지 않는다
 function looks(value) {
   if (typeof value === 'number') {
     return Number.isInteger(value) && value >= 10 ** (EIGHT - 1) && value < 1e15;
   }
-  if (typeof value !== 'string' || !/\p{N}/u.test(value) || (value.length < EIGHT && !/[ex*●○◦•□■#]/i.test(value))) {
+  if (typeof value !== 'string' || !ENOUGH.test(value) || !/\p{N}/u.test(value) || (value.length < EIGHT && !/[ex*●○◦•□■#]/i.test(value))) {
     return false;
   }
   const { digits, state } = read(value);
@@ -66,7 +68,7 @@ function looks(value) {
 export function triedIn(sheets) {
   const ends = new Map();
   sheets.forEach(({ rows }) => rows.forEach(cells => cells.forEach((x) => {
-    if (typeof x === 'number' ? !(x >= 1e9 && x < 1e13 && Number.isInteger(x)) : typeof x !== 'string' || x.length < 10 || x.length > 80 || !/\p{N}/u.test(x)) {
+    if (typeof x === 'number' ? !(x >= 1e9 && x < 1e13 && Number.isInteger(x)) : typeof x !== 'string' || x.length < 10 || x.length > 80 || !ENOUGH.test(x) || !/\p{N}/u.test(x)) {
       return;
     }
     const all = (typeof x === 'number' ? String(x) : /^\d{6}-?\d{7}$/.test(x) ? x.replace('-', '') : read(x).digits).padStart(13, '0');
@@ -394,6 +396,7 @@ function headsOf(rows, col) {
 // 보기 번호를 함께 적은 긴 물음: '… 주민등록번호를 적어 주세요. (예: 900101-1234567)'. 아래에 번호만 적힌 칸이 이어지면 제목이다
 const isAsk = x => typeof x === 'string' && looks(x) && /번호/.test(x) && !looks(bared(x)) && /예\s*[):：]|예시|보기|ex|적어|입력|기재|필수|형식|자리|포함|없이|숫자/i.test(x);
 
+// → { found: 번호 칸들, others: 골라서 볼 칸들, tried: 끝자리만 바꾸어 적은 앞 열두 자리(desk.js 의 probed 에 넘긴다) }
 export function columnsOf(sheets, pasted = false) {
   const [found, others] = [[], []];
   const tried = triedIn(sheets);
@@ -489,5 +492,5 @@ export function columnsOf(sheets, pasted = false) {
     const shops = x.kind === 'firm' ? near.filter(y => y.kind === 'biz') : [];
     x.rows = x.rows.filter(({ at, value }) => filled(value) || !(either.some(y => has.get(y).has(at)) || shops.some(y => has.get(y).has(at) && !sortOf(read(has.get(y).get(at)).digits).includes('법인'))));
   });
-  return { found: piled.map(({ single: _, ...x }) => x), others };
+  return { found: piled.map(({ single: _, ...x }) => x), others, tried };
 }
