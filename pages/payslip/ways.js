@@ -21,16 +21,16 @@ const isOwn = (count, label) => flat(count).replace(/\((?:시간|분|h|hr|일)\)
 
 // 이 항목이 일한 만큼 달라지는 것인지의 첫 짐작. 기본급은 시급이나 일급으로 주는 사람의 것만 달라진다.
 // 시급의 209배이면 월급이고(기본급에 식대를 더해 209로 나누기도 한다), 통상시급은 월급에서 거꾸로 셈한 값이라서 일한 시간과 곱해 맞을 때만 시급으로 본다
-export function variesAt({ key, label, won }, person) {
-  if (person.work.some(x => isOwn(x.label, label) && !(key === 'base' && Math.abs(x.n - HOURS) <= 1))) { // '기본급 209시간' 은 월급이다
+export function variesAt({ key, label, won }, person, { work, rate: rates } = person) {
+  if (work.some(x => isOwn(x.label, label) && !(key === 'base' && Math.abs(x.n - HOURS) <= 1))) { // '기본급 209시간' 은 월급이다
     return true;
   }
   if (key !== 'base') {
     return VARIES.includes(key) || OTHER.test(flat(label));
   }
-  const counts = person.work.filter(x => ['hours', 'days'].includes(x.key));
+  const counts = work.filter(x => ['hours', 'days'].includes(x.key));
   const fixed = rate => [won, ...monthly(person).filter(Boolean).map(x => x.whole)].some(x => Math.abs(x / rate - HOURS) <= 1);
-  return counts.length > 0 && person.rate.some(rate => counts.some(x => isNear(x.n * rate.won, won)) || (!fixed(rate.won) && !/통상/.test(flat(rate.label))));
+  return counts.length > 0 && rates.some(rate => counts.some(x => isNear(x.n * rate.won, won)) || (!fixed(rate.won) && !/통상/.test(flat(rate.label))));
 }
 
 // '12시간 × 11,000원 × 1.5', '12시간 20분 × 12,002원 × 1.5'
@@ -59,12 +59,12 @@ function monthly(person) {
 export const spotOf = (person, x) => `${person.table ?? 0}|${x.i ?? `${x.key}|${x.label}`}`; // 표마다의 칸을 부르는 이름
 const nameIn = x => x.name ?? x.label; // 앞에 묶음 이름을 붙이기 앞의 이름
 export const isVague = x => x.unit === undefined ? unitsOf(x).vague : Boolean(x.vague);
-// 표마다 어떤 칸이 있는지: Map(표 → { work, earn: Map(자리 → 칸) })
+// 표마다 어떤 칸이 있는지: Map(표 → { work, earn, rate: Map(자리 → 칸) })
 function tablesOf(people) {
   const tables = new Map();
   people.forEach((person) => {
-    const one = tables.get(person.table) ?? { work: new Map(), earn: new Map() };
-    ['work', 'earn'].forEach(kind => person[kind].forEach(x => x.i !== undefined && one[kind].set(x.i, x)));
+    const one = tables.get(person.table) ?? { work: new Map(), earn: new Map(), rate: new Map() };
+    ['work', 'earn', 'rate'].forEach(kind => person[kind].forEach(x => x.i !== undefined && one[kind].set(x.i, x)));
     tables.set(person.table, one);
   });
   return tables;
@@ -84,21 +84,46 @@ function othersOf({ work, earn }, item) {
     return twins.filter(x => !mine.includes(x)).map(x => x.i);
   }));
 }
-// 항목이 적힌 줄들: [{ person, item, won, work 이 항목에 쓸 수 있는 시간, lane 이름이 같은 항목이 여럿일 때 몇 번째 칸인지 }]
+// '평일' 과 '주말' 아래마다 '시급 | 시간 | 급여' 가 따로 적힌 대장에서, 급여마다 같은 묶음 아래의 시간과 시급: Map(급여의 자리 → { work, rate 그 칸들의 자리 })
+// 묶음에 급여가 하나뿐일 때만. '연장시간' 처럼 제 이름이 있는 시간은 급여의 것이 아니다
+function blocksOf({ work, earn, rate }) {
+  const isBase = x => x.key === 'base';
+  const isCount = x => ['hours', 'days'].includes(x.key) || (x.groups ?? []).some(y => flat(y) === flat(nameIn(x)));
+  const under = (map, name, isIt = Boolean) => Array.from(map.values()).filter(x => isIt(x) && (x.groups ?? []).some(y => flat(y) === name)).map(x => x.i);
+  return new Map(Array.from(earn.values()).filter(isBase).flatMap(({ i, groups }) => {
+    const name = (groups ?? []).map(flat).reverse().find(x => under(work, x, isCount).length);
+    return name && under(earn, name, isBase).length === 1 ? [[i, { work: under(work, name, isCount), rate: under(rate, name) }]] : [];
+  }));
+}
+// 그 가운데 이 항목에 쓸 것. own 같은 묶음의 시간, taken 다른 급여와 짝이 지어진 시간(곱해서 맞을 때만 쓴다)
+function shareOf(blocks, item) {
+  const mine = blocks.get(item.i);
+  const [works, rates] = ['work', 'rate'].map(kind => new Set(Array.from(blocks.values()).flatMap(x => x[kind])));
+  const isBase = item.key === 'base';
+  const some = (list, isIt) => list.some(isIt) ? list.filter(isIt) : list;
+  return {
+    work: list => mine
+      ? list.filter(x => mine.work.includes(x.i)).map(x => ({ ...x, key: x.key === 'days' ? 'days' : 'hours', own: true }))
+      : isBase ? list.filter(x => !works.has(x.i)) : works.size ? list.map(x => works.has(x.i) ? { ...x, taken: true } : x) : list,
+    rate: list => mine?.rate.length ? list.filter(x => mine.rate.includes(x.i)) : isBase ? some(list, x => !rates.has(x.i)) : list,
+  };
+}
+// 항목이 적힌 줄들: [{ person, item, won, work 와 rate 이 항목에 쓸 수 있는 시간과 시급, lane 이름이 같은 항목이 여럿일 때 몇 번째 칸인지 }]
 export function rowsOf(people) {
   const tables = tablesOf(people);
   const known = new Map();
   return people.flatMap(person => person.earn.map((item) => {
     if (item.i === undefined) {
-      return { person, item, won: item.won, work: person.work, lane: 0 };
+      return { person, item, won: item.won, work: person.work, rate: person.rate, lane: 0 };
     }
     const spot = spotOf(person, item);
     if (!known.has(spot)) {
       const one = tables.get(person.table);
-      known.set(spot, { others: othersOf(one, item), lane: Array.from(one.earn.values()).filter(x => x.label === item.label && x.i < item.i).length });
+      one.blocks = one.blocks ?? blocksOf(one);
+      known.set(spot, { others: othersOf(one, item), share: shareOf(one.blocks, item), lane: Array.from(one.earn.values()).filter(x => x.label === item.label && x.i < item.i).length });
     }
-    const { others, lane } = known.get(spot);
-    return { person, item, won: item.won, work: others.size ? person.work.filter(x => !others.has(x.i)) : person.work, lane };
+    const { others, share, lane } = known.get(spot);
+    return { person, item, won: item.won, work: share.work(others.size ? person.work.filter(x => !others.has(x.i)) : person.work), rate: share.rate(person.rate), lane };
   }));
 }
 // 이름이 같은 칸이 한 분에게 둘 남았으면 어느 것인지 모른다
@@ -109,12 +134,12 @@ function pick(work, isIt) {
 
 // 이 항목과 짝이 되는, 대장에 적힌 시간(이나 날수). 그런 칸이 여럿이면(초등 시수, 중등 시수) 이름이 이어지는 것만 쓴다
 // units: 곱해 보거나 손님이 골라서 알게 된 단위. measure 가 빈 글이면 시간인지 날인지 모르는 칸을 찾는다
-export function countIn(people, { key, label }, measure, units) {
+export function countIn(rows, { key, label }, measure, units) {
   const keys = key === 'base' ? ['hours', 'days'] : [key];
-  const isIt = (person, x) => keys.includes(x.key) && (measure === '일' ? ['일', '공수'] : [measure]).includes(units.get(spotOf(person, x)) ?? countOf(x));
-  const names = Array.from(new Set(people.flatMap(person => person.work.filter(x => isIt(person, x)).map(nameIn))));
-  const name = names.length > 1 ? names.find(x => isOwn(x, label)) ?? names.find(x => isKin(x, label)) : names[0];
-  return ({ person, work }) => name === undefined ? undefined : pick(work, x => isIt(person, x) && nameIn(x) === name)?.n;
+  const isIt = (person, x) => !x.taken && keys.includes(x.key) && (measure === '일' ? ['일', '공수'] : [measure]).includes(units.get(spotOf(person, x)) ?? countOf(x));
+  const names = Array.from(new Set(rows.flatMap(({ person, work }) => work.filter(x => !x.own && isIt(person, x)).map(nameIn))));
+  const name = names.length > 1 || key === 'other' ? names.find(x => isOwn(x, label)) ?? names.find(x => isKin(x, label)) : names[0];
+  return ({ person, work }) => pick(work, x => isIt(person, x) && (x.own || nameIn(x) === name))?.n;
 }
 
 // ---- 곱해 보기
@@ -134,7 +159,7 @@ export function wayOf(rows) {
     return some.length ? some : list;
   };
   const counts = kin(Array.from(new Set(own.flatMap(({ work }) => work.filter(x => x.key !== 'used').map(x => `${x.key}|${nameIn(x)}`)))));
-  const rates = kin(Array.from(new Set(own.flatMap(({ person }) => person.rate.map(x => `${x.key}|${x.label}`))))).map(x => [x.split('|')[0], x]);
+  const rates = kin(Array.from(new Set(own.flatMap(({ rate }) => rate.map(x => `${x.key}|${x.label}`))))).map(x => [x.split('|')[0], x]);
   const fits = count => count.startsWith(`${key}|`) || isOwn(count.split('|')[1], label) ? 0 : key === 'base' && /^(?:hours|days)\|/.test(count) ? 0 : 2;
   const months = key === 'base' ? [] : [0, 1, 2, 3, 4]; // 기본급을 기본급의 209분의 1로 나누면 누구나 209시간이 된다
   const tries = [];
@@ -143,13 +168,14 @@ export function wayOf(rows) {
     const both = own.some(({ work }) => work.some(x => `${x.key}|${nameIn(x)}` === count && isVague(x)));
     [...rates, ...months.map(x => ['month', x])].forEach(([kind, which]) => {
       const each = kind === 'day' && /단가/.test(which); // '단가' 는 시간마다일 수도, 하루마다일 수도 있다
-      const of = kind === 'month' ? p => [monthly(p)[which]].filter(Boolean) : p => p.rate.filter(x => `${x.key}|${x.label}` === which).map(x => ({ rate: x.won }));
+      const of = kind === 'month' ? ({ person }) => [monthly(person)[which]].filter(Boolean) : ({ rate }) => rate.filter(x => `${x.key}|${x.label}` === which).map(x => ({ rate: x.won }));
       const bys = kind === 'day' ? [1, 1.5, 2, 0.5] : ['base', 'weekly', 'annual'].includes(key) ? [1] : key === 'other' ? [1, 1.5, 2] : TIMES;
       // '휴일' 이라고만 적힌 칸은 시간과 날을 둘 다 곱해 본다
       bys.forEach(by => (both ? ['시간', '일'] : ['']).forEach(as => tries.push({ at, as, of, by, kind, each })));
     });
   });
-  const seen = ({ at, as, of, by, kind, each }, { person, won, work }) => {
+  const seen = ({ at, as, of, by, kind, each }, row) => {
+    const { won, work } = row;
     const from = at(work);
     if (!from) {
       return undefined;
@@ -159,7 +185,7 @@ export function wayOf(rows) {
     const day = daily && kind !== 'day' ? 8 : undefined;
     // 월급에서 셈한 시급은 여러 가지로 해 보는 것이라서, 한 분에게만 준 돈은 우연히 비슷해지기 쉽다. 그때는 거의 같아야 한다
     const isMade = made => kind === 'month' && own.length < 2 ? Math.abs(made - won) <= 10 : isNear(made, won);
-    const one = kind === 'day' && !daily && !each ? undefined : of(person).find(x => isMade(from.n * (day ?? 1) * x.rate * by));
+    const one = kind === 'day' && !daily && !each ? undefined : of(row).find(x => isMade(from.n * (day ?? 1) * x.rate * by));
     return one && { n: from.n, unit, rate: one.rate, by, kind, from, ...(day ? { day } : {}), ...(one.whole ? { whole: one.whole } : {}) };
   };
   // 두 사람이 넘으면 거의 모두에게 맞아야 믿는다
@@ -179,7 +205,7 @@ export function wayOf(rows) {
   const written = pickBest(tries.filter(x => x.kind !== 'month'));
   return new Map(written.length ? written : pickBest(tries.filter(x => x.kind === 'month')));
 }
-const only = (people, label) => people.map(person => ({ person, item: person.earn.find(x => x.label === label), work: person.work })).filter(x => x.item).map(x => ({ ...x, won: x.item.won }));
+const only = (people, label) => people.map(person => ({ person, item: person.earn.find(x => x.label === label), work: person.work, rate: person.rate })).filter(x => x.item).map(x => ({ ...x, won: x.item.won }));
 export const findWay = (people, label) => wayOf(only(people, label));
 
 // 시간만 아는 경우: 금액을 시간과 곱하는 값으로 나누면 한 시간에 얼마로 셈했는지 나온다
@@ -218,9 +244,9 @@ export function pairOf(rows) {
 }
 export const findPair = (people, label) => pairOf(only(people, label));
 
-// 이 사람의 시급(이나 일급). 과목마다 단가가 따로 있으면 이름이 이어지는 것만 쓴다
-export function rateOf(person, unit, label) {
-  const some = person.rate.filter(x => x.key === (unit === '일' ? 'day' : 'hour'));
+// 이 사람이나 이 줄의 시급(이나 일급). 과목마다 단가가 따로 있으면 이름이 이어지는 것만 쓴다
+export function rateOf({ rate }, unit, label) {
+  const some = rate.filter(x => x.key === (unit === '일' ? 'day' : 'hour'));
   return (some.length > 1 ? some.find(x => isKin(x.label, label)) : some[0])?.won;
 }
 
@@ -234,9 +260,9 @@ export function countsFrom(rows, by, unit, label = '') {
   };
   const day = unit === '일' ? 8 : 1;
   const found = new Map();
-  rows.forEach(({ person, won }) => {
-    const daily = unit === '일' ? rateOf(person, '일', label) : undefined;
-    const hourly = rateOf(person, '시간', label);
+  rows.forEach(({ person, won, rate = person.rate }) => {
+    const daily = unit === '일' ? rateOf({ rate }, '일', label) : undefined;
+    const hourly = rateOf({ rate }, '시간', label);
     const n = daily ? fits(won, daily, [1, 0.5, 0.25]) : hourly ? fits(won, hourly * day, unit === '일' ? [1, 0.5] : [1, 0.5, 0.25, 0.1]) : undefined;
     n && found.set(person, { n: Number(n.toFixed(2)), rate: daily ?? hourly, ...(daily || day === 1 ? {} : { day }) });
   });

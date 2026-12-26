@@ -73,7 +73,7 @@ const apartOf = cells => cells.map(x => dayIn(typeof x === 'string' ? spaced(x).
 function ratesIn(columns, cells, some) {
   const nameOfRate = x => under(x.over, flat(nameItem(x)) === flat(x.text) || !isTail(x.text) ? nameItem(x) : `${nameItem(x)} ${spaced(x.text)}`);
   const isBoth = x => /^(?:시급\W*월급|월급\W*시급)$/.test(x.label) && x.won < 100000; // '시급/월급' 칸에 시급을 적은 분
-  return some.map(({ i, key }) => ({ label: nameOfRate(columns[i]), key, won: rateIn(cells[i]), i })).filter(x => x.won > 0).map(x => isBoth(x) ? { ...x, label: '시급' } : x);
+  return some.map(({ i, key }) => ({ label: nameOfRate(columns[i]), key, won: rateIn(cells[i]), i, groups: columns[i].groups })).filter(x => x.won > 0).map(x => isBoth(x) ? { ...x, label: '시급' } : x);
 }
 // 시급제와 월급제가 섞인 대장은 '시급' 이나 '단가' 칸에 월급제인 분의 월급을 적기도 한다. 그것을 시급이라고 찍으면 안 된다
 // 일한 시간이나 날과 곱해 금액이 되면 정말 그만큼 주는 분이다

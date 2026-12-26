@@ -510,12 +510,14 @@ function pairNames(columns, people) {
 function pairUnits(columns, people) {
   const at = columns.map((_, i) => i);
   const lone = at.filter(i => /^[([]?(?:시간수?|분|일수|hr?s?)[)\]]?$/i.test(flat(columns[i].text)) && !payOf({ ...columns[i], text: unitOf(columns[i].text) }));
-  const units = lone.filter(i => COUNTED.test(flat(columns[i].text)) || lone.some(k => k !== i && unitOf(columns[k].text) === unitOf(columns[i].text))); // '일수 | 시간' 은 일한 날과 시간이다
+  const isPaid = k => ['earn', 'either'].includes(columns[k]?.kind) && people.some(x => won(x.cells[k]) > HOURS);
+  // '1주' 와 '2주' 아래마다 '시간 | 급여' 가 하나씩이면 묶음이 벌써 짝을 지어 준다
+  const isBound = i => columns[i].groups.some(y => [lone, at.filter(isPaid)].every(list => list.filter(k => columns[k].groups.some(z => flat(z) === flat(y))).length === 1));
+  const units = lone.filter(i => !isBound(i) && (COUNTED.test(flat(columns[i].text)) || lone.some(k => k !== i && unitOf(columns[k].text) === unitOf(columns[i].text)))); // '일수 | 시간' 은 일한 날과 시간이다
   if (!units.length) {
     return columns;
   }
   const rates = at.filter(i => columns[i].kind === 'rate');
-  const isPaid = k => ['earn', 'either'].includes(columns[k]?.kind) && people.some(x => won(x.cells[k]) > HOURS);
   const isMade = (cells, i, k) => won(cells[k]) > 0 && rates.some(r => [0.5, 1, 1.5, 2].some(by => Math.abs(countAt({ minute: unitOf(columns[i].text) === '분' }, cells[i]) * rateIn(cells[r]) * by - won(cells[k])) <= 10));
   const sides = units.map(i => [-1, 1].filter(side => isPaid(i + side)).map(side => ({ side, fit: people.filter(x => isMade(x.cells, i, i + side)).length })));
   const lean = Array.from(new Set(sides.filter(x => x.length === 1).map(x => x[0].side)));

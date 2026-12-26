@@ -39,7 +39,7 @@ export function itemsOf(people, { items = {}, typed = {} } = {}) {
     const mine = items[label] ?? {};
     const { key } = all[0].item;
     const paid = all.filter(x => x.won > 0);
-    const guess = new Set(all.filter(x => variesAt(x.item, x.person)));
+    const guess = new Set(all.filter(x => variesAt(x.item, x.person, x)));
     const rows = paid.filter(x => key !== 'base' || mine.varies || guess.has(x));
     const lanes = Array.from(sorted(rows, x => x.lane).values());
     // 이름이 같은 항목이 한 분에게 둘 있어도 칸마다 따로 찾는다. seek: 줄들 → Map(사람 → 찾은 것)
@@ -59,9 +59,9 @@ export function itemsOf(people, { items = {}, typed = {} } = {}) {
     const varies = mine.varies ?? (guess.size > 0 || sure);
     const pair = found.size || (key === 'base' && !varies) ? new Map() : each(pairOf);
     const auto = !mine.how && rows.length > 0 && rows.every(x => isWritten(x) || pair.has(x));
-    const [inHours, inDays, inSome] = ['시간', '일', ''].map(x => countIn(people, { key, label }, x, units));
+    const [inHours, inDays, inSome] = ['시간', '일', ''].map(x => countIn(all, { key, label }, x, units));
     const how = auto ? 'auto' : mine.how ?? (TIMED.includes(key) || rows.some(x => inHours(x) ?? inDays(x)) ? 'hours' : 'text');
-    const has = what => rows.some(x => x.person.rate.some(y => y.key === what));
+    const has = what => rows.some(x => x.rate.some(y => y.key === what));
     const byDay = !rows.some(inHours) && ((key !== 'base' && rows.some(inDays)) || (has('day') && !has('hour')));
     const vague = how === 'hours' && !mine.unit && !rows.some(x => inHours(x) ?? inDays(x)) && rows.some(inSome);
     const measure = mine.unit ?? (vague ? '' : byDay ? '일' : '시간');
@@ -86,7 +86,7 @@ export function itemsOf(people, { items = {}, typed = {} } = {}) {
       if (own === null) { // 적힌 시간을 지웠다
         return { person, won, way: '' };
       }
-      const isUnsure = got?.kind === 'month' && (!mine.by || rateOf(person, '시간', label)); // 셈해 본 시급은 손님이 곱하는 값을 골랐고, 대장에 그분의 시급이 없을 때만 쓴다
+      const isUnsure = got?.kind === 'month' && (!mine.by || rateOf(row, '시간', label)); // 셈해 본 시급은 손님이 곱하는 값을 골랐고, 대장에 그분의 시급이 없을 때만 쓴다
       if (got && own === undefined && (auto || by === got.by) && !isUnsure) { // 대장의 시간과 시급을 곱하면 금액이 되는 사람
         return { person, won, n: got.n, rate: got.rate, way: sayWay(got), ...(isWritten(row) ? { sure: true, basis: 'rate' } : { basis: 'month' }) };
       }
@@ -96,7 +96,7 @@ export function itemsOf(people, { items = {}, typed = {} } = {}) {
       }
       const count = given === undefined ? counts.get(row) : undefined; // 적힌 시간이 없으면 금액을 시급으로 나눈 것
       const n = given ?? count?.n;
-      const rated = count === undefined && n && by ? rateOf(person, measure, label) : undefined;
+      const rated = count === undefined && n && by ? rateOf(row, measure, label) : undefined;
       const isTold = Boolean(rated) && isNear(n * rated * by, won);
       if (rated && !isTold && own === undefined) { // 대장에 적힌 시급으로는 이 금액이 나오지 않는다. 단가를 지어내지 않고 묻는다
         return { person, won, n, way: '', gap: { rate: rated, made: Math.round(n * rated * by) } };
