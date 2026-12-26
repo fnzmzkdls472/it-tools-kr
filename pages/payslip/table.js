@@ -224,8 +224,11 @@ export function columnsOf(given, joined, head, own = false, one = false) {
     }
   }
   const lines = Array.from(new Set(names.flatMap(x => x.map(([r]) => r)))).sort((a, b) => a - b);
-  // '상여 | 상여' 아래에 '지급액 | 소득세' 가 함께 있으면 '상여' 는 항목이 아니라 묶음이다
-  const isBlock = ([at, text], c) => names.some((list, k) => list.length && groups[k].some(x => x[0] === at && x[1] === text) && groups[c].some(x => x[0] === at) && /^(?:earn|paid|net)$/.test(labelOf(list[list.length - 1][1])?.kind === 'sum' ? labelOf(list[list.length - 1][1]).key : ''));
+  // '월급여' 나 '상여' 라는 넓은 칸 아래에 '지급액 | 공제액' 이 있고 한 줄에 그 금액이 나란히 적혀 있으면, 위의 것은 항목이 아니라 묶음이다
+  const inside = (at, text) => names.map((_, c) => c).filter(c => names[c].length && groups[c].some(x => x[0] === at && x[1] === text));
+  const isPay = x => (x?.kind === 'sum' ? ['earn', 'paid'].includes(x.key) : x?.kind === 'earn');
+  const isFull = (at, text) => [0, 1, 2].some(k => inside(at, text).filter(c => isNumber(cellOf(rows, to + 1 + k * (to - from + 1) + at - from, c))).length > 1);
+  const isBlock = ([at, text], c) => inside(at, text).includes(c) && inside(at, text).some(k => isPay(labelOf(names[k][names[k].length - 1][1]))) && groups.some(list => list.some(x => x[0] === at && isFull(at, x[1])));
   const cross = names.some((list, c) => list.length && [...groups[c], ...list.slice(0, -1)].some(x => crossed(x[1], list[list.length - 1][1]) && !isBlock(x, c)));
   const stacked = own || pairs > 2 || cross || (lines.length > 1 && names.filter(x => x.filter(([, text]) => labelOf(text) && !isTail(text)).length > 1).length > 1);
   const above = (c, r) => groups[c].filter(([at]) => at < r).map(([, text]) => text);
