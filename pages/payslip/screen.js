@@ -294,7 +294,7 @@ export function start(code) {
     if (what === 'gone') { // 지급이나 공제 항목인데 대장의 합계에는 들어 있지 않다
       const isCut = role === 'cut';
       return ask(`${josa(`‘${cut(text)}’`, '은', '는')} 대장의 합계에 들어 있지 않습니다`, `${who}이 적혀 있는데 대장의 ${isCut ? '공제액' : '지급액'} 계에는 더해져 있지 않습니다. ${isCut ? '이 돈도 빼고 주셨나요?' : '이 돈도 함께 주셨나요?'}`, h('div',
-        pickButton(isCut ? '빼고 주었습니다' : '함께 주었습니다', isCut ? '공제액 계에 더하고 실지급액에서 뺍니다' : '지급액 계와 실지급액에 더해서 적습니다', `with${name}`, () => setKind(name, { kind: role, key }, false)),
+        pickButton(isCut ? '빼고 주었습니다' : '함께 주었습니다', isCut ? '공제액 계에 더하고 실지급액에서 뺍니다' : '지급액 계와 실지급액에 더해서 적습니다', `with${name}`, () => setKind(name, { kind: role, key, beyond: true }, false)),
         pickButton(isCut ? '빼지 않았습니다' : '이 명세서에는 적지 않기', isCut ? '명세서에 적지 않습니다' : '따로 주었거나 다른 항목에 이미 들어 있는 돈입니다', `skip${name}`, () => setKind(name, { kind: 'skip', key: '' }, false))));
     }
     if (what === 'name') {
@@ -814,7 +814,8 @@ export function start(code) {
       const set = (i, to) => {
         const [kind, what] = to.split('.');
         const old = labelOf(table.columns[i].text);
-        setKind(names[i], { kind, key: what ?? (old?.kind === kind ? old.key : ['earn', 'cut'].includes(kind) ? 'other' : '') });
+        const isItem = ['earn', 'cut'].includes(kind);
+        setKind(names[i], { kind, key: what ?? (old?.kind === kind ? old.key : isItem ? 'other' : ''), beyond: isItem && ['part', 'skip'].includes(roles[i].role) ? true : undefined });
         draw();
       };
       const line = (i) => {

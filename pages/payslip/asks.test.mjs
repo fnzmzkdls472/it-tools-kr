@@ -35,6 +35,17 @@ describe('대장의 합계에 들어 있지 않은 돈', () => {
     expect(p.text()).not.toContain('과 같습니다.');
     expect(p.text()).toContain('실지급액6,334,000원');
   });
+  it('다른 칸의 물음이 남아 있어도 고른 대로 따르고, 답하면 모두 만들 수 있다', async () => {
+    const p = load();
+    const row = (name, base, night, bonus) => [name, base, night, bonus, base + night, 133000, 133000, base + night - 133000];
+    await p.pick('급여.xlsx', book([TITLE, ['성명', '기본급', '', '상여금', '지급합계', '국민연금', '공제합계', '실지급액'], row('김보기', 2800000, 70000, 500000), row('이하늘', 2500000, 50000, 400000), row('박구름', 2400000, 0, 0)]));
+    await p.press(p.keys().find(x => x.startsWith('with')));
+    expect([p.text().includes('만들 분 3명'), p.text().includes('무슨 돈인가요?')]).toEqual([true, true]);
+    p.document.querySelector('.w-name input').value = '야간수당';
+    p.document.querySelector('.w-name button').click();
+    await p.show('김보기 님의 2026년 12월 임금명세서. 지급액 계 3,370,000원, 공제액 계 133,000원, 실지급액 3,237,000원');
+    expect([p.by('chip야간수당').getAttribute('aria-pressed'), p.text().includes('비어 있는 것: 야간수당 계산방법')]).toEqual(['true', true]); // 적어 주신 이름이 시간에 따라 달라지는 항목이다
+  });
   it('적지 않겠다고 하면 뺀다', async () => {
     const p = load();
     await p.pick('급여.xlsx', LEFT_OUT);

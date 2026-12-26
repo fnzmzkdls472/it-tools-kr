@@ -190,10 +190,16 @@ export function prove(table, given = {}) {
   });
 
   // 손님이 지급이나 공제라고 알려 준 칸인데 대장의 합계에는 들어 있지 않으면, 합계에 따로 더하거나 뺀다
+  // 합계 밖의 돈이라고 알려 준 칸(beyond)은 다른 칸이 아직 맞지 않아도 그대로 따른다. 그 돈까지 넣어야 합계가 맞는 대장일 때만 합계 안의 것으로 본다
   [['earn', g], ['cut', d]].forEach(([role, at]) => {
     const rest = skip => some.filter(row => row[at] !== null && Math.abs(row[at] - sums(row, items(role, false).filter(([i]) => i !== skip))) <= NEAR).length;
-    at !== undefined && roles.forEach((x, i) => {
-      if (x.fixed && x.role === role && some.some(row => row[i]) && rest(i) * 2 > some.length && rest(i) > rest()) {
+    const whole = (row, side, sum) => (sum === undefined ? sums(row, items(side, false)) : row[sum] ?? 0);
+    const isInside = (i) => {
+      const mine = some.filter(row => row[i] && row[at ?? n] !== null && row[at ?? n] !== undefined);
+      return mine.filter(row => Math.abs(at === undefined ? row[n] - whole(row, 'earn', g) + whole(row, 'cut', d) : row[at] - whole(row, role)) <= NEAR).length * 2 > mine.length;
+    };
+    roles.forEach((x, i) => {
+      if (x.fixed && x.role === role && some.some(row => row[i]) && ((kinds[i].beyond && (at ?? n) !== undefined && !isInside(i)) || (at !== undefined && rest(i) * 2 > some.length && rest(i) > rest()))) {
         roles[i] = { ...x, beyond: true };
       }
     });

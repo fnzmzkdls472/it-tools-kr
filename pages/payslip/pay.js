@@ -231,9 +231,16 @@ function tableInfo(read, kinds, hidden, lines) {
     seen.set(key, nth + 1);
     return nth ? `${key}#${nth + 1}` : key;
   });
-  const own = Object.fromEntries(names.map((name, i) => [i, kinds[name]]).filter(x => x[1]?.kind).map(([i, { kind, key }]) => [i, { kind, key }]));
+  const own = Object.fromEntries(names.map((name, i) => [i, kinds[name]]).filter(x => x[1]?.kind).map(([i, { kind, key, beyond }]) => [i, { kind, key, beyond }]));
   const columns = given.columns.map((x, i) => (kinds[names[i]]?.called ? { ...x, called: kinds[names[i]].called } : x));
   const proof = prove({ ...given, columns }, own);
+  columns.forEach(({ called }, i) => { // 제목이 빈 칸에 '야간수당' 이라고 적어 주면 그때부터는 야간수당이다
+    const told = called && labelOf(called);
+    const { role } = proof.roles[i];
+    if (told && ['earn', 'cut'].includes(role) && [role, 'either'].includes(told.kind)) {
+      proof.roles[i] = { ...proof.roles[i], key: told.key };
+    }
+  });
   const { totals, loose } = unnamed({ ...given, columns }, proof);
   const table = { ...given, columns, totals, loose };
   const people = table.people.map((x, i) => ({ ...personOf(x, table, proof, proof.rows[i]), hidden: table.flip ? Boolean(x.hidden) : hidden.has(x.at) }));
@@ -390,7 +397,7 @@ const OURS = ['적는 곳', '급여대장', '명세서', '모두 인쇄'];
 // 잘못 적은 줄이 있으면 그분은 '급여대장' 에서 빠지고 위쪽에 이렇게 적힌다. 몇 줄이 빠졌는지
 const shortIn = rows => Number(rows.slice(0, 6).flat().map(x => String(x ?? '').match(/^고칠 줄 (\d+)개가 빠져 있습니다$/)?.[1]).find(Boolean) ?? 0);
 
-// kinds: 손님이 고친 칸의 뜻 { 칸 이름: { kind, key } }, lines: 직원인지 더한 줄인지 손님이 알려 준 것, today: 오늘
+// kinds: 손님이 고친 칸의 뜻 { 칸 이름: { kind, key, called 빈 제목에 적어 준 이름, beyond 합계 밖의 돈이라고 했는지 } }, lines: 직원인지 더한 줄인지 손님이 알려 준 것, today: 오늘
 export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
   const shown = sheets.filter(x => x.state === 'visible');
   const isOurs = OURS.every(x => sheets.some(y => y.name === x));

@@ -98,6 +98,23 @@ describe('물어보는 것', () => {
     expect([net('earn').people[0].made.net, net('cut').people[0].made.net, net('skip').people[0].made.net]).toEqual([2717000, 2617000, 2667000]);
     expect([net('earn').asks, net('cut').asks, net('skip').asks]).toEqual([[], [], []]);
   });
+  it('합계 밖에서 준 돈이라고 하면, 아직 이름을 모르는 칸이 남아 있어도 더해서 적는다', () => {
+    const head = ['성명', '기본급', '', '상여금', '지급합계', '국민연금', '공제합계', '실지급액'];
+    const rows = [TITLE, head, ['김보기', 2800000, 70000, 500000, 2870000, 133000, 133000, 2737000], ['이하늘', 2500000, 50000, 400000, 2550000, 118750, 118750, 2431250]];
+    const [{ asks }] = read([rows]);
+    const [gone, blank] = ['gone', 'name'].map(what => asks.find(x => x.what === what));
+    const kinds = { [gone.name]: { kind: gone.role, key: gone.key, beyond: true } };
+    const [one, two] = [kinds, { ...kinds, [blank.name]: { called: '야간수당' } }].map(x => read([rows], { kinds: x })[0]);
+    expect(one.asks.map(x => x.what)).toEqual(['name']);
+    expect([one, two].map(x => x.people.map(y => [y.made.net, y.state]))).toEqual([[[3237000, 'ok'], [2831250, 'ok']], [[3237000, 'ok'], [2831250, 'ok']]]);
+    expect(two.people[0].earn.map(x => [x.label, x.key, Boolean(x.beyond)])).toEqual([['기본급', 'base', false], ['야간수당', 'night', false], ['상여금', 'other', true]]); // 적어 주신 이름으로 무슨 수당인지 안다
+  });
+  it('합계에 이미 들어 있는 칸을 합계 밖의 돈이라고 하면 두 번 더하지 않는다', () => {
+    const rows = [TITLE, ['성명', '기본급', '상여금', '지급합계', '국민연금', '실지급액'], ['김보기', 2800000, 500000, 3300000, 133000, 3167000], ['이하늘', 2500000, 400000, 2900000, 118750, 2781250]];
+    const [{ tables: [{ names }] }] = read([rows]);
+    const [pack] = read([rows], { kinds: { [names[2]]: { kind: 'earn', key: 'other', beyond: true } } });
+    expect(pack.people.map(x => [x.made.net, x.state, x.earn.some(y => y.beyond)])).toEqual([[3167000, 'ok', false], [2781250, 'ok', false]]);
+  });
   it('시트 이름의 달과 표의 달이 다르면 알려 준다', () => {
     expect(read([sheet([['2026년 11월 급여대장'], HEAD, KIM], '12월')])[0]).toMatchObject({ month: '2026-11', clash: '2026-12' });
   });
