@@ -696,11 +696,20 @@ export function finish({ marks: _, title: __, last: ___, ...x }) {
   return { ...one, people: people.slice(0, MOST), more: Math.max(0, people.length - MOST) };
 }
 
-// 제목만 보고 한 사람이 두 줄이라고 여겼는데, 제목이 빈 자리에 금액이 들어 있는 사람이 많으면 한 줄짜리 표다
-function isStray(rows, { tall, columns }, people, { from, to }) {
+// 제목만 보고 한 사람이 두 줄이라고 여겼는데, 제목이 빈 자리에 금액이 들어 있는 사람이 많거나 이름이 줄마다 적혀 있으면 한 줄짜리 표다
+// '급여 | 공제' 아래에 '기본급 | 소득세' 처럼 큰 제목마다 칸이 하나뿐인 대장. 두 줄로 읽으면 아래 분의 금액이 위 분의 명세서에 찍힌다
+function isStray(rows, { tall, columns, name, people }, { from, to }, end) {
+  if (tall < 2) {
+    return false;
+  }
+  const lines = Array.from({ length: tall }, (_, o) => o);
   const spots = new Set([...columns.map(x => `${x.o}.${x.c}`), ...rows.slice(from, to + 1).flatMap((cells, o) => cells.map((x, c) => has(x) ? `${o}.${c}` : ''))]);
-  const some = people.filter(({ at }) => Array.from({ length: tall }, (_, o) => rows[at + o] ?? []).some((cells, o) => cells.some((x, c) => isNumber(x ?? '') && Math.abs(won(x)) > 999 && !spots.has(`${o}.${c}`))));
-  return tall > 1 && some.length * 2 > people.length;
+  const paid = people.filter(({ at }) => lines.some(o => (rows[at + o] ?? []).some((x, c) => isNumber(x ?? '') && Math.abs(won(x)) > 999 && !spots.has(`${o}.${c}`))));
+  const title = o => flat(cellOf(rows, from + o, name.c));
+  const isOpen = lines.every(o => !title(o) || title(o) === title(name.o)); // '성명' 아래에 '직급' 처럼 다른 제목이 없다
+  const names = rows.slice(to + 1, end).map(cells => flat(nameOf(nameIn(cells ?? [], name)))).map(x => (personLike(x) && !JOB.test(x) ? x : ''));
+  const next = names.filter((x, i) => x && names[i + 1] && names[i + 1] !== x).length;
+  return paid.length * 2 > people.length || (isOpen && next > 0 && next * 2 >= names.filter(Boolean).length);
 }
 // 거꾸로 이름 칸의 제목만 '성명 / 주민등록번호', '부서 / 성명' 두 줄이고, 금액이 든 줄마다 바로 아래에 글만 든 줄이 있으면 두 줄짜리다
 function layout(rows, merges, head, end) {
@@ -783,7 +792,7 @@ export function tablesIn(sheet, flip) {
       return;
     }
     const first = readBy(head, end, layout(rows, merges, head, end));
-    const got = first && isStray(rows, first, first.people, head) ? readBy(head, end, columnsOf(rows, merges, head, false, true)) : first;
+    const got = first && isStray(rows, first, head, end) ? readBy(head, end, columnsOf(rows, merges, head, false, true)) : first;
     const above = rows.slice(last?.last ?? 0, head.from);
     if (got?.columns.filter(x => !x.kind && monthly(x.text) > 0).length > 2) { // 칸이 1월, 2월, 3월… 인 한 해 모음이다. 어느 달의 급여대장도 아니다
       return;
