@@ -80,7 +80,7 @@ function grouped(columns, rows) {
     const above = i => (foot.slice(foot.length - most).includes(i) ? '' : spaced(columns[i].groups?.[k] ?? ''));
     // '상여금' 아래의 '상여금 | 지급액' 에서 앞의 것은 큰 제목과 이름이 같아 윗제목이 없다. 바로 옆 묶음의 항목이다
     const beside = i => [i - 1, i + 1].filter(x => columns[x] && columns[x].o === columns[i].o).map(above).find(x => x && bare(x) === bare(columns[i].text));
-    const topAt = i => above(i) || (columns[i].kind === 'earn' && !columns[i].groups?.length && beside(i)) || '';
+    const topAt = i => above(i) || (columns[i].kind === 'earn' && beside(i)) || '';
     const tops = Array.from(new Set(columns.map((_, i) => topAt(i)))).filter(x => x && labelOf(x)?.kind !== 'sum');
     const blocks = tops.map((top) => {
       const own = isOf => columns.map((x, i) => [i]).filter(([i]) => topAt(i) === top && !columns[i].veiled && isOf(columns[i]));

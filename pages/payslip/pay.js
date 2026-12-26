@@ -260,12 +260,13 @@ function passedOf({ columns }, { roles, rows, g, d, n }, names, people) {
   const totals = [g, d, n].filter(k => k !== undefined);
   const [items, rest] = [['earn', 'cut'], ['part', 'skip']].map(kinds => at.filter(i => kinds.includes(roles[i].role)));
   const isSplit = totals.some(k => isMade(some.filter(x => x.why === 'apart').map(x => x.i), [k]));
-  const isAgain = i => isSplit || [2, 3, 4, 5, 6, 7, 8].some(most => isMade([i], items.filter(y => y < i).slice(-most))) || totals.some((k) => {
+  // 처음 보는 이름이면 앞의 항목 하나와 금액이 같아도 다른 돈일 수 있다. 둘 넘게 더한 것과 같을 때만 소계로 본다
+  const isAgain = ({ i, why }) => isSplit || [1, 2, 3, 4, 5, 6, 7, 8].some(most => (most > 1 || why === 'second') && isMade([i], items.filter(y => y < i).slice(-most))) || totals.some((k) => {
     const list = [k, ...rest.filter(y => y > k && y < i)];
     const back = [k, ...items.filter(y => y > i && y < k)]; // '실지급액 | 선지급 | 송금액' 의 실지급액
     return isMade([i], [k]) || isMade([i], list, y => (columns[y].kind === 'cut' ? -1 : 1)) || isMade([i], list, y => (y === k ? 1 : -1)) || isMade([i], back, y => (y === k || roles[y].role === 'cut' ? 1 : -1));
   });
-  const left = some.filter(({ i, why }) => !['apart', 'second'].includes(why) || !isAgain(i));
+  const left = some.filter(x => !['apart', 'second'].includes(x.why) || !isAgain(x));
   const isNet = ({ x, why }) => why === 'second' && x.key === 'net';
   return left.filter(y => !isNet(y) || !left.some(z => z.why === 'second' && !isNet(z))).map(({ x, i, why }) => { // 지급액과 공제액을 알리면 그 둘을 뺀 실지급액은 알리지 않는다
     const mine = rows.map((row, k) => ({ won: row[i], name: people[k].name })).filter(y => y.won);
