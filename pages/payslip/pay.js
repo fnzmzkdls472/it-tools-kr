@@ -234,11 +234,11 @@ function tableInfo(read, kinds, hidden, lines) {
   const own = Object.fromEntries(names.map((name, i) => [i, kinds[name]]).filter(x => x[1]?.kind).map(([i, { kind, key, beyond }]) => [i, { kind, key, beyond }]));
   const columns = given.columns.map((x, i) => (kinds[names[i]]?.called ? { ...x, called: kinds[names[i]].called } : x));
   const proof = prove({ ...given, columns }, own);
-  columns.forEach(({ called }, i) => { // 제목이 빈 칸에 '야간수당' 이라고 적어 주면 그때부터는 야간수당이다
-    const told = called && labelOf(called);
-    const { role } = proof.roles[i];
-    if (told && ['earn', 'cut'].includes(role) && [role, 'either'].includes(told.kind)) {
-      proof.roles[i] = { ...proof.roles[i], key: told.key };
+  // 제목이 빈 칸에 손님이 지어 준 이름도 대장에 적힌 이름처럼 뜻을 알아본다. '연장수당' 이라고 지었으면 계산방법도 적어야 한다
+  columns.forEach(({ called }, i) => {
+    const [was, told] = [proof.roles[i], called ? labelOf(called) : undefined];
+    if (told && !(was.key && was.key !== 'other') && (told.kind === was.role || (told.kind === 'either' && was.role === 'earn'))) {
+      proof.roles[i] = { ...was, key: told.key };
     }
   });
   const { totals, loose } = unnamed({ ...given, columns }, proof);
