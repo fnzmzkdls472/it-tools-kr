@@ -4,18 +4,37 @@ import { nameItem } from './pay.js';
 
 const LEAST = 1000; // 이보다 작은 숫자는 날수나 건수이기 쉽다
 const NEAR = 3;
-const NOT_WON = /번호|계좌|전화|연락|주민|생년|날짜|일자|비고|메모|율|%|시급|일급|단가|환산|매출|판매|계$/; // 돈이 아니거나, 다른 칸을 더하고 곱하는 데 쓴 칸
+const NOT_WON = /번호|코드|계좌|전화|연락|주민|생년|날짜|일자|비고|메모|율|%|시급|일급|단가|환산|기준|매출|판매|수주|시간$|계$/; // 돈이 아니거나, 다른 칸을 더하고 곱하는 데 쓴 칸
 const isOut = x => ['part', 'skip'].includes(x.role);
+const isNear = (a, b) => Math.abs(a - (b ?? 0)) <= NEAR;
+const add = (row, some) => some.reduce((sum, i) => sum + (row[i] ?? 0), 0);
+
+// '1주차 | 2주차 | 합계', '실지급액 | 1차 | 2차' 처럼 합계를 나누어 적은 칸은 빠진 돈이 아니다. list 가운데 나란한 것끼리 더하면 합계가 되는 칸들
+function partsOf(list, { rows, g, d, n }) {
+  const totals = [g, d, n].filter(k => k !== undefined);
+  const [first, parts] = [rows[0], new Set()];
+  list.forEach((_, from) => {
+    let sum = 0;
+    list.slice(from).forEach((i, k) => {
+      sum += first[i] ?? 0;
+      const some = totals.some(t => isNear(sum, first[t])) ? list.slice(from, from + k + 1) : []; // 첫 분의 것이 맞을 때만 모두를 더해 본다
+      some.length > 0 && totals.some(t => rows.every(row => isNear(add(row, some), row[t]))) && some.forEach(x => parts.add(x));
+    });
+  });
+  return parts;
+}
 
 // 실지급액 뒤에 경비를 더해 적은 칸('총입금액'). 명세서의 실지급액과 통장에 넣은 돈이 다르다. more: 더한 칸들
-function paidIn({ table: { columns }, proof: { roles, rows, n } }) {
-  const out = n === undefined ? [] : columns.map((_, i) => i).filter(i => isOut(roles[i]) && !roles[i].fixed && rows.some(row => row[i]));
-  const add = (row, some) => some.reduce((sum, i) => sum + (row[i] ?? 0), 0);
+function paidIn({ table: { columns }, proof }) {
+  const { roles, rows, n } = proof;
+  const some = n === undefined ? [] : columns.map((_, i) => i).filter(i => isOut(roles[i]) && !roles[i].fixed && rows.some(row => row[i]));
+  const parts = partsOf(some, proof);
+  const out = some.filter(i => !parts.has(i));
   for (const i of out) {
     const mine = rows.filter(row => row[i] && row[n]);
     const rest = out.filter(k => k !== i);
-    const isAll = some => some.length > 0 && mine.every(row => Math.abs(row[i] - row[n] - add(row, some)) <= NEAR);
-    if (mine.some(row => Math.abs(row[i] - row[n]) > NEAR)) {
+    const isAll = some => some.length > 0 && mine.every(row => isNear(row[n] + add(row, some), row[i]));
+    if (mine.some(row => !isNear(row[n], row[i]))) {
       const more = [rest, ...rest.map(k => [k])].find(isAll);
       if (more || /입금|이체|송금/.test(flat(columns[i].text))) {
         return { at: i, more: more ?? [] };
@@ -34,6 +53,7 @@ export function apartOf({ tables }, picked = {}, kept = {}) {
     const paid = paidIn(one);
     const told = paid ? [paid.at, ...paid.more] : [];
     out.paid = out.paid ?? (paid && { text: nameItem(columns[paid.at]), more: paid.more.map(i => nameItem(columns[i])) });
+    const some = []; // 이름을 몰라서 넣지 않은 칸
     columns.forEach((x, i) => {
       const [text, name] = [nameItem(x), names[i]];
       const isWas = Boolean(kept[name]?.kind) && !picked[name];
@@ -45,9 +65,11 @@ export function apartOf({ tables }, picked = {}, kept = {}) {
       }
       else if (isOut(roles[i]) && !told.includes(i)) {
         isWas && out.was.push(text);
-        !roles[i].fixed && x.unknown && !x.veiled && !NOT_WON.test(flat(x.text)) && out.left.push(text);
+        !roles[i].fixed && x.unknown && !x.veiled && !NOT_WON.test(flat(x.text)) && some.push(i);
       }
     });
+    const parts = partsOf(some, one.proof);
+    out.left.push(...some.filter(i => !parts.has(i)).map(i => nameItem(columns[i])));
   });
   return { ...out, left: Array.from(new Set(out.left)), was: Array.from(new Set(out.was)) };
 }
