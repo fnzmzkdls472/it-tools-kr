@@ -368,7 +368,7 @@ const spots = table => table.columns.map((x, i) => ({ ...x, i }));
 const paidIn = (cells, i) => won(cells[i]) || 0;
 // 표 바로 위에 적은 달이 다르면 같은 분들이어도 다른 달의 대장이다
 const titled = table => (table.above ?? []).flat().map(x => (typeof x === 'string' ? monthIn(x, 2026) : '')).find(Boolean);
-const isApart = (a, b) => a.when !== b.when || Boolean(titled(a) && titled(b) && titled(a) !== titled(b));
+const isApart = (a, b) => a.when !== b.when || a.year !== b.year || Boolean(titled(a) && titled(b) && titled(a) !== titled(b));
 // one 의 사람마다 other 에서 같은 분의 줄을 찾는다. 나란한 줄에 적힌 것부터, 그다음은 적은 글이 같은 것, 이름만 같은 것의 차례로
 function matesOf(one, other, taken = new Set()) {
   const keysOf = ({ people, columns }) => {

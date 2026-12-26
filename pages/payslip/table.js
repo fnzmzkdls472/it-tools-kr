@@ -2,6 +2,7 @@
 import { PLAIN, SURNAMES, personLike } from '../mask/words.js';
 import { dayIn, unnumbered, won } from './amount.js';
 import { bare, flat, groupOf, isTail, isTotal, labelOf, spaced, uncounted } from './labels.js';
+import { byMonth, isMonthLine, isMonths, isPeriod, isYearly, plainMonths, swung } from './months.js';
 
 const WIDE = 200; // 칸은 이만큼까지 본다
 const DEEP = 6; // 제목이 이보다 여러 줄이면 제목이 아니다
@@ -54,10 +55,8 @@ function daysIn(cells) {
 const isDays = cells => cells.filter(x => /^[월화수목금토일]$/.test(flat(x))).length > 6 && new Set(cells.map(flat).filter(x => /^[월화수목금토일]$/.test(x))).size > 4;
 const isTaxed = cells => cells.filter(x => /^비?과세$/.test(flat(x))).length > 1 && cells.filter(has).every(x => /^(?:비?과세|구분)$/.test(flat(x)));
 const isWeek = cells => isDays(cells) || isTaxed(cells); // 제목에 끼어 있지만 항목 이름은 아닌 줄
-// 여러 칸 위에 적은 달과 때: '11월', '전월(11월)', '연간누계'
-const PAST = /^(?:전월|전달|지난달|직전월|전년|작년)(?:분|급여|지급)?$|누계|누적|^증감$|^차이$/;
-const monthly = x => Number(bare(x).match(/^(?:(?:20)?\d\d년)?(\d{1,2})월분?(?:급여)?$/)?.[1] ?? 0);
-const isPeriod = x => typeof x === 'string' && (monthly(x) > 0 || PAST.test(bare(x)) || /^(?:당월|금월|이번달)(?:분|급여|지급)?$/.test(bare(x)));
+// 여러 칸 위에 적은 달과 때: '11월', '전월(11월)', '연간누계'. 글이 더 붙은 '11월 지급내역' 은 그 아래의 제목까지 보아야 안다
+const isPlain = x => isPeriod(x) && /(?:월|년|달|분|급여|지급|누계|누적|증감|차이)$/.test(bare(x)) && !/^\d.*지급$/.test(bare(x));
 // 제목 바로 아래에 '(시간)', '(원)' 만 적은 줄
 const UNIT = /^\(?(?:시간|일|회|원|천원|h)\)?$/i;
 const isUnits = cells => cells.filter(has).length > 1 && cells.filter(has).every(x => typeof x === 'string' && UNIT.test(flat(x))) && cells.some(x => /^\(/.test(flat(x)));
@@ -70,7 +69,7 @@ function lookAt(given) {
   const words = texts.filter(([, x]) => typeof x === 'string' && !isNumber(x));
   const known = words.map(([c, x]) => ({ c, ...labelOf(x) })).filter(x => x.kind);
   const groups = words.filter(([, x]) => groupOf(x) && !['payday', 'month'].includes(labelOf(x)?.key) && !TITLE.test(flat(x)) && !/[\d:：]/.test(flat(x)));
-  const periods = words.filter(([, x]) => isPeriod(x)).length;
+  const periods = words.filter(([, x]) => isPlain(x)).length;
   return { known, words: words.length, groups: groups.length > 1 || (groups.length && groups[0][0] > 1) ? groups.length : periods > 1 ? periods : 0, numbers: texts.filter(([, x]) => isNumber(x)).length };
 }
 const isHead = ({ known, numbers }) => known.length > 1 && numbers * 2 <= known.length;
@@ -104,12 +103,12 @@ export function headsOf(rows, work = false) {
     }
     let [from, to] = [r, r];
     const over = looks[r - 1];
-    if (over && over.groups && !over.numbers && !isHead(over) && !rows[r - 1].some(x => typeof x === 'string' && dayIn(x))) { // '지급내역 | 공제내역' 만 적힌 윗줄
-      from -= 1;
+    if (over && !over.numbers && (isMonths(rows, r - 1, r) || (over.groups && !isHead(over) && !rows[r - 1].some(x => typeof x === 'string' && dayIn(x))))) { // '지급내역 | 공제내역' 만 적힌 윗줄
+      from -= isMonths(rows, r - 2, r) ? 2 : 1; // 그 위에 달을 한 번 더 적기도 한다
     }
     while (to + 1 < rows.length && to - from + 1 < DEEP) {
       const next = looks[to + 1];
-      if (isWeek(rows[to + 1]) || isUnits(rows[to + 1])) {
+      if (isWeek(rows[to + 1]) || isUnits(rows[to + 1]) || isMonthLine(rows, to + 1)) {
         to += 1;
         continue;
       }
@@ -203,6 +202,7 @@ export function columnsOf(given, joined, head, own = false, one = false) {
   let pairs = 0;
   for (let r = from; r <= to; r++) {
     const [week, units, days] = [isWeek(rows[r]), isUnits(rows[r]), daysIn(rows[r])];
+    const dated = [r, r + 1].some(k => k <= to && rows[k].filter(isPeriod).length > 1); // 달을 나란히 적은 줄과 그 윗줄. '성명' 만 합치고 달은 첫 칸에만 적기도 한다
     for (let c = 0; c < width; c++) {
       const text = units && has(cellOf(rows, r, c)) ? unitOf(cellOf(rows, r, c)) : spaced(cellOf(rows, r, c));
       if (!text || week || days.has(c)) {
@@ -218,7 +218,7 @@ export function columnsOf(given, joined, head, own = false, one = false) {
         continue;
       }
       let end = Math.min(right, width - 1);
-      if (!cover.list.length || (right === c && groupOf(text) && !labelOf(text))) { // 합친 칸을 알 수 없으면, 오른쪽이 비고 아래에 이름이 이어지는 데까지
+      if (!cover.list.length || (right === c && (dated || (groupOf(text) && !labelOf(text))))) { // 합친 칸을 알 수 없으면, 오른쪽이 비고 아래에 이름이 이어지는 데까지
         while (end + 1 < width && !has(cellOf(rows, r, end + 1)) && under(r, end + 1) && under(r, c) && !names[end + 1].length) {
           end += 1;
         }
@@ -753,21 +753,6 @@ function layout(rows, merges, head, end) {
   return under.length * 2 > tops.length ? columnsOf(rows, merges, head, true) : got;
 }
 
-// 석 달을 옆으로 이어 적은 대장은 달마다 나누고, '전월' 이나 '누계' 아래의 칸은 버린다
-function byMonth(table) {
-  const when = table.columns.map(({ groups = [] }) => groups.some(x => PAST.test(bare(x))) ? -1 : groups.map(monthly).find(Boolean) ?? 0);
-  const months = Array.from(new Set(when.filter(x => x > 0)));
-  if (!when.includes(-1) && months.length < 2) {
-    return [table];
-  }
-  const only = (month) => {
-    const at = table.columns.map((_, i) => i).filter(i => !when[i] || when[i] === month);
-    const pick = list => list.map(x => ({ ...x, cells: at.map(i => x.cells[i]) }));
-    return { ...table, columns: at.map(i => ({ ...table.columns[i], groups: table.columns[i].groups.filter(x => !isPeriod(x)) })), people: pick(table.people), totals: pick(table.totals), loose: pick(table.loose), ...(months.length > 1 ? { when: month } : {}) };
-  };
-  return months.length > 1 ? months.map(only) : [only(months[0])];
-}
-
 // 부서 이름을 위아래로 합친 칸에 한 번만 적은 것을 그 옆의 모두에게 준다
 function shared(rows, merges, columns, people) {
   const at = columns.map((x, i) => i).filter(i => columns[i].kind === 'who' && ['dept', 'rank', 'type'].includes(columns[i].key));
@@ -781,12 +766,13 @@ function shared(rows, merges, columns, people) {
 
 // 한 시트의 급여대장들. 표가 둘이면(정직원과 알바) 둘 다 준다
 export function tablesIn(sheet, flip) {
-  const { rows: given, merges = [] } = flip ? turned(sheet) : sheet;
+  const { rows: typed, merges = [] } = flip ? turned(sheet) : sheet;
+  const given = plainMonths(typed);
   const heads = headsOf(given);
   const rows = heads.reduce((list, head, i) => snap(list, merges, head, heads[i + 1]?.from ?? list.length), given);
   const out = [];
   const readBy = (head, end, { tall, columns: raw }) => {
-    const known = raw.map(x => ({ ...x, kind: undefined, ...meaning(x) }));
+    const known = swung(raw).map(x => ({ ...x, kind: undefined, ...meaning(x) }));
     const columns = tall === 1 && known.some(x => MONEY.includes(x.kind)) ? nameless(rows, known, { from: head.to + 1, to: end }) : known;
     const name = findName(rows, columns, { to: head.to, end, tall });
     if (!name) {
@@ -815,10 +801,7 @@ export function tablesIn(sheet, flip) {
     const first = readBy(head, end, layout(rows, merges, head, end));
     const got = first && isStray(rows, first, head, end) ? readBy(head, end, columnsOf(rows, merges, head, false, true)) : first;
     const above = rows.slice(last?.last ?? 0, head.from);
-    if (got?.columns.filter(x => !x.kind && monthly(x.text) > 0).length > 2) { // 칸이 1월, 2월, 3월… 인 한 해 모음이다. 어느 달의 급여대장도 아니다
-      return;
-    }
-    got?.people.length && out.push({ flip, head, marks, around: aroundOf(sheet, { rows }, flip, heads[0]), above, title: above.map(x => x.map(flat).join('')).join(''), last: Math.max(...[...got.people, ...got.totals].map(x => x.at)) + got.tall, ...got });
+    got?.people.length && !isYearly(got.columns) && out.push({ flip, head, marks, around: aroundOf(sheet, { rows }, flip, heads[0]), above, title: above.map(x => x.map(flat).join('')).join(''), last: Math.max(...[...got.people, ...got.totals].map(x => x.at)) + got.tall, ...got });
   });
   return out.flatMap(byMonth).map(finish).filter(x => x.people.length);
 }

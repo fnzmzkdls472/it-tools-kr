@@ -497,10 +497,13 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
     // 부서와 직급은 가게 이름이 아니다. 모두 같은 부서이면 가게 이름을 적은 것일 수 있다
     const names = new Set([...all.map(p => flat(p.name)), ...['dept', 'rank'].flatMap(key => new Set(all.map(p => p[key])).size > 1 || all.length === 1 ? all.map(p => flat(p[key])) : [])].filter(Boolean));
     const about = factsOf(mine[0]?.table.around ?? [], { sheet: name, file, today, names });
-    const owns = mine.map(({ table }) => ({
-      ...factsOf(table.above ?? [], { today, names, like: about.month }),
-      ...(table.when ? { month: monthNear(table.when, table.around ?? [], { sheet: name, file, today, like: about.month }), payday: '' } : {}),
-    }));
+    const owns = mine.map(({ table }) => {
+      const own = factsOf(table.above ?? [], { today, names, like: about.month });
+      const dated = ({ when, year, span }) => (year ? `${year}-${String(when).padStart(2, '0')}` : monthNear(when, table.around ?? [], { sheet: name, file, today, like: about.month, span }));
+      return table.when // 달마다 나란히 적은 대장
+        ? { ...own, month: dated(table), payday: '' }
+        : { ...own, month: own.month || (!about.month && table.main ? dated(table.main) : '') };
+    });
     const groups = new Map();
     mine.forEach((one, t) => {
       one.people.forEach((person) => {
@@ -509,7 +512,7 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
         groups.set(month, [...groups.get(month) ?? [], { ...person, payday: person.payday || (month === owns[t].month ? owns[t].payday : ''), table: t }]);
       });
     });
-    return Array.from(groups, ([month, people]) => ({
+    return Array.from(groups, ([month, people]) => ({ month, people, own: mine.filter((_, t) => people.some(x => x.table === t)) })).map(({ month, people, own }) => ({ // own: 그달의 표. 나란히 적은 다른 달의 합계나 물음을 섞지 않는다
       id: `${at}|${month}`,
       sheet: name,
       ...(joined ? { sheets: joined } : {}),
@@ -518,14 +521,14 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
       firm: firmOf(mine) || (about.firm ?? ''),
       sure: Boolean(about.sure),
       bonus: BONUS.test(name) && !/급여|월급|임금/.test(name),
-      tables: mine,
-      total: checkTotals(mine),
-      asks: mine.flatMap(x => x.asks),
-      loose: mine.flatMap(x => x.table.loose),
+      tables: own,
+      total: checkTotals(own),
+      asks: own.flatMap(x => x.asks),
+      loose: own.flatMap(x => x.table.loose),
       swapped: swapped(people),
-      ...Object.fromEntries(['veiled', 'unveiled'].map(key => [key, Array.from(new Set(mine.flatMap(x => x[key])))]).filter(([, some]) => some.length)),
-      ...(mine.some(x => x.implied.length) ? { implied: mine.find(x => x.implied.length).implied } : {}),
-      ...(mine.some(x => x.passed.length) ? { passed: mine.flatMap(x => x.passed).filter((x, i, all) => all.findIndex(y => y.name === x.name) === i) } : {}),
+      ...Object.fromEntries(['veiled', 'unveiled'].map(key => [key, Array.from(new Set(own.flatMap(x => x[key])))]).filter(([, some]) => some.length)),
+      ...(own.some(x => x.implied.length) ? { implied: own.find(x => x.implied.length).implied } : {}),
+      ...(own.some(x => x.passed.length) ? { passed: own.flatMap(x => x.passed).filter((x, i, all) => all.findIndex(y => y.name === x.name) === i) } : {}),
       ...(about.clash ? { clash: about.clash } : {}),
       ...(twice.length ? { twice: twice.filter(x => people.some(y => y.name === x)) } : {}),
       ...(short ? { short } : {}),

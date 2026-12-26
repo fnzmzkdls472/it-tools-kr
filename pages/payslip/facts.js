@@ -136,7 +136,8 @@ const yearIn = x => Number(x.match(/(?:^|\D)(20\d\d)(?!\d)/)?.[1] ?? 0);
 const before = (month, day) => Number(day.slice(0, 4)) - (month > Number(day.slice(5, 7)) ? 1 : 0);
 
 // 해를 알 만한 것: 급여를 준 날, 해까지 적힌 다른 글, 파일과 시트의 이름, 대장을 만든 날, 오늘
-function yearOf(month, texts, titles, today, like) {
+// isOver: 해를 넘겨 나란히 적은 달들 가운데 마지막 달의 해를 찾는다. 제목에 적힌 지난해는 앞쪽 달의 해다
+function yearOf(month, texts, titles, today, like, isOver) {
   const paid = texts.filter(x => /지급|이체|급여\s?일/.test(x.text)).flatMap(x => [x.text, ...x.cells.slice(x.i + 1, x.i + 4)]).map(x => dayIn(x)).find(Boolean);
   if (paid) {
     return before(month, paid);
@@ -145,17 +146,19 @@ function yearOf(month, texts, titles, today, like) {
   const own = some.filter(x => !MADE.test(nameOf(x)));
   const full = own.filter(x => !dayIn(x.text)).map(x => yearIn(x.text)).find(Boolean) ?? titles.map(yearIn).find(Boolean);
   if (full) {
-    return full;
+    return isOver && full < Number(today.slice(0, 4)) ? full + 1 : full;
   }
   const day = [...own, ...some].map(x => dayIn(x.text)).find(Boolean);
   return day ? before(month, day) : like ? Number(like.slice(0, 4)) : yearFor(month, today);
 }
 const only = text => Number(text.replace(SPAN, ' ').match(/(?:^|\D)(\d{1,2}) ?월(?!\d)/)?.[1] ?? spanIn(text)?.month ?? 0);
 
-// '11월 | 12월' 로 나란히 적은 대장에서 한쪽의 귀속연월
-export function monthNear(month, rows, { sheet = '', file = '', today, like }) {
+// '11월 | 12월' 로 나란히 적은 대장에서 한쪽의 귀속연월. span: [가장 앞의 달, 가장 뒤의 달]. '11월 | 12월 | 1월' 이면 [11, 1] 이고 11월과 12월은 앞 해다
+export function monthNear(month, rows, { sheet = '', file = '', today, like, span: [first, last] = [month, month] }) {
   const texts = rows.flatMap(cells => cells.flatMap((x, i) => pieces(x).map(text => ({ text, cells, i }))));
-  return `${yearOf(month, texts, [sheet, file], today, like)}-${String(month).padStart(2, '0')}`;
+  const isOver = first > last;
+  const year = isOver && like ? Number(like.slice(0, 4)) + (Number(like.slice(5)) * 2 > first + last ? 1 : 0) : yearOf(last, texts, [sheet, file], today, like, isOver);
+  return `${isOver && month >= first ? year - 1 : year}-${String(month).padStart(2, '0')}`;
 }
 
 // '년도 | 2026 | 월 | 12', '2026 | 년 | 12 | 월' 처럼 칸을 나누어 적은 달
