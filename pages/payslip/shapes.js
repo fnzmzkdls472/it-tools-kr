@@ -301,6 +301,7 @@ function cardOf(rows, area, { sheet, today }) {
 }
 
 // ---- 한 사람의 표에 달마다 한 줄(또는 한 칸)씩 적은 것
+const nth = x => typeof x === 'number' ? x : /^\d{1,2}$/.test(spaced(x)) ? Number(spaced(x)) : 0; // 달만 적은 수. '00' 서식의 1 은 '01' 로 온다
 const monthLike = x => typeof x === 'string' && spaced(x).length < 14 && Boolean(monthIn(x, 2026)) && !dayIn(x) && !/[가-힣]{3}/.test(spaced(x));
 function yearIn(rows, { sheet, file }) {
   const year = x => Number(String(x ?? '').match(/(?:^|\D)(20\d\d)(?:\D|$)/)?.[1] ?? 0);
@@ -323,14 +324,14 @@ function monthsOf(rows, merges, area, about) {
     const columns = raw.map(x => ({ ...x, kind: undefined, ...meaning(x) }));
     const first = Math.min(...columns.filter(x => MONEY.includes(x.kind)).map(x => x.c));
     const body = part.map((cells, r) => ({ cells, r })).slice(head.to + 1);
-    const at = Array.from({ length: Math.min(first, 8) }, (_, c) => ({ c, n: body.filter(x => monthLike(x.cells[c]) || (typeof x.cells[c] === 'number' && x.cells[c] > 0 && x.cells[c] < 13 && columns.some(y => y.c === c && y.key === 'month'))).length })).sort((a, b) => b.n - a.n)[0];
+    const at = Array.from({ length: Math.min(first, 8) }, (_, c) => ({ c, n: body.filter(x => monthLike(x.cells[c]) || (nth(x.cells[c]) > 0 && nth(x.cells[c]) < 13 && columns.some(y => y.c === c && y.key === 'month'))).length })).sort((a, b) => b.n - a.n)[0];
     if (!at?.n || tall > 1) {
       return undefined;
     }
     const year = yearIn([...whole.slice(0, row + 3), ...rows.slice(0, 4)], about);
     const months = body.map(({ cells, r }) => {
       const x = cells[at.c];
-      const text = typeof x === 'number' ? `${x}월` : x;
+      const text = nth(x) ? `${nth(x)}월` : x;
       const only = Number(spaced(text).match(/(?:^|\D)(\d{1,2}) ?월/)?.[1] ?? 0);
       return { cells, r, month: monthLike(text) && !isTotal(x) ? monthIn(text, year || yearFor(only, about.today)) : '' };
     }).filter(x => x.month && x.cells.some(isNumber));

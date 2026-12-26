@@ -1,5 +1,5 @@
 // 주문 파일, 택배사 양식, 송장번호 파일을 줄과 칸으로 읽는다. 어떤 형식이든 [[값, …], …] 이 된다. 화면과 떨어진 작업자(worker)에서 돈다
-import { BOOL, NUMBER, Shut, openBook } from '../check/book.js';
+import { BOOL, NUMBER, Shut, openBook, padded } from '../check/book.js';
 import { isLocked, unlock } from '../office/lock.js';
 import { isOle, openOle } from '../office/ole.js';
 import { readXls } from '../office/xls.js';
@@ -20,7 +20,7 @@ function counted() {
 }
 
 // 엑셀 화면에 보이는 대로. 날짜는 글로, '0000' 서식의 7 은 '0007' 로. late: 날짜를 1904년부터 세는 파일. 시각과 몇 백 시간까지의 길이는 어느 쪽이나 같다
-const shown = (one, look, late) => look?.date ? dayText(late && one >= 366 ? one + 1462 : one, one % 1 ? 1 : 0) : look?.zeros && Number.isInteger(one) && one >= 0 ? String(one).padStart(look.zeros, '0') : one;
+const shown = (one, look, late) => look?.date ? dayText(late && one >= 366 ? one + 1462 : one, one % 1 ? 1 : 0) : look?.zeros && Number.isInteger(one) && one >= 0 ? padded(one, look.zeros) : one;
 
 function fromSheet({ name, state, row, col, kind, value, style, formula, hiddenRows, hiddenCols, merges }, looks, late) {
   const [rows, count, blind] = [[], counted(), []];
