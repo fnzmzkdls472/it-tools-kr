@@ -20,7 +20,7 @@ export const STOP = '=IF(LEN(SUBSTITUTE($A2,"-",""))=10,AND(--SUBSTITUTE($A2,"-"
 
 // 지어낸 번호와 나오는 답. 사업자등록번호는 000 으로 시작해 실제로는 없는 번호이고, 주민등록번호는 검사 숫자를 일부러 틀리게 적었다
 export const SHOPS = [['000-12-34560', '맞음'], ['000-12-34561', '확인'], ['000-12-3456', '자릿수'], ['OO0-12-34560', '글자']];
-export const PEOPLE = [['900101-1234567', '확인'], ['210101-3234567', '볼 수 없음'], ['501013234567', '자릿수'], ['901332-2345678', '확인', '없는 날짜']];
+export const PEOPLE = [['900101-1234567', '확인'], ['210101-3000000', '볼 수 없음'], ['501013234567', '자릿수'], ['901332-2345678', '확인', '없는 날짜']];
 
 const h = text => f(text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'));
 function table(head, rows) {
@@ -43,7 +43,7 @@ export default {
 <p>${h(PLAIN)}</p>
 <p>아래의 식은 모두 이 B열을 봅니다. 번호가 다른 열에 있으면 그 칸만 복사해서 새 시트의 A열에 붙이고 하세요. 식을 고치지 않아도 되고, 원래 표를 덮어쓸 일도 없습니다.</p>
 <p>식을 넣기 번거로우시면 아래의 엑셀을 받아 번호만 붙여 넣으세요. 번호를 검사하는 식이 들어 있고, 사업자등록번호와 주민등록번호, 법인등록번호를 저마다 2,000줄까지 봅니다. 인터넷 화면에 번호를 넣기 꺼려지실 때에도 이것을 쓰시면 됩니다.</p>
-<figure class="seen whole"><img src="img/number-check.png" width="1047" height="539" alt="번호를 적으면 옆 칸에 맞음, 확인, 자릿수라고 나오고, 다시 볼 줄이 붉게 보이는 엑셀" loading="lazy"><figcaption>지어낸 번호를 넣어 본 화면입니다.</figcaption></figure>
+<figure class="seen whole"><img src="img/number-check.png" width="1047" height="567" alt="번호를 적으면 옆 칸에 맞음, 확인, 자릿수라고 나오고, 다시 볼 줄이 붉게 보이는 엑셀" loading="lazy"><figcaption>지어낸 번호를 넣어 본 화면입니다.</figcaption></figure>
 <p class="go"><a class="btn line" href="files/number-check-blank.xlsx">식이 들어 있는 엑셀 받기 (무료)</a></p>`,
     },
     {

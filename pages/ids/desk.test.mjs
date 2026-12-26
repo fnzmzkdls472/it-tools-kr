@@ -9,7 +9,7 @@ const states = (kind, list) => linesOf(column(kind, list), TODAY).map(x => x.sta
 describe('줄마다', () => {
   it('까닭을 하나씩 적는다', () => {
     expect(states('biz', ['000-12-34560', '000-12-34561', '000-12-3456', 'O00-12-34560', '', '미등록', '000-00-00000'])).toEqual(['ok', 'check', 'short', 'letter', 'blank', 'text', 'made']);
-    expect(states('person', ['900101-1234567', '901332-1234567', '210101-3234567', '270101-3234567', '900101-1******', '900101-5234567', '8.00E+12'])).toEqual(['check', 'date', 'free', 'late', 'mask', 'check', 'lost']);
+    expect(states('person', ['900101-1234567', '901332-1234567', '210101-3000000', '981231-3234567', '900101-1******', '900101-5234567', '8.00E+12'])).toEqual(['check', 'date', 'free', 'late', 'mask', 'check', 'lost']);
   });
 
   it('앞자리와 뒷자리가 나뉘어 있으면, 앞자리에서 빠진 0을 넣고 본다', () => {
@@ -89,7 +89,7 @@ describe('같은 번호와 같은 이름', () => {
 });
 
 it('센 것을 모두 더하면 줄 수가 된다', () => {
-  const { counts, lines } = reckon(column('person', ['900101-1234567', '901332-1234567', '210101-3234567', '', '900101-1******', '없음', '9001011']), TODAY);
+  const { counts, lines } = reckon(column('person', ['900101-1234567', '901332-1234567', '210101-3000000', '', '900101-1******', '없음', '9001011']), TODAY);
   const { all, ...rest } = counts;
   expect([all, Object.values(rest).reduce((n, x) => n + x, 0)]).toEqual([lines.length, lines.length]);
   expect(rest).toEqual({ ok: 0, none: 2, blank: 1, look: 1, fix: 0, bad: 3 });
