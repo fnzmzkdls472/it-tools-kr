@@ -123,24 +123,33 @@ function grouped(columns, rows) {
 const ALL = /^(?:지급|공제|급여|임금)(?:내역|항목|사항)?$/; // 이 아래의 '계' 는 모두를 더한 것일 수 있어서 두고 묻는다
 function partial(columns, rows) {
   const chains = columns.map(x => (x.groups ?? []).map(bare));
-  const [spots, kindOf] = [columns.map((_, k) => k), k => (columns[k].veiled ? '' : columns[k].kind)];
+  const spots = columns.map((_, k) => k);
+  const kindOf = k => (columns[k] && !columns[k].veiled ? columns[k].kind : '');
+  const itemsOf = kind => spots.filter(k => kindOf(k) === kind && rows.some(row => row[k])).map(k => [k]);
+  const isMade = (i, list) => {
+    const own = rows.filter(row => row[i] || sums(row, list));
+    return own.filter(row => Math.abs((row[i] ?? 0) - sums(row, list)) <= NEAR).length * 5 >= own.length * 4;
+  };
   return columns.map((x, i) => {
     if (x.kind !== 'sum' || x.fixed || x.why) {
       return x;
     }
     const chain = chains[i];
     const { key } = labelOf(x.text) ?? {};
-    const again = spots.filter(k => k !== i && kindOf(k) === 'sum' && bare(columns[k].text) === bare(x.text));
-    const isMine = chain.length > 0 && (key === 'part' || (key === 'any' && !ALL.test(chain[chain.length - 1])) || again.some(k => chains[k].join('/') !== chain.join('/')));
-    const last = spots.filter(k => k < i && kindOf(k) === 'sum').pop() ?? -1;
-    const sets = [isMine ? spots.filter(k => chain.every((y, n) => chains[k][n] === y)) : [], again.length ? spots.filter(k => k > last && k < i) : []];
-    const isMade = (set) => {
-      const list = (kind, isInside) => spots.filter(k => kindOf(k) === kind && set.includes(k) === isInside && rows.some(row => row[k])).map(k => [k]);
-      const [kind, more] = ['earn', 'cut'].filter(y => list(y, true).length);
-      const own = rows.filter(row => row[i] || sums(row, list(kind, true)));
-      return kind && !more && list(kind, false).length > 0 && own.filter(row => Math.abs((row[i] ?? 0) - sums(row, list(kind, true))) <= NEAR).length * 5 >= own.length * 4;
+    const again = spots.filter(k => k !== i && kindOf(k) === 'sum' && bare(columns[k].text) === bare(x.text)); // 같은 이름의 합계가 또 있다
+    const isVague = key === 'part' || (key === 'any' && !ALL.test(chain[chain.length - 1]));
+    const money = spots.filter(k => k < i && ['earn', 'cut', 'sum'].includes(kindOf(k)));
+    const near = kindOf(money[money.length - 1]);
+    const stop = money.filter(k => kindOf(k) !== near).pop() ?? -1; // 바로 앞에 이어진 같은 쪽 항목들이 시작하는 자리
+    const isPart = (set, isClear) => {
+      const [kind, more] = ['earn', 'cut'].filter(y => itemsOf(y).some(([k]) => set.includes(k)));
+      const all = itemsOf(kind);
+      const own = all.filter(([k]) => set.includes(k));
+      return kind && !more && own.length < all.length && isMade(i, own) && (isClear || spots.some(k => k !== i && kindOf(k) === 'sum' && isMade(k, all)));
     };
-    return sets.some(isMade) ? { ...x, key: 'part', soft: false, why: 'block' } : x;
+    const isSub = (chain.length > 0 && isPart(spots.filter(k => chain.every((y, n) => chains[k][n] === y)), isVague || again.some(k => chains[k].join('/') !== chain.join('/'))))
+      || isPart(spots.filter(k => k > stop && k < i), again.length > 0);
+    return isSub ? { ...x, key: 'part', soft: false, why: 'block' } : x;
   });
 }
 
@@ -243,13 +252,13 @@ function pickSums(columns, rows) {
   const [head, foot] = [nets[0], nets[nets.length - 1]];
   const between = nets.length > 1 ? columns.map((x, i) => i).filter(i => order(head, i) < 0 && order(i, foot) < 0 && ['earn', 'cut'].includes(columns[i].kind)) : [];
   const isLater = between.length > 0 && rows.some(row => between.some(i => row[i])) && rows.every(row => Math.abs((row[foot] ?? 0) - (row[head] ?? 0) - sums(row, between.map(i => [i, columns[i].kind === 'cut' ? -1 : 1]))) <= NEAR);
-  // 뗀 돈이 있는데도 지급합계와 모두 같은 '합계' 는 실지급액이 아니라 지급합계를 한 번 더 적은 것이다
-  const isCopy = (g, n) => g !== undefined && n !== undefined && columns[n].key !== 'net' && rows.some(row => sums(row, cut)) && rows.every(row => Math.abs((row[g] ?? 0) - (row[n] ?? 0)) <= NEAR);
+  // 뗀 돈이 있는데도 지급합계와 모두 같은 '합계' 나 공제합계와 모두 같은 '계' 는 실지급액이 아니라 그것을 한 번 더 적은 것이다
+  const isCopy = (i, n) => i !== undefined && n !== undefined && columns[n].key !== 'net' && rows.some(row => sums(row, cut)) && rows.every(row => Math.abs((row[i] ?? 0) - (row[n] ?? 0)) <= NEAR);
   let best = { score: Number.NEGATIVE_INFINITY };
   for (const g of pool('earn')) {
     for (const n of pool('net').filter(x => !isCopy(g, x))) {
       for (const d of pool('cut')) {
-        if ((g !== undefined && (g === d || g === n)) || (d !== undefined && d === n)) {
+        if ((g !== undefined && (g === d || g === n)) || (d !== undefined && d === n) || isCopy(d, n)) {
           continue;
         }
         let good = 0;

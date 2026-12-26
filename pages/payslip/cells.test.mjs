@@ -390,6 +390,21 @@ describe('묶음마다 적은 소계', () => {
     const pack = table(['급여내역', '기본급', pay], ['급여내역', '식대', food], ['급여내역', '지급액', add(pay, food)], ['', '합계', add(pay, food)], ['공제', '국민연금', pension], ['공제', '소득세', tax], ['공제', '공제계', add(pension, tax)], ['', '공제합계', add(pension, tax)]);
     expect(pack.people.map(x => [x.made.net, x.cut.length, x.state])).toEqual([[2460000, 2, 'ok'], [2552500, 2, 'ok'], [2640000, 2, 'ok']]);
   });
+  it('큰 제목 없이 소계를 여러 번 적었어도, 앞의 몇 항목만 더한 것이면 대장의 합계로 보지 않는다', () => {
+    const flat = (...cols) => read([['성명', ...cols.map(x => x[0])], ...['김보기', '이하늘', '박구름'].map((name, i) => [name, ...cols.map(x => x[1][i])])]);
+    const [over, club] = [[120000, 0, 60000], [10000, 0, 10000]];
+    const earn = [['기본급', pay], ['식대', food], ['소계', add(pay, food)], ['연장수당', over], ['소계', over]];
+    const cut = [['국민연금', pension], ['건강보험', health], ['소계', add(pension, health)], ['소득세', tax], ['소계', tax]];
+    const all = '김보기: 기본급 2400000 + 식대 200000 + 연장수당 120000 - 국민연금 108000 + 건강보험 85080 + 소득세 32000 = 2494920';
+    const bare = flat(...earn, ...cut);
+    expect([say(bare.people[0]), asked(bare)]).toEqual([`${all} bare`, []]);
+    // 공제합계를 두 번 적거나, 몇 항목만 더한 '계' 가 그 앞에 있다
+    const [gross, off] = [['지급합계', add(pay, food)], add(pension, tax)];
+    const twice = flat(['기본급', pay], ['식대', food], gross, ['국민연금', pension], ['소득세', tax], ['계', off], ['공제합계', off]);
+    expect(twice.people.map(x => [x.made.net, x.state])).toEqual([[2460000, 'ok'], [2552500, 'ok'], [2640000, 'ok']]);
+    const some = flat(['기본급', pay], ['식대', food], gross, ['국민연금', pension], ['소득세', tax], ['계', off], ['상조회비', club], ['공제합계', add(off, club)]);
+    expect([some.people.map(x => [x.made.net, x.state]), asked(some)]).toEqual([[[2450000, 'ok'], [2552500, 'ok'], [2630000, 'ok']], []]);
+  });
   it('제목이 세 줄이고 가운데 줄이 모르는 말뿐이어도, 맨 윗줄에 적은 합계로 맞춰 본다', () => {
     const club = [10000, 0, 10000];
     const rows = [['성명', '지급합계', '공제합계', '실지급액', '지급', '', '공제', '', ''], ['', '', '', '', '고정급', '변동급', '법정', '', '기타'], ['', '', '', '', '기본급', '연장수당', '소득세', '공제액', '상조회비']];
