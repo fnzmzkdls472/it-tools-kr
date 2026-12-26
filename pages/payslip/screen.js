@@ -9,18 +9,20 @@ import { canShare, save as keep, send } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
 import { moveOut, take } from '../rescue/shown.js';
 import { bornIn, hours, unnumbered } from './amount.js';
+import { apartOf, memosOf } from './apart.js';
 import { byRow, carried, kinOf, renumber } from './carry.js';
 import { callOf, itemsOf, lacksOf, slipOf, totalOf, twinsOf, unclear } from './desk.js';
 import { flat, labelOf, spaced } from './labels.js';
 import { allOf, fileOf, oneOf, picturesOf } from './make.js';
-import { nameItem, packsOf, rivalsOf } from './pay.js';
+import { isOurs, nameItem, packsOf, rivalsOf } from './pay.js';
 import { clean, empty, finder, forget, isLasting, isOnce, isOther, load, save, turnTo } from './store.js';
-import { addedText, closed, comma, listing, lumpText, monthText, monthly, movedText, offText, short, title, titleOf, totalText, won } from './words.js';
+import { addedText, closed, comma, leftText, listing, lumpText, monthText, monthly, movedText, offText, paidText, short, title, titleOf, totalText, trustText, won } from './words.js';
 
 const FEW = 30; // 사람이 이보다 많으면 접어 둔다
 const WAIT = 220; // 적는 동안에는 그리지 않고 기다린다
 const PAST = 16; // 앞에서 적던 대장은 이만큼만
 const PASTED = '붙여 넣은 표';
+const ONE_FILE = '파일은 한 번에 하나만 읽습니다. 먼저 놓인 파일을 읽었습니다.';
 const $ = id => document.getElementById(id);
 const option = (value, words, now) => h('option', { value, selected: value === now }, words);
 const isLocked = x => ['password', 'wrong'].includes(x?.info?.shut);
@@ -238,11 +240,15 @@ export function start(code) {
     const off = people.filter(x => x.state === 'off' && !forced.has(x.i) && !left.has(x.i));
     const forcedOnes = people.filter(x => isMade(x) && !left.has(x.i));
     const stay = people.filter(x => stayed.has(x.i) && left.has(x.i));
+    const { left: missed, was: skipped, read: trusted, paid } = apartOf(pack, kinds, kept.kinds);
+    const apart = leftText({ veiled: pack.veiled, left: pack.asks.length ? [] : missed, was: skipped }); // 물어보고 있는 칸은 답한 다음에 알린다
+    const memos = isOurs(one.sheets) ? memosOf(pack) : [];
     const toCols = () => button('button.s-link', '읽은 칸 보기', () => {
       open = true;
       draw({ to: 'cols' });
     }, { 'data-key': 'tocols' });
     return [
+      one.more && h('li', ONE_FILE),
       pack.total && !(more && pack.total.ok && pack.total.count === 1) && h(pack.total.ok ? 'li' : 'li.s-bad', totalText(pack.total)),
       more && h('li', more),
       !pack.total && people.every(x => x.state === 'bare') && h('li', '합계 칸이 없는 대장이라 항목을 더해 합계를 적었습니다. 맞춰 볼 것이 없으니, 통장으로 보낸 돈과 같은지 한 분 것을 견주어 보세요.'),
@@ -253,7 +259,9 @@ export function start(code) {
       }, { 'data-key': 'tooff' })),
       forcedOnes.length > 0 && h('li', `항목을 더한 값으로 만드는 분: ${listing(forcedOnes.map(x => x.name), n => `${n}명`)}`),
       moved.length > 0 && !pack.asks.length && h('li', movedText(moved), toCols()),
-      pack.veiled && h('li', `엑셀에서 숨긴 칸에 적힌 금액은 명세서에 넣지 않았습니다: ${listing(pack.veiled.map(x => `‘${cut(x)}’`), n => `${n}칸`)}. 넣으시려면 칸의 뜻을 골라 주세요. `, toCols()),
+      apart && h('li', apart, toCols()),
+      trusted.length > 0 && h('li', trustText(trusted), toCols()),
+      paid && h('li', paidText(paid)),
       lumps.length > 0 && h('li.s-bad', lumpText(lumps)),
       pack.swapped && h('li.s-bad', '장기요양보험이 건강보험보다 많게 적힌 분이 많습니다. 두 칸이 바뀌지 않았는지 대장을 보아 주세요.'),
       near.length > 0 && h('li', `${listing(near.map(x => x.name), n => `${n}명`, 3)}: 항목을 더한 값과 합계가 1~3원 다릅니다. 끝수 때문이라서 대장에 적힌 합계를 그대로 적었습니다.`),
@@ -263,6 +271,7 @@ export function start(code) {
       pack.short && h('li.s-bad', `엑셀의 ‘적는 곳’에 고칠 줄이 ${pack.short}개 있어서 그 줄의 직원은 급여대장에 없습니다. 고치신 다음 다시 넣어 주세요.`),
       pack.empty.length > 0 && h('li', `금액이 없어서 뺀 이름: ${listing(pack.empty, n => `${n}명`)}`),
       pack.twice?.length > 0 && h('li', `똑같은 명세서가 두 번 적혀 있어 한 번만 읽었습니다: ${listing(pack.twice, n => `${n}명`)}`),
+      memos.length > 0 && h('li', `엑셀의 ‘메모’는 PDF에 옮기지 않습니다(${listing(memos, n => `${n}명`)}). 모두에게 알릴 말이면 ‘명세서 아래에 적을 말’에, 한 분의 셈이면 그 항목을 눌러 ‘글로 적기’에 적어 주세요.`),
       pack.also && h('li', `일한 날과 시간은 ‘${cut(pack.also)}’ 시트에서 가져왔습니다.`),
     ].filter(Boolean);
   };
@@ -512,9 +521,11 @@ export function start(code) {
   }
   const rows = new Map(); // '항목|사람' → 셈한 것을 적는 자리
   function tally({ rows: some, lacks, unit, spare }) {
-    const n = some.filter(x => x.guess).length;
+    const isByMonth = x => (x.basis ? x.basis === 'month' : x.guess && !x.person.rate.length); // 대장에 시급이 없어서 월급으로 셈해 본 것
+    const byMonth = some.some(isByMonth);
+    const n = some.filter(x => x.guess && !isByMonth(x)).length;
     const gap = some.some(x => x.gap) ? ` 금액과 다른 분은 ${unit === '일' ? '날수나' : '시간이나'} 곱하는 값을 고치세요. 주휴수당처럼 함께 넣은 돈이 있으면 ‘글로 적기’를 눌러 적으시면 됩니다.` : '';
-    return `${!some.length ? '이 항목의 금액이 적힌 분이 없습니다.' : lacks ? `${comma(some.length)}명 가운데 ${comma(lacks)}명 것이 비어 있습니다.` : spare ? `${comma(some.length - spare)}명 것을 적었습니다. 비워 둔 ${comma(spare)}명은 금액만 찍습니다. 달마다 같은 분이면 그대로 두셔도 됩니다.` : `${comma(some.length)}명 것을 모두 적었습니다.`}${n ? ` ${comma(n)}명 것은 금액을 시급으로 나누어 ${unit === '일' ? '며칠인지' : '몇 시간인지'} 적어 두었습니다. 맞는지 보아 주세요.` : ''}${gap}`;
+    return `${!some.length ? '이 항목의 금액이 적힌 분이 없습니다.' : lacks ? `${comma(some.length)}명 가운데 ${comma(lacks)}명 것이 비어 있습니다.` : spare ? `${comma(some.length - spare)}명 것을 적었습니다. 비워 둔 ${comma(spare)}명은 금액만 찍습니다. 달마다 같은 분이면 그대로 두셔도 됩니다.` : `${comma(some.length)}명 것을 모두 적었습니다.`}${n ? ` ${comma(n)}명 것은 금액을 시급으로 나누어 ${unit === '일' ? '며칠인지' : '몇 시간인지'} 적어 두었습니다. 맞는지 보아 주세요.` : ''}${byMonth ? ' 대장에 시급이 없어 월급을 209시간으로 나눈 값으로 셈해 보았습니다. 맞지 않으면 고쳐 적으세요.' : ''}${gap}`;
   }
   function made({ way, n, gap, other }, { by, unit }) {
     return gap
@@ -1016,20 +1027,35 @@ export function start(code) {
   }
 
   // ---- 읽지 못한 것
+  // 우리 엑셀의 '급여대장' 시트는 달을 골라 보는 것이라, 적은 것이 없는 달이면 비어 있다. 까닭은 그 시트의 맨 윗줄에 적혀 있다
+  function blankTips({ rows: [first = []] }) {
+    const why = first.find(x => typeof x === 'string' && /다\.\s*('|$|[가-힣])/.test(x)) ?? '';
+    const again_ = '저장한 다음 다시 넣어 주세요.';
+    return [
+      '‘급여대장’ 시트에 직원이 없습니다',
+      why && `그 시트에 이렇게 적혀 있습니다: ${why}`,
+      ...(/고칠 줄/.test(why)
+        ? [`‘적는 곳’ 시트에서 그 줄을 고치고, ${again_}`]
+        : [`다른 달의 명세서를 만드시려면 ‘급여대장’ 시트의 왼쪽 위 노란 칸에서 달을 고르고, ${again_}`, `아직 적지 않으셨으면 ‘적는 곳’ 시트에 이름과 금액을 적고, ${again_}`]),
+    ];
+  }
   function lostPart() {
     const names = pickedKinds(untouched());
     const [what, text, ...tips] = names.length
       ? ['급여대장을 알아보지 못했습니다', '고르신 칸의 뜻대로 읽으면 급여대장이 되지 않습니다. 처음대로 되돌린 다음 다시 골라 주세요.']
-      : [
-          '급여대장을 알아보지 못했습니다',
-          '이름과 기본급, 공제, 실지급액이 표로 적힌 엑셀이면 읽습니다. 이렇게 해 보세요.',
-          '이름이 적힌 칸의 제목이 ‘성명’이나 ‘이름’인지 보아 주세요.',
-          '기본급, 국민연금처럼 항목 이름이 적힌 줄이 표 위에 있어야 합니다.',
-          '여러 가지가 섞인 파일이면 급여대장이 든 시트만 따로 저장해서 넣어 주세요.',
-        ];
+      : isOurs(one.sheets)
+        ? blankTips(one.sheets.find(x => x.name === '급여대장'))
+        : [
+            '급여대장을 알아보지 못했습니다',
+            '이름과 기본급, 공제, 실지급액이 표로 적힌 엑셀이면 읽습니다. 이렇게 해 보세요.',
+            '이름이 적힌 칸의 제목이 ‘성명’이나 ‘이름’인지 보아 주세요.',
+            '기본급, 국민연금처럼 항목 이름이 적힌 줄이 표 위에 있어야 합니다.',
+            '여러 가지가 섞인 파일이면 급여대장이 든 시트만 따로 저장해서 넣어 주세요.',
+          ];
     return [
       h('h2', { tabIndex: -1 }, what),
-      h('p.v-text', text),
+      one.more && h('p.v-text', ONE_FILE),
+      text && h('p.v-text', text),
       tips.length > 0 && h('ul.s-plain', ...tips.map(x => h('li', x))),
       names.length > 0 && h('div.go', undoButton(names)),
       behind && h('div.go', backLink()),
@@ -1144,6 +1170,7 @@ export function start(code) {
       draw({ still: true });
       behind = now.pack && !now.odd ? undefined : behind;
       say(now.odd ? '이 대장으로는 명세서를 만들 수 없습니다. 아래를 보아 주세요.' : now.pack ? `읽었습니다. ${again ? '앞에서 적으신 것은 금액이 그대로인 분의 것만 옮겼습니다.' : '아래에 적었습니다.'}` : `${result.querySelector('h2').textContent}. 아래를 보아 주세요.`, !now.pack || now.odd);
+      one.more && said.append(` ${ONE_FILE}`);
       result.querySelector('h2').focus({ preventScroll: true });
     }
     result.style.scrollMarginTop = `${Math.max(0, document.querySelector('.top').offsetHeight - 76)}px`; // 좁은 화면에서는 위 띠가 두 줄이다
@@ -1162,11 +1189,11 @@ export function start(code) {
     const { top, bottom } = said.getBoundingClientRect();
     (top < 80 || bottom > innerHeight) && said.scrollIntoView?.({ block: 'center' });
   }
-  async function add({ name, load: get, password, sample = false }) {
+  async function add({ name, load: get, password, sample = false, more = false }) {
     turn += 1;
     reading?.worker?.stop();
     const mine = turn;
-    const file = reading = { name, sample };
+    const file = reading = { name, sample, more };
     drop.classList.add('busy');
     say(['읽고 있습니다. ', button('button', '그만두기', () => { // 하던 것은 그대로 둔다
       turn += 1;
@@ -1189,12 +1216,12 @@ export function start(code) {
       return;
     }
     if (file.info.shut && !isLocked(file)) {
-      fail(`${short(name)}: ${closed(file.info.shut)}`);
+      fail(`${short(name)}: ${closed(file.info.shut)}${more ? ' 파일은 한 번에 하나씩 넣어 주세요.' : ''}`);
       return;
     }
     replace(file);
   }
-  const chosen = list => list.length && add({ name: list[0].name, load: () => new Response(list[0]).arrayBuffer() });
+  const chosen = list => list.length && add({ name: list[0].name, more: list.length > 1, load: () => new Response(list[0]).arrayBuffer() });
 
   // ---- 표를 복사해 붙여 넣기
   function pasting(text = '') {

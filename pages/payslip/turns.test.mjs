@@ -202,6 +202,17 @@ describe('잘못 고르거나 그만둘 때', () => {
     await p.pick('강사료 12월.xlsx', lessons(12));
     expect(p.title()).toBe('12월 급여대장에서 2명을 읽었습니다');
   });
+  it('파일을 여러 개 놓으면 먼저 놓인 것을 읽고, 그렇다고 말한다', async () => {
+    const p = load();
+    const drop = new p.window.Event('drop', { bubbles: true, cancelable: true });
+    const files = [['12월.xlsx', LEDGER], ['1월.xlsx', TWO]].map(([name, bytes]) => Object.assign(new Blob([bytes]), { name }));
+    Object.defineProperty(drop, 'dataTransfer', { value: { types: ['Files'], files } });
+    p.document.dispatchEvent(drop);
+    await p.until(() => p.text().includes('12월 급여대장에서 3명을 읽었습니다'));
+    expect([p.said(), p.text()].map(x => x.includes('파일은 한 번에 하나만 읽습니다. 먼저 놓인 파일을 읽었습니다.'))).toEqual([true, true]);
+    await p.pick('급여.xlsx', LEDGER);
+    expect(p.said() + p.text()).not.toContain('한 번에 하나만');
+  });
   it('붙여 넣은 표를 고치다 그만두거나, 고친 것 없이 만들면 적은 것이 그대로다', async () => {
     const p = load();
     p.document.getElementById('paste').click();
