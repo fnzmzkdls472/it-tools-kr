@@ -108,6 +108,19 @@ describe('대장을 고쳐서 다시 넣을 때', () => {
     expect(p.said()).toBe('읽었습니다. 앞에서 적으신 것은 금액이 그대로인 분의 것만 옮겼습니다.');
     expect(['연장수당|1|n', '연장수당|2|n', 'payday', 'note'].map(x => p.by(x).value)).toEqual(['8', '', '2027-01-08', '궁금한 것은 사무실로']);
     expect([p.by('who3').getAttribute('aria-pressed') ?? p.by('who3').checked, p.text().includes('만들 분 3명')]).toEqual([false, true]);
+    expect(p.text()).toContain('앞에서 빼신 대로 빼 둔 분: 박구름. 아래에서 넣으실 수 있습니다.');
+    await p.press('who3');
+    expect(p.text()).not.toContain('앞에서 빼신 대로');
+  });
+  it('뺀 분은 금액이나 차례가 바뀌어도 빼 두고, 숨긴 줄의 분은 넣으신 대로 둔다', async () => {
+    const p = load();
+    const rows = [...PEOPLE, line('최나무', 2300000, 0)];
+    await p.pick('급여.xlsx', make({ '12월': { rows: [TITLE, HEAD, ...rows], hidden: [6] } }));
+    expect(p.text()).toContain('엑셀에서 숨긴 줄에 있어서 빼 둔 분: 최나무.');
+    await p.press('who0');
+    await p.press('who3');
+    await p.pick('급여 고침.xlsx', make({ '12월': { rows: [TITLE, HEAD, rows[1], rows[3], line('김보기', 2900000, 160000), rows[2]], hidden: [4] } }));
+    expect(['who0', 'who1', 'who2', 'who3'].map(x => p.by(x).checked)).toEqual([true, true, false, true]);
   });
   it('다른 달이나 다른 회사 사람들의 대장이면 처음부터 시작한다', async () => {
     const p = load();

@@ -1,6 +1,7 @@
 // 화면에 보일 말. 급여가 맞는지, 법에 맞는지는 말하지 않는다. 대장에 적힌 숫자끼리 맞는지만 말한다
 import { josa } from '../phone/core/josa.js';
 import { comma, short, closed as shut } from '../ship/words.js';
+import { unnumbered } from './amount.js';
 
 export { comma, short };
 export const won = n => `${n < 0 ? '-' : ''}${comma(Math.abs(n))}원`;
@@ -52,7 +53,7 @@ export function offText({ off }) {
     cuts: ({ there, here }) => `공제 항목을 더하면 ${won(here)}인데 대장의 공제액 계는 ${won(there)}입니다.`,
     net: ({ there, here }) => `지급에서 공제를 빼면 ${won(here)}인데 대장의 실지급액은 ${won(there)}입니다.`,
     minus: ({ here }) => `지급보다 공제가 많아 실지급액이 ${won(here)}이 됩니다.`,
-    lost: ({ label, text }) => `${quote(label)} 칸에 적힌 ${josa(quote(text), '을', '를')} 금액으로 읽지 못했습니다.`,
+    lost: ({ label, text }) => `${quote(label)} 칸에 적힌 ${josa(quote(unnumbered(text) || '번호'), '을', '를')} 금액으로 읽지 못했습니다.`,
   };
   return off.map(x => say[x.what](x)).join(' ');
 }
