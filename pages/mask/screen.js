@@ -5,7 +5,7 @@ import { josa } from '../phone/core/josa.js';
 import { canShare, isIPhone, save, send } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
 import { fileOf } from './file.js';
-import { panel } from './panel.js';
+import { panel, remains } from './panel.js';
 import { hire } from './run.js';
 
 const CSV = '글자만 든 파일(CSV)입니다. 엑셀 파일로 바꾼 다음 다시 골라 주세요.';
@@ -51,6 +51,7 @@ export function start(code) {
       h('p.name', one.name),
       h('p.x-count', made.cells ? `칸 ${comma(made.cells)}곳을 바꿨습니다. 고르신 파일은 그대로 있습니다.` : '칸은 바뀐 것이 없고, 만든 사람 이름처럼 파일에 딸린 것만 지웠습니다.'),
       made.left.length > 0 && h('p.x-warn', `아직 남은 것이 있습니다: ${made.left.slice(0, 5).map(x => short(x)).join(', ')}. 엑셀에서 열어 직접 지워 주세요.`),
+      remains(made.still) && h('p.x-warn', `${remains(made.still)} 번호가 맞으면 ‘다시 고르기’에서 그 열을 켜거나, 엑셀에서 열어 직접 지워 주세요.`),
       h('div.go',
         share && button('button.btn', '보내기', async () => told(await send([one]))),
         button(share ? 'button.btn.line' : 'button.btn', isIPhone() ? '파일에 저장' : '내려받기', async () => told(await save([one])))),

@@ -1,6 +1,7 @@
 // 고른 이름과 번호를 바꾼 엑셀 파일을 만든다.
 // 이름은 칸에만 있지 않다. 계산식, 시트 이름, 드롭다운 목록, 필터, 메모, 차트, 피벗 표에도 베껴져 있어서 함께 바꾼다
 import { NUMBER, TEXT, attrs } from '../check/book.js';
+import { letters } from '../check/formula.js';
 import { openZip } from '../check/zip.js';
 import { changes, keyOf } from './cells.js';
 import { changer } from './fake.js';
@@ -70,10 +71,10 @@ export function already(book) {
   return key => all.has(key);
 }
 
-// plan: { star, groups, loose: 글 속의 번호도, said: 글 속에서 부른 이름, extra: 더 가릴 말, sheets: 바꿀 시트 이름, pictures: 그림도, notes: 메모를 통째로 }
+// plan: { star, groups, loose: 글 속의 번호도, said: 글 속에서 부른 이름, extra: 더 가릴 말, sheets: 바꿀 시트 이름, pictures: 그림도, notes: 메모를 통째로, alike: 주민등록번호처럼 생긴 칸(find.js) }
 export async function write(bytes, book, plan, { like, taken = already(book), rest = async () => {} } = {}) {
   const files = openZip(bytes);
-  const { star = false, groups, loose = true, said = [], extra = [], sheets = [], pictures = false, notes = false } = plan;
+  const { star = false, groups, loose = true, said = [], extra = [], sheets = [], pictures = false, notes = false, alike = [] } = plan;
 
   // ---- 메모를 적은 사람들. 메모 글이 이 이름으로 시작한다
   const people = book.people.slice();
@@ -432,7 +433,13 @@ export async function write(bytes, book, plan, { like, taken = already(book), re
     }
   }
   const left = Array.from(tokens).filter(token => shown.left(token));
+  // 주민등록번호처럼 생긴 것이 그대로 남은 칸
+  const still = alike.filter(([n, i, number]) => {
+    const made = all[n].get(keyOf(book.sheets[n].row[i], book.sheets[n].col[i]));
+    return !made || (!made.gone && digits(String(made.text ?? made.n)).includes(number));
+  });
+  const spot = ([n, i]) => (({ name, row, col }) => `${tabs.get(name.toLowerCase()) ?? name} ${letters(col[i])}${row[i]}`)(book.sheets[n]);
 
   const parts = await pack(files, changed, dropped);
-  return { parts, size: parts.reduce((sum, part) => sum + part.length, 0), cells: count.cells, names: shown.known.size, numbers: shown.numbers.size, rename: text => fake.text(text), tabs: Array.from(tabs.values()), left: left.slice(0, 20), around: around(files) };
+  return { parts, size: parts.reduce((sum, part) => sum + part.length, 0), cells: count.cells, names: shown.known.size, numbers: shown.numbers.size, rename: text => fake.text(text), tabs: Array.from(tabs.values()), left: left.slice(0, 20), still: { count: still.length, at: still.slice(0, 3).map(spot) }, around: around(files) };
 }

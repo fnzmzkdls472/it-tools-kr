@@ -2,8 +2,8 @@
 // 바꾸지는 않는다. 무엇을 바꿀지는 사람이 정한다
 import { NUMBER, TEXT } from '../check/book.js';
 import { letters } from '../check/formula.js';
-import { MADE, madeName } from './made.js';
-import { AFTER, BEFORE, PLAIN, SUFFIX, SURNAMES, TITLE, givenLike, lettersOf, personLike } from './words.js';
+import { MADE, isMade, madeName } from './made.js';
+import { AFTER, BEFORE, PLAIN, RESIDENT, SUFFIX, SURNAMES, TITLE, givenLike, lettersOf, narrow, personLike } from './words.js';
 
 // ---- 이름표
 const WHO = '고객|회원|손님|학생|원생|수강생|수강자|교육생|아동|어린이|자녀|보호자|학부모|부모|담당자?|담임|강사|교사|선생|대표자?|대표이사|사장|직원|사원|근무자|근로자|작업자|기사|운전자?|작성자?|신청[인자]|예약[인자]|주문[인자]|구매자|받[는을](?:분|사람|이)|받으[시실]는?분|수령[인자]|수취[인자]|인수[인자]|인계[인자]|보내(?:는|신|실|시는)(?:분|사람|이)|발송[인자]|발신[인자]|송하인|수하인|수신[인자]|입금[인자]|예금주|계좌주|환자|견주|세대주|입주자?|임차인|임대인|세입자|계약[인자]|피보험자|가입자|참석자|참가자|참여자|추천인|소개[인자]|검수자|확인자|결재자|승인자|매수인|매도인|시공자|의뢰[인자]|상담[원자]|문의자|이용자|사용자|소유[자주]|차주|대상자|투숙객|방문[객자]|후원자|기부자|납입자|납부자|채무자|채권자|보증인|연대보증인|접수자|처리자|책임자|등록자|본인|배우자|미용사|디자이너|선수|팀원|멤버';
@@ -29,10 +29,12 @@ const PLAINLABEL = /^(?:학교|학교명|은행|은행명|품종|업태|종목|�
 const NEVER = /^(?:학교|학교명|은행|은행명|품종|업태|종목|업태[,/·]?종목|건명|품목|품명|상품명?|제품명?|규격|단위|직급|직위|부서|반|학년|요일|월|상태|결제|결제방법|성별|등급|사유|item|type|status)$/; // 사람 이름이 들어갈 리 없는 열
 const flat = text => text.normalize('NFKC').replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/^[\s\d.)•·※*-]+/, '').replace(/\s+/g, '').replace(/[:*※.·)\]]+$/, '').replace(/\d+$/, '').toLowerCase();
 
+const LONG = /주민(?:등록)?\s?번호|외국인(?:등록)?\s?번호/; // 설문의 물음이나 영문을 함께 적은 긴 제목
+
 // '고객명' → 'name'. 이름표가 아니면 ''
 export function kindOf(text) {
   if (text.length > 24) {
-    return '';
+    return text.length < 200 && LONG.test(text) ? 'rrn' : '';
   }
   const label = flat(text);
   return label.length > 0 && label.length < 16 && !THING.test(label) ? LABELS.find(([, test]) => test.test(label))?.[0] ?? '' : '';
@@ -42,7 +44,15 @@ const SURE = new RegExp(`^(?:성명|성함|${FORE}(?:${WHO})(?:명|이름|성명
 const isLabel = text => Boolean(kindOf(text)) || NOTE.test(flat(text)) || PLAINLABEL.test(flat(text)) || /[:：]\s*$/.test(text);
 
 // ---- 적힌 모양
-const digits = text => text.replace(/\D/g, '');
+const digits = text => narrow(text).replace(/\D/g, '');
+// 주민등록번호처럼 생긴 열세 자리: 태어난 날이 되는 여섯 자리와 1~8 로 시작하는 일곱 자리. 하이픈이 없어도 찾는다. 돌려주는 것은 숫자만
+const LIKE = /(?:^|\D)(\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))[\s.\-–]{0,3}([1-8]\d{6})(?!\d)/;
+const GOODS = /바코드|상품|품목|제품|품번|주문|송장|운송|택배|등기|계좌|통장|카드|법인|승인|전표|코드|일련|시리얼|barcode|code|sku|ean|isbn|order|track|serial/i; // 열세 자리를 쓰는 다른 번호
+const isBarcode = d => /^(?:880|97[89])/.test(d) && Array.from(d).reduce((n, c, i) => n + Number(c) * (i % 2 ? 3 : 1), 0) % 10 === 0;
+function likeRrn(text) {
+  const [, a, b] = (text.length > 12 && LIKE.exec(narrow(text))) || [];
+  return a && !isBarcode(a + b) ? a + b : '';
+}
 const SHAPES = {
   rrn: text => /^\d{6}\s?-\s?[1-8][\d*]{6}$/.test(text),
   phone: text => /^\(?0\d{1,3}\)?[-.\s)]{0,2}\d{3,4}[-.\s]{0,2}\d{4}$/.test(text) && digits(text).length > 8,
@@ -60,7 +70,7 @@ const FITS = {
   name: text => lettersOf(text).length > 1 && text.length < 40 && !saying(text) && !titled(text) && !COVERED.test(text) && !TEAM.test(text),
   firm: text => lettersOf(text).length > 1 && text.length < 40 && !saying(text) && !titled(text),
   phone: text => digits(text).length > 3 && digits(text).length < 40 && lettersOf(text).length < 20,
-  rrn: text => [6, 7, 12, 13].includes(digits(text).length),
+  rrn: text => [6, 7, 12, 13].includes(digits(text).length) || likeRrn(text) !== '', // 전화번호와 한 칸에 적기도 한다
   address: text => text.length > 4 && lettersOf(text).length > 1 && !saying(text),
   mail: text => (/[a-z]/i.test(text) || lettersOf(text).length > 1) && !saying(text),
   account: text => digits(text).length > 7,
@@ -111,8 +121,11 @@ export async function find(book, rest = async () => {}) {
   const isDate = (s, i) => s.kind[i] === NUMBER && Boolean(book.styles.list[s.style[i]]?.date);
   const fits = (kind, s, i) => {
     const text = textOf(s, i);
-    return text !== '' && (isDate(s, i) ? kind === 'birth' : FITS[kind](text)) && !(s.kind[i] === NUMBER && ['name', 'firm', 'mail', 'address', 'car'].includes(kind));
+    const short = kind === 'rrn' && s.kind[i] === NUMBER && /^\d{10,11}$/.test(text); // 수로 적어 앞의 0 이 둘이나 셋 빠진 것
+    return text !== '' && (isDate(s, i) ? kind === 'birth' : short || FITS[kind](text)) && !(s.kind[i] === NUMBER && ['name', 'firm', 'mail', 'address', 'car'].includes(kind));
   };
+  // 열세 자리 번호를 쓰는 다른 열인지. 맨 위의 몇 칸에 적힌 제목을 본다
+  const goods = book.sheets.map(s => new Set(Array.from(s.cols).filter(([, list]) => list.slice(0, 6).some(i => s.kind[i] === TEXT && s.value[i].length < 25 && GOODS.test(s.value[i]))).map(([col]) => col)));
 
   for (const [sheet, s] of book.sheets.entries()) {
     await rest();
@@ -164,7 +177,8 @@ export async function find(book, rest = async () => {}) {
       }
       kind === 'name' && [right, ...below].some(j => j !== undefined && COVERED.test(textOf(s, j))) && covered.add(kind);
       const clear = CLEAR[kind] ? j => CLEAR[kind](textOf(s, j)) : j => fits(kind, s, j);
-      const good = below.filter(j => fits(kind, s, j) && (/\d/.test(textOf(s, j)) || !PLAIN.has(lettersOf(textOf(s, j)))));
+      const long = s.value[i].length > 24; // 제목이 아니라 표 위에 적은 안내일 수도 있어서, 번호를 다 적은 칸만 본다
+      const good = below.filter(j => fits(kind, s, j) && (!long || digits(textOf(s, j)).length > 9) && (/\d/.test(textOf(s, j)) || !PLAIN.has(lettersOf(textOf(s, j)))));
       const sure = SURE.test(flat(s.value[i])) || kind !== 'name';
       // 이름 줄 아래에 이어 적은 '모두 몇 명' 같은 말은 뺀다
       const real = kind === 'name' && share(good, clear) >= 0.5 ? good.filter(j => clear(j) || !/\s/.test(textOf(s, j))) : good;
@@ -174,6 +188,8 @@ export async function find(book, rest = async () => {}) {
       // 아래도 옆도 그럴듯하면 머리글 줄인지, 어느 쪽이 더 그것답게 생겼는지를 본다
       if (down && (!beside || head || (share(good, clear) >= 0.5 && !clear(right)) || (good.length > 2 && share(good, clear) > 0.8))) {
         real.forEach(j => taken[sheet][j] || put(kind, title, sheet, j));
+        // '성명(주민등록번호)' 처럼 두 가지를 위아래로 적은 칸
+        kind !== 'rrn' && RESIDENT.test(title) && below.forEach(j => taken[sheet][j] || !likeRrn(textOf(s, j)) || put('rrn', TITLES.rrn, sheet, j));
       }
       else if (beside && !(head && below.length > 1) && (NEAR[kind]?.(textOf(s, right)) ?? true)) { // 아래에 딴것이 늘어선 머리글이면 옆 칸도 머리글이다
         put(kind, title, sheet, right);
@@ -208,21 +224,24 @@ export async function find(book, rest = async () => {}) {
       const numbers = some.filter(i => s.kind[i] === NUMBER);
       const top = some.find(i => s.kind[i] === TEXT && isLabel(s.value[i]));
       const never = top !== undefined && (NEVER.test(flat(s.value[top])) || THING.test(flat(s.value[top])));
+      const alike = text => !goods[sheet].has(col) && likeRrn(text) !== '';
       const kind = ['rrn', 'mail', 'card', 'phone', 'address', ...never ? [] : ['name']].find((k) => {
-        const n = texts.filter(SHAPES[k]).length;
+        const n = texts.filter(text => SHAPES[k](text) || (k === 'rrn' && /^[\d\s]+$/.test(text) && alike(text))).length;
         return n >= (k === 'name' ? 3 : 2) && n >= texts.length * 0.6;
       });
       const mobile = numbers.length > 1 && numbers.filter(i => /^1[016-9]\d{7,8}$/.test(s.value[i])).length >= numbers.length * 0.8;
       if (kind || mobile) {
         const what = kind ?? 'phone';
-        some.filter(i => s.kind[i] === TEXT ? kind && !isLabel(s.value[i]) && FITS[what](s.value[i]) : mobile || FITS[what](String(s.value[i]))).forEach(i => put(what, `${TITLES[what]} 같은 것`, sheet, i));
+        kind && some.forEach(i => s.kind[i] === TEXT && tops[sheet].has(i) && (taken[sheet][i] = 2)); // 머리글 줄에 든 '원아명' 은 이름처럼 생겼어도 제목이다
+        some.filter(i => !taken[sheet][i] && (s.kind[i] === TEXT ? kind && !isLabel(s.value[i]) && FITS[what](s.value[i]) : mobile || FITS[what](String(s.value[i])))).forEach(i => put(what, `${TITLES[what]} 같은 것`, sheet, i));
         continue;
       }
       // 무엇인지 모르는 열. 바꿀지 사람이 고르게 한다
       const head = some.find(i => s.kind[i] === TEXT);
       const words = some.filter(i => i !== head && s.kind[i] === TEXT && !isLabel(s.value[i]) && lettersOf(s.value[i]).length > 1);
       const long = numbers.filter(i => Number.isInteger(s.value[i]) && s.value[i] >= 1e7);
-      if (words.length || long.length > 1) {
+      const plain = some.some(i => alike(textOf(s, i)) && !MIXED.test(textOf(s, i))); // 숫자로만 적은 주민등록번호 같은 것
+      if (words.length || long.length > 1 || plain) {
         const named = head !== undefined && (isLabel(s.value[head]) || tops[sheet].has(head));
         const title = named ? s.value[head].replace(/\s+/g, ' ').trim() : `${s.name} ${letters(col)}열`;
         const id = `any|${title}`;
@@ -242,12 +261,16 @@ export async function find(book, rest = async () => {}) {
   }
 
   const left = [];
+  const alike = []; // 주민등록번호처럼 생긴 것이 든 칸: [시트, 칸, 숫자]. 다 바꾼 뒤에도 남아 있으면 알린다
   const said = new Set();
   const shops = new Set(); // 그 가운데 제목에 적은 가게 이름
   book.sheets.forEach((s, sheet) => s.kind.forEach((kind, i) => {
+    const like = goods[sheet].has(s.col[i]) ? '' : likeRrn(textOf(s, i));
+    const rrn = like && !isMade('rrn', like) ? like : '';
+    rrn && alike.push([sheet, i, rrn]);
     if (kind === TEXT && !taken[sheet][i] && s.value[i].length > 5) {
       const text = s.value[i];
-      MIXED.test(text) && MIXED.test(text.replace(MADE, ' ')) && left.push([sheet, i, 0, 0]);
+      ((MIXED.test(text) && MIXED.test(text.replace(MADE, ' '))) || (rrn && RESIDENT.test(text))) && left.push([sheet, i, 0, 0]);
       [CALLING, CALLED].forEach((test) => {
         for (const [, name] of text.matchAll(test)) {
           personLike(name) && !/[요다는를에면까든]$/.test(name) && !madeName(name) && said.add(name);
@@ -268,6 +291,7 @@ export async function find(book, rest = async () => {}) {
     groups: Array.from(groups.values()).filter(g => g.cells.length).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.cells.length - a.cells.length),
     others: Array.from(others.values()).map(g => ({ ...g, cells: g.cells.filter(([sheet, i]) => !taken[sheet][i]) })).filter(g => g.cells.length).sort((a, b) => a.rank - b.rank || b.cells.length - a.cells.length),
     mixed: left, // 글 속에 번호나 메일이 섞인 칸
+    alike,
     said: Array.from(said).filter(name => !known.has(lettersOf(name))), // '박서준님'처럼 글 속에만 나오는 이름
     shops,
     covered,

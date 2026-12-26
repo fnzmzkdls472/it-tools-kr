@@ -127,6 +127,19 @@ describe('파일을 고르면', () => {
     expect(p.title()).toBe('이것을 바꿉니다');
   });
 
+  it('주민등록번호처럼 보이는 것이 남았으면 어디에 남았는지 말한다. 다 가렸으면 말하지 않는다', async () => {
+    const rows = ['김보기', '이하늘', '박구름', '최나무'].map((name, i) => [i + 1, `${name} 900101123456${i} 반장`, name]); // 끝자리가 맞지 않는 번호다
+    const p = await choose('명단.xlsx', make({ 명단: { rows: [['연번', '인적사항', '성명'], ...rows] } }));
+    await p.press('가린 파일 만들기');
+    expect(await p.done()).toBe('가린 파일을 만들었습니다');
+    expect(p.all('.x-warn', p.result).map(x => x.textContent)).toEqual(['주민등록번호처럼 보이는 숫자가 4칸에 남아 있습니다(명단 B2, 명단 B3, 명단 B4 등). 번호가 맞으면 ‘다시 고르기’에서 그 열을 켜거나, 엑셀에서 열어 직접 지워 주세요.']);
+    await p.press('다시 고르기');
+    p.result.querySelector('details input').click();
+    await p.press('가린 파일 만들기');
+    await p.done();
+    expect(p.all('.x-warn', p.result)).toEqual([]);
+  });
+
   it('더 가릴 말을 적어 넣고, 켜고 끈다', async () => {
     const p = await choose('장부.xlsx', make({ 장부: { rows: [['날짜', '내용'], ['12/1', '두리네 외상 3만 원'], ['12/2', '홍길동님 회비']] } }));
     expect(p.all('.x-chips button', p.result).map(x => [x.textContent, x.getAttribute('aria-pressed')])).toEqual([['홍길동', 'true']]);

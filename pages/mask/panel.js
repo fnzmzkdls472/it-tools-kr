@@ -20,6 +20,9 @@ export function cannot(info) {
   ].filter(Boolean);
 }
 
+// 다 바꾼 파일에 주민등록번호처럼 보이는 것이 남았을 때 하는 말. 남은 것이 없으면 ''
+export const remains = ({ count, at }) => count ? `주민등록번호처럼 보이는 숫자가 ${comma(count)}칸에 남아 있습니다(${at.map(x => short(x)).join(', ')}${count > at.length ? ' 등' : ''}).` : '';
+
 // info: session.js 가 준 것. ways: 별표로 가리는 길도 고를 수 있는지. own: 양식을 맡기는 자리라서, 가게 것으로 보이는 것은 끈 채로 따로 묻는다
 // 돌려주는 값: { view, plan(파일 이름) → 고른 것, empty: 아무것도 고르지 않았는지 }
 export function panel(info, { ways = true, own = false, change = () => {} } = {}) {
