@@ -8,9 +8,9 @@ const isMoney = x => MONEY.includes(labelOf(x)?.kind);
 
 // ---- 달과 때를 부르는 이름
 // 이번 달 것이 아닌 묶음: '전월(11월)', '작년 12월', '연간누계', '전월 대비 증감'
-const PAST = /^(?:전월|전달|지난달|직전월|전년|작년|지난해|전년도)(?:동월)?(?:\d{1,2}월)?(?:분|급여|지급|내역|(?:지급|급여)내역)?$|누계|누적|증감|[월년달도]대비|^차[이액]$/;
+export const PAST = /^(?:전월|전달|지난달|직전월|전년|작년|지난해|전년도)(?:동월)?(?:\d{1,2}월)?(?:분|급여|지급|내역|(?:지급|급여)내역)?$|누계|누적|증감|[월년달도]대비|^차[이액]$/;
 const ADDED = /누계|누적|증감|[월년달도]대비|^차[이액]$/; // 그 가운데 더하거나 견준 것
-const NOW = /^(?:당월|금월|이번달|이달)(?:분|급여|지급|내역|(?:지급|급여)내역)?$/;
+export const NOW = /^(?:당월|금월|이번달|이달)(?:분|급여|지급|내역|(?:지급|급여)내역)?$/;
 // '12월', "'26.12월", '2026년 12월분 급여', '12월 지급내역', '12월 귀속분' 은 12. '12월 1주' 나 '12월 연장수당' 은 달의 이름이 아니다
 const SAID = '(?:급여|임금|보수|월급|강사료|지급|공제|귀속|근무|근로)';
 const MONTH = new RegExp(`^(?:((?:20)?\\d\\d)[년.-])?(\\d{1,2})월(?:분|말)?${SAID}*(?:내역|내용|명세|정산|실적)?분?(?:계|합계|소계)?$`);
@@ -19,7 +19,7 @@ export function monthly(x) {
   return month < 13 ? month : 0;
 }
 // 해까지 적혀 있으면 '2026-12', 아니면 '12'
-function stampOf(x) {
+export function stampOf(x) {
   const [, year = '', month] = bare(x).match(MONTH) ?? [];
   return monthly(x) ? `${year && `${year.padStart(4, '20')}-`}${Number(month)}` : '';
 }
@@ -65,7 +65,7 @@ export function isMonthLine(rows, k) {
 
 // 달을 날짜나 숫자로 적은 칸: '2026-12-01', '2026-12', '2026.12', 202612, 2026.12, 12 → { y, m }
 const isMoneyLike = x => typeof x === 'number' && !(x > 0 && x < 13) && !(x > 2000 && x < 2100) && !(x > 200000 && x < 210000); // 달로 볼 수 없는 숫자
-function writtenMonth(x) {
+export function writtenMonth(x) {
   const text = (typeof x === 'number' && !isMoneyLike(x)) || (typeof x === 'string' && x.length < 20 && /^\s*['’‘`]?\d/.test(x)) ? spaced(x).replace(/^['’‘`]/, '') : '';
   const [, y, m] = text.match(/^(20\d\d|2\d) ?[.\-/] ?(\d{1,2})\.?$/) ?? text.match(/^(20\d\d)(0[1-9]|1[0-2])$/) ?? text.match(/^()([1-9]|1[0-2])$/) ?? [];
   if (m) {
@@ -144,7 +144,7 @@ const isIn = kind => ({ groups }) => groups.some(x => kind.test(bare(x)));
 const whenOf = x => (isIn(PAST)(x) ? PASSED : x.groups.map(stampOf).find(Boolean) ?? (isIn(NOW)(x) ? THIS : ''));
 const isDated = x => /\d/.test(x);
 // 나란한 달마다 { when 달, year 해, span: [가장 앞의 달, 가장 뒤의 달] }. 해를 적지 않은 달은 옆의 달로 안다: '11월 | 12월 | 1월' 의 1월은 다음 해다
-function datesOf(months) {
+export function datesOf(months) {
   const list = months.map(x => ({ y: x.length > 2 ? Number(x.slice(0, 4)) : 0, m: Number(x.slice(x.length > 2 ? 5 : 0)) }));
   let turn = 0;
   const turns = list.map(({ m }, i) => {

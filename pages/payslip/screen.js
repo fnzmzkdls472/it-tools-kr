@@ -196,6 +196,9 @@ export function start(code) {
   const isMade = x => x.state === 'off' && forced.has(x.i); // 대장의 합계가 맞지 않아 항목을 더한 값으로 만드는 분
   const wonOf = (x, key) => x.state === 'off' && !isMade(x) ? x.listed[key] ?? x.made[key] : totalOf(x)[key];
   const sumOf = (people, key) => people.filter(x => !x.hidden).reduce((sum, x) => sum + wonOf(x, key), 0);
+  // 한 분이 여러 줄로 적힌 대장에서 어느 줄을 읽을지, 어느 줄을 읽었는지
+  const setStrip = what => () => (lines = { ...lines, strip: what });
+  const stripText = ({ strip, oneLine }) => `한 분이 여러 줄로 적혀 있어서 ${oneLine || strip.label ? `‘${cut(oneLine ?? strip.label)}’ 줄만 읽었습니다.` : `${strip.labels.map(x => `‘${cut(x, 16)}’`).join(', ')} 줄을 더해 한 장으로 만듭니다.`} `;
   const about = ({ pack, people }) => {
     const roles = pack.tables.flatMap(({ table, proof }) => table.columns.map((x, i) => ({ ...proof.roles[i], text: nameItem(x), unknown: x.unknown, own: proof.roles[i].key, used: proof.rows.some(row => row[i]) })));
     const moved = roles.filter(x => x.used && !x.fixed && (x.unknown || x.moved) && ['earn', 'cut'].includes(x.role) && x.text);
@@ -214,6 +217,10 @@ export function start(code) {
     return [
       pack.total && !(more && pack.total.ok && pack.total.count === 1) && h(pack.total.ok ? 'li' : 'li.s-bad', totalText(pack.total)),
       more && h('li', more),
+      (pack.oneLine || (pack.strip && !pack.asks.some(x => x.what === 'strip'))) && h('li', stripText(pack), pack.strip && button('button.s-link', '줄 고르기', () => {
+        setStrip('?')();
+        draw({ to: 'strip' });
+      }, { 'data-key': 'tostrip' })),
       !pack.total && people.every(x => x.state === 'bare') && h('li', '합계 칸이 없는 대장이라 항목을 더해 합계를 적었습니다. 맞춰 볼 것이 없으니, 통장으로 보낸 돈과 같은지 한 분 것을 견주어 보세요.'),
       off.length > 0 && h('li.s-bad', `${listing(off.map(x => x.name), n => `${n}명`)}: 대장의 숫자가 서로 맞지 않아서 빼 두었습니다. `, button('button.s-link', '얼마가 다른지 보기', () => {
         at = off[0].i;
@@ -285,10 +292,19 @@ export function start(code) {
     const set = what => () => (lines = { ...lines, [line]: what });
     return ask(`${josa(`‘${cut(text)}’`, '은', '는')} 직원인가요, 더한 줄인가요?`, `적힌 금액이 바로 위에 적힌 분들을 더한 것과 모두 같습니다(실지급액 ${won(n)}).`, h('div', pickButton('직원입니다', '이분의 명세서도 만듭니다', `person${line}`, set('person')), pickButton('위를 더한 줄입니다', '명세서를 만들지 않습니다', `sum${line}`, set('sum'))));
   }
+  function stripAsk({ labels }) {
+    const names = labels.map(x => `‘${cut(x, 16)}’`);
+    return ask('한 분이 여러 줄로 적혀 있습니다', `대장에 ${names.join(', ')} 줄이 따로 있습니다. 한 번에 주셨으면 더하고, 따로 주셨으면 줄마다 만드시면 됩니다.`, h('div',
+      pickButton('모두 더해서 한 장으로', '한 분에 한 장씩 나옵니다', 'strip', setStrip('all')),
+      ...labels.map((x, i) => pickButton(`${names[i]} 줄만`, '그 줄에 적힌 금액으로만 만듭니다', `strip${i}`, setStrip(x)))));
+  }
   function columnAsk(one_) {
     const { name, text, what, role, key, some, count } = one_;
     if (what === 'line') {
       return lineAsk(one_);
+    }
+    if (what === 'strip') {
+      return stripAsk(one_);
     }
     const who = `${some.map(x => `${x.name} ${won(x.won)}`).join(', ')}${count > some.length ? ` 등 ${comma(count)}명` : ''}`;
     if (what === 'gone') { // 지급이나 공제 항목인데 대장의 합계에는 들어 있지 않다

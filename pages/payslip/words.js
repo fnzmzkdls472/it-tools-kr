@@ -48,6 +48,7 @@ export function addedText(list, total) {
 // 한 사람의 숫자가 서로 맞지 않는 까닭
 export function offText({ off }) {
   const say = {
+    split: ({ label, text, there, here }) => `한 분이 여러 줄로 적혀 있는데, ${quote(label)} 줄의 ${josa(quote(text), '은', '는')} ${won(there)}이고 나머지 줄을 더하면 ${won(here)}입니다.`,
     gross: ({ there, here }) => `지급 항목을 더하면 ${won(here)}인데 대장의 지급액 계는 ${won(there)}입니다.`,
     cuts: ({ there, here }) => `공제 항목을 더하면 ${won(here)}인데 대장의 공제액 계는 ${won(there)}입니다.`,
     net: ({ there, here }) => `지급에서 공제를 빼면 ${won(here)}인데 대장의 실지급액은 ${won(there)}입니다.`,

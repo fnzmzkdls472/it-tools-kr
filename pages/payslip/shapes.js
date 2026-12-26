@@ -382,7 +382,7 @@ const spots = table => table.columns.map((x, i) => ({ ...x, i }));
 const paidIn = (cells, i) => won(cells[i]) || 0;
 // 표 바로 위에 적은 달이 다르면 같은 분들이어도 다른 달의 대장이다
 const titled = table => (table.above ?? []).flat().map(x => (typeof x === 'string' ? monthIn(x, 2026) : '')).find(Boolean);
-const isApart = (a, b) => a.when !== b.when || a.year !== b.year || Boolean(titled(a) && titled(b) && titled(a) !== titled(b));
+const isApart = (a, b) => a.when !== b.when || a.year !== b.year || a.strip?.label !== b.strip?.label || Boolean(titled(a) && titled(b) && titled(a) !== titled(b));
 // one 의 사람마다 other 에서 같은 분의 줄을 찾는다. 나란한 줄에 적힌 것부터, 그다음은 적은 글이 같은 것, 이름만 같은 것의 차례로
 function matesOf(one, other, taken = new Set()) {
   const keysOf = ({ people, columns }) => {
@@ -570,7 +570,9 @@ export function readSheet(sheet, about) {
   const mine = parts.length ? [finish({ ...join(parts), from: 'apart', flip: false, tall: 1 })] : [];
   // 같은 사람을 한 번 읽은 것과 여러 달 읽은 것을 견줄 때, 이름이 여럿 나오는 쪽을 고른다
   // 한 분의 지급과 공제가 표 둘로 나뉘어 읽히는 것보다 한 장으로 읽는 것이 낫다. 사람마다 제목 줄을 따로 적은 대장은 표가 여럿이어도 한 분이 한 번씩만 나온다
-  const found = best.flatMap(x => x.people.map(y => flat(nameOf(y.name))));
-  const isWhole = best.length > 1 && new Set(found).size === found.length && best.every(x => x.columns.some(y => y.key === 'net'));
-  return !isWhole && (worth(mine) > worth(best) || (mine.length && best.length > 1 && worth(mine) === worth(best))) ? { tables: mine, parts } : { tables: best === plain ? tuckIn(plain) : best };
+  const tables = best.filter(x => !x.strip?.label); // 한 줄만 고른 것은 같은 분들을 달리 읽은 것이다
+  const found = tables.flatMap(x => x.people.map(y => flat(nameOf(y.name))));
+  const isWhole = tables.length > 1 && new Set(found).size === found.length && tables.every(x => x.columns.some(y => y.key === 'net'));
+  const isLined = parts.length === 1 && best.some(x => x.when || x.people.some(y => y.line)); // 한 분뿐인 대장에 달이나 줄이 여럿인 것
+  return !isWhole && !isLined && (worth(mine) > worth(best) || (mine.length && tables.length > 1 && worth(mine) === worth(best))) ? { tables: mine, parts } : { tables: best === plain ? tuckIn(plain) : best };
 }

@@ -3,6 +3,7 @@ import { PLAIN, SURNAMES, personLike } from '../mask/words.js';
 import { dayIn, unnumbered, won } from './amount.js';
 import { bare, flat, groupOf, isTail, isTotal, labelOf, spaced, uncounted } from './labels.js';
 import { byMonth, isMonthLine, isMonths, isPeriod, isYearly, plainMonths, swung } from './months.js';
+import { byStrip, linesOf } from './strips.js';
 
 const WIDE = 200; // 칸은 이만큼까지 본다
 const DEEP = 6; // 제목이 이보다 여러 줄이면 제목이 아니다
@@ -503,8 +504,10 @@ function againOf(rows, { columns, name, from, to }) {
     return list.filter(x => own.has(x)).length * 2 > list.length;
   });
 }
-function peopleOf(rows, { columns, tall, name, from, to }) {
+function peopleOf(given, { columns, tall, name, from, to }) {
   const [people, totals, loose] = [[], [], []];
+  const lines = tall === 1 ? linesOf(given, { columns, name, from, to }, { nameAt: r => nameIn(given[r] ?? [], name), isPerson }) : undefined; // 한 분을 여러 줄로 나누어 적은 것
+  const rows = lines?.rows ?? given;
   const again = againOf(rows, { columns, name, from, to });
   // 아래에 이어 적은 다른 표의 제목 줄: '성명 | 근무일수 | 근무시간'. 거기부터는 이 대장의 사람이 아니다
   const isOther = r => labelOf(cellOf(rows, r, name.c))?.key === 'name' && [1, 2].some(k => looksName(cellOf(rows, r + k, name.c)))
@@ -548,7 +551,8 @@ function peopleOf(rows, { columns, tall, name, from, to }) {
       r += lost ? tall : 1;
     }
   }
-  return { people, totals, loose };
+  const lined = list => (lines ? list.map(x => (lines.of.has(x.at) ? { ...x, line: lines.of.get(x.at) } : x)) : list);
+  return { people: lined(people), totals: lined(totals), loose: lined(loose) };
 }
 
 // 항목 이름을 손님이 지은 대장. '알바 급여 | 알바 급여 시간' 처럼 짝이 있으면 하나는 돈이고 하나는 그 시간이다
@@ -813,11 +817,11 @@ export function tablesIn(sheet, flip) {
     const above = rows.slice(last?.last ?? 0, head.from);
     got?.people.length && !isYearly(got.columns) && out.push({ flip, head, marks, around: aroundOf(sheet, { rows }, flip, heads[0]), above, title: above.map(x => x.map(flat).join('')).join(''), last: Math.max(...[...got.people, ...got.totals].map(x => x.at)) + got.tall, ...got });
   });
-  return out.flatMap(byMonth).map(finish).filter(x => x.people.length);
+  return out.flatMap(byStrip).flatMap(byMonth).map(finish).filter(x => x.people.length);
 }
 
 // 표를 얼마나 알아보았는지: 사람마다 돈이 적힌 서로 다른 항목의 개수. 같은 항목이 되풀이되면(사람을 옆으로 잘못 이은 것) 한 번만 센다
-export const worth = list => list.reduce((n, x) => n + x.people.reduce((sum, { cells }) => sum + new Set(x.columns.map((y, i) => MONEY.includes(y.kind) && !y.soft && won(cells[i]) ? `${y.kind}${flat(y.text)}${flat((y.groups ?? []).join('/'))}` : '').filter(Boolean)).size, 0), 0);
+export const worth = list => list.filter(x => !x.strip?.label).reduce((n, x) => n + x.people.reduce((sum, { cells }) => sum + new Set(x.columns.map((y, i) => MONEY.includes(y.kind) && !y.soft && won(cells[i]) ? `${y.kind}${flat(y.text)}${flat((y.groups ?? []).join('/'))}` : '').filter(Boolean)).size, 0), 0);
 // { rows, merges } → 표들
 // 일한 날과 시간만 적은 표
 export function hoursOf(sheet) {

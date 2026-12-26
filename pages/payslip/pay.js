@@ -106,7 +106,7 @@ const APART = /^(?:준 ?날|지급일)\s*[:：]?\s*(20\d\d\D{1,2}\d{1,2}\D{1,2}\
 const apartOf = cells => cells.map(x => dayIn(typeof x === 'string' ? spaced(x).match(APART)?.[1] ?? '' : '')).find(Boolean) ?? '';
 
 // 한 사람. columns 의 뜻대로 나눈다
-function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
+function personOf({ name, cells, at, doubt, split }, table, { roles, g, d, n }, row) {
   const { columns } = table;
   const list = role => roles.map((x, i) => ({ ...x, i })).filter(x => x.role === role);
   const keyAt = (role, i, key) => !['sum', 'rate'].includes(columns[i].kind) || roles[i].named ? key : role === 'earn' ? 'base' : 'other'; // '노임총액', '시간급' 처럼 합계나 시급의 이름인데 항목인 것
@@ -134,6 +134,7 @@ function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
   const lost = ['earn', 'cut'].flatMap(list).filter(({ i }) => isLost(cells[i])).map(({ i }) => ({ what: 'lost', label: nameItem(columns[i]), text: spaced(cells[i]) }));
   const seen = Object.values(listed).some(x => x !== null);
   made.net < 0 && off.push({ what: 'minus', here: made.net }); // 뗀 돈이 준 돈보다 많다. 칸을 잘못 읽었거나 대장이 틀린 것이다
+  split && off.push({ what: 'split', ...split }); // 나누어 적은 줄을 더한 것이 '계' 줄과 다르다
   const wide = lost.length > 0 || made.net < 0 || off.some(x => Math.abs(x.there - x.here) > NEAR);
   // 매출, 비율, 건수처럼 명세서에는 넣지 않지만 계산방법을 찾을 때 보는 숫자
   const extra = list('skip').map(({ i }) => ({ label: nameItem(columns[i]), n: typeof cells[i] === 'string' && /^\s*\d+(?:\.\d+)?\s*%\s*$/.test(cells[i]) ? Number.parseFloat(cells[i]) / 100 : won(cells[i]) === null ? 0 : typeof cells[i] === 'number' ? cells[i] : won(cells[i]) })).filter(x => x.n > 0 && x.label && !/번호|No|주민|계좌|전화|연락|은행|년|월$/i.test(x.label));
@@ -167,7 +168,7 @@ function personOf({ name, cells, at, doubt }, table, { roles, g, d, n }, row) {
     listed,
     made,
     off: [...lost, ...off],
-    state: lost.length || made.net < 0 ? 'off' : !seen ? 'bare' : wide ? 'off' : off.length ? 'near' : 'ok',
+    state: lost.length || made.net < 0 || split ? 'off' : !seen ? 'bare' : wide ? 'off' : off.length ? 'near' : 'ok',
     ...(doubt ? { doubt } : {}),
   };
 }
@@ -299,6 +300,11 @@ function swapped(people) {
 // 더한 줄인지 사람인지 손님이 알려 준 줄을 부르는 이름
 export const lineOf = ({ at, name }) => `${at}|${flat(name)}`;
 
+// 한 분을 '급여 | 상여' 처럼 여러 줄로 나누어 적은 대장. 손님이 고른 줄만 읽고, 고르지 않았으면 모두 더한 것을 읽는다
+const isPicked = ({ strip }, { strip: told }) => !strip || strip.label === (strip.labels.includes(told) ? told : '');
+// '계' 줄이 없으면 따로 주신 것일 수도 있어서 묻는다. 다시 고르시겠다면('?') 또 묻는다
+const pickOf = ({ strip }, { strip: told }) => (strip && (told === '?' || (told === undefined && !strip.isSure)) ? [{ what: 'strip', name: 'strip', labels: strip.labels }] : []);
+
 function tableInfo(seen, kinds, hidden, lines) {
   const read = withBase(seen);
   const isSum = x => x.doubt && lines[lineOf(x)] === 'sum';
@@ -323,13 +329,13 @@ function tableInfo(seen, kinds, hidden, lines) {
   const { totals, loose } = unnamed({ ...given, columns }, proof);
   const labels = labelsOf({ ...given, columns }, proof);
   const table = { ...given, columns: columns.map((x, i) => (labels[i] ? { ...x, label: labels[i] } : x)), totals, loose };
-  const people = table.people.map((x, i) => ({ ...personOf(x, table, proof, proof.rows[i]), hidden: table.flip ? Boolean(x.hidden) : hidden.has(x.at) }));
+  const people = table.people.map((x, i) => ({ ...personOf(x, table, proof, proof.rows[i]), hidden: table.flip ? Boolean(x.hidden) : (x.rows ?? [x.at]).every(r => hidden.has(r)) }));
   const doubts = people.filter((x, i) => x.doubt && !lines[lineOf(table.people[i])]).map(x => ({ what: 'line', name: `${x.at}`, line: lineOf({ at: x.at, name: table.people.find(y => y.at === x.at).name }), text: x.name, won: x.listed.net ?? x.made.net }));
   // 엑셀에서 숨긴 칸에 적혀 있어서 넣지 않은 돈(veiled)과, 숨긴 칸이지만 합계와 맞아서 넣은 돈(unveiled)
   const [veiled, unveiled] = [['part', 'skip'], ['earn', 'cut']].map(some => table.columns.filter((x, i) => x.veiled && !proof.roles[i].fixed && some.includes(proof.roles[i].role) && (['earn', 'cut'].includes(x.kind) || x.unknown) && nameItem(x) && proof.rows.some(row => Math.abs(row[i]) > 999)).map(nameItem));
   // 대장에 없는 칸인데 지급액에서 알아낸 항목. 무엇(total)에서 다른 항목을 뺀 것이 무엇(rate) × 무엇(count)과 같았는지
   const implied = table.columns.filter(x => x.implied).map(x => ({ label: nameItem(x), ...Object.fromEntries(Object.entries(x.implied).map(([key, y]) => [key, nameItem(y)])) }));
-  return { table, proof, names, people, veiled, unveiled, implied, passed: passedOf(table, proof, names, people), asks: [...doubts, ...asksOf(table, proof, names, people)], sums: sumsOf(table, proof, people) };
+  return { table, proof, names, people, veiled, unveiled, implied, passed: passedOf(table, proof, names, people), asks: [...pickOf(table, lines), ...doubts, ...asksOf(table, proof, names, people)], sums: sumsOf(table, proof, people) };
 }
 
 // 모든 줄에 같은 회사 이름이 적힌 칸
@@ -490,7 +496,7 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
   const short = isOurs ? shortIn(some[0].rows) : 0;
   const read = some.map((sheet, at) => ({ at, name: sheet.name, hidden: sheet.hidden ?? [], ...readSheet(sheet, { sheet: sheet.name, file, today }) })).filter(x => x.tables.length);
   const packs = bind(read).flatMap(({ name, sheets: joined, tables: given, hidden, at, twice = [] }) => {
-    const tables = leaveSums(given.map(table => tableInfo(table, kinds, new Set(hidden), lines)));
+    const tables = leaveSums(given.filter(x => isPicked(x, lines)).map(table => tableInfo(table, kinds, new Set(hidden), lines)));
     const paid = tables.filter(x => x.people.some(p => p.earn.length));
     const mine = paid.length ? paid : tables;
     const all = mine.flatMap(x => x.people);
@@ -520,7 +526,7 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
       payday: commonDay(people, mine.every(x => x.table.flip)) || (month === about.month || (!about.month && groups.size === 1) ? about.payday ?? '' : ''),
       firm: firmOf(mine) || (about.firm ?? ''),
       sure: Boolean(about.sure),
-      bonus: BONUS.test(name) && !/급여|월급|임금/.test(name),
+      bonus: [name, own[0]?.table.strip?.label ?? ''].some(x => BONUS.test(x) && !/급여|월급|임금/.test(x)),
       tables: own,
       total: checkTotals(own),
       asks: own.flatMap(x => x.asks),
@@ -529,7 +535,8 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
       ...Object.fromEntries(['veiled', 'unveiled'].map(key => [key, Array.from(new Set(own.flatMap(x => x[key])))]).filter(([, some]) => some.length)),
       ...(own.some(x => x.implied.length) ? { implied: own.find(x => x.implied.length).implied } : {}),
       ...(own.some(x => x.passed.length) ? { passed: own.flatMap(x => x.passed).filter((x, i, all) => all.findIndex(y => y.name === x.name) === i) } : {}),
-      ...(about.clash ? { clash: about.clash } : {}),
+      ...Object.fromEntries(['strip', 'oneLine'].filter(key => own[0]?.table[key]).map(key => [key, own[0].table[key]])),
+      ...(about.clash && !own.some(x => x.table.when) ? { clash: about.clash } : {}), // 달마다 나눈 것은 그달이 표에 적혀 있다
       ...(twice.length ? { twice: twice.filter(x => people.some(y => y.name === x)) } : {}),
       ...(short ? { short } : {}),
       ...unitOf(people, about.unit),

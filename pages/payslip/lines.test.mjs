@@ -1,6 +1,8 @@
+// @vitest-environment node
 // 급여대장의 줄이 누구의 것이고, 나란히 적힌 칸이 어느 달의 것인지 알아보기
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { packsOf } from './pay.js';
+import { after, before, book, load } from './stage.mjs';
 
 const TITLE = ['별빛상사 2026년 12월 급여대장'];
 const sheet = (rows, more = {}) => ({ name: '12월', state: 'visible', hidden: [], merges: [], rows, ...more });
@@ -123,6 +125,94 @@ describe('달 이름이 섞여 있지만 한 달 명세서인 대장', () => {
     [['11월', '12월'], ['전월', '당월'], ['11월', '당월']].forEach(([past, now]) => {
       const list = packs([TITLE, ['', past, '', now, '', '', ''], ['성명', '기본급', '식대', '기본급', '식대', '국민연금', '실지급액'], ['김보기', 2500000, 200000, 2600000, 200000, 117000, 2683000], ['이하늘', 2300000, 150000, 2300000, 200000, 103500, 2396500]]);
       expect([past, list.map(x => [x.month, nets(x), x.asks.length])]).toEqual([past, [['2026-12', [['김보기', 2683000, 'ok'], ['이하늘', 2396500, 'ok']], 0]]]);
+    });
+  });
+});
+
+describe('한 분이 여러 줄인 대장', () => {
+  const HEAD = ['성명', '구분', '기본급', '연장수당', '지급합계', '국민연금', '공제합계', '실지급액'];
+  const line = (name, kind, base, over = 0) => [name, kind, base, over, base + over, base * 0.045, base * 0.045, base * 0.955 + over];
+  const sum = (name, kind, lines) => [name, kind, ...lines[0].slice(2).map((_, i) => lines.reduce((n, x) => n + x[i + 2], 0))];
+  const three = make => ['김보기', '이하늘', '박구름'].flatMap((name, i) => make(name, 2400000 + i * 100000));
+  const full = pack => pack.people.map(x => [x.name, x.state, x.earn.map(y => [y.label, y.won]), x.made.net]);
+
+  it('전월과 당월과 증감을 적은 대장은 당월 줄만 읽고, 그렇게 읽었다고 알린다', () => {
+    const rows = again => three((name, base) => [line(name, '전월', base, 90000), line(again ? name : '', '당월', base + 100000), sum(again ? name : '', '증감', [line('', '', 100000, -90000)])]);
+    [false, true].forEach((again) => {
+      const pack = read([HEAD, ...rows(again)]);
+      expect([nets(pack), pack.oneLine, asked(pack), pack.loose]).toEqual([[['김보기', 2387500, 'ok'], ['이하늘', 2483000, 'ok'], ['박구름', 2578500, 'ok']], '당월', [], []]);
+    });
+  });
+  it('달마다 한 줄씩 적은 대장은 달마다 한 벌이고, 이름은 첫 줄에만 있어도 된다', () => {
+    const rows = again => three((name, base) => [line(name, '11월', base, 90000), line(again ? name : '', '12월', base + 100000)]);
+    [false, true].forEach((again) => {
+      const [now, past] = packsOf([sheet([['별빛상사 급여대장'], HEAD, ...rows(again)], { name: '급여' })], { today: '2026-12-28' });
+      expect([now.month, nets(now).map(x => x[1]), past.month, nets(past).map(x => x[1])]).toEqual(['2026-12', [2387500, 2483000, 2578500], '2026-11', [2382000, 2477500, 2573000]]);
+    });
+  });
+  it('급여와 상여와 계를 적은 대장은 더해서 한 장으로 하고, 상여를 기본급이라고 적지 않는다', () => {
+    const pack = read([HEAD, ...three((name, base) => {
+      const lines = [line(name, '급여', base, 50000), line('', '상여', 1000000)];
+      return [...lines, sum('', '계', lines)];
+    })]);
+    expect([full(pack)[0], pack.people.length, asked(pack), pack.strip]).toEqual([['김보기', 'ok', [['기본급', 2400000], ['상여', 1000000], ['연장수당', 50000]], 3297000], 3, [], { labels: ['급여', '상여'], isSure: true, label: '' }]);
+  });
+  it('계가 없으면 한 번에 준 것인지 따로 준 것인지 묻고, 고른 줄만 읽는다', () => {
+    const rows = [TITLE, HEAD, ...three((name, base) => [line(name, '급여', base, 50000), line('', '상여', 1000000)])];
+    const pick = strip => packsOf([sheet(rows)], { today: '2026-12-28', lines: strip ? { strip } : {} })[0];
+    const seen = pack => [asked(pack).map(x => x[1]), pack.bonus, pack.people.length, full(pack)[0][2], pack.people[0].made.net];
+    const added = [['기본급', 2400000], ['상여', 1000000], ['연장수당', 50000]];
+    expect([undefined, 'all', '?', '급여', '상여'].map(x => seen(pick(x)))).toEqual([
+      [['strip'], false, 3, added, 3297000],
+      [[], false, 3, added, 3297000],
+      [['strip'], false, 3, added, 3297000],
+      [[], false, 3, [['기본급', 2400000], ['연장수당', 50000]], 2342000],
+      [[], true, 3, [['상여', 1000000]], 955000],
+    ]);
+  });
+  it('두 번에 나누어 준 것도 더한다. 계와 맞지 않는 분은 빼 두고 까닭을 말한다', () => {
+    const rows = three((name, base) => {
+      const lines = [line(name, '1차(15일)', base / 2), line('', '2차(말일)', base / 2, 70000)];
+      return [...lines, sum('', '소계', lines)];
+    });
+    expect(nets(read([HEAD, ...rows]))).toEqual([['김보기', 2362000, 'ok'], ['이하늘', 2457500, 'ok'], ['박구름', 2553000, 'ok']]);
+    rows[5][2] += 10000;
+    const [first, second] = read([HEAD, ...rows]).people;
+    expect([first.state, second.state, second.off[0]]).toEqual(['ok', 'off', { what: 'split', label: '소계', text: '기본급', there: 2510000, here: 2500000 }]);
+  });
+  it('맨 아래의 합계를 마지막 분의 줄로 보지 않는다', () => {
+    const lines = three((name, base) => [line(name, '급여', base), line('', '상여', 1000000)]);
+    const pack = read([HEAD, ...lines, sum('', '합계', lines)]);
+    expect([nets(pack), pack.total.ok, pack.total.won]).toEqual([[['김보기', 3247000, 'ok'], ['이하늘', 3342500, 'ok'], ['박구름', 3438000, 'ok']], true, 10027500]);
+  });
+  it('한 줄뿐인 분이 섞여 있어도, 한 분뿐인 대장이어도 읽는다', () => {
+    const both = (name, base) => [line(name, '급여', base), line('', '상여', 1000000)];
+    const mixed = read([HEAD, ...both('김보기', 2400000), line('이하늘', '급여', 2500000), ...both('박구름', 2600000)]);
+    expect(nets(mixed).map(x => x[1])).toEqual([3247000, 2387500, 3438000]);
+    const alone = read([HEAD, ...both('김보기', 2400000), sum('', '계', both('김보기', 2400000))]);
+    expect([nets(alone), alone.people[0].earn.map(x => x.label)]).toEqual([[['김보기', 3247000, 'ok']], ['기본급', '상여']]);
+  });
+  it('이름이 같은 두 분이나 비고만 다른 분들을 한 분으로 합치지 않는다', () => {
+    const rows = [['사번', ...HEAD], ['A01', ...line('김보기', '정규직', 2400000)], ['A02', ...line('김보기', '계약직', 2300000)], ['A03', ...line('이하늘', '정규직', 2500000)]];
+    expect(nets(read(rows)).map(x => x[1])).toEqual([2292000, 2196500, 2387500]);
+  });
+
+  describe('화면', () => {
+    beforeAll(before);
+    afterEach(after);
+    const rows = [TITLE, HEAD, ...three((name, base) => [line(name, '급여', base, 50000), line('', '상여', 1000000)])];
+    it('묻고, 고른 줄로 만들고, 다시 고를 수 있다', async () => {
+      const p = load();
+      await p.pick('급여.xlsx', book(rows));
+      expect(p.text()).toContain('한 분이 여러 줄로 적혀 있습니다대장에 ‘급여’, ‘상여’ 줄이 따로 있습니다.');
+      await p.press('strip');
+      expect(p.text()).toContain('한 분이 여러 줄로 적혀 있어서 ‘급여’, ‘상여’ 줄을 더해 한 장으로 만듭니다.');
+      await p.show('김보기 님의 2026년 12월 임금명세서. 지급액 계 3,450,000원, 공제액 계 153,000원, 실지급액 3,297,000원');
+      await p.press('tostrip');
+      expect(p.text()).toContain('먼저 알려 주세요');
+      await p.press('strip1');
+      expect(p.text()).toContain('한 분이 여러 줄로 적혀 있어서 ‘상여’ 줄만 읽었습니다.');
+      await p.show('김보기 님의 2026년 12월 상여 임금명세서. 지급액 계 1,000,000원, 공제액 계 45,000원, 실지급액 955,000원');
     });
   });
 });
