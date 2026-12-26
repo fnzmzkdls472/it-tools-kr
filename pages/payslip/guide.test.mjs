@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openBook } from '../check/book.js';
 import { parse, show } from '../check/formula.js';
-import { make } from '../check/make.mjs';
+import { make, open } from '../check/make.mjs';
 import { since } from '../check/names.js';
 import { tracer } from '../check/trace.js';
 import { evaluator } from '../check/value.js';
@@ -16,6 +16,9 @@ import { guide, guidePath } from '../guide.mjs';
 import payslip, { WAYS } from '../guide/how-to-write-payslips.mjs';
 import * as sheet from '../guide/payslips-from-payroll-excel.mjs';
 import { GUIDES } from '../guides.mjs';
+import { readFile } from '../ship/read.js';
+import { itemsOf, slipOf } from './desk.js';
+import { packsOf } from './pay.js';
 
 const payslips = sheet.default;
 const [TOOL, BOOK] = ['/excel/payslips', '/excel/payroll'];
@@ -101,6 +104,24 @@ describe('임금명세서 쓰는 법', () => {
     const links = [...of(payslip).querySelectorAll('.text a[href*="law.go.kr"]')].map(a => decodeURI(a.getAttribute('href')));
     ['근로기준법시행령/제27조의2', '근로기준법시행령/제7조', '근로기준법시행령/제7조의2', '근로기준법시행령/제22조', '근로기준법시행령/제60조', '근로기준법/제11조', '근로기준법/제36조', '근로기준법/제48조', '근로기준법/제56조'].forEach(x => expect(links.some(href => href.endsWith(x)), x).toBe(true));
   });
+});
+
+describe('무료 급여대장 엑셀 쪽', () => {
+  it('월급이 오를 때와 해가 바뀔 때 통상시급과 줄을 어떻게 적는지 알려 준다. 엑셀 속의 쓰는 법과 같은 말이다', async () => {
+    const { sheets } = await readFile(open('payroll-blank.xlsx'), { name: 'payroll-blank.xlsx' });
+    const inside = sheets.find(x => x.name === '쓰는 법').rows.flat().join('\n');
+    const text = read(docs.get(BOOK));
+    ['통상시급도 오른 월급에 맞게 그 줄에 함께 적으세요. 비워 두면 연장근로수당처럼 시간으로 셈하는 항목이 옛 통상시급으로 나옵니다.', '월급이 바뀌어 같은 이름이 여러 줄인 사람은 한 줄로 합칩니다. 첫 줄을 옮긴 다음 나중 줄에 적은 대로 금액과 통상시급을 고치고', '여러 줄을 그대로 옮기면 1월 명세서가 오르기 전 금액으로 나옵니다.']
+      .forEach(x => expect([text.includes(x), inside.includes(x)], x).toEqual([true, true]));
+  }, 20000);
+
+  it('메모는 도구의 PDF에 나오지 않는다고 적혀 있고, 정말 나오지 않는다', async () => {
+    expect(read(docs.get(BOOK))).toContain('메모는 그 PDF에 나오지 않으니, 메모를 적은 사람의 것은 이 엑셀의 명세서에서 뽑으세요.');
+    const { sheets } = await readFile(open('payroll-sample.xlsx'), { name: 'payroll-sample.xlsx' });
+    expect(sheets.find(x => x.name === '급여대장').rows.flat().join()).toContain('가불금은');
+    const [pack] = packsOf(sheets, { today: '2026-12-28', file: 'payroll-sample.xlsx' });
+    expect(JSON.stringify(pack.people.map(x => slipOf(x, { month: pack.month }, itemsOf(pack.people))))).not.toContain('가불금은'); // 옮기게 되면 이 엑셀의 쪽에 적은 말도 고친다
+  }, 20000);
 });
 
 describe('급여대장에서 명세서를 뽑는 식', () => {
