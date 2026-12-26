@@ -340,9 +340,36 @@ function isPerson(x) {
 }
 export const looksName = x => typeof x === 'string' && (personLike(nameOf(x)) || (NAME.test(nameOf(x)) && !labelOf(x) && !groupOf(x) && !isTail(x) && !isTotal(x)));
 
+// '성 | 이름' 으로 나누어 적은 대장. 이름 칸만 읽으면 성이 빠진 이름이 명세서에 찍힌다. sur: '성' 이 적힌 칸
+const SUR = /^(?:성|성씨|姓|(?:last|family) ?name|surname)$/i;
+const GIVEN = /^(?:이름|명|名|(?:first|given) ?name)$/i;
+const ONE_SUR = /^(?:[가-힣]|남궁|황보|제갈|사공|선우|서문|독고|동방)$/;
+const isWhole = ([sur, name]) => name.startsWith(sur) && name.length > 2;
+function knownName(rows, columns, { to, end, tall }) {
+  const beside = (x, shape) => columns.find(y => y.o === x.o && Math.abs(y.c - x.c) === 1 && shape.test(bare(y.text)));
+  const [given] = columns.filter(x => GIVEN.test(bare(x.text)) && beside(x, SUR));
+  const known = given ?? columns.find(x => x.kind === 'who' && x.key === 'name');
+  // 합친 '성명' 칸 아래에 '서 | 노을' 로 나누어 적기도 한다
+  const isOpen = known && !given && !columns.some(x => x.c === known.c + 1 && x.o === known.o);
+  const [sur, c] = given ? [beside(given, SUR).c, given.c] : isOpen ? [known.c, known.c + 1] : [];
+  const lines = c === undefined ? [] : rows.slice(to + 1, Math.min(end, to + 1 + 200)).filter((_, i) => i % tall === known.o).map(x => [x[sur], x[c]].map(y => flat(y ?? ''))).filter(x => x.every(Boolean));
+  // 성을 따로 적고 이름 칸에도 성까지 적은 것(서 | 서노을)은 붙이지 않는다
+  const isFull = () => lines.some(isWhole) && lines.filter(([a, b]) => b.startsWith(a)).length * 2 > lines.length;
+  const isApart = given ? !isFull() : lines.filter(([a, b]) => ONE_SUR.test(a) && /^[가-힣]{1,3}$/.test(b)).length * 5 > lines.length * 4;
+  return lines.length && isApart ? { ...known, c, sur } : known;
+}
+// 줄에 적힌 이름. 성이 다른 칸에 있으면 붙인다. 영문 이름은 적힌 차례대로 띄어 쓴다
+function nameIn(cells, { c, sur }) {
+  const [own, first] = [cells[c] ?? '', cells[sur] ?? ''];
+  if (sur === undefined || isWhole([flat(first), flat(own)]) || typeof own !== 'string' || typeof first !== 'string' || !/^(?:[가-힣]{1,4}|[A-Za-z][A-Za-z .,'-]*)$/.test(own.trim()) || !/^(?:[가-힣]{1,2}|[A-Za-z][A-Za-z .,'-]*)$/.test(first.trim())) {
+    return own;
+  }
+  return /[A-Za-z]/.test(own + first) ? (sur < c ? [first, own] : [own, first]).map(spaced).join(' ') : `${flat(first)}${flat(own)}`;
+}
+
 // 이름 칸이 없으면, 첫 돈 칸의 왼쪽에서 사람 이름처럼 생긴 칸을 찾는다
 function findName(rows, columns, { to, end, tall }) {
-  const known = columns.find(x => x.kind === 'who' && x.key === 'name');
+  const known = knownName(rows, columns, { to, end, tall });
   if (known) {
     return known;
   }
@@ -449,7 +476,8 @@ function peopleOf(rows, { columns, tall, name, from, to }) {
   // 아래에 이어 적은 다른 표의 제목 줄: '성명 | 근무일수 | 근무시간'. 거기부터는 이 대장의 사람이 아니다
   const isOther = r => labelOf(cellOf(rows, r, name.c))?.key === 'name' && [1, 2].some(k => looksName(cellOf(rows, r + k, name.c)))
     && rows[r].some((x, c) => has(x) && c !== name.c && !columns.some(y => y.c === c && [y.text, ...y.groups].some(z => flat(z) === flat(x))));
-  const totalIn = cells => cells.slice(0, Math.max(name.c + 1, 3)).find(x => typeof x === 'string' && isTotal(x));
+  const isJoined = cells => nameIn(cells, name) !== (cells[name.c] ?? ''); // 성이 '계' 인 분은 합계 줄이 아니다
+  const totalIn = cells => cells.slice(0, Math.max(name.c + 1, 3)).find((x, c) => typeof x === 'string' && isTotal(x) && !(c === name.sur && isJoined(cells)));
   // 두세 줄짜리 표에 한 줄만 끼어들면(부서 이름, 한 줄짜리 소계) 그 뒤로 모두 밀린다. 지급에서 공제를 뺀 것이 실지급액인 자리를 보아 어디서 다시 시작할지 안다
   const net = columns.findIndex(x => x.kind === 'sum' && x.key === 'net');
   const isFit = (r) => {
@@ -461,7 +489,7 @@ function peopleOf(rows, { columns, tall, name, from, to }) {
   let r = from;
   while (r < to) {
     const cells = rows[r] ?? [];
-    const own = cellOf(rows, r + name.o, name.c);
+    const own = nameIn(rows[r + name.o] ?? [], name);
     const wrong = again.find(c => looksName(cellOf(rows, r + name.o, c)) && flat(nameOf(cellOf(rows, r + name.o, c))) !== flat(nameOf(own))); // 다른 분의 이름이 적힌 자리. 그 뒤는 남의 것이다
     const line = columns.map(x => (x.c >= wrong ? '' : cellOf(rows, r + x.o, x.c)));
     const numbers = columns.filter((x, i) => ['earn', 'cut', 'sum', 'either', 'firm', undefined].includes(x.kind) && isNumber(line[i])).length;
@@ -481,7 +509,7 @@ function peopleOf(rows, { columns, tall, name, from, to }) {
     }
     else {
       // 한 사람이 두세 줄인 표에서 빈 줄 바로 다음이 사람이면, 그 사람의 줄을 이름 없는 줄로 보지 않는다
-      const soon = Array.from({ length: tall - 1 }, (_, k) => r + k + 1).some(y => isPerson(cellOf(rows, y + name.o, name.c)) || totalIn(rows[y] ?? []) !== undefined);
+      const soon = Array.from({ length: tall - 1 }, (_, k) => r + k + 1).some(y => isPerson(nameIn(rows[y + name.o] ?? [], name)) || totalIn(rows[y] ?? []) !== undefined);
       const lost = numbers > 0 && !soon;
       lost && loose.push({ at: r, cells: line });
       r += lost ? tall : 1;
@@ -769,8 +797,9 @@ export function hoursOf(sheet) {
   return headsOf(rows, true).flatMap((head, i, heads) => {
     const { tall, columns: raw } = columnsOf(rows, merges, head);
     const columns = raw.map(x => ({ ...x, kind: undefined, ...meaning(x) })).map(x => x.kind === 'either' ? { ...x, kind: 'work' } : x);
-    const name = columns.find(x => x.key === 'name') ?? columns.find(x => x.key === 'id');
-    const { people } = peopleOf(rows, { columns, tall, name, from: head.to + 1, to: heads[i + 1]?.from ?? rows.length });
+    const end = heads[i + 1]?.from ?? rows.length;
+    const name = knownName(rows, columns, { to: head.to, end, tall }) ?? columns.find(x => x.key === 'id');
+    const { people } = peopleOf(rows, { columns, tall, name, from: head.to + 1, to: end });
     return people.length ? [{ columns, people, around: rows.slice(Math.max(0, head.from - 12), head.from) }] : [];
   });
 }
