@@ -238,9 +238,9 @@ function tableInfo(read, kinds, hidden, lines) {
   const table = { ...given, columns, totals, loose };
   const people = table.people.map((x, i) => ({ ...personOf(x, table, proof, proof.rows[i]), hidden: table.flip ? Boolean(x.hidden) : hidden.has(x.at) }));
   const doubts = people.filter((x, i) => x.doubt && !lines[lineOf(table.people[i])]).map(x => ({ what: 'line', name: `${x.at}`, line: lineOf({ at: x.at, name: table.people.find(y => y.at === x.at).name }), text: x.name, won: x.listed.net ?? x.made.net }));
-  // 엑셀에서 숨긴 칸에 적혀 있어서 넣지 않은 돈
-  const veiled = columns.filter((x, i) => x.veiled && ['part', 'skip'].includes(proof.roles[i].role) && (['earn', 'cut'].includes(x.kind) || x.unknown) && nameItem(x) && proof.rows.some(row => Math.abs(row[i]) > 999)).map(nameItem);
-  return { table, proof, names, people, veiled, asks: [...doubts, ...asksOf(table, proof, names, people)], sums: sumsOf(table, proof, people) };
+  // 엑셀에서 숨긴 칸에 적혀 있어서 넣지 않은 돈(veiled)과, 숨긴 칸이지만 합계와 맞아서 넣은 돈(unveiled)
+  const [veiled, unveiled] = [['part', 'skip'], ['earn', 'cut']].map(some => columns.filter((x, i) => x.veiled && !proof.roles[i].fixed && some.includes(proof.roles[i].role) && (['earn', 'cut'].includes(x.kind) || x.unknown) && nameItem(x) && proof.rows.some(row => Math.abs(row[i]) > 999)).map(nameItem));
+  return { table, proof, names, people, veiled, unveiled, asks: [...doubts, ...asksOf(table, proof, names, people)], sums: sumsOf(table, proof, people) };
 }
 
 // 모든 줄에 같은 회사 이름이 적힌 칸
@@ -431,7 +431,7 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
       asks: mine.flatMap(x => x.asks),
       loose: mine.flatMap(x => x.table.loose),
       swapped: swapped(people),
-      ...(mine.some(x => x.veiled.length) ? { veiled: Array.from(new Set(mine.flatMap(x => x.veiled))) } : {}),
+      ...Object.fromEntries(['veiled', 'unveiled'].map(key => [key, Array.from(new Set(mine.flatMap(x => x[key])))]).filter(([, some]) => some.length)),
       ...(about.clash ? { clash: about.clash } : {}),
       ...(twice.length ? { twice: twice.filter(x => people.some(y => y.name === x)) } : {}),
       ...(short ? { short } : {}),

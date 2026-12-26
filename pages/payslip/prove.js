@@ -129,6 +129,24 @@ function pickSums(columns, rows) {
   return best;
 }
 
+// 엑셀에서 접어 둔 칸에는 지난달 금액이 남아 있기도 하고, 보기 좋게 접어 둔 이번 달 보험료가 있기도 하다. 보이는 칸만으로 합계와 맞으면 그대로 두고, 접어 둔 칸까지 넣어야 맞는 분이 더 많으면 그 칸을 편다
+// 나란히 접어 둔 칸은 함께 넣거나 함께 뺀다. 펴서 넣은 칸은 kinds 에서 veiled 를 지운다
+function unveil(kinds, rows) {
+  const isItem = x => x.veiled && !x.fixed && ['earn', 'cut'].includes(x.kind);
+  const runs = kinds.map(x => isItem(x) ? `${x.kind}${kinds.filter(y => !y.veiled && y.c < x.c).length}` : '');
+  const blocks = new Set(runs.filter(Boolean)).size > 4 ? kinds.map(x => isItem(x) ? x.kind : '') : runs;
+  const names = Array.from(new Set(blocks.filter(Boolean)));
+  let best;
+  Array.from({ length: 2 ** names.length }, (_, n) => names.filter((_, k) => n & 2 ** k)).sort((a, b) => a.length - b.length).forEach((open) => {
+    const got = pickSums(kinds.map((x, i) => blocks[i] && !open.includes(blocks[i]) ? { ...x, kind: 'skip' } : x), rows);
+    best = best && got.score < best.score + 0.001 ? best : { ...got, open };
+  });
+  blocks.forEach((x, i) => {
+    kinds[i] = x && best.open.includes(x) ? { ...kinds[i], veiled: false } : kinds[i];
+  });
+  return best;
+}
+
 // ---- 어느 칸을 넣고 빼면 맞는지 찾기
 // off: 사람마다 모자라는 돈. moves: [{ i 칸, to 새 뜻, sign, cost }]. 바꾸는 칸이 가장 적고 그럴듯한 것
 function solve(rows, off, moves, most = 3) {
@@ -188,7 +206,7 @@ export function prove(table, given = {}) {
   const rows = upright(columns, numbersOf(table));
   const some = rows.filter(row => row.some(Boolean)).slice(0, SAMPLE);
   const kinds = summed(columns.map((x, i) => given[i] ? { ...x, ...given[i], soft: false, unknown: false, fixed: true } : x), some);
-  const picked = pickSums(kinds, some);
+  const picked = unveil(kinds, some);
   const named = { g: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'earn'), d: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'cut'), n: kinds.findIndex(x => x.fixed && x.kind === 'sum' && x.key === 'net') };
   const { g, d, n } = Object.fromEntries(['g', 'd', 'n'].map(x => [x, named[x] >= 0 ? named[x] : picked[x]]));
   const roles = kinds.map((x, i) => ({

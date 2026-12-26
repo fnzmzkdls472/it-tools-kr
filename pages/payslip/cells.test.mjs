@@ -60,3 +60,36 @@ describe('급여라는 이름의 합계 칸', () => {
     });
   });
 });
+
+describe('엑셀에서 접어 둔 칸', () => {
+  const HEAD = ['성명', '기본급', '식대', '직책수당', '지급합계', '국민연금', '건강보험', '장기요양', '고용보험', '소득세', '지방소득세', '공제합계', '실지급액'];
+  const ROWS = [['김보기', 2600000, 200000, 100000, 2900000, 117000, 92040, 11900, 23400, 35000, 3500, 282840, 2617160], ['이하늘', 2300000, 200000, '', 2500000, 103500, 81420, 10530, 20700, 35000, 3500, 254650, 2245350], ['박구름', 2200000, 200000, '', 2400000, 99000, 77880, 10070, 19800, 35000, 3500, 245250, 2154750]];
+  const at = (...names) => names.map(x => HEAD.indexOf(x));
+  const INSURED = ['국민연금', '건강보험', '장기요양', '고용보험'];
+  const cuts = pack => pack.people[0].cut.map(x => x.label);
+  it('접어 둔 칸까지 넣어야 대장의 합계와 맞으면 몇 칸이든 넣고, 넣었다고 알린다', () => {
+    [INSURED, HEAD.slice(5, 11), ['직책수당'], ['식대', '직책수당', ...HEAD.slice(5, 11)]].forEach((shut) => {
+      const pack = read([HEAD, ...ROWS], { tucked: at(...shut) });
+      expect([pack.people.map(x => [x.made.net, x.state]), cuts(pack), pack.veiled, pack.unveiled]).toEqual([[[2617160, 'ok'], [2245350, 'ok'], [2154750, 'ok']], HEAD.slice(5, 11), undefined, shut]);
+    });
+    const net = read([HEAD.filter(x => !/합계/.test(x)), ...ROWS.map(x => x.filter((_, i) => !/합계/.test(HEAD[i])))], { tucked: [4, 5, 6, 7] });
+    expect([net.people.map(x => [x.made.net, x.state]), net.unveiled]).toEqual([[[2617160, 'ok'], [2245350, 'ok'], [2154750, 'ok']], INSURED]);
+  });
+  it('묶어서 적은 보험료가 보여도, 접어 둔 낱낱의 보험료가 맞으면 그것을 적는다', () => {
+    const add = x => x.slice(5, 9).reduce((a, b) => a + b, 0);
+    const pack = read([[...HEAD.slice(0, 9), '4대보험계', ...HEAD.slice(9)], ...ROWS.map(x => [...x.slice(0, 9), add(x), ...x.slice(9)])], { tucked: [5, 6, 7, 8] });
+    expect([cuts(pack), pack.people.map(x => x.state)]).toEqual([HEAD.slice(5, 11), ['ok', 'ok', 'ok']]);
+  });
+  it('보이는 칸만으로 합계와 맞으면 접어 둔 지난달 금액은 넣지 않는다', () => {
+    const pack = read([['성명', '기본급', '국민연금', ...HEAD.slice(1)], ...ROWS.map(([name, base, ...x]) => [name, base - 100000, 90000, base, ...x])], { tucked: [1, 2] });
+    expect([pack.people.map(x => [x.made.gross, x.made.net, x.state]), pack.veiled, pack.unveiled]).toEqual([[[2900000, 2617160, 'ok'], [2500000, 2245350, 'ok'], [2400000, 2154750, 'ok']], ['기본급', '국민연금'], undefined]);
+  });
+  it('지난달 것과 이번 달 것을 따로 접어 두었으면 이번 달 것만 넣는다', () => {
+    const pack = read([['성명', '전에 받던 기본급', '국민연금', ...HEAD.slice(1)], ...ROWS.map(([name, base, ...x]) => [name, base - 100000, 90000, base, ...x])], { tucked: [1, 2, 7, 8, 9, 10] });
+    expect([pack.people.map(x => [x.made.net, x.state]), pack.unveiled]).toEqual([[[2617160, 'ok'], [2245350, 'ok'], [2154750, 'ok']], INSURED]);
+  });
+  it('맞춰 볼 합계가 없으면 넣지 않고 이름을 알린다', () => {
+    const pack = read([HEAD.slice(0, 11), ...ROWS.map(x => x.slice(0, 11))].map(x => x.filter((_, i) => i !== 4)), { tucked: [4, 5, 6, 7, 8, 9] });
+    expect([pack.people.map(x => [x.made.cuts, x.state])[0], pack.veiled]).toEqual([[0, 'bare'], HEAD.slice(5, 11)]);
+  });
+});
