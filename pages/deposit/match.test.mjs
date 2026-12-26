@@ -25,6 +25,10 @@ describe('저절로 잇는 것', () => {
     const people = [person('김보기', 500000, { unit: '101', phone: '010-0000-5678' }), person('이하늘', 500000, { unit: '102', phone: '010-0000-7788' })];
     expect(run(people, pay(['101호', 500000], ['7788', 500000])).how).toEqual(['name 김보기', 'phone 이하늘']);
   });
+  it('0101 로 적힌 호수와 통장의 101 을 잇는다. 101 이 따로 있으면 그분의 것이다', () => {
+    expect(run([person('0101', 500000), person('0102', 500000)], pay(['101', 500000], ['0102', 500000])).how).toEqual(['name 0101', 'name 0102']);
+    expect(run([person('0101', 500000), person('101', 500000)], pay(['101', 500000], ['0101', 500000])).how).toEqual(['name 101', 'name 0101']);
+  });
   it('이름이 같은 두 분은 금액으로 나누고, 금액도 같으면 하나씩 나눈다', () => {
     expect(run([person('김보기', 150000), person('김보기', 160000)], pay(['김보기', 160000], ['김보기', 150000])).state).toEqual(['ok', 'ok']);
     expect(run([person('김보기'), person('김보기')], pay(['김보기', 50000], ['김보기', 50000, '2026-12-07']))).toMatchObject({ state: ['ok', 'ok'], how: ['level 김보기', 'level 김보기'] });

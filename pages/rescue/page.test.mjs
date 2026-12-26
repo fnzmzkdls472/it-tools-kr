@@ -134,13 +134,18 @@ describe('안 열리는 엑셀(/excel/repair)', () => {
     expect(p.text()).toContain('받은 파일을 열어 합계 몇 개를 예전 자료와 견주어 보세요.');
     await p.press('앞 화면으로', p.result);
     expect(p.title()).toBe('시트 4장, 칸 646개를 살렸습니다');
-    expect(await p.ask('다시 만들어 달라고 하기')).toBe('안 열리던 엑셀에서 시트 4장, 칸 646개를 살렸습니다.\n되살리지 못한 것:\n- 시트 1장의 뒷부분\n\n쓰던 모양대로 다시 만들어 주세요.\n'); // 시트 이름은 적지 않는다
+    expect(await p.ask('다시 만들어 달라고 하기')).toBe(null); // 본보기에서 본 것은 신청 칸에 옮기지 않는다
 
     const bare = await p.take('값만 담은 파일 받기', '값만 담은 파일을 만들었습니다');
     expect(bare.name).toBe('매출 장부 (값만).xlsx');
     expect(p.text()).toContain('계산식 자리에는 마지막에 계산된 값이 들어 있습니다.');
     const now = await read(await bytesOf(bare));
     expect([now.value('F2') > 0, now.formula('F2')]).toEqual([true, undefined]);
+  });
+  it('손님의 파일이면 살린 수와 잃은 것을 신청 칸에 옮긴다. 시트 이름은 적지 않는다', async () => {
+    const p = load(REPAIR);
+    await p.pick('매출.xlsx', open('torn.xlsx'));
+    expect(await p.ask('다시 만들어 달라고 하기')).toBe('안 열리던 엑셀에서 시트 4장, 칸 646개를 살렸습니다.\n되살리지 못한 것:\n- 시트 1장의 뒷부분\n\n쓰던 모양대로 다시 만들어 주세요.\n');
   });
 
   it('본보기를 못 받으면 그렇다고 말하고, 파일은 고를 수 있다', async () => {
@@ -226,7 +231,13 @@ describe('한글이 깨진 CSV(/excel/csv)', () => {
     expect(at).toBeGreaterThan(0);
     const phones = book.sheets[0].value.filter((_, i) => book.sheets[0].col[i] === at + 1).slice(1);
     phones.forEach(x => expect(x).toMatch(/^010\d{8}$|^010-\d{4}-\d{4}$/));
-    expect(await p.ask('엑셀 만들어 달라고 하기')).toBe('이런 표를 자주 받습니다. 칸이 11개입니다: 주문번호, 주문일시, 상품명, 옵션, 수량, 결제금액, 받는 분, 휴대폰, 우편번호, 주소, 송장번호\n\n이 표를 붙여 넣으면 이렇게 바뀌게 해 주세요.\n- '); // 안에 든 것은 적지 않는다
+    expect(await p.ask('엑셀 만들어 달라고 하기')).toBe(null); // 본보기에서 본 것은 신청 칸에 옮기지 않는다
+  });
+  it('손님의 파일이면 몇 칸인지만 신청 칸에 옮긴다', async () => {
+    const p = load(CSV);
+    await p.pick('근무.csv', new TextEncoder().encode('날짜,김보기,이하늘\n2026-12-01,9,8\n2026-12-02,9,8\n'));
+    await p.take('엑셀 파일로 만들기', '엑셀 파일을 만들었습니다');
+    expect(await p.ask('엑셀 만들어 달라고 하기')).toBe('이런 표를 자주 받습니다. 칸이 3개입니다.\n\n이 표를 붙여 넣으면 이렇게 바뀌게 해 주세요.\n- ');
   });
 
   it('열마다 종류를 바꾸면 표가 바뀌고, 그대로 파일에 들어간다', async () => {

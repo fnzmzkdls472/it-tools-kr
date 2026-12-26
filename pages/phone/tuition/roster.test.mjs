@@ -41,6 +41,10 @@ describe('달이 가로로 늘어선 장부', () => {
     expect(got.wrong).toEqual([]);
     expect(got.years).toEqual([2026]);
   });
+  it('달을 01, 02 … 로 적은 장부도 열두 달을 모두 읽는다', () => { // 숫자 1~12 에 '00' 서식을 준 엑셀은 이렇게 읽힌다
+    const got = go([['이름', ...MONTHS.map((_, i) => String(i + 1).padStart(2, '0'))], ['김보기', ...full(150000)], ['이하늘', ...full(130000)]]);
+    expect(brief(got)).toEqual([['김보기', 1800000, ''], ['이하늘', 1560000, '']]);
+  });
   it('냈다는 표시만 있으면 수강료 칸의 돈을 넣는다', () => {
     const got = go([
       ['이름', '수강료', ...MONTHS],

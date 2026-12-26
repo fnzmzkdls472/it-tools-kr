@@ -34,6 +34,12 @@ describe('어느 분 것인지', () => {
     expect([got.asks, got.lonely, got.left, got.many, got.shared]).toEqual([[], [], [], [], []]);
   });
 
+  it('엑셀에 001001 로 보이는 주문번호와 송장 파일의 1001 은 같은 번호다. 둘이 따로 있으면 적힌 대로 잇는다', () => {
+    const [one, two] = [line('01', HONG, '감귤 5kg', '001001'), line('02', HONG, '감귤 10kg', '001002')];
+    expect(attach(orders(one, two), tracks(['운송장번호', '고객주문번호'], [N[1], 1002], [N[0], 1001]))).toMatchObject({ numbers: [N[0], N[1]], asks: [], left: [] });
+    expect(attach(orders(one, line('02', LEE, '감귤 5kg', '1001')), tracks(['운송장번호', '고객주문번호'], [N[1], '1001'], [N[0], '001001'])).numbers).toEqual([N[0], N[1]]);
+  });
+
   it('주문번호는 같은데 이름도 전화도 다르면 묻는다', () => {
     const got = attach(orders(line('01', HONG)), tracks(CJ, [N[0], '박셋', '010-9999-9999', LEE[2], '배', '202612240001']));
     expect(got.numbers).toEqual(['']);

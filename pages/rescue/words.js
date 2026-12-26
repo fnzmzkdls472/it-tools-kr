@@ -126,9 +126,8 @@ export function rebuild({ report, sheets, words, styles }) {
 }
 // 날마다 받는 표. 칸 이름만 적고 안에 든 것은 적지 않는다
 export function daily({ tables }) {
-  const [{ columns, head }] = Array.from(tables).sort((a, b) => b.count - a.count);
-  const names = head < 0 ? [] : columns.map(x => x.name.trim().slice(0, 20)).filter(Boolean);
-  return [`이런 표를 자주 받습니다. 칸이 ${comma(columns.length)}개입니다${names.length ? `: ${names.slice(0, 30).join(', ')}${names.length > 30 ? ' …' : ''}` : '.'}`, '', '이 표를 붙여 넣으면 이렇게 바뀌게 해 주세요.', '- '].join('\n');
+  const [{ columns }] = Array.from(tables).sort((a, b) => b.count - a.count);
+  return [`이런 표를 자주 받습니다. 칸이 ${comma(columns.length)}개입니다.`, '', '이 표를 붙여 넣으면 이렇게 바뀌게 해 주세요.', '- '].join('\n');
 }
 
 // ---- 줄과 칸으로 읽은 파일

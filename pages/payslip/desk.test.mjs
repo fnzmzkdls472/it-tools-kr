@@ -35,6 +35,14 @@ describe('계산방법', () => {
     const list = itemsOf(people, { items: { 연장수당: { how: 'text', text: '회사 규정에 따름' } }, typed: { '연장수당|1|text': '판매 3건 × 30,000원' } });
     expect(item(list, '연장수당').rows.map(x => x.way)).toEqual(['회사 규정에 따름', '판매 3건 × 30,000원']);
   });
+  it('기본급을 글로 적을 때, 한 분 것만 적으면 나머지는 달마다 같은 것으로 본다', () => {
+    const items = { 기본급: { varies: true, how: 'text' } };
+    expect(item(itemsOf(people, { items }), '기본급')).toMatchObject({ lacks: 3, spare: 0 });
+    const one = itemsOf(people, { items, typed: { '기본급|2|text': '2,400,000원 ÷ 31일 × 18일' } });
+    expect(item(one, '기본급')).toMatchObject({ lacks: 0, spare: 2 });
+    expect(lacksOf(people[0], PAPER, one)).not.toContain('기본급 계산방법');
+    expect(item(itemsOf(people, { items: { 기본급: { varies: true, by: 1 } }, typed: { '기본급|2|n': 72 } }), '기본급')).toMatchObject({ lacks: 2, spare: 0 }); // 시급 알바의 것을 빠뜨렸으면 알린다
+  });
   it('고정이라고 고르면 묻지 않고, 달라진다고 고르면 묻는다', () => {
     const list = itemsOf(people, { items: { 연장수당: { varies: false }, 식대: { varies: true } } });
     expect([item(list, '연장수당').lacks, item(list, '식대').lacks]).toEqual([0, 3]);

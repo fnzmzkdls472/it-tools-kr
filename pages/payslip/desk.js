@@ -90,7 +90,9 @@ export function itemsOf(people, { items = {}, typed = {} } = {}) {
       return { person, won, n, rate, guess: Boolean(count), way: rate ? sayWay({ n, unit: measure, rate, by, day: count?.day }) : '', ...(told && !isTold ? { other: told } : {}) };
     });
     const off = mine.varies === false && (guess.length > 0 || sure); // 달라지는 항목으로 보이는데 꺼 둔 것
-    return { label, key, varies, off, how, by, unit: measure, text: mine.text ?? '', rows: varies ? lines : [], count: list.length, lacks: varies ? lines.filter(x => !x.way).length : 0 };
+    // 기본급과 식대는 달마다 같은 분이 많다. 글로 한 분이라도 적었으면, 비워 둔 분은 달마다 같은 것으로 본다. 시간으로 적을 때는 시급 알바이니 그대로 알린다
+    const spare = Boolean(mine.varies) && how === 'text' && ['base', 'food', 'car'].includes(key) && lines.some(x => x.way) ? lines.filter(x => !x.way && !x.gap).length : 0;
+    return { label, key, varies, off, how, by, unit: measure, text: mine.text ?? '', rows: varies ? lines : [], count: list.length, spare, lacks: varies ? lines.filter(x => !x.way).length - spare : 0 };
   });
 }
 
@@ -121,7 +123,7 @@ export function lacksOf(person, head, items) {
     !head.firm && '회사 이름',
     !head.month && '몇 월분',
     !head.payday && '지급일',
-    ...items.filter(x => x.varies && x.rows.some(y => y.person === person && !y.way)).map(x => `${x.label} 계산방법`),
+    ...items.filter(x => x.varies && x.rows.some(y => y.person === person && !y.way && (!x.spare || y.gap))).map(x => `${x.label} 계산방법`),
   ].filter(Boolean);
 }
 

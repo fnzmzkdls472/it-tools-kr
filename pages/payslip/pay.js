@@ -341,8 +341,12 @@ function yearBy(month, payday, today) {
   return payday ? Number(payday.slice(0, 4)) - (month > Number(payday.slice(5, 7)) ? 1 : 0) : yearFor(month, today);
 }
 // 분마다 지급일이 다르면 가장 많은 날. 몇 분만 적혀 있으면 나머지 분의 지급일이 아니다
-function commonDay(people) {
+// flip: 사람이 옆으로 늘어선 대장. 표 아래에 '지급일 | 2027-01-05' 한 줄만 적으면 첫째 분의 칸에 들어가니, 그것 하나뿐이면 모두의 지급일이다
+function commonDay(people, flip) {
   const days = people.map(x => x.payday).filter(Boolean);
+  if (flip && days.length === 1 && people[0].payday) {
+    return days[0];
+  }
   const count = day => days.filter(x => x === day).length;
   return days.length * 2 > people.length ? days.sort((a, b) => count(b) - count(a) || (a < b ? 1 : -1))[0] : '';
 }
@@ -385,7 +389,7 @@ export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
       sheet: name,
       ...(joined ? { sheets: joined } : {}),
       month,
-      payday: commonDay(people) || (month === about.month || (!about.month && groups.size === 1) ? about.payday ?? '' : ''),
+      payday: commonDay(people, mine.every(x => x.table.flip)) || (month === about.month || (!about.month && groups.size === 1) ? about.payday ?? '' : ''),
       firm: firmOf(mine) || (about.firm ?? ''),
       sure: Boolean(about.sure),
       bonus: BONUS.test(name) && !/급여|월급|임금/.test(name),

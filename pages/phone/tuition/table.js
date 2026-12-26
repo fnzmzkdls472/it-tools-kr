@@ -9,7 +9,7 @@ const isName = x => /^[가-힣]{2,5}(?:[a-z\d]|\(.*\))?$/i.test(flat(x)) && !lab
 
 // 1, 2, 3 … 처럼 수만 적은 제목도 달로 본다. 셋 넘게 이어져야 한다
 function counted(cells) {
-  const list = cells.map(x => (/^(?:[1-9]|1[0-2])$/.test(flat(x)) ? Number(flat(x)) : 0));
+  const list = cells.map(x => (/^(?:0?[1-9]|1[0-2])$/.test(flat(x)) ? Number(flat(x)) : 0));
   const inRun = c => list[c] > 0 && [-2, -1, 0].some(from => [0, 1, 2].every(i => list[c + from + i] === list[c] + from + i));
   return list.map((month, c) => (inRun(c) ? { what: 'month', month } : undefined));
 }
