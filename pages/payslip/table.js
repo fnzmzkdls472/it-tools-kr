@@ -76,12 +76,25 @@ function lookAt(given) {
 const isHead = ({ known, numbers }) => known.length > 1 && numbers * 2 <= known.length;
 const PLAINLY = /^(?:금액|총금액|계산금액|합계금액)$/; // 항목 이름 없이 돈이라고만 적은 칸
 
+// '성명 | 지급합계 | 지급' 과 '기본급 | 식대' 사이에 '고정급 | 변동급' 처럼 모르는 말만 적은 줄이 끼어 있어도 한 제목이다. 바로 위의 제목에만 이름 칸이 있으면 잇는다
+function linked(heads) {
+  const out = [];
+  heads.forEach((x) => {
+    const last = out[out.length - 1];
+    if (last?.name && !x.name && last.to === x.from - 1 && x.to - last.from < DEEP) {
+      out[out.length - 1] = { from: last.from, to: x.to, money: last.money + x.money, name: true };
+      return;
+    }
+    out.push(x);
+  });
+  return out;
+}
+
 // 이어진 제목 줄들. 사람이나 돈을 가리키는 이름이 함께 있어야 급여대장이다
 // work: 돈 없이 일한 날과 시간만 적은 근태표를 찾을 때
 export function headsOf(rows, work = false) {
   const looks = rows.map(lookAt);
   const heads = [];
-  let before; // 바로 앞에서 본 제목 줄들
   for (let r = 0; r < rows.length; r++) {
     const { known: first, words } = looks[r];
     // '회사명 | 별빛전자 | 지급일자 | 2026-12-31' 처럼 이름표와 값이 번갈아 있는 줄은 제목이 아니다
@@ -112,18 +125,11 @@ export function headsOf(rows, work = false) {
     const counted = ['rate', 'work'].every(kind => kinds.some(x => x.kind === kind)); // '이름 | 시급 | 시간 | 페이' 처럼 돈 칸의 이름을 몰라도
     const small = named && !money.size && (counted || kinds.some(x => ['rate', 'work'].includes(x.kind))) && !rows.slice(from, to + 1).some(cells => cells.some(x => /^(?:항목|항목명|내역|내역명|과목|수당명|명칭)$/.test(bare(x)))) && (counted || rows.slice(from, to + 1).some(cells => cells.some(x => PLAINLY.test(bare(x)))));
     if (work ? !money.size && !small && (named || kinds.some(x => x.key === 'id')) && kinds.some(x => ['work', 'either'].includes(x.kind)) : money.size > 1 || (money.size && named) || small) {
-      // '성명 | 지급합계 | 지급' 과 '기본급 | 식대' 사이에 '고정급 | 변동급' 처럼 모르는 말만 적은 줄이 끼어 있어도 한 제목이다. 이름 칸이 앞의 것에만 있으면 잇는다
-      const isNext = before?.name && !named && before.to === from - 1 && to - before.from < DEEP;
-      isNext && heads[heads.length - 1] === before && heads.pop();
-      heads.push({ from: isNext ? before.from : from, to, money: money.size + (isNext ? before.money : 0), name: named || Boolean(isNext) });
-      before = heads[heads.length - 1];
-    }
-    else {
-      before = { from, to, money: money.size, name: named };
+      heads.push({ from, to, money: money.size, name: kinds.some(x => x.key === 'name') });
     }
     r = to;
   }
-  return heads;
+  return linked(heads);
 }
 
 // ---- 칸마다 이름과 묶음을 안다
@@ -193,7 +199,7 @@ export function columnsOf(given, joined, head, own = false, one = false) {
     return labelOf(text)?.kind === 'sum' && [0, 1, 2].map(k => to + 1 + k * (to - from + 1) + r - from).some(at => isNumber(cellOf(rows, at, c)) && Array.from({ length: next - c - 1 }, (_, k) => c + 1 + k).every(k => !has(cellOf(rows, at, k))));
   };
   const against = (r, c, text) => rows.slice(r + 1, to + 1).some(cells => has(cells[c]) && crossed(text, cells[c]));
-  const timed = (r, c, text) => rows.slice(r + 1, to + 1).some(cells => flat(cells[c] ?? '') === `${flat(text)}시간`); // '시간제 급여' 바로 아래의 '시간제 급여 시간'. 위의 것은 묶음이 아니라 항목이다
+  const timed = (r, c, text) => rows.slice(r + 1, to + 1).some(cells => flat(cells[c] ?? '') === `${flat(text)}시간`); // '근무시간 급여' 아래에 '근무시간 급여 시간'
   let pairs = 0;
   for (let r = from; r <= to; r++) {
     const [week, units, days] = [isWeek(rows[r]), isUnits(rows[r]), daysIn(rows[r])];
@@ -822,9 +828,8 @@ export function hoursOf(sheet) {
   return headsOf(rows, true).flatMap((head, i, heads) => {
     const { tall, columns: raw } = columnsOf(rows, merges, head);
     const columns = raw.map(x => ({ ...x, kind: undefined, ...meaning(x) })).map(x => x.kind === 'either' ? { ...x, kind: 'work' } : x);
-    const end = heads[i + 1]?.from ?? rows.length;
-    const name = knownName(rows, columns, { to: head.to, end, tall }) ?? columns.find(x => x.key === 'id');
-    const { people } = peopleOf(rows, { columns, tall, name, from: head.to + 1, to: end });
+    const name = knownName(rows, columns, { to: head.to, end: heads[i + 1]?.from ?? rows.length, tall }) ?? columns.find(x => x.key === 'id');
+    const { people } = peopleOf(rows, { columns, tall, name, from: head.to + 1, to: heads[i + 1]?.from ?? rows.length });
     return people.length ? [{ columns, people, around: rows.slice(Math.max(0, head.from - 12), head.from) }] : [];
   });
 }
