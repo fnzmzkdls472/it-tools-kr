@@ -2,7 +2,7 @@
 // 하다가 마음을 바꾸거나 잘못 누르는 것: 달 바꾸기, 만든 뒤에 고치기, 다른 파일을 잘못 고르기, 붙여 넣기를 그만두기
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { make, open } from '../check/make.mjs';
+import { make } from '../check/make.mjs';
 import { HEAD, LEDGER, PEOPLE, TITLE, after, before, book, line, load, plain, settle } from './stage.mjs';
 
 beforeAll(before);
@@ -158,7 +158,7 @@ describe('잘못 고르거나 그만둘 때', () => {
       expect([p.said(), p.title(), p.by('연장수당|0|n').value, p.by('payday').value, p.text().includes('만들 분 2명')]).toEqual(['하던 대장으로 돌아왔습니다.', '12월 급여대장에서 3명을 읽었습니다', '8', '2027-01-08', true]);
       await p.show('김보기 님의 2026년 12월');
     };
-    await p.pick('거래명세서.xlsx', open('monthly-statement-sample.xlsx'));
+    await p.pick('거래명세서.xlsx', book([['거래명세서'], ['품목', '수량', '단가', '금액'], ['연필', 10, 500, 5000], ['공책', 4, 1500, 6000]]));
     expect([p.title(), plain(p.by('back').textContent)]).toEqual(['급여대장을 알아보지 못했습니다', '하던 대장으로 돌아가기']);
     await back();
     await p.pick('잠긴 것.xls', LOCKED);
