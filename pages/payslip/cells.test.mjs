@@ -176,3 +176,30 @@ describe('급여 칸이 따로 없는 알바 표', () => {
     expect([items(pack.people[0].earn), pack.implied]).toEqual(['기본시간분 660480 + 주휴수당 165120', undefined]);
   });
 });
+
+describe('이름을 모르는 합계 칸', () => {
+  const EARN = ['성명', '기본급', '식대', '연장수당'];
+  const CUT = ['국민연금', '건강보험', '소득세'];
+  const A = [['노다지', 2600000, 200000, 186600], [132330, 100170, 57810]];
+  const B = [['홍마루', 2540000, 200000, 0], [131430, 99500, 56350]];
+  const add = list => list.reduce((sum, n) => sum + (typeof n === 'number' ? n : 0), 0);
+  it('실지급액 칸이 없어도, 앞의 항목을 더한 금액과 같으면 항목으로 다시 넣지 않는다', () => {
+    const cuts = read([[...EARN, ...CUT, '원천징수계'], ...[A, B].map(([x, y]) => [...x, ...y, add(y)])]);
+    expect(cuts.people.map(say)).toEqual(['노다지: 기본급 2600000 + 식대 200000 + 연장수당 186600 - 국민연금 132330 + 건강보험 100170 + 소득세 57810 = 2696290 ok', '홍마루: 기본급 2540000 + 식대 200000 - 국민연금 131430 + 건강보험 99500 + 소득세 56350 = 2452720 ok']);
+    ['급상여계', '월급여액', '월총액'].forEach((name) => {
+      const pack = read([[...EARN, name, ...CUT], ...[A, B].map(([x, y]) => [...x, add(x), ...y])]);
+      expect([name, pack.people.map(x => [x.made.gross, x.state]), pack.asks]).toEqual([name, [[2986600, 'ok'], [2740000, 'ok']], []]);
+    });
+  });
+  it('뒤에 항목이 더 있으면 소계로 보고, 한 분의 합계만 틀리면 그분만 맞지 않다고 한다', () => {
+    const part = read([[...EARN, ...CUT, '원천징수계', '가불금', '실지급액'], ...[A, B].map(([x, y]) => [...x, ...y, add(y), 100000, add(x) - add(y) - 100000])]);
+    expect(part.people.map(x => [items(x.cut.slice(2)), x.made.net, x.state])).toEqual([['소득세 57810 + 가불금 100000', 2596290, 'ok'], ['소득세 56350 + 가불금 100000', 2352720, 'ok']]);
+    const C = [['박구름', 2450000, 0, 98100], [20000, 30000, 0]];
+    const one = read([[...EARN, ...CUT, '원천징수계'], ...[A, B, C].map(([x, y], i) => [...x, ...y, add(y) + (i === 2 ? 1000 : 0)])]);
+    expect([one.people.map(x => x.state), one.asks]).toEqual([['ok', 'ok', 'off'], []]);
+  });
+  it('금액이 우연히 같을 수 있으면 합계로 보지 않고 묻는다', () => {
+    const alone = read([['성명', '기본급', '식대', '국민연금', '숙소비', '정리분'], ['노다지', 2000000, 200000, 90000, 60000, 150000]]);
+    expect([alone.people[0].made.net, asked(alone)]).toEqual([1900000, [['숙소비', 'side'], ['정리분', 'side']]]);
+  });
+});

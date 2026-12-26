@@ -69,16 +69,20 @@ export function withBase(table) {
 // 다만 급여를 두 번에 똑같이 나누어 주었거나 두 과목의 강의료가 같은 것일 수도 있다. 그때 합계로 보면 반만 적힌 명세서가 나간다
 const WHOLE = /^(?:월|\d{1,2}월|당월|금월)?(?:급여|급료|월급|임금|보수|봉급|노임|인건비|노무비|페이|pay)(?:액|총액)?$/; // 한 달 것을 통틀어 부르는 이름
 const BASIC = /^(?:월?기본급(?:여|액)?|본봉)$/;
-const AGREED = /^(?:월급여?|월급액|연봉월액|포괄임금)$/; // 기본급 칸이 따로 있으면, 정해 둔 한 달 금액을 참고로 적은 것이다
+const AGREED = /^(?:월급여?액?|연봉월액|포괄임금)$/; // 기본급 칸이 따로 있으면, 정해 둔 한 달 금액을 참고로 적은 것이다
 function summed(columns, rows) {
   const spot = x => (x.o ?? 0) * 1000 + x.c;
   const isNear = (a, b) => Math.abs(a - b) <= NEAR;
   const called = x => bare(x.text).replace(/\d+/g, '');
+  const can = {
+    earn: x => (x.key === 'base' || x.unknown) && !/^(?:기본|본봉|월?기본|시급|일급)/.test(bare(x.text)),
+    cut: x => x.key === 'other' || x.unknown, // '원천징수계' 처럼 이름을 모르는 공제합계
+  };
   return columns.map((x, i) => {
-    if (x.kind !== 'earn' || x.key !== 'base' || x.fixed || /^(?:기본|본봉|월?기본|시급|일급)/.test(bare(x.text))) {
+    if (x.fixed || !can[x.kind]?.(x)) {
       return x;
     }
-    const list = can => columns.map((y, k) => [k, y]).filter(([k, y]) => k !== i && !y.veiled && can(y)).map(([k]) => [k]);
+    const list = isOf => columns.map((y, k) => [k, y]).filter(([k, y]) => k !== i && !y.veiled && isOf(y)).map(([k]) => [k]);
     const isFore = y => spot(y) < spot(x);
     const own = rows.filter(row => row[i]);
     const many = (row, some) => some.filter(([k]) => row[k]).length > 1;
@@ -90,25 +94,36 @@ function summed(columns, rows) {
     };
     // 합계나 실지급액 칸이 있으면 그것이 답이다. 이 칸을 넣지 않아야(0) 맞는지, 넣어야(1) 맞는지
     const all = ['earn', 'cut'].map(kind => list(y => y.kind === kind));
-    const isRight = times => columns.some((y, k) => y.kind === 'sum' && ['earn', 'net'].includes(y.key) && own.every(row => row[k] !== null && isNear(row[k], sums(row, all[0]) + times * row[i] - (y.key === 'net' ? sums(row, all[1]) : 0))));
+    const [same, sign] = x.kind === 'earn' ? [all[0], 1] : [all[1], -1];
+    const isRight = times => columns.some((y, k) => y.kind === 'sum' && [x.kind, 'net'].includes(y.key) && own.every(row => row[k] !== null
+      && isNear(row[k], y.key === 'net' ? sums(row, all[0]) - sums(row, all[1]) + sign * times * row[i] : sums(row, same) + times * row[i])));
     if (isRight(1)) {
       return x;
     }
-    const [earn, cut, vague] = [y => y.kind === 'earn', y => y.kind === 'cut', y => y.unknown].map(can => list(y => can(y) && isFore(y)));
+    const [earn, cut, vague] = [y => y.kind === 'earn', y => y.kind === 'cut', y => y.unknown && y.kind === 'skip'].map(isOf => list(y => isOf(y) && isFore(y)));
+    // 이름을 모르는 칸은 두 분 넘게 맞거나 셋 넘게 더한 것이어야 합계로 본다. 하나만 보면 우연히 같을 수 있다
+    if (x.key !== 'base' && own.length < 2 && !own.some(row => (x.kind === 'cut' ? cut : earn).filter(([k]) => row[k]).length > 2)) {
+      return x;
+    }
+    const goesOn = kinds => list(y => kinds.includes(y.kind) && !isFore(y)).some(([k]) => own.some(row => row[k])); // 뒤에 항목이 더 있으면 소계다
+    if (x.kind === 'cut') {
+      return made(cut) && own.some(row => many(row, cut)) ? { ...x, kind: 'sum', key: goesOn(['cut']) ? 'part' : 'cut', why: 'sum' } : x;
+    }
     const isAgain = earn.some(([k]) => called(columns[k]) === called(x)); // '1~15일 급여 | 16~31일 급여'
     // 앞의 칸이 하나뿐이면 '기본급 | 급여', '강의료 | 급여' 처럼 하나를 통틀어 부르는 이름이고 모두에게 적혀 있을 때만 합계다
     const isWhole = earn.length === 1 && columns[earn[0][0]].key === 'base' && WHOLE.test(bare(x.text)) && (BASIC.test(bare(columns[earn[0][0]].text)) || rows.every(row => !row[earn[0][0]] || row[i]));
     const isSum = made(earn, cut) && (isRight(0) || (!isAgain && (isWhole || own.some(row => many(row, [...earn, ...cut])))));
     if (isSum || (!isAgain && vague.length && made([...earn, ...vague], cut) && own.some(row => many(row, [...earn, ...vague])))) {
-      return { ...x, kind: 'sum', key: own.some(row => sums(row, cut)) ? 'net' : 'earn' };
+      const isNet = own.some(row => sums(row, cut));
+      return { ...x, kind: 'sum', key: goesOn(isNet ? ['earn', 'cut'] : ['earn']) ? 'part' : isNet ? 'net' : 'earn', why: 'sum' };
     }
     const base = columns.findIndex((y, k) => k !== i && y.kind === 'earn' && BASIC.test(bare(y.text)));
     const isAgreed = base >= 0 && AGREED.test(bare(x.text)) && own.some(row => row[base]) && own.every(row => row[i] >= (row[base] ?? 0));
     const later = list(y => y.kind === 'earn' && !isFore(y)); // 더한 것을 앞에 적은 대장
     if (own.some(row => many(row, later)) && made(later) && (made(later) === 'all' || !isAgreed)) {
-      return { ...x, kind: 'sum', key: 'earn' };
+      return { ...x, kind: 'sum', key: 'earn', why: 'sum' };
     }
-    return isAgreed ? { ...x, kind: 'skip', key: '', agreed: true } : x;
+    return isAgreed ? { ...x, kind: 'skip', key: '', why: 'agreed' } : x;
   });
 }
 
@@ -127,7 +142,7 @@ function pickSums(columns, rows) {
   const last = money[money.length - 1];
   const vague = columns.map((x, i) => i).filter(i => columns[i].unknown && rows.some(row => row[i]));
   const isTail = i => columns[i].unknown || (columns[i].key === 'settle' && !/연말|중도|퇴직/.test(columns[i].text))
-    || (columns[i].kind === 'sum' && columns[i].key === 'earn' && used.some(k => k !== i && order(k, i) < 0) && [...vague, ...columns.map((x, k) => k).filter(k => columns[k].kind === 'cut')].some(k => order(k, i) < 0)); // '합계 | 월세 | 선불 | 총지급액'
+    || (columns[i].kind === 'sum' && columns[i].key === 'earn' && [...vague, ...columns.map((x, k) => k).filter(k => columns[k].kind === 'cut')].some(k => order(k, i) < 0)); // '합계 | 월세 | 선불 | 총지급액'
   const tail = last !== undefined && !used.some(i => columns[i].key === 'net') && isTail(last) ? [last] : [];
   const pool = key => [undefined, ...used.filter(i => can(key, i) < 9), ...(key === 'net' ? tail : [])];
   const clear = key => used.some(j => columns[j].key === key); // 그 합계라고 또렷이 적은 칸이 있다
@@ -251,6 +266,7 @@ export function prove(table, given = {}) {
     key: x.key,
     sign: 1,
     ...(x.fixed ? { fixed: true } : {}),
+    ...(x.why ? { why: x.why } : {}),
   }));
   const isSum = i => i === g || i === d || i === n;
   // '통장입금 | 현금' 으로 나누어 준 것. 둘을 더한 것이 실지급액이다

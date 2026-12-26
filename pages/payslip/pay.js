@@ -183,11 +183,11 @@ function asksOf({ columns }, { roles, rows }, names, people) {
     if (!mine.length) {
       return [];
     }
-    const { role, fixed, moved } = roles[i];
+    const { role, fixed, moved, why } = roles[i];
     if (moved && !fixed && !x.soft && !x.unknown && ['earn', 'cut'].includes(x.kind) && ['part', 'skip'].includes(role)) {
       return [{ i, name: names[i], text: nameItem(x), what: 'gone', role: x.kind, key: x.key, some: mine.slice(0, 3).map(([n, p]) => ({ won: n, name: p.name })), count: mine.length }];
     }
-    if (!(x.unknown || x.nameless)) {
+    if (!(x.unknown || x.nameless) || (why === 'sum' && !['earn', 'cut'].includes(role))) { // 앞의 것을 더한 금액인 것을 알아냈으면 묻지 않는다
       return [];
     }
     const sure = fixed || (['earn', 'cut'].includes(role) ? mine.every(([, p]) => ['ok', 'near'].includes(p.state)) : mine.every(([, p]) => p.state === 'ok'));
