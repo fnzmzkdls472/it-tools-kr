@@ -9,6 +9,7 @@ import { canShare, save as keep, send } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
 import { moveOut, take } from '../rescue/shown.js';
 import { hours } from './amount.js';
+import { countText, timeText } from './count.js';
 import { callOf, itemsOf, lacksOf, slipOf, totalOf, twinsOf, unclear } from './desk.js';
 import { flat, labelOf } from './labels.js';
 import { allOf, fileOf, oneOf, picturesOf } from './make.js';
@@ -55,6 +56,7 @@ export function start(code) {
   let kinds = {}; // 이번 파일에서 고친 칸의 뜻
   let lines = {}; // 직원인지 더한 줄인지 알려 준 줄. 대장마다 달라서 남기지 않는다
   let held; // 다시 넣기 앞에 적어 둔 것. 같은 달의 같은 분들이면 옮긴다
+  const drawer = new Map(); // 묶음마다 적어 둔 것. 다른 달을 보고 돌아오면 되살린다
   let head = {}; // 손님이 적은 회사 이름, 지급일, 몇 월분
   let [items, typed, marks] = [{}, {}, {}]; // 항목마다 고른 것, 사람마다 적은 시간이나 글, 이름이 같은 사람을 가르는 말
   let [left, forced, given] = [new Set(), new Set(), new Map()]; // 뺀 사람, 맞지 않아도 만들 사람, 보내거나 받은 사람
@@ -81,7 +83,7 @@ export function start(code) {
   // 사파리는 단추를 눌러도 초점을 주지 않는다. 초점이 없으면 다시 그릴 때 보던 자리를 잃는다
   result.addEventListener('click', event => event.target.closest('button')?.focus({ preventScroll: true }), true);
   addEventListener('beforeunload', (event) => { // 사람마다 적은 시간이 사라지기 전에 한 번 묻는다
-    Object.values(typed).some(Boolean) && event.preventDefault();
+    [{ typed }, held, ...drawer.values()].some(x => Object.values(x?.typed ?? {}).some(Boolean)) && event.preventDefault();
   });
 
   const say = (text, bad = false) => {
@@ -102,6 +104,7 @@ export function start(code) {
 
   // ---- 지금 고른 것으로 셈한다. 표를 읽는 일은 파일이나 칸의 뜻이 바뀌었을 때만 한다
   let was;
+  const isSameRow = (a, b) => a.at === b.at && a.table === b.table && a.name === b.name;
   function read() {
     const all = { ...kept.kinds, ...kinds };
     const key = JSON.stringify([one.id, all, lines]);
@@ -111,7 +114,7 @@ export function start(code) {
       was = key;
       const after_ = before && packs.find(x => x.id === before.id);
       if (after_) {
-        at = Math.max(0, carry(before.people, after_.people, (a, b) => a.at === b.at && a.table === b.table && a.name === b.name)(at));
+        at = Math.max(0, carry(before.people, after_.people, isSameRow)(at));
       }
     }
   }
@@ -236,9 +239,18 @@ export function start(code) {
   };
   const packName = ({ month, sheet, bonus, people }) => [monthText(month) || '달 모름', bonus && '상여', sheet && `‘${cut(sheet, 16)}’ 시트`, `${comma(people.length)}명`].filter(Boolean).join(' · ');
   function choose(id, sure = true) {
+    const { pack, people } = now;
+    drawer.set(pack.id, { people, typed, marks, left, forced, given, head, items });
+    const [next, mine] = [packs.find(x => x.id === id), drawer.get(id)];
+    const isRival = next.month === pack.month && next.bonus === pack.bonus; // 같은 달을 적은 다른 시트. 적은 날짜도 그대로 쓴다
+    const same = isRival ? head : { firm: head.firm, note: head.note };
     picked = { id, sure };
-    fresh(packs.find(x => x.id === id));
-    head = { firm: head.firm, note: head.note };
+    fresh(next);
+    if (mine) {
+      ({ typed, marks, left, forced, given, items } = mine);
+      carry(mine.people, next.people, isSameRow); // 그사이에 칸의 뜻을 바꾸었으면 사람이 늘거나 줄었다
+    }
+    head = { ...mine?.head, ...same };
     draw();
   }
   function packList({ id }) {
@@ -321,10 +333,7 @@ export function start(code) {
   function asksPart({ pack, people, rivals, clash }) {
     const same = unclear(people, {});
     const some = [
-      rivals.length > 0 && ask('어느 것으로 만들까요?', '같은 달을 적은 시트가 더 있습니다. 마지막으로 고친 것을 골라 주세요.', h('div', ...[pack, ...rivals].map(x => pickButton(`‘${cut(x.sheet)}’ 시트`, `${comma(x.people.length)}명, 실지급액 ${won(sumOf(x.people, 'net'))}`, `rival${x.id}`, () => {
-        picked = { id: x.id, sure: true };
-        fresh(x);
-      })))),
+      rivals.length > 0 && ask('어느 것으로 만들까요?', '같은 달을 적은 시트가 더 있습니다. 마지막으로 고친 것을 골라 주세요.', h('div', ...[pack, ...rivals].map(x => pickButton(`‘${cut(x.sheet)}’ 시트`, `${comma(x.people.length)}명, 실지급액 ${won(sumOf(x.people, 'net'))}`, `rival${x.id}`, () => choose(x.id))))),
       clash && ask('몇 월분인가요?', `표에는 ${monthText(pack.month)}, 시트 이름에는 ${monthText(clash)}이라고 적혀 있습니다.`, h('div', ...[pack.month, clash].map(month => pickButton(`${monthText(month)}분`, '', `month${month}`, () => {
         head.month = month;
       })))),
@@ -435,11 +444,12 @@ export function start(code) {
     const gap = some.some(x => x.gap) ? ` 금액과 다른 분은 ${unit === '일' ? '날수나' : '시간이나'} 곱하는 값을 고치세요. 주휴수당처럼 함께 넣은 돈이 있으면 ‘글로 적기’를 눌러 적으시면 됩니다.` : '';
     return `${!some.length ? '이 항목의 금액이 적힌 분이 없습니다.' : lacks ? `${comma(some.length)}명 가운데 ${comma(lacks)}명 것이 비어 있습니다.` : spare ? `${comma(some.length - spare)}명 것을 적었습니다. 비워 둔 ${comma(spare)}명은 금액만 찍습니다. 달마다 같은 분이면 그대로 두셔도 됩니다.` : `${comma(some.length)}명 것을 모두 적었습니다.`}${n ? ` ${comma(n)}명 것은 금액을 시급으로 나누어 ${unit === '일' ? '며칠인지' : '몇 시간인지'} 적어 두었습니다. 맞는지 보아 주세요.` : ''}${gap}`;
   }
-  function made({ way, n, gap, other }, { by, unit }) {
+  function made({ way, n, gap, other }, { by, unit, vague }) {
     return gap
-      ? `${comma(n)}${unit} × ${won(gap.rate)}${by === 1 ? '' : ` × ${by}`} = ${won(gap.made)}. 적힌 금액과 다릅니다`
-      : `${way || (n ? '곱하는 값을 골라 주세요' : '')}${way && other ? ` (대장의 ${unit === '일' ? '일급' : '시급'} ${won(other)}과 다릅니다)` : ''}`;
+      ? `${countText(n, unit)} × ${won(gap.rate)}${by === 1 ? '' : ` × ${by}`} = ${won(gap.made)}. 적힌 금액과 다릅니다`
+      : `${way || (!n ? '' : vague ? '시간인지 날인지 골라 주세요' : '곱하는 값을 골라 주세요')}${way && other ? ` (대장의 ${unit === '일' ? '일급' : '시급'} ${won(other)}과 다릅니다)` : ''}`;
   }
+  const inBox = ({ n }, unit) => n === undefined ? '' : unit === '일' ? String(n) : timeText(n).replace(/시간$/, ''); // '12.5', '12시간 20분'
   function itemBox(item) {
     const { label, how, by, unit, text, rows: some } = item;
     const key = kind => `${kind}|${label}`;
@@ -463,8 +473,8 @@ export function start(code) {
         'maxLength': 80,
         'inputmode': how === 'text' ? 'text' : 'decimal',
         'data-key': id,
-        'aria-label': `${x.person.name} ${label} ${how === 'text' ? '계산방법' : unit}`,
-        'value': how === 'text' ? typed[id] ?? '' : String(x.n ?? ''),
+        'aria-label': `${x.person.name} ${label} ${how === 'text' ? '계산방법' : unit || '시간이나 날수'}`,
+        'value': how === 'text' ? typed[id] ?? '' : inBox(x, unit),
         'placeholder': how === 'text' ? text : '',
         'oninput': (event) => {
           typed = { ...typed, [id]: how === 'text' ? event.target.value.trim() || undefined : toNumber(event.target.value) ?? null };
@@ -474,7 +484,7 @@ export function start(code) {
       return h('tr', { role: 'row' }, h('th', { scope: 'row', role: 'rowheader' }, x.person.name, h('small', won(x.won))), h('td', { role: 'cell' }, box), how !== 'text' && spot);
     };
     // 휴대폰에서는 줄을 접어서 보여 준다. 화면을 읽어 주는 프로그램에는 그대로 표로 들리게 role 을 적는다
-    const table = h('table.w-table', { role: 'table' }, h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, ...['이름', how === 'text' ? '계산방법' : unit === '일' ? '며칠' : '몇 시간', ...(how === 'text' ? [] : ['명세서에 적힐 말'])].map(x => h('th', { scope: 'col', role: 'columnheader' }, x)))), h('tbody', { role: 'rowgroup' }, ...some.map(cell)));
+    const table = h('table.w-table', { role: 'table' }, h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, ...['이름', how === 'text' ? '계산방법' : { 일: '며칠', 시간: '몇 시간' }[unit] ?? '시간이나 날수', ...(how === 'text' ? [] : ['명세서에 적힐 말'])].map(x => h('th', { scope: 'col', role: 'columnheader' }, x)))), h('tbody', { role: 'rowgroup' }, ...some.map(cell)));
     return h(`li.w-item${how === 'text' ? '' : '.w-count'}`, h('h4', label),
       how === 'text'
         ? h('label.w-all', h('span', '모두에게 같은 계산방법'), h('input.s-text', {
@@ -503,7 +513,7 @@ export function start(code) {
             setItem(label, { how: 'hours', unit: event.target.value });
             draw();
           },
-        }, ...['시간', '일'].map(x => option(x, x === '일' ? '날' : x, unit))))),
+        }, !unit && option('', '고르세요', unit), ...['시간', '일'].map(x => option(x, x === '일' ? '날' : x, unit))))),
       count,
       some.length > 0 && (some.length > 12 ? h('details.s-more', { 'data-key': key('more') }, h('summary', `한 분씩 적기 (${comma(some.length)}명)`), table) : table),
       turn(how === 'text' ? '시간이나 날수로 적기' : '글로 적기', { how: how === 'text' ? 'hours' : 'text' }));
@@ -933,7 +943,12 @@ export function start(code) {
           after();
         }
       },
-    }, h('label', h('span', one.info.shut === 'wrong' ? '비밀번호가 맞지 않습니다. 다시 적어 주세요.' : '파일을 열 때 쓰는 비밀번호입니다. 급여를 맡기신 곳에서 받은 파일이면 그곳에서 알려 준 것입니다. 이 화면 안에서만 쓰고 남기지 않습니다.'), box), h('button.btn', { type: 'submit' }, '열기'))));
+    }, h('label', h('span', one.info.shut === 'wrong' ? '비밀번호가 맞지 않습니다. 다시 적어 주세요.' : '파일을 열 때 쓰는 비밀번호입니다. 급여를 맡기신 곳에서 받은 파일이면 그곳에서 알려 준 것입니다. 이 화면 안에서만 쓰고 남기지 않습니다.'), box), h('button.btn', { type: 'submit' }, '열기')), button('button.s-link', '그만두기', () => {
+      const old = held;
+      reset();
+      held = old;
+      old && say('그만두었습니다. 하시던 대장을 다시 넣으시면 적으신 것을 이어 씁니다.');
+    }, { 'data-key': 'back' })));
     result.hidden = false;
     box.focus();
   }
@@ -957,6 +972,7 @@ export function start(code) {
     clearTimeout(waiting);
     [one, packs, was, picked, kinds, lines, head, items, typed, marks] = [undefined, [], undefined, undefined, {}, {}, {}, {}, {}, {}];
     [held, again, now] = [undefined, false, undefined];
+    drawer.clear();
     [drafts, wrong, reading] = [{}, '', undefined];
     [left, forced, given, at, two, open, wide, exact] = [new Set(), new Set(), new Map(), 0, false, false, false, false];
     stale();
@@ -1048,7 +1064,7 @@ export function start(code) {
       fail(`${short(name)}: ${closed(file.info.shut)}`);
       return;
     }
-    const holds = holding();
+    const holds = holding() ?? held; // 다른 파일을 잘못 골랐다가 하던 대장을 다시 넣기도 한다
     clear();
     [one, held] = [file, file.sample ? undefined : holds];
     after();
@@ -1085,7 +1101,7 @@ export function start(code) {
           warn.textContent = '표로 보이지 않습니다. 엑셀에서 여러 칸을 함께 골라 복사해 주세요.';
           return;
         }
-        const holds = holding();
+        const holds = holding() ?? held;
         clear();
         held = holds;
         count += 1;
