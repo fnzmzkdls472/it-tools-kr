@@ -185,6 +185,7 @@ export function columnsOf(given, joined, head, own = false, one = false) {
     return labelOf(text)?.kind === 'sum' && [0, 1, 2].map(k => to + 1 + k * (to - from + 1) + r - from).some(at => isNumber(cellOf(rows, at, c)) && Array.from({ length: next - c - 1 }, (_, k) => c + 1 + k).every(k => !has(cellOf(rows, at, k))));
   };
   const against = (r, c, text) => rows.slice(r + 1, to + 1).some(cells => has(cells[c]) && crossed(text, cells[c]));
+  const timed = (r, c, text) => rows.slice(r + 1, to + 1).some(cells => flat(cells[c] ?? '') === `${flat(text)}시간`); // '시간제 급여' 바로 아래의 '시간제 급여 시간'. 위의 것은 묶음이 아니라 항목이다
   let pairs = 0;
   for (let r = from; r <= to; r++) {
     const [week, units, days] = [isWeek(rows[r]), isUnits(rows[r]), daysIn(rows[r])];
@@ -197,7 +198,7 @@ export function columnsOf(given, joined, head, own = false, one = false) {
       if (alone(r, c, right) && labelOf(text) && rows.slice(r + 1, to + 1).some(cells => cells.slice(c, right + 1).some(labelOf))) {
         pairs += 1;
       }
-      if (own && (alone(r, c, right) || against(r, c, text) || (r < to && counts(r, c, text)) || ((labelOf(text) || !groupOf(text)) && !sparse(r) && !tails(r, c, Math.max(right, c + 1))))) {
+      if (own && (alone(r, c, right) || against(r, c, text) || (r < to && counts(r, c, text)) || ((labelOf(text) || !groupOf(text) || timed(r, c, text)) && !sparse(r) && !tails(r, c, Math.max(right, c + 1))))) {
         names[c].push([r, text]);
         c = right;
         continue;
