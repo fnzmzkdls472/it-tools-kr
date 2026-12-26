@@ -1,10 +1,11 @@
 // @vitest-environment node
 // 번호를 다루는 안내 글 둘과 도구 쪽: 길이 모두 닿는지, 식이 식으로 읽히고 보기의 답과 맞는지, 하지 않을 말을 적지 않았는지
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse, show } from '../check/formula.js';
 import { since } from '../check/names.js';
+import { openZip } from '../check/zip.js';
 import { excelNumbers } from '../excel-numbers.mjs';
 import { FIX_LINKS } from '../excel-tools.mjs';
 import { guide, guidePath } from '../guide.mjs';
@@ -77,6 +78,61 @@ describe('엑셀 식', () => {
     SHOPS.forEach(([value, answer]) => expect(say('biz', value), value).toMatch(same[answer]));
     PEOPLE.forEach(([value, answer]) => expect(say('person', value), value).toMatch(same[answer]));
     PEOPLE.forEach(([value, , day]) => expect(say('person', value).includes('없는 날짜'), value).toBe(day === '없는 날짜'));
+  });
+});
+
+describe('식을 쓰는 법', () => {
+  const told = (page, id) => { // 그 제목 아래부터 다음 제목 앞까지의 글
+    let text = '';
+    for (let x = page.getElementById(id).nextElementSibling; x && x.tagName !== 'H2'; x = x.nextElementSibling) {
+      text += x.textContent;
+    }
+    return written(text);
+  };
+
+  it('사라진 0을 넣는 식은 식보다 먼저 누구의 줄에만 쓰는지 말하고, 다른 분의 줄까지 채우라고 하지 않는다', () => {
+    [[of(inExcel), FULL], [of(wrong), ZERO]].forEach(([page, text]) => {
+      const zero = told(page, 'zero');
+      expect(zero.indexOf('2000년부터 2009년까지 태어난 분의 줄에만')).toBeGreaterThan(-1);
+      expect(zero.indexOf('2000년부터 2009년까지 태어난 분의 줄에만')).toBeLessThan(zero.indexOf(text));
+      expect(zero).toContain('다른 분의 번호가 열두 자리이면 0이 아니라 숫자를 빠뜨린 것이니 서류를 보고 고치세요.');
+      expect(zero).not.toMatch(/그대로 둡니다|아래로 채우세요/);
+    });
+  });
+
+  it('막는 식은 번호가 A열이 아닐 때 어디를 바꾸는지 말하고, 그 수가 식과 맞는다', () => {
+    expect(STOP.match(/\$A2/g)).toHaveLength(5);
+    expect(STOP.replace(/\$A2/g, '')).not.toMatch(/\$?A\$?\d/);
+    expect(told(of(inExcel), 'stop')).toContain('번호가 C열에 있으면 C2부터 고르고, 식의 $A2 다섯 곳을 모두 $C2로 바꾸세요.');
+  });
+
+  it('같은 번호를 세는 식은 글에 적은 대로 번호 1,000개를 모두 본다', () => {
+    const [, first, last] = TWICE.match(/\$B\$(\d+):\$B\$(\d+)/).map(Number);
+    expect([first, last - first + 1]).toEqual([2, 1000]);
+    expect(told(of(inExcel), 'twice')).toContain(`번호가 1,000개보다 많으면 식의 ${last}을 더 큰 수로 바꾸세요.`);
+  });
+
+  it('식이 글자로 보일 때는 칸을 고치는 상태로 열거나 다시 붙이라고 한다', () => {
+    const text = read(of(inExcel));
+    expect(text).toContain('F2 키와 Enter 키를 차례로 누르거나 식을 다시 붙여 넣으세요.');
+    expect(text).not.toContain('다시 눌러 엔터');
+  });
+});
+
+describe('식이 든 엑셀', () => {
+  // 노란 칸을 잘라 다른 줄로 옮기면 $B5 처럼 적은 식은 옮긴 칸을 따라가서, 틀린 번호에 다른 줄의 '맞음'이 붙는다
+  it('줄마다 제 줄의 번호를 본다. 칸을 옮겨도 따라가지 않는다', () => {
+    const files = openZip(new Uint8Array(readFileSync(new URL('../assets/files/number-check-blank.xlsx', import.meta.url))));
+    for (const sheet of [1, 2, 3]) {
+      const xml = new TextDecoder().decode(files.get(`xl/worksheets/sheet${sheet}.xml`).read());
+      const cells = [...xml.matchAll(/<c r="([CD])(\d+)"[^>]*><f>([^<]*)<\/f>/g)].filter(([, , row]) => Number(row) > 4);
+      expect(cells).toHaveLength(4000);
+      const odd = cells.filter(([, , row, text]) => {
+        const own = `INDEX($B$1:$B$2005,ROWS($F$1:$F${row}))`;
+        return !text.includes(own) || /B\$?\d/.test(text.split(own).join(''));
+      });
+      expect(odd.map(([, col, row]) => col + row)).toEqual([]);
+    }
   });
 });
 
