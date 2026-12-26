@@ -1,5 +1,5 @@
 // 시트에서 급여대장을 찾아 사람마다 나눈다. 한 줄이 한 사람인 표, 한 사람이 두세 줄인 표, 사람이 옆으로 늘어선 표를 모두 같은 꼴로 만든다
-import { PLAIN, personLike } from '../mask/words.js';
+import { PLAIN, SURNAMES, personLike } from '../mask/words.js';
 import { dayIn, unnumbered, won } from './amount.js';
 import { bare, flat, groupOf, isTail, isTotal, labelOf, spaced, uncounted } from './labels.js';
 
@@ -406,8 +406,12 @@ function findName(rows, columns, { to, end, tall }) {
 const maybeTotal = x => /^(?:.{1,8}(?:계|합|\d명|팀|부|과|조|파트|지점|매장)|총.{1,6}|전체.{0,4})$/.test(uncounted(x));
 // 더한 줄의 이름일 수 없는 줄: 생년월일이나 입사일이 적혀 있다
 const isSomeone = (x, columns) => columns.some((y, i) => y.kind === 'who' && ['birth', 'rrn', 'join'].includes(y.key) && has(x.cells[i]) && /\d{4}/.test(flat(x.cells[i])));
+// '박은실', '홍길동', '김은조', '이상직' 처럼 부서 이름의 끝 글자로 끝나는 사람 이름. '전산실', '조리조', '정규직' 처럼 앞의 두 글자가 하는 일이나 때이면 부서다
+const CRAFT = '전산|전기|전략|전문|조리|조제|조립|경리|경비|안내|안전|기계|기사|기획|기술|기능|주조|주방|주간|주말|방송|방재|원무|임원|임시|지원|구매|설계|설비|설치|인사|인쇄|인턴|진료|정규|정비|정보|제작|제조|제빵|제과|연구|홍보|감사|강의|강사|고객|고정|공무|공장|노무|도장|도급|문서|배관|배송|배합|변전|선별|심야|오전|오후|오픈|마감|용접|용역|하역|현장|금형|편집';
+const UNIT_NAME = new RegExp(`^(?:(?:${CRAFT})[실동조직장]|(?:방배|서초|성수|반포|한남|연남|서교|신관)동)$`);
+const isNamed = x => /^(?:.|남궁|황보|제갈|선우|독고|사공|서문|동방)[가-힣][실동조직장]$/.test(x) && (x.length > 3 || SURNAMES.includes(x[0])) && !UNIT_NAME.test(x);
 // 부서나 지점의 이름처럼 보여서 물어보지 않아도 되는 것
-const isPlace = x => maybeTotal(x) || PLAIN.has(flat(x)) || /(?:점|부|팀|과|실|반|조|직|동|층|장|방|사|센터|파트|라인|공정|본부|지사|사업부)$/.test(flat(x));
+const isPlace = x => !isNamed(flat(x)) && (maybeTotal(x) || PLAIN.has(flat(x)) || /(?:점|부|팀|과|실|반|조|직|동|층|장|방|사|센터|파트|라인|공정|본부|지사|사업부)$/.test(flat(x)));
 
 // 더한 줄로 보이지만 사람 이름일 수도 있는 것은 대장의 합계 줄로 가린다. 넣어야 맞으면 사람이고, 빼야 맞으면 더한 줄이다. 그래도 모르면 물어본다
 function weigh(rows, people, sum, totals) {
