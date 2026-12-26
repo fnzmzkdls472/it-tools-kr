@@ -31,7 +31,7 @@ describe('본보기', () => {
     const rows = await rowsOf(file);
     const at = rows[1].indexOf('검사 결과');
     expect(at).toBeGreaterThan(2);
-    expect([rows[2][at], rows[3][at], rows[5][at], rows[16][at]]).toEqual(['맞음', '맞음, 같은 번호가 1줄에 또 있음', '확인: 검사 숫자가 맞지 않습니다', '비어 있음']);
+    expect([rows[2][at], rows[3][at], rows[5][at], rows[16][at]]).toEqual(['맞음', '맞음, 같은 번호가 1줄에 또 있음', '확인: 검사 숫자가 맞지 않습니다. 사업자등록증과 견주어 보세요', '비어 있음']);
     expect([p.asked.length, p.window.sessionStorage.length]).toEqual([1, 0]);
     p.result.querySelector('.fixit a.btn').addEventListener('click', event => event.preventDefault());
     p.result.querySelector('.fixit a.btn').click(); // 본보기에서 본 것은 신청 칸에 옮기지 않는다
@@ -49,9 +49,9 @@ describe('손님의 명단', () => {
     await p.press('howdash');
     const rows = await rowsOf(await p.take());
     expect(rows.map(x => x.slice(0, 3))).toEqual(SHOPS);
-    expect(rows.map(x => [x[3], x[4] ?? ''])).toEqual([['검사 결과', '고친 번호'], ['맞음', '000-12-34560'], ['확인: 검사 숫자가 맞지 않습니다', '000-12-34561'], ['확인: 자릿수가 모자랍니다 (10자리여야 하는데 9자리)', '000-12-3456'], ['비어 있음', '']]);
+    expect(rows.map(x => [x[3], x[4] ?? ''])).toEqual([['검사 결과', '하이픈을 넣은 번호'], ['맞음', '000-12-34560'], ['확인: 검사 숫자가 맞지 않습니다. 사업자등록증과 견주어 보세요', '000-12-34561'], ['확인: 자릿수가 모자랍니다 (10자리여야 하는데 9자리)', '000-12-3456'], ['비어 있음', '']]);
     await p.press('howbare');
-    expect((await rowsOf(await p.take())).map(x => x[4] ?? '')).toEqual(['고친 번호', '0001234560', '0001234561', '000-12-3456', '']);
+    expect((await rowsOf(await p.take())).map(x => x[4] ?? '')).toEqual(['숫자만 남긴 번호', '0001234560', '0001234561', '000-12-3456', '']);
     expect(p.asked).toEqual([]);
   });
 
@@ -63,7 +63,7 @@ describe('손님의 명단', () => {
     expect(p.text()).toContain('똑같으면 그대로 두세요');
     expect(p.text()).toContain('1줄은 2020년 10월 5일부터 태어난 분의 번호입니다.');
     const rows = await rowsOf(await p.take());
-    expect(rows.slice(1).map(x => x[3])).toEqual(['확인: 검사 숫자가 맞지 않습니다', '확인: 없는 날짜입니다', '날짜와 자릿수 맞음(검사 숫자가 없는 번호)', '확인: 검사 숫자가 맞지 않습니다']);
+    expect(rows.slice(1).map(x => x[3])).toEqual(['확인: 검사 숫자가 맞지 않습니다. 등본과 똑같으면 그대로 두세요', '확인: 없는 날짜입니다', '날짜와 자릿수 맞음(검사 숫자가 없는 번호)', '확인: 검사 숫자가 맞지 않습니다. 외국인등록증과 똑같으면 그대로 두세요']);
     p.result.querySelector('.fixit a.btn').addEventListener('click', event => event.preventDefault());
     p.result.querySelector('.fixit a.btn').click();
     p.handed = true;
@@ -79,6 +79,7 @@ describe('손님의 명단', () => {
     expect(p.all('.k-part h3', p.result).map(x => plain(x.textContent))).toEqual(['‘서울’ 시트의 ‘사업자등록번호’ 칸', '‘서울’ 시트의 ‘법인등록번호’ 칸', '‘부산’ 시트의 ‘사업자등록번호’ 칸']);
     const add = p.all('option', p.by('add')).find(x => x.textContent.includes('관리번호') && x.textContent.includes('사업자등록번호'));
     await p.choose('add', add.value);
+    await p.press('addgo');
     expect(p.all('.k-part h3', p.result)).toHaveLength(4);
     const file = await p.take();
     expect((await rowsOf(file))[0]).toEqual(['상호', '사업자등록번호', '법인등록번호', '관리번호', '검사 결과(사업자등록번호)', '검사 결과(법인등록번호)', '검사 결과(사업자등록번호)']);
@@ -111,7 +112,7 @@ describe('붙여 넣기', () => {
     await p.paste('000-12-34560\n000-12-34561\n\n000-81-00009');
     expect(p.title()).toBe('번호 3개 가운데 1개를 다시 보세요');
     await p.press(p.keys().find(x => x.startsWith('copy')));
-    expect(p.copied[0].split('\r\n').filter(Boolean)).toEqual(['맞음', '확인: 검사 숫자가 맞지 않습니다', '맞음']);
+    expect(p.copied[0].split('\r\n').filter(Boolean)).toEqual(['맞음', '확인: 검사 숫자가 맞지 않습니다. 사업자등록증과 견주어 보세요', '맞음']);
     expect(p.text()).toContain('복사했습니다.');
     const file = await p.take();
     expect(file.name).toBe('번호 명단 (번호 검사).xlsx');
