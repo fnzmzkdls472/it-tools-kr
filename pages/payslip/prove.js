@@ -28,22 +28,50 @@ function upright(columns, rows) {
   return rows.map(row => row.map((n, i) => turn.has(i) && n ? -n : n));
 }
 
-// '기본급 | 식대 | 월급여' 의 월급여나 '급여 | 3.3% | 월급' 의 월급처럼, 앞의 것을 더하고 뺀 것과 모두 같은 칸은 항목이 아니라 합계다
+// '기본급 | 식대 | 월급여' 의 월급여나 '급여 | 3.3% | 월급' 의 월급처럼, 앞의 것을 더하고 뺀 것과 같은 칸은 항목이 아니라 합계다
+// 다만 급여를 두 번에 똑같이 나누어 주었거나 두 과목의 강의료가 같은 것일 수도 있다. 그때 합계로 보면 반만 적힌 명세서가 나간다
+const WHOLE = /^(?:월|\d{1,2}월|당월|금월)?(?:급여|급료|월급|임금|보수|봉급|노임|인건비|노무비|페이|pay)(?:액|총액)?$/; // 한 달 것을 통틀어 부르는 이름
+const BASIC = /^(?:월?기본급(?:여|액)?|본봉)$/;
+const AGREED = /^(?:월급여?|월급액|연봉월액|포괄임금)$/; // 기본급 칸이 따로 있으면, 정해 둔 한 달 금액을 참고로 적은 것이다
 function summed(columns, rows) {
   const spot = x => (x.o ?? 0) * 1000 + x.c;
+  const isNear = (a, b) => Math.abs(a - b) <= NEAR;
+  const called = x => bare(x.text).replace(/\d+/g, '');
   return columns.map((x, i) => {
     if (x.kind !== 'earn' || x.key !== 'base' || x.fixed || /^(?:기본|본봉|월?기본|시급|일급)/.test(bare(x.text))) {
       return x;
     }
-    const list = (kind, after) => columns.map((y, k) => [k, y]).filter(([k, y]) => k !== i && y.kind === kind && !y.veiled && (after ? spot(y) > spot(x) : spot(y) < spot(x))).map(([k]) => [k]);
+    const list = can => columns.map((y, k) => [k, y]).filter(([k, y]) => k !== i && !y.veiled && can(y)).map(([k]) => [k]);
+    const isFore = y => spot(y) < spot(x);
     const own = rows.filter(row => row[i]);
-    const isMade = (earn, cut) => own.length > 0 && own.every(row => sums(row, earn) && Math.abs(row[i] - sums(row, earn) + sums(row, cut)) <= NEAR);
-    const [earn, cut] = [list('earn'), list('cut')];
-    if (isMade(earn, cut)) {
+    const many = (row, some) => some.filter(([k]) => row[k]).length > 1;
+    // 더한 값과 모두 같은지(all). 여럿을 더한 값과 같은 분이 둘 이상이고 절반을 넘으면(most) 나머지 분의 줄이 틀린 것이다
+    const made = (plus, minus = []) => {
+      const good = own.filter(row => sums(row, plus) && isNear(row[i], sums(row, plus) - sums(row, minus)));
+      const sure = good.filter(row => many(row, [...plus, ...minus])).length;
+      return good.length > 0 && good.length === own.length ? 'all' : sure > 1 && sure * 2 > own.length ? 'most' : '';
+    };
+    // 합계나 실지급액 칸이 있으면 그것이 답이다. 이 칸을 넣지 않아야(0) 맞는지, 넣어야(1) 맞는지
+    const all = ['earn', 'cut'].map(kind => list(y => y.kind === kind));
+    const isRight = times => columns.some((y, k) => y.kind === 'sum' && ['earn', 'net'].includes(y.key) && own.every(row => row[k] !== null && isNear(row[k], sums(row, all[0]) + times * row[i] - (y.key === 'net' ? sums(row, all[1]) : 0))));
+    if (isRight(1)) {
+      return x;
+    }
+    const [earn, cut, vague] = [y => y.kind === 'earn', y => y.kind === 'cut', y => y.unknown].map(can => list(y => can(y) && isFore(y)));
+    const isAgain = earn.some(([k]) => called(columns[k]) === called(x)); // '1~15일 급여 | 16~31일 급여'
+    // 앞의 칸이 하나뿐이면 '기본급 | 급여', '강의료 | 급여' 처럼 하나를 통틀어 부르는 이름이고 모두에게 적혀 있을 때만 합계다
+    const isWhole = earn.length === 1 && columns[earn[0][0]].key === 'base' && WHOLE.test(bare(x.text)) && (BASIC.test(bare(columns[earn[0][0]].text)) || rows.every(row => !row[earn[0][0]] || row[i]));
+    const isSum = made(earn, cut) && (isRight(0) || (!isAgain && (isWhole || own.some(row => many(row, [...earn, ...cut])))));
+    if (isSum || (!isAgain && vague.length && made([...earn, ...vague], cut) && own.some(row => many(row, [...earn, ...vague])))) {
       return { ...x, kind: 'sum', key: own.some(row => sums(row, cut)) ? 'net' : 'earn' };
     }
-    const later = list('earn', true);
-    return later.length > 1 && isMade(later, []) && own.some(row => later.filter(([k]) => row[k]).length > 1) ? { ...x, kind: 'sum', key: 'earn' } : x; // 더한 것을 앞에 적은 대장
+    const base = columns.findIndex((y, k) => k !== i && y.kind === 'earn' && BASIC.test(bare(y.text)));
+    const isAgreed = base >= 0 && AGREED.test(bare(x.text)) && own.some(row => row[base]) && own.every(row => row[i] >= (row[base] ?? 0));
+    const later = list(y => y.kind === 'earn' && !isFore(y)); // 더한 것을 앞에 적은 대장
+    if (own.some(row => many(row, later)) && made(later) && (made(later) === 'all' || !isAgreed)) {
+      return { ...x, kind: 'sum', key: 'earn' };
+    }
+    return isAgreed ? { ...x, kind: 'skip', key: '', agreed: true } : x;
   });
 }
 
