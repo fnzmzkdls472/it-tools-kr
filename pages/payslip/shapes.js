@@ -165,11 +165,13 @@ function anchorsOf(rows) {
     }
     const right = cells.map((y, k) => [k, y]).filter(([k, y]) => k > c && has(y));
     const [one, two] = right;
-    if (one && one[0] - c < 6 && looksName(one[1]) && !labelOf(one[1])) {
+    const below = rows.slice(r + 1, r + 9).map((y, k) => [r + 1 + k, y[c]]).filter(([, y]) => has(y));
+    // '성명 | 직군 | 기본급 | 식대' 는 제목 줄이다. 이름은 오른쪽의 '직군' 이 아니라 아래에 있다
+    const isHead = below[0] && looksName(below[0][1]) && !labelOf(below[0][1]) && right.filter(([, y]) => ['earn', 'cut'].includes(labelOf(y)?.kind)).length > 1 && !right.some(([, y]) => isNumber(y));
+    if (!isHead && one && one[0] - c < 6 && looksName(one[1]) && !labelOf(one[1])) {
       (!two || labelOf(two[1]) || groupOf(two[1]) || INSIDE.test(two[1])) && out.push({ r, c, name: one[1] });
       return;
     }
-    const below = rows.slice(r + 1, r + 9).map((y, k) => [r + 1 + k, y[c]]).filter(([, y]) => has(y));
     if (below[0] && below[0][0] - r < 4 && looksName(below[0][1]) && !labelOf(below[0][1]) && !(below[1] && looksName(below[1][1]))) {
       out.push({ r, c, name: below[0][1], under: true });
     }
@@ -349,9 +351,21 @@ function monthsOf(rows, merges, area, about) {
   return read(kept, shift) ?? read(wide.rows, wide.merges);
 }
 
+// 한 분뿐인 대장의 합계 줄은 바로 위의 줄과 금액이 모두 같다. 남겨 두면 '합계 | 2,300,000' 이 그분의 항목이 된다
+// '지급합계 | 2,300,000 | 공제합계 | 103,500' 처럼 이름표가 또 있는 줄은 명세서의 것이다
+function isEcho(rows, r) {
+  const texts = rows[r].filter(x => has(x) && !isNumber(x));
+  if (texts.length !== 1 || !isTotal(texts[0])) {
+    return false;
+  }
+  const paid = rows[r].map((x, c) => [c, x]).filter(([, x]) => isNumber(x) && Math.abs(won(x)) > 999);
+  return paid.length > 1 && [1, 2].some(k => paid.every(([c, x]) => rows[r - k] && won(rows[r - k][c]) === won(x)));
+}
+
 // 사람마다 따로 적힌 것. 달마다 한 줄이면 그대로, 아니면 명세서 모양으로 읽는다
 function apart(sheet, about) {
-  const { rows, merges = [] } = sheet;
+  const { merges = [] } = sheet;
+  const rows = sheet.rows.map((cells, r) => (isEcho(sheet.rows, r) ? [] : cells));
   const named = anchorsOf(rows);
   const anchors = named.length ? named : titledOf(rows, about.sheet);
   if (!anchors.length) {

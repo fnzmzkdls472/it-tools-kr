@@ -126,3 +126,14 @@ describe('달 이름이 섞여 있지만 한 달 명세서인 대장', () => {
     });
   });
 });
+
+describe('한 분뿐인 대장', () => {
+  const HEAD = ['부서', '성명', '직군', '기본급', '지급합계', '국민연금', '공제합계', '실지급액'];
+  const PERSON = ['주방', '김보기', '조리', 2220000, 2220000, 99900, 99900, 2120100];
+  it('이름 옆의 제목을 이름으로 읽지 않고, 합계 줄을 항목으로 읽지 않는다', () => {
+    ['직군', '직함', '등급', '근속', '내역', '담당과목'].forEach((title) => {
+      const pack = read([HEAD.map(x => (x === '직군' ? title : x)), PERSON, ['', '합계', '', ...PERSON.slice(3)]]);
+      expect([title, nets(pack), pack.people[0].earn.map(x => x.label), asked(pack), pack.total?.ok]).toEqual([title, [['김보기', 2120100, 'ok']], ['기본급'], [], true]);
+    });
+  });
+});
