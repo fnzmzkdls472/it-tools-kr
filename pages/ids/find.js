@@ -140,6 +140,44 @@ function nameless(rows, from, col) { // 제목이 없는 명단. 글이 가장 �
   return Array.from({ length: wide }, (_, i) => i).filter(i => i !== col && words(i) > some.length * 0.6).sort((a, b) => (a > col) - (b > col) || Math.abs(a - col) - Math.abs(b - col))[0];
 }
 
+// 번호 칸의 제목일 수 있는 말. 큰 파일에서 칸마다 부르니, 제목일 수 없는 것은 먼저 거른다
+const isNumbered = x => typeof x === 'string' && x.length <= 60 && /[업민외거법]|bi|bu|re|rrn|ssn/i.test(x) && !/\d{5}/.test(/\d{5}/.test(x) ? bared(x) : x) && !['', 'no'].includes(kindOf(x));
+// 번호 대신 적은 말. '폐업 사업자등록번호', '(미확인) 주민번호', '폐업 여부' 는 제목이다
+const isWord = x => isNone(x) && kindOf(x) !== 'no' && !/번호\s*$/.test(x.replace(/[([][^)\]]*[)\]]/g, ''));
+// '…번호' 로 끝나는 제목. '주민번호로 발행', '사업자번호 없음', '사업자등록번호 확인 명단' 은 제목이 아닐 수 있다
+const isExact = x => !isWord(x) && [bared(x), bared(x).split(/[([/,·\n]|\s(?:또는|및|or|and)\s/i)[0]].some(y => /(?:번호|no|number|rrn|ssn|등록|주민|사업자)\d*$/.test(flat(y)));
+// 표의 제목 줄에 적는 말. 번호 칸이 아니어도 된다
+const isTitle = x => typeof x === 'string' && x.length < 40 && !looks(x) && !isWord(x) && (isName(x) || kindOf(x) !== '' || /(?:번호|^no|순번|연번|비고|구분|분류)$/.test(flat(x)));
+// 새 표의 제목인지. 옆에도 제목이 적혀 있거나, 숫자가 없는 글뿐이거나, 그 칸뿐이다
+function isNew(cells, col) {
+  const others = cells.filter((x, i) => i !== col && filled(x));
+  return isExact(cells[col]) && (!others.length || others.some(isTitle) || (others.length > 1 && others.every(x => typeof x === 'string' && !/\d/.test(x))));
+}
+
+// 번호가 있는 줄(from)과 얼마나 닮았는지: 다른 칸 가운데 수와 글이 같은 칸의 몫
+function alike(rows, at, from, col) {
+  const keys = (rows[from] ?? []).map((x, i) => i).filter(i => i !== col && filled(rows[from][i]));
+  return keys.filter(i => filled(rows[at]?.[i]) && typeof rows[at][i] === typeof rows[from][i]).length / Math.max(1, keys.length);
+}
+// 번호 대신 말('주민번호로 발행', '개인')을 적은 사람의 줄인지. 번호가 있는 줄(first)과 닮았고 옆에 제목이 없다
+const isTitles = (cells, col) => cells.some((x, i) => i !== col && isTitle(x));
+const isBody = (rows, at, col, first) => first >= 0 && !isTitles(rows[at] ?? [], col) && alike(rows, at, first, col) >= 0.5;
+// 번호 칸의 제목으로 적는 말: '번호', '등록번호(필수)', '사업자', '등록증', '주민'
+const isNamed = x => (isNumbered(x) && isExact(x)) || (typeof x === 'string' && !isWord(x) && /번호$|^사업자$|등록증$/.test(flat(bared(x).split(/[([/,·\n]/)[0])));
+// 첫 사람의 번호 자리에 적은 말이 첫 번호보다 위에 있어 제목처럼 보일 때, 진짜 제목 줄. 제목이면 -1
+function titleOver(rows, at, col, first) {
+  if (isNamed(rows[at][col]) || !isBody(rows, at, col, first)) {
+    return -1;
+  }
+  let over = at - 1;
+  while (over > at - 20 && over >= 0 && (isBody(rows, over, col, first) || rows[over].filter(filled).length < 2)) {
+    over--;
+  }
+  const cells = rows[over] ?? [];
+  const isHead = cells.filter(filled).length > 1 && isTitles(cells, col) && (!filled(cells[col]) || isNamed(cells[col])); // 표 위에 적은 '회사명 | 별빛상사' 가 아니다
+  return isHead && filled(rows[at][cells.findIndex((x, i) => i !== col && filled(x))]) ? over : -1; // 두 줄짜리 제목의 둘째 줄은 맨 앞의 '번호'나 '성명' 자리가 비어 있다
+}
+
 // 한 사람이 두세 줄을 쓰는 표. 사원코드, 사원명, 주민등록번호를 한 칸에 위아래로 적는다 → 몇 줄마다 번호가 있는지. 보통 표면 0
 const TALL = 5;
 const BELOW = /^(?:성명|이름|성함|상호명?|업체명|거래처명|대표자?명?|연락처|전화(?:번호)?|휴대(?:폰|전화)|핸드폰|주소|계좌(?:번호)?|은행|생년월일|직종|공종|직책|직급|직위|부서|입사일자?|사원(?:명|코드|번호)|사번)$/; // 번호와 위아래로 짝지어 적는 것의 제목
@@ -155,9 +193,27 @@ function close(kind, value) {
   const n = read(value).digits.length;
   return !isCall(value) && (kind === 'biz' ? n > 7 && n < 13 : n > 10 && n < 16 && (String(value).match(/\d\s?-(?=\s?\d)/g) ?? []).length < 2);
 }
+// 줄마다 다른 사람인 명단에서 우연히 한 줄 걸러 말을 적은 것인지. 줄마다 이름이 다르고, 번호가 있는 줄과 없는 줄에 같은 칸들이 차 있다
+function isSingle(rows, { head, col, kind, until }, at) {
+  const numbers = new Set(at);
+  const body = rows.map((_, i) => i).filter(i => i > head && i < until && filled(rows[i][col]));
+  const words = body.filter(i => !numbers.has(i));
+  const name = nameAt(headOf(rows, head), col, kind);
+  const names = new Set(body.map(i => flat(rows[i][name])));
+  const typeOf = x => (filled(x) ? typeof x : '');
+  const kinds = (list, i) => new Set(list.map(x => typeOf(rows[x][i])));
+  return name !== undefined && !names.has('') && names.size === body.length
+    && words.every(i => /^[^\d@]{1,20}$/.test(rows[i][col]) && !isTitles(rows[i], col))
+    && rows[head].every((_, i) => i === col || (Array.from(kinds(at, i)).some(x => kinds(words, i).has(x)) && [typeOf(rows[at[0]][i]), ''].includes(typeOf(rows[head + 1][i]))));
+}
 function stepOf(rows, { head, col, kind, until }) {
   const at = rows.map((_, i) => i).filter(i => i > head && i < until && filled(rows[i][col]) && whole(kind, rows[i][col]));
   const gaps = at.slice(1).map((x, i) => x - at[i]);
+  const sure = x => kind === 'biz' || Boolean(bornOf(read(x).digits)); // 번호 아래에 적은 열세 자리 계좌번호가 아닌지
+  const twins = at.slice(0, 200).filter((x, i) => at[i + 1] === x + 1 && sure(rows[x][col]) && sure(rows[x + 1][col]));
+  if (twins.length * 4 > Math.min(at.length, 200)) { // 바로 아랫줄에도 번호가 있으면 사람마다 한 줄이다
+    return 0;
+  }
   const often = Array.from({ length: TALL - 1 }, (_, i) => i + 2).find(n => gaps.length > 1 && gaps.filter(x => x === n).length > gaps.length * 0.6) ?? 0; // 부서마다 소계가 끼면 어긋난다
   const between = step => at.flatMap(x => Array.from({ length: step - 1 }, (_, i) => x - 1 - i)).filter(x => x > head).map(x => rows[x][col]);
   // 제목이 어떻게 적혀 있든, 번호가 두세 줄마다 하나씩 있고 사이에 이름이나 주소, 전화번호가 적혀 있으면 그런 표다. 몇 사람 안 되면 우연일 수 있어 제목도 본다
@@ -188,7 +244,7 @@ function stepOf(rows, { head, col, kind, until }) {
   const step = tall > 1 && tall <= TALL && at.filter(x => (x - head) % tall === 0).length > at.length * 0.6 ? tall : often;
   // 번호와 번호 사이의 줄에는 사원코드나 이름이 적혀 있다. 비어 있으면 번호를 안 적은 줄일 뿐이다
   const rest = step ? between(step) : [];
-  return rest.filter(filled).length > rest.length * 0.6 ? step : 0;
+  return rest.filter(filled).length > rest.length * 0.6 && !isSingle(rows, { head, col, kind, until }, at) ? step : 0;
 }
 // 그런 표에서 이름이 적힌 자리 → [번호에서 몇 줄 떨어졌는지, 칸]
 function nameNear(rows, { head, col, kind }, step) {
@@ -202,18 +258,6 @@ function nameUnder(rows, { col, kind, until }, first, step) {
   const at = rows.map((_, i) => i).filter(i => i >= first && i < until && filled(rows[i][col]) && whole(kind, rows[i][col]));
   const by = Array.from({ length: step - 1 }, (_, i) => [-1 - i, i + 1]).flat().find(n => at.filter(i => /^[^\d]{2,20}$/.test(rows[i + n]?.[col] ?? '')).length > at.length * 0.6);
   return by === undefined ? undefined : [by, col];
-}
-
-// 번호 칸의 제목일 수 있는 말. 큰 파일에서 칸마다 부르니, 제목일 수 없는 것은 먼저 거른다
-const isNumbered = x => typeof x === 'string' && x.length <= 60 && /[업민외거법]|bi|bu|re|rrn|ssn/i.test(x) && !/\d{5}/.test(/\d{5}/.test(x) ? bared(x) : x) && !['', 'no'].includes(kindOf(x));
-// '…번호' 로 끝나는 제목. '주민번호로 발행', '사업자번호 없음', '사업자등록번호 확인 명단' 은 제목이 아닐 수 있다
-const isExact = x => [bared(x), bared(x).split(/[([/,·\n]|\s(?:또는|및|or|and)\s/i)[0]].some(y => /(?:번호|no|number|rrn|ssn|등록|주민|사업자)\d*$/.test(flat(y)));
-// 표의 제목 줄에 적는 말. 번호 칸이 아니어도 된다
-const isTitle = x => typeof x === 'string' && x.length < 40 && !looks(x) && (isName(x) || kindOf(x) !== '' || /(?:번호|^no|순번|연번|비고|구분|분류)$/.test(flat(x)));
-// 새 표의 제목인지. 옆에도 제목이 적혀 있거나, 숫자가 없는 글뿐이거나, 그 칸뿐이다
-function isNew(cells, col) {
-  const others = cells.filter((x, i) => i !== col && filled(x));
-  return isExact(cells[col]) && (!others.length || others.some(isTitle) || (others.length > 1 && others.every(x => typeof x === 'string' && !/\d/.test(x))));
 }
 
 // 표 하나의 번호 칸 → { sheet, col, head, label, kind, name: 이름 칸, rows: [{ at, value, name }] }
@@ -265,16 +309,13 @@ function gather(rows, sheet, { head, col, label, kind, until, merges = [] }) {
   }
   // 첫 번호 위의 빈 줄은 두 줄짜리 제목이고, 마지막 번호 아래의 빈 줄은 표 밖의 글이다
   const first = list.findIndex(x => looks(x.value));
-  // 번호가 있는 줄과 같은 표의 줄인지: 다른 칸의 수와 글이 반 넘게 같다. 두 칸짜리 명단은 이름만 있어도 된다
-  const like = (at, from) => {
-    const keys = (rows[from] ?? []).map((x, i) => i).filter(i => i !== col && filled(rows[from][i]));
-    return keys.filter(i => filled(rows[at][i]) && typeof rows[at][i] === typeof rows[from][i]).length * 2 > keys.length;
-  };
+  const like = (at, from) => alike(rows, at, from, col) > 0.5; // 같은 표의 줄인지
   const end = list[last - 1]?.at;
+  // 두 칸짜리 명단은 이름만 있어도 된다
   const enough = at => (step ? like(at + by, end + by) : rows[at].filter(filled).length > (head >= 0 && rows[head].filter(filled).length === 2 ? 0 : 1)); // 여러 줄을 쓰는 표에서는 번호의 줄에 번호만 있다
   const gap = at => rows.slice(end, at).some(x => !x.some(filled));
   const tail = list.slice(last).filter(x => x.name && name !== undefined && enough(x.at) && (!gap(x.at) || (!filled(x.value) && like(x.at, end) && rows[x.at].filter(filled).length > 1)));
-  const top = list.slice(0, Math.max(0, first)).filter(x => filled(x.value) && read(x.value).state !== 'text' ? true : x.name && enough(x.at) && !isName(x.name) && !rows[x.at].some(y => isNumbered(y) && isExact(y)) && (!filled(x.value) || isNone(x.value) || (like(x.at, list[first].at) && !/하이픈|숫자|자리|입력|기재|필수|선택|형식/.test(x.value))));
+  const top = list.slice(0, Math.max(0, first)).filter(x => filled(x.value) && read(x.value).state !== 'text' ? true : x.name && enough(x.at) && !isName(x.name) && !rows[x.at].some(y => isNumbered(y) && isExact(y)) && (!filled(x.value) || isNone(x.value) || (alike(rows, x.at, list[first].at, col) >= 0.5 && !/하이픈|숫자|자리|입력|기재|필수|선택|형식/.test(x.value))));
   return { sheet, col, head, label, kind, name, rows: first < 0 ? [] : [...top, ...list.slice(first, last), ...tail] };
 }
 
@@ -388,7 +429,8 @@ function headsOf(rows, col) {
     }
     else if (!isCaption(rows, at, col)) {
       const isLater = heads.length > 0 || (top >= 0 && at > top); // 위에 제목이나 번호가 있으면 번호 대신 적은 말일 수 있다
-      (isLater ? isNew(rows[at], col) || (isExact(rows[at][col]) && sidesOf(rows[at], col).length > 0) : isExact(rows[at][col]) || !rows[at].slice(0, col).some(x => looks(x))) && heads.push(at);
+      const isFirst = () => isExact(rows[at][col]) || (!rows[at].slice(0, col).some(x => looks(x)) && (titleOver(rows, at, col, top) < 0 || sidesOf(rows[at], col).length > 0));
+      (isLater ? isNew(rows[at], col) || (isExact(rows[at][col]) && sidesOf(rows[at], col).length > 0) : isFirst()) && heads.push(at);
     }
   });
   return heads;
@@ -456,20 +498,25 @@ export function columnsOf(sheets, pasted = false) {
       if (first < 0 || found.some(x => x.sheet === sheet && x.col === col)) {
         continue;
       }
-      const up = rows.slice(0, first).map((x, at) => at).filter(at => filled(rows[at][col])).pop() ?? -1; // 번호가 드문 칸은 제목이 첫 번호에서 멀다
+      const above = rows.slice(0, first).map((x, at) => at).filter(at => filled(rows[at][col])).pop() ?? -1; // 번호가 드문 칸은 제목이 첫 번호에서 멀다
+      const over = above < 0 ? -1 : titleOver(rows, above, col, first);
+      const up = over < 0 ? above : over;
       const titled = up >= 0 && typeof rows[up][col] === 'string' && /번호|no$|(?:사업자|등록증|외국인|주민)$/.test(flat(rows[up][col]));
       const head = titled || first - up < 4 ? up : -1;
-      const label = head < 0 ? '' : String(rows[head][col]).trim();
-      const kind = kindOf(label) === 'no' ? '' : guess(rows.slice(first).map(x => x[col] ?? ''), head < 0 && (wide === 1 || (pasted && rows.length < 3)), tried);
+      const label = head < 0 ? '' : String(rows[head][col] ?? '').trim();
+      const isTalk = x => typeof x === 'string' && filled(x) && !/\p{N}/u.test(x);
+      const quiet = (list, of) => (titled ? list.filter(x => !isTalk(of(x))) : list); // '번호' 칸에 번호 대신 적은 말이 많아도 번호 칸이다
+      const kind = kindOf(label) === 'no' ? '' : guess(quiet(rows.slice(first).map(x => x[col] ?? ''), x => x), head < 0 && (wide === 1 || (pasted && rows.length < 3)), tried);
       const one = gather(rows, sheet, { head: head < 0 ? first - 1 : head, col, label, kind, until: rows.length, merges });
       const numbers = one.rows.filter(x => looks(x.value));
+      const most = quiet(one.rows, x => x.value).length / 2;
       if (kind && numbers.length < 3 && head < 0 && wide > 1 && !pasted) { // 표가 아니라 양식에 하나씩 적힌 번호: '등록번호 | 123-45-67890 | 상호 | …'
         numbers.forEach(x => found.push({ ...one, head: -1, name: undefined, label: beside(rows[x.at], col), rows: [{ ...x, name: '' }] }));
       }
       else if (kind) {
-        ((titled && numbers.length > 2) || numbers.length * 2 >= one.rows.length) && found.push({ ...one, head: head < 0 ? -1 : head });
+        ((titled && numbers.length > 2) || numbers.length >= most) && found.push({ ...one, head: head < 0 ? -1 : head });
       }
-      else if ((kindOf(label) !== 'no' || rows.filter(x => /^\s*(?:\d{3}-\d{2}-\d{5}|\d{6}-\d{7})\s*$/.test(x[col])).length > 2) && numbers.filter(x => [9, 10, 11, 12, 13].includes(read(x.value).digits.length)).length * 2 >= one.rows.length) {
+      else if ((kindOf(label) !== 'no' || rows.filter(x => /^\s*(?:\d{3}-\d{2}-\d{5}|\d{6}-\d{7})\s*$/.test(x[col])).length > 2) && numbers.filter(x => [9, 10, 11, 12, 13].includes(read(x.value).digits.length)).length >= most) {
         others.push({ ...one, head: head < 0 ? -1 : head });
       }
     }

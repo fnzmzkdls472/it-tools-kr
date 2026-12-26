@@ -130,6 +130,13 @@ describe('한 사람이 두세 줄을 쓰는 표', () => {
     expect(named(look([['상호', '사업자등록번호', '업태'], ...people.flatMap((x, i) => [[`${x}상사`, biz(i), '도매'], ['', '031-000-0000', '']])])).map(x => x[0])).toEqual([2, 4, 6, 8, 10, 12]);
   });
 
+  it('둘째 제목 줄에 낯선 말만 적혀 있어도 한 사람을 한 번만 센다', () => {
+    [['', '은행 계좌', '일당'], ['호칭', '거주지', '비율'], ['', '국적', '']].forEach((under) => {
+      const rows = [['성명', '주민등록번호', '등급'], under, ...people.slice(0, 4).flatMap((x, i) => [[x, person(i), '가'], [under[0] && '님', under[1] === '국적' ? '대한민국' : `별빛 ${i + 1}`, under[2] && 30]])];
+      expect(named(look(rows)).map(x => x[0]), under.join()).toEqual([3, 5, 7, 9]);
+    });
+  });
+
   it('번호 자리에 미제출이나 여권번호를 적은 사람도 센다', () => {
     ['미제출', '추후 제출', 'M00000013', ''].forEach((text) => {
       const rows = [['번호', '성명', '일수'], ['', '주민등록번호', ''], ...NAMES.flatMap((x, i) => [[i + 1, x, 20], ['', [4, 9].includes(i) ? text : person(i), '']])];
@@ -150,6 +157,9 @@ describe('한 사람이 두세 줄을 쓰는 표', () => {
     const lines = odd => look([['성명', '주민등록번호', '지급액'], ...NAMES.map((x, i) => [x, i % 2 ? odd(i) : person(i), 100000])]).found[0].rows.length;
     // 여권번호, 같은 말, 한 자리 모자란 번호, 사업자등록번호
     expect([i => `M0000001${i}`, () => '외국인', i => person(i).slice(0, -1), i => biz(i)].map(lines)).toEqual([10, 10, 10, 10]);
+    // 첫 줄부터 말을 적은 짧은 명단
+    const short = [['상호', '사업자등록번호', '부서'], ...NAMES.slice(0, 8).map((x, i) => [`${x}상사`, i % 2 ? biz(i) : ['개인', '면세', '위와 같음', '폐업'][i / 2], '영업부'])];
+    expect(look(short).found.map(x => x.rows.length)).toEqual([8]);
   });
 });
 
@@ -180,6 +190,38 @@ describe('제목인지 적은 말인지', () => {
     // 비고에 적은 말은 그 옆의 금액을 번호로 만들지 않는다
     const noted = [['상호', '사업자등록번호', '비고', '지급액'], ...NAMES.map((x, i) => [`${x}상사`, biz(i), i === 4 ? '사업자번호 변경됨' : '', 15000000])];
     expect(brief(look(noted)).map(x => x.slice(1, 3))).toEqual([[1, 'biz']]);
+  });
+
+  it('제목이 ‘번호’나 빈칸이어도 첫 사람부터 적은 말을 제목으로 보지 않는다', () => {
+    ['등록번호', '번호', '', '거래처등록번호', '사업자', '사업자등록번호'].forEach((title) => {
+      ['사업자번호 없음', '주민번호로 발행', '사업자번호 미등록', '개인'].forEach((text) => {
+        [2, 3, 4, 10].forEach((count) => {
+          const got = look(rows(title, text, 0).slice(0, count + 1)).found.map(x => [x.kind, x.label, x.rows.length, x.rows[0].value]);
+          expect(got, `${title} ${text} ${count}`).toEqual([['biz', title, count, text]]);
+        });
+      });
+    });
+    // 말이 여러 줄 이어지고 비고가 드문드문 적힌 명단, 번호보다 말이 많은 짧은 명단
+    const words = ['면세', '추후 제출', '주민번호로 발행', '미제출', '위와 같음'];
+    const long = [['상호', '등록번호', '비고'], ...NAMES.map((x, i) => [`${x}상사`, words[i] ?? biz(i), i === 5 ? '확인함' : ''])];
+    const few = [['상호', '등록번호'], ...NAMES.slice(0, 5).map((x, i) => [`${x}상사`, i % 2 ? biz(i) : words[i]])];
+    expect([long, few].map(x => look(x).found.map(y => [y.kind, y.label, y.rows.length]))).toEqual([[['biz', '등록번호', 10]], [['biz', '등록번호', 5]]]);
+  });
+
+  it('표 위에 회사 이름을 적은 줄이 있어도 표의 제목 줄을 사람으로 세지 않는다', () => {
+    ['사업자', '번호(10자리)', '등록증', '사업자 번호'].forEach((title) => {
+      [[], ['', '', '', '']].forEach((gap) => {
+        const got = look([['회사명', '별빛상사', '작성일', '2026-12-01'], ...(gap.length ? [gap] : []), ['가게', title, '동네', '메모'], ...NAMES.map((x, i) => [`${x}네`, biz(i), '별빛동', ''])]).found;
+        expect(got.map(x => [x.label, x.rows.length]), title).toEqual([[title, 10]]);
+      });
+    });
+  });
+
+  it('‘폐업 사업자등록번호’처럼 그런 말로 시작하는 제목은 제목으로 본다', () => {
+    ['폐업 사업자등록번호', '(미확인) 사업자번호', '확인 필요 사업자등록번호', '확인필요(사업자등록번호)'].forEach((title) => {
+      const got = look([['상호', title, '지역'], ...NAMES.map((x, i) => [`${x}상사`, biz(i).replaceAll('-', ''), '서울'])]).found;
+      expect(got.map(x => [x.kind, x.label, x.rows.length]), title).toEqual([['biz', title, 10]]);
+    });
   });
 
   it('표 위에 적은 글과 안내 문장 때문에 그 아래의 날짜나 전화번호를 번호로 보지 않는다', () => {
