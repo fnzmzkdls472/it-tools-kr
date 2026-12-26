@@ -1,6 +1,6 @@
 // 칸에 적힌 것에서 번호를 꺼낸다. 하이픈과 띄어쓰기, 전각 숫자는 여러 사람이 여러 모양으로 적는다
 const EMPTY = /[\u00AD\u200B-\u200F\u2060\uFEFF]/g;
-const DASH = /[\u2010-\u2015\u2212\u30FC\u3161\u02D7~]/g;
+const DASH = /[\u2010-\u2015\u2212\u30FC\u3161\u1173\u02D7~]/g; // NFKC 가 한글 ㅡ(3161)를 1173 으로 바꾼다
 const clean = value => String(value ?? '').normalize('NFKC').replace(EMPTY, '').replace(DASH, '-').trim();
 const LETTERS = { 'o': '0', 'q': '0', 'i': '1', 'l': '1', '|': '1', 's': '5', 'b': '8', 'z': '2' }; // 숫자로 잘못 적기 쉬운 글자
 const bare = text => text.replace(/[\s\-._/'"`]/g, '');
@@ -24,6 +24,8 @@ export function numberIn(value) {
   const parts = text.split(/[\n,;/·]+|\s{2,}/);
   const whole = Array.from(new Set(parts.map(bare).filter(x => /^(?:\d{10}|\d{13})$/.test(x))));
   if (parts.length > 1 && whole.length) {
+    // '000-12-34560 / 지점 000-12-34561' 처럼 글이 붙은 조각에도 번호가 또 있을 수 있다
+    parts.forEach(x => Array.from(` ${x} `.matchAll(/[^\d-](\d{3}-\d\d-\d{5}|\d{6}-\d{7})(?=[^\d-])/g)).forEach(([, y]) => whole.includes(bare(y)) || whole.push(bare(y))));
     return whole.length > 1 ? { digits: '', state: 'many' } : { digits: whole[0] };
   }
   const all = bare(text);

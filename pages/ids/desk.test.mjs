@@ -61,7 +61,7 @@ describe('끝자리를 알아내려는 것', () => {
     expect(seen(['980101-3000000'])).toEqual(['ok']);
     expect(seen(['980101-3000000', '980101-3000001'])).toEqual(['ok', 'free']);
     expect(seen(['980101-3000000', '980101-3000001', '980101-3000002', '900101-1234567'])).toEqual(['made', 'made', 'made', 'check']);
-    expect(reckon(column('firm', ['000011-0000007', '000011-0000006', '000011-0000005']), TODAY).lines.map(x => x.state)).toEqual(['made', 'made', 'made']);
+    expect(reckon(column('firm', ['000011-0000007', '000011-0000006', '000011-0000005']), TODAY).lines.map(x => x.state)).toEqual(['check', 'check', 'check']); // 차례로 받은 번호일 수 있다. 어느 것이 맞는지만 답하지 않는다
     // 사업자등록번호는 끝자리만 다른 것이 나란히 있을 수 있다
     expect(reckon(column('biz', ['000-12-34560', '000-12-34561', '000-12-34562']), TODAY).lines.map(x => x.state)).toEqual(['ok', 'check', 'check']);
   });

@@ -9,10 +9,10 @@ import { copy } from '../phone/core/send.js';
 import { button, h } from '../phone/core/ui.js';
 import { fileOf, moveOut, take } from '../rescue/shown.js';
 import { short } from '../ship/words.js';
-import { reckon, tidyOf } from './desk.js';
+import { linesOf, probed, reckon, tidyOf } from './desk.js';
 import { columnsOf } from './find.js';
 import { fresh, hire } from './session.js';
-import { KINDS, PICKS, REASONS, closed, comma, countText, mark, monthly, noteOf, reasonOf, seen, title, veil } from './words.js';
+import { KINDS, PICKS, REASONS, closed, comma, countText, mark, monthly, noteOf, reasonOf, seen, title, veil, veilName } from './words.js';
 
 const FEW = 12; // 까닭마다 먼저 보일 줄
 const MOST = 500; // 다 펴도 이보다 많이 그리지 않는다. 나머지는 결과 파일에서 본다
@@ -20,6 +20,7 @@ const PASTED = '붙여 넣은 표';
 const $ = id => document.getElementById(id);
 const option = (value, words, now) => h('option', { value, selected: value === now }, words);
 const isLocked = x => ['password', 'wrong'].includes(x?.info?.shut);
+const nameOf = name => short(veilName(name)); // 화면에 보일 파일 이름
 const cut = (text, n = 30) => (veil(text).length > n ? `${veil(text).slice(0, n - 1)}…` : veil(text));
 
 export function start(code) {
@@ -30,6 +31,20 @@ export function start(code) {
   let how = 'mark'; // 결과 파일에 적을 것: mark 결과만, dash 하이픈을 넣은 번호까지, bare 숫자만 남긴 번호까지
   let wrong = '';
   let spot = h('div.s-spot');
+  // 두 번 누르면 둘째 누름은 그 자리에 새로 온 다른 단추에 닿는다. 같은 자리를 바로 다시 누른 것은 버린다
+  let last = { at: -1000 };
+  document.addEventListener('click', (event) => {
+    const [gap, x, y] = [event.timeStamp - last.at, event.clientX, event.clientY];
+    if (!event.detail || !(x || y)) { // 글쇠로 누른 것과, 파일을 내려받으려고 글이 스스로 누른 것
+      return;
+    }
+    const twice = gap > 20 && gap < 400 && Math.abs(x - last.x) < 12 && Math.abs(y - last.y) < 12; // 20: 이름표를 누르면 브라우저가 고르는 동그라미도 이어서 누른다
+    last = { at: event.timeStamp, x, y };
+    if (twice) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
 
   const say = (text, bad = false) => {
     said.replaceChildren(...[text].flat());
@@ -41,15 +56,19 @@ export function start(code) {
     input.click();
   };
 
+  const find = name => Array.from(result.querySelectorAll('[data-key]')).find(x => x.dataset.key === name);
+
   // ---- 읽은 것으로 셈한다
   const keyOf = x => `${x.sheet}.${x.col}.${x.head}.${x.rows[0].at}`;
   function work() {
     const day = today();
-    one.found ??= columnsOf(one.sheets); // 큰 파일은 한 번만 찾는다
+    one.found ??= columnsOf(one.sheets, one.text !== undefined); // 큰 파일은 한 번만 찾는다
     const { found, others } = one.found;
     const all = [...found, ...others.map(x => ({ ...x, kind: '', aside: true }))].map(x => ({ ...x, key: keyOf(x) }));
     const picked = all.map(x => ({ ...x, kind: kinds[x.key] ?? x.kind }));
-    const columns = picked.filter(x => x.kind && x.kind !== 'skip').map(x => ({ ...x, ...reckon(x, day, x.kind) }));
+    const looked = picked.filter(x => x.kind && x.kind !== 'skip').map(x => [x, linesOf(x, day, x.kind)]);
+    probed(looked.flatMap(([, lines]) => lines)); // 끝자리만 바꾼 것을 여러 칸에 나누어 적어도 함께 센다
+    const columns = looked.map(([x, lines]) => ({ ...x, ...reckon(x, day, x.kind, lines) }));
     columns.forEach(({ sheet, lines }) => {
       const hidden = new Set(one.sheets[sheet].hidden);
       hidden.size && lines.forEach(x => hidden.has(x.at) && Object.assign(x, { veiled: true }));
@@ -76,7 +95,7 @@ export function start(code) {
     return h('div.k-why',
       h('h4', words[0], h('span', `${comma(rows.length)}${words[2] ?? '줄'}`)),
       words[1] && h('p.v-small', words[1]),
-      h('table.k-table', h('tbody', ...rows.slice(0, open ? MOST : FEW).map(make))),
+      h('table.k-table', h('tbody', ...rows.slice(0, open ? MOST : FEW).map((x, i) => (i === FEW ? Object.assign(make(x), { tabIndex: -1, id: `k-${key}` }) : make(x))))),
       !open && rows.length > FEW && button('button.s-link', `나머지 ${comma(rows.length - FEW)}줄 보기`, () => {
         more.add(key);
         draw();
@@ -96,11 +115,11 @@ export function start(code) {
         'data-key': `kind${key}`,
         'onchange': (event) => {
           kinds = { ...kinds, [key]: event.target.value };
-          draw();
+          again();
         },
       }, ...PICKS.map(([value, words]) => option(value, words, kind)))),
       ...reasons.map(([why, words, list]) => group(`${key}${why}`, list, lineRow, words)),
-      split.length > 0 && !repeated && kind !== 'person' && group(`${key}split`, split, ({ name, lines: list }) => h('tr', h('th', { scope: 'row' }, h('b', cut(name))), h('td', { colSpan: 2 }, ...list.slice(0, 4).map(y => h('span.k-num', `${rowText(y)} ${seen(y)}`)))), ['이름은 같은데 번호가 다릅니다', '지점이 따로 있는 곳이면 그대로 두세요.', '곳']),
+      split.length > 0 && !repeated && kind !== 'person' && group(`${key}split`, split, ({ name, lines: list }) => h('tr', h('th', { scope: 'row' }, h('b', cut(name))), h('td', { colSpan: 2 }, ...list.slice(0, 4).map(y => h('span.k-num', `${rowText(y)} ${seen(y)}`)), list.length > 4 && h('small', `밖에 ${comma(list.length - 4)}가지`))), ['이름은 같은데 번호가 다릅니다', '지점이 따로 있는 곳이면 그대로 두세요.', '곳']),
       twins.length > 0 && group(`${key}twin`, twins, twinRow, twins.some(y => y.names.length > 1) ? ['같은 번호가 여러 줄에 있습니다', '이름이 다른데 번호가 같으면 한쪽을 잘못 옮긴 것일 수 있습니다.', '가지'] : ['같은 번호가 여러 줄에 있습니다', '두 번 적은 것인지 보세요.', '가지']),
       blank.length > 0 && group(`${key}blank`, blank, lineRow, ['번호가 비어 있습니다', '']),
       free > 0 && h('p.v-small.k-more', `${comma(free)}줄은 2020년 10월 5일부터 태어난 분의 번호입니다. 뒤의 여섯 숫자를 아무렇게나 정하는 번호라, 날짜와 자릿수까지만 볼 수 있습니다.`),
@@ -109,15 +128,19 @@ export function start(code) {
   const columnsPart = ({ columns }) => columns.map(columnPart);
 
   // ---- 보지 않은 칸을 골라 넣는다
-  function morePart({ left }) {
-    return left.length > 0 && h('label.k-pick.k-add', h('span', '다른 칸도 보려면'), h('select', {
-      'data-key': 'add',
-      'onchange': (event) => {
-        const [key, kind] = event.target.value.split('|');
+  function morePart({ left, columns }) {
+    if (!left.length) {
+      return false;
+    }
+    const list = h('select', { 'data-key': 'add' }, option('', '칸 고르기', ''), ...left.map(x => h('optgroup', { label: placeOf(x) }, ...PICKS.filter(([kind]) => kind !== 'skip').map(([kind, words]) => option(`${x.key}|${kind}`, `${placeOf(x)}: ${words}`, '')))));
+    return h('div', h('label.k-pick.k-add', h('span', columns.length ? '다른 칸도 보려면' : '볼 칸과 번호의 종류'), list), button('button.btn.line', '이 칸 보기', () => {
+      const [key, kind] = list.value.split('|');
+      if (kind) {
         kinds = { ...kinds, [key]: kind };
-        draw();
-      },
-    }, option('', '칸 고르기', ''), ...left.map(x => h('optgroup', { label: placeOf(x) }, ...PICKS.filter(([kind]) => kind !== 'skip').map(([kind, words]) => option(`${x.key}|${kind}`, `${placeOf(x)}: ${words}`, ''))))));
+        again();
+        find(`kind${key}`)?.focus(); // 새로 보는 칸으로 간다
+      }
+    }, { 'data-key': 'addgo' }));
   }
 
   // ---- 결과를 적은 파일
@@ -142,7 +165,7 @@ export function start(code) {
       const { cells } = plans.get(x.sheet);
       if (x.head >= 0) {
         cells.push([x.head, at, columns.length > 1 ? `검사 결과(${KINDS[x.kind]})` : '검사 결과']);
-        wide > 1 && cells.push([x.head, at + 1, columns.length > 1 ? `고친 번호(${KINDS[x.kind]})` : '고친 번호']);
+        wide > 1 && cells.push([x.head, at + 1, `${how === 'dash' ? '하이픈을 넣은 번호' : '숫자만 남긴 번호'}${columns.length > 1 ? `(${KINDS[x.kind]})` : ''}`]);
       }
       x.lines.forEach((y) => {
         cells.push([y.at, at, said_(y)]);
@@ -168,7 +191,7 @@ export function start(code) {
     }
     const stem = one.text === undefined ? one.name.replace(/\.[a-z0-9]{1,10}$/i, '') : '번호 명단';
     const file = fileOf({ name: `${stem} (번호 검사).${own && /\.xlsm$/i.test(one.name) ? 'xlsm' : 'xlsx'}`, parts: made.parts });
-    spot.replaceChildren(h('p.v-small.s-made', file.name), ...take(file, !matchMedia('(hover: none)').matches).filter(Boolean), ...one.info?.locked ? [h('p.v-small', '받은 파일에는 비밀번호가 걸려 있지 않습니다. 엑셀에서 다시 걸어 두세요.')] : []);
+    spot.replaceChildren(h('p.v-small.s-made', veilName(file.name)), ...take(file, !matchMedia('(hover: none)').matches).filter(Boolean), ...one.info?.locked ? [h('p.v-small', '받은 파일에는 비밀번호가 걸려 있지 않습니다. 엑셀에서 다시 걸어 두세요.')] : []);
   }
   function getPart(now) {
     const { columns } = now;
@@ -197,13 +220,13 @@ export function start(code) {
       const from = x.lines[0].at;
       const text = Array.from({ length: last - from + 1 }, (_, i) => (by.has(from + i) ? said_(by.get(from + i)) : '')).join('\r\n');
       told.textContent = await copy(text, area)
-        ? `복사했습니다. 원래 엑셀의 ${comma(from + 1)}줄에 맞춰 빈 칸에 붙여 넣으세요.`
+        ? one.text === undefined ? `복사했습니다. 원래 엑셀의 ${comma(from + 1)}줄에 맞춰 빈 칸에 붙여 넣으세요.` : `복사했습니다. 번호를 복사해 온 곳의 ${from ? `위에서 ${comma(from + 1)}번째` : '첫'} 줄에 맞춰 빈 칸에 붙여 넣으세요.`
         : '여기서는 저절로 복사되지 않습니다. 아래 글을 길게 눌러 모두 고른 다음 복사하세요.';
     }, { 'data-key': `copy${x.key}` }));
     return [
       h('h3', '줄마다 결과를 적은 엑셀 받기'),
       h('p.v-text', own ? '넣으신 파일의 표 오른쪽 빈 칸에 적어 드립니다. 다른 칸은 그대로입니다.' : '값만 옮긴 새 엑셀 파일로 드립니다. 맨 앞의 0은 사라지지 않습니다.'),
-      h('div.k-how', { 'role': 'radiogroup', 'aria-label': '적을 것' }, pick('mark', '검사 결과만'), pick('dash', '검사 결과와, 하이픈을 넣어 고친 번호'), pick('bare', '검사 결과와, 숫자만 남겨 고친 번호')),
+      h('div.k-how', { 'role': 'radiogroup', 'aria-label': '적을 것' }, pick('mark', '검사 결과만'), pick('dash', '검사 결과와, 하이픈을 넣은 번호'), pick('bare', '검사 결과와, 숫자만 남긴 번호')),
       h('div.go', button('button.btn', '결과 파일 만들기', () => make(now), { 'data-key': 'make' })),
       spot, ...copies, told, area,
     ];
@@ -213,7 +236,7 @@ export function start(code) {
   function filePart() {
     return [
       h('h3', '넣은 파일'),
-      h('ul.s-files', h('li', h('div.s-row', h('b.s-name', short(one.name)),
+      h('ul.s-files', h('li', h('div.s-row', h('b.s-name', nameOf(one.name)),
         one.text !== undefined && button('button.s-link', '붙여 넣은 것 고치기', () => pasting(one.text), { 'data-key': 'again' }),
         button('button.s-link', '다른 파일 넣기', pickFile, { 'data-key': 'other' })),
       wrong && h('p.v-say.s-bad', { role: 'status' }, wrong, ' 앞에서 읽은 것은 그대로 두었습니다.'),
@@ -240,7 +263,6 @@ export function start(code) {
   }
 
   // ---- 그리기. 누르던 자리는 그대로 둔다
-  const find = name => Array.from(result.querySelectorAll('[data-key]')).find(x => x.dataset.key === name);
   function draw() {
     const active = document.activeElement?.closest?.('[data-key]');
     const name = active?.dataset.key;
@@ -250,7 +272,10 @@ export function start(code) {
     spot = h('div.s-spot');
     result.replaceChildren(h('div.wrap', ...[...(now.columns.length ? topPart(now) : lostPart(now)), ...columnsPart(now), morePart(now), ...getPart(now), ...filePart(), ...footPart(now)].filter(Boolean)));
     result.hidden = false;
-    const target = name && find(name);
+    const target = name && (find(name) ?? $(`k-${name}`)); // '나머지 N줄 보기'를 눌렀으면 새로 보인 첫 줄
+    if (name && !target) {
+      result.querySelector('h2').focus({ preventScroll: true });
+    }
     if (target) {
       target.focus({ preventScroll: true });
       scrollBy({ top: target.getBoundingClientRect().top - top, behavior: 'instant' });
@@ -258,10 +283,15 @@ export function start(code) {
     return now;
   }
 
+  function again() { // 고른 것으로 다시 본다. 몇 개를 다시 볼지 소리로도 알린다
+    const { columns } = draw();
+    say(columns.length ? title(columns) : '아래에서 볼 칸을 골라 주세요.', !columns.length);
+  }
+
   // ---- 비밀번호
   function lockedPart() {
-    const box = h('input.s-text', { 'type': 'text', 'autocomplete': 'off', 'autocapitalize': 'off', 'spellcheck': false, 'aria-label': '비밀번호', 'data-key': 'word' });
-    result.replaceChildren(h('div.wrap', h('h2', { tabIndex: -1 }, '비밀번호를 적어 주세요'), h('p.v-text', short(one.name)), h('form.s-lock', {
+    const box = h('input.s-text', { 'type': 'text', 'autocomplete': 'off', 'autocapitalize': 'off', 'spellcheck': false, 'data-key': 'word' });
+    result.replaceChildren(h('div.wrap', h('h2', { tabIndex: -1 }, '비밀번호를 적어 주세요'), h('p.v-text', nameOf(one.name)), h('form.s-lock', {
       onsubmit: async (event) => {
         event.preventDefault();
         if (box.value) {
@@ -303,11 +333,11 @@ export function start(code) {
   function after() {
     drop.classList.remove('busy');
     if (isLocked(one)) {
-      say('비밀번호가 걸린 파일입니다. 아래에 비밀번호를 적어 주세요.');
+      say(one.info.shut === 'wrong' ? '비밀번호가 맞지 않습니다. 다시 적어 주세요.' : '비밀번호가 걸린 파일입니다. 아래에 비밀번호를 적어 주세요.');
       lockedPart();
     }
     else if (one.info.shut) {
-      say(`${short(one.name)}: ${closed(one.info.shut)}`, true);
+      say(`${nameOf(one.name)}: ${closed(one.info.shut)}`, true);
       result.hidden = true;
       result.replaceChildren();
       return;
@@ -315,6 +345,7 @@ export function start(code) {
     else {
       const { columns, left } = draw();
       say(columns.length ? '읽었습니다. 아래에 적었습니다.' : left.length ? '아래에서 볼 칸을 골라 주세요.' : '번호가 든 칸을 찾지 못했습니다. 아래를 보아 주세요.', !columns.length);
+      one.rest && say(`한 번에 한 파일만 봅니다. ‘${nameOf(one.name)}’만 읽었고, 나머지 ${comma(one.rest)}개는 읽지 않았습니다. 하나씩 넣어 주세요.`, true);
       result.querySelector('h2').focus({ preventScroll: true });
     }
     result.style.scrollMarginTop = `${Math.max(0, document.querySelector('.top').offsetHeight - 76)}px`; // 좁은 화면에서는 위 띠가 두 줄이다
@@ -333,11 +364,11 @@ export function start(code) {
     const { top, bottom } = said.getBoundingClientRect();
     (top < 80 || bottom > innerHeight) && said.scrollIntoView?.({ block: 'center' });
   }
-  async function add({ name, load, sample = false }) {
+  async function add({ name, load, sample = false, rest = 0 }) {
     turn += 1;
     reading?.worker?.stop();
     const mine = turn;
-    const file = reading = { name, sample };
+    const file = reading = { name, sample, rest };
     drop.classList.add('busy');
     say(['읽고 있습니다. ', button('button', '그만두기', () => {
       turn += 1;
@@ -360,7 +391,7 @@ export function start(code) {
     }
     if (file.info.shut && !isLocked(file)) {
       file.worker.stop();
-      fail(`${short(name)}: ${closed(file.info.shut)}`);
+      fail(`${nameOf(name)}: ${closed(file.info.shut)}`);
       return;
     }
     reading = undefined;
@@ -368,7 +399,7 @@ export function start(code) {
     one = file;
     after();
   }
-  const chosen = list => list.length && add({ name: list[0].name, load: () => new Response(list[0]).arrayBuffer() });
+  const chosen = list => list.length && add({ name: list[0].name, rest: list.length - 1, load: () => new Response(list[0]).arrayBuffer() });
 
   // ---- 표나 번호를 붙여 넣기
   function pasting(text = '') {
@@ -385,6 +416,7 @@ export function start(code) {
       }
       else {
         draw();
+        result.querySelector('h2').focus({ preventScroll: true });
       }
     };
     result.replaceChildren(h('div.wrap', h('h2', { tabIndex: -1 }, '번호를 붙여 넣어 주세요'), h('p.v-text', '엑셀에서 번호가 든 칸이나 표를 끌어서 고르고 복사한 다음, 아래 칸에 붙여 넣으세요. 한 줄에 하나씩 적으셔도 됩니다.'), h('form.k-paste', {

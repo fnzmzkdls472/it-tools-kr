@@ -57,7 +57,7 @@ export function judge(kind, digits, today) {
   }
   if (kind === 'person') {
     const born = bornOf(digits);
-    const state = !born ? 'date' : born > today ? 'late' : born < '1900' ? 'old' : obeys(kind, digits) ? 'ok' : born >= FREE ? 'free' : 'check';
+    const state = !born ? 'date' : born > today ? 'late' : born < '1900' ? 'old' : obeys(kind, digits) ? 'ok' : born >= FREE && !isForeign(digits) ? 'free' : 'check';
     return { state, born };
   }
   return { state: obeys(kind, digits) ? 'ok' : 'check', ...kind === 'biz' && { sort: sortOf(digits) } };

@@ -11,7 +11,7 @@ import { stamp } from '../ship/stamp.js';
 export async function fresh(sheets, plans) {
   const made = plans.map(({ sheet: at, head, cells }) => {
     const rows = sheets[at].rows.map(x => x.slice());
-    const size = Math.max(...rows.map(x => x.length), ...cells.map(x => x[1] + 1));
+    const size = cells.reduce((n, x) => Math.max(n, x[1] + 1), rows.reduce((n, x) => Math.max(n, x.length), 0)); // 줄이 많으면 Math.max(...) 가 인자를 다 받지 못한다
     rows.forEach(x => x.push(...Array.from({ length: size - x.length }, () => '')));
     cells.forEach(([row, col, text]) => {
       rows[row][col] = text;

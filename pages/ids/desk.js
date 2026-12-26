@@ -3,8 +3,8 @@ import { frontless, numberIn, shape } from './cell.js';
 import { FREE, bornOf, isForeign, judge, obeys } from './rule.js';
 
 // 열세 자리가 사람 것인지 회사 것인지. 법인등록번호는 등기소 넷(1101~22xx), 법인의 종류 둘(11~15, 21~24)로 시작해서 110111 처럼 날짜로 읽히는 것이 많다
-const likeFirm = digits => /^(?:1[1-9]|2[0-2])\d\d(?:1[1-5]|2[1-4])/.test(digits);
-const isOdd = (born, digits) => !born || born < '1900' || (born < FREE && likeFirm(digits)); // 사람의 생년월일로 보기 어려운 것
+export const likeFirm = digits => /^(?:1[1-9]|2[0-2])\d\d(?:1[1-5]|2[1-4])/.test(digits);
+const isOdd = (born, digits) => /[09]/.test(digits[6]) || (likeFirm(digits) && (!born || born < FREE)); // 사람의 번호로 보기 어려운 것. 날짜가 없다고 회사 번호로 보면, 달이나 날을 잘못 적은 주민등록번호 열에 하나가 맞는 번호가 된다
 function thirteen(digits) {
   const born = bornOf(digits);
   if (born >= '1900' && (born >= FREE || obeys('person', digits))) {
@@ -62,21 +62,26 @@ export function linesOf({ rows, kind: first }, today, kind = first) {
     const seen = full ? filled(full, today) : judge(own, digits, today);
     const not = ['ok', 'zero', 'free'].includes(seen.state) ? '' : other(own, digits); // 이미 다시 볼 것으로 나온 줄에서만, 까닭을 더 알맞은 것으로 바꾼다
     // 영어 O 를 0 으로 적은 것처럼 글자가 섞인 번호는, 숫자로 바꾸어 맞을 때도 고치라고 알린다
-    return { at, name, text, digits, kind: own, ...seen, ...letters && { letters, state: 'letter', fine: seen.state === 'ok' }, ...not && { state: 'other', other: not }, foreign: own === 'person' && (full || digits).length === 13 && isForeign(full || digits) };
+    return { at, name, text, digits, kind: own, mixed: kind === 'both', ...seen, ...letters && { letters, state: 'letter', fine: seen.state === 'ok' }, ...not && { state: 'other', other: not }, foreign: own === 'person' && (full || digits).length === 13 && isForeign(full || digits) };
   });
 }
 
 // 끝자리만 바꾸어 여럿 적은 것. 맞는 끝자리를 알아내려는 것이라 어느 것이 맞는지 답하지 않는다. 진짜 명단에는 없는 일이다
 const wholeOf = x => x.full ?? x.digits;
-function probed(lines) {
+function longOf(x) { // 맨 앞의 0 이 빠진 것은 0 을 넣은 열세 자리로
+  const [all, full] = [wholeOf(x), wholeOf(x).padStart(13, '0')];
+  return x.kind === 'biz' && !x.mixed ? '' : all.length === 13 ? all : all.length > 9 && all.length < 13 && x.kind !== 'firm' && /[3478]/.test(full[6]) && bornOf(full) ? full : '';
+}
+export function probed(lines) {
   const ends = new Map();
-  const long = lines.filter(x => x.kind !== 'biz' && wholeOf(x).length === 13);
-  long.forEach((x) => {
-    const key = wholeOf(x).slice(0, 12);
+  const long = lines.map(x => [x, longOf(x)]).filter(([, all]) => all);
+  long.forEach(([, all]) => {
+    const key = all.slice(0, 12);
     ends.has(key) || ends.set(key, new Set());
-    ends.get(key).add(wholeOf(x)[12]);
+    ends.get(key).add(all[12]);
   });
-  long.filter(x => ends.get(wholeOf(x).slice(0, 12)).size > 2).forEach(x => Object.assign(x, { state: 'made', other: undefined, letters: undefined, foreign: false }));
+  // 회사 번호는 차례로 받은 것일 수 있다. 어느 것이 맞는지만 답하지 않는다
+  long.filter(([, all]) => ends.get(all.slice(0, 12)).size > 2).forEach(([x]) => Object.assign(x, x.kind === 'firm' ? { state: 'check', other: undefined, letters: undefined } : { state: 'made', other: undefined, letters: undefined, foreign: false }));
   return lines;
 }
 
@@ -108,10 +113,9 @@ export function splitOf(lines) {
 
 export const LEVEL = { ok: 'ok', free: 'none', mask: 'none', blank: 'blank', check: 'look', zero: 'fix', letter: 'bad', short: 'bad', long: 'bad', date: 'bad', late: 'bad', old: 'bad', made: 'bad', lost: 'bad', many: 'bad', text: 'bad', other: 'bad' };
 // 칸 하나에서 본 것 모두
-export function reckon(column, today, kind) {
-  const lines = probed(linesOf(column, today, kind));
+export function reckon(column, today, kind, lines = probed(linesOf(column, today, kind))) {
   const twins = twinsOf(lines);
-  const repeated = twins.reduce((n, x) => n + x.lines.length, 0) > lines.length * 0.4; // 거래마다 한 줄씩 적는 표. 같은 번호가 되풀이되는 것이 당연하다
+  const repeated = lines.length > 8 && twins.reduce((n, x) => n + x.lines.length, 0) > lines.length * 0.4; // 거래마다 한 줄씩 적는 표. 같은 번호가 되풀이되는 것이 당연하다
   const count = level => lines.filter(x => LEVEL[x.state] === level).length;
   return {
     lines,

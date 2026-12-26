@@ -69,7 +69,7 @@ export async function stamp(bytes, path, cells) {
   if (rows.size) { // 적을 줄이 파일에 없다
     throw new Error('row');
   }
-  const wide = Math.max(...cells.map(x => x[1]));
+  const wide = cells.reduce((n, x) => Math.max(n, x[1]), 0);
   changed.set(key, made.replace(/(<dimension ref="[A-Z]+\d+:)([A-Z]+)(\d+")/, (all, a, end, b) => column(end) < wide ? a + letter(wide - 1) + b : all));
   if (added.size) {
     const list = Array.from(added.keys(), text => `<si><t xml:space="preserve">${inText(text)}</t></si>`).join('');

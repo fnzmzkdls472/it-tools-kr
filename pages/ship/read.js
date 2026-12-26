@@ -41,12 +41,16 @@ function fromSheet({ name, state, row, col, kind, value, style, hiddenRows, hidd
 // 빈 줄과 빈 칸을 채워서 고르게 한다
 const even = sheets => sheets.map(({ name, state = 'visible', rows, hidden = [], tucked = [], merges = [] }) => ({ name, state, hidden, tucked, merges, rows: Array.from(rows, cells => Array.from(cells ?? [], x => x ?? '')) }));
 
+// 묶음의 첫 조각 이름이 엑셀의 것인지
+const isExcel = bytes => /^(?:\[Content_Types\]\.xml|_rels\/|docProps\/|xl\/)/.test(String.fromCharCode(...bytes.subarray(30, 60)));
 // { sheets: [{ name, state, rows, hidden: 숨기거나 거른 줄의 번호들(xlsx 만), tucked: 숨긴 칸의 번호들(xlsx 만), merges: 합친 칸들 [위, 왼쪽, 아래, 오른쪽] }], type: 'xlsx' | 'xls' | 'csv', locked: 암호를 풀고 읽었는지, bytes: 엑셀 파일(암호를 푼 것), paths: 시트 조각의 이름, csv: { code, bom, sign } }
 // 못 열면 Shut(까닭). 암호가 걸렸으면 Shut('password'), 적은 암호가 틀렸으면 Shut('wrong')
 export async function readFile(bytes, { name = '', password, rest = async () => {} } = {}) {
   const kind = kindOf(bytes, name);
   if (kind.is === 'zip') {
-    const book = await openBook(bytes, { rest });
+    const book = await openBook(bytes, { rest }).catch((error) => { // 끝에 있는 목록까지 받지 못한 엑셀
+      throw error instanceof Shut && error.message === 'other' && isExcel(bytes) ? new Shut('torn') : error;
+    });
     return { sheets: even(book.sheets.map(x => fromSheet(x, book.styles.list, book.late))), paths: book.sheets.map(x => x.path), type: 'xlsx', bytes };
   }
   if (kind.is === 'password' || kind.is === 'xls') {
@@ -62,7 +66,7 @@ export async function readFile(bytes, { name = '', password, rest = async () => 
       return { ...await readFile(open, { name, rest }), locked: true };
     }
     try {
-      return { sheets: even(readXls(files, password).sheets), type: 'xls' };
+      return { sheets: even(readXls(files, password).sheets), type: 'xls', locked: Boolean(password) };
     }
     catch (error) {
       throw error instanceof Shut && error.message === 'password' && password ? new Shut('wrong') : error;
