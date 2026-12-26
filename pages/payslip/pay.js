@@ -260,7 +260,7 @@ function passedOf({ columns }, { roles, rows, g, d, n }, names, people) {
   const totals = [g, d, n].filter(k => k !== undefined);
   const [items, rest] = [['earn', 'cut'], ['part', 'skip']].map(kinds => at.filter(i => kinds.includes(roles[i].role)));
   const isSplit = totals.some(k => isMade(some.filter(x => x.why === 'apart').map(x => x.i), [k]));
-  const isAgain = i => isSplit || [1, 2, 3, 4, 5, 6, 7, 8].some(most => isMade([i], items.filter(y => y < i).slice(-most))) || totals.some((k) => {
+  const isAgain = i => isSplit || [2, 3, 4, 5, 6, 7, 8].some(most => isMade([i], items.filter(y => y < i).slice(-most))) || totals.some((k) => {
     const list = [k, ...rest.filter(y => y > k && y < i)];
     const back = [k, ...items.filter(y => y > i && y < k)]; // '실지급액 | 선지급 | 송금액' 의 실지급액
     return isMade([i], [k]) || isMade([i], list, y => (columns[y].kind === 'cut' ? -1 : 1)) || isMade([i], list, y => (y === k ? 1 : -1)) || isMade([i], back, y => (y === k || roles[y].role === 'cut' ? 1 : -1));
