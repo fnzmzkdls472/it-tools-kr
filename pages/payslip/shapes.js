@@ -3,11 +3,9 @@
 import { personLike } from '../mask/words.js';
 import { dayIn, hours, monthIn, won } from './amount.js';
 import { factsOf, yearFor } from './facts.js';
-import { bare, flat, groupOf, isTotal, labelOf, spaced } from './labels.js';
+import { NAMED, SIDES, itemsOf, whoOf } from './items.js';
+import { flat, groupOf, isTotal, labelOf, spaced } from './labels.js';
 import { MONEY, columnsOf, finish, has, headsOf, isNumber, looksName, meaning, nameOf, tablesIn, tablesOf, turned, worth } from './table.js';
-
-const NAMED = { firm: '상호', month: '귀속월', payday: '지급일', id: '사번', name: '성명', birth: '생년월일', rrn: '주민등록번호', dept: '부서', rank: '직급' };
-const whoOf = x => labelOf(x)?.kind === 'who' ? labelOf(x).key : undefined;
 
 // ---- 여러 표를 한 표로 잇는다. 같은 이름의 칸은 한 칸이 되고, 없던 칸은 앞 칸의 뒤에 끼운다
 export function join(tables) {
@@ -43,71 +41,6 @@ export function join(tables) {
     totals: all('totals'),
     loose: all('loose'),
   };
-}
-
-// ---- 한 줄에 항목 하나씩 적은 자료
-const ITEM = /^(?:급여|임금|지급|공제|수당|항목)?(?:항목|항목명|항목명칭|내역|내역명|과목|과목명|수당명|명칭)$/;
-const COST = /^(?:금액|항목금액|지급금액|지급액|급여액|금액원)$/;
-const SPAN = /^(?:시간|시간수|일수|수량)$/;
-const SIDE = /^(?:구분|항목구분|지급공제구분|지급\/공제|지급공제|급여구분|종류|유형)$/;
-function longOf({ rows }) {
-  const at = rows.slice(0, 40).findIndex((cells) => {
-    const texts = cells.map(bare);
-    return texts.some(x => ITEM.test(x)) && texts.some(x => COST.test(x)) && cells.some(x => ['name', 'id'].includes(whoOf(x))) && cells.filter(x => ['earn', 'cut'].includes(labelOf(x)?.kind)).length < 3;
-  });
-  if (at < 0) {
-    return [];
-  }
-  const texts = rows[at].map(bare);
-  const [item, cost, span] = [ITEM, COST, SPAN].map(shape => texts.findIndex(x => shape.test(x)));
-  const side = texts.findIndex((x, c) => SIDE.test(x) && rows.slice(at + 1, at + 60).some(cells => /지급|공제/.test(cells[c] ?? '')));
-  const who = rows[at].map(whoOf);
-  const shop = rows[at].findIndex(x => /^(?:사업장|회사|상호|업체|법인)명?$/.test(bare(x)));
-  if (shop >= 0 && who.some((key, c) => key === 'dept' && c !== shop)) { // '사업장' 과 '부서' 가 함께 있다
-    who[shop] = 'firm';
-  }
-  const body = rows.map((cells, r) => ({ cells, r })).slice(at + 1).filter(({ cells }) => has(cells[item]) && Number.isFinite(won(cells[cost])));
-  const people = new Map();
-  const items = new Map();
-  body.forEach(({ cells, r }) => {
-    const facts = Object.fromEntries(who.map((key, c) => [key, cells[c]]).filter(([key, x]) => NAMED[key] && has(x)));
-    const key = [facts.month, facts.id, facts.name].map(flat).join('|');
-    const one = people.get(key) ?? { at: r, facts, list: [] };
-    const group = side < 0 ? '' : spaced(cells[side]);
-    const put = (text, groups, value) => {
-      const name = `${groups.join('/')}|${flat(text)}`;
-      items.has(name) || items.set(name, { text, groups });
-      one.list.push([name, value]);
-    };
-    const [text, under] = [spaced(cells[item]), /합계|총계|^계$/.test(flat(group)) ? [] : group ? [group] : []];
-    put(text, under, cells[cost]);
-    span >= 0 && has(cells[span]) && hours(cells[span]) && put('시간', [...under, text], cells[span]);
-    people.set(key, one);
-  });
-  if (body.length < people.size * 2 || !people.size) {
-    return [];
-  }
-  const facts = Object.keys(NAMED).filter(x => who.includes(x));
-  const place = ({ text, groups }) => /공제/.test(groups[0] ?? '') ? 1 : groups.length || labelOf(text)?.kind !== 'sum' ? 0 : 2;
-  const order = Array.from(items).sort((a, b) => place(a[1]) - place(b[1])); // 지급, 공제, 합계의 차례로 둔다
-  const columns = [...facts.map(x => ({ text: NAMED[x], groups: [] })), ...order.map(x => x[1])].map((x, c) => ({ o: 0, c, ...x })).map(x => ({ ...x, kind: undefined, ...meaning(x) }));
-  return [finish({
-    from: 'long',
-    flip: false,
-    tall: 1,
-    around: rows.slice(Math.max(0, at - 12), at),
-    columns,
-    people: Array.from(people.values(), ({ at: r, facts: f, list }) => ({
-      at: r,
-      name: spaced(f.name ?? f.id),
-      cells: [...facts.map(x => f[x] ?? ''), ...order.map(([name]) => {
-        const got = list.filter(x => x[0] === name).map(x => x[1]);
-        return got.length > 1 ? got.reduce((sum, x) => sum + (won(x) || 0), 0) : got[0] ?? '';
-      })],
-    })),
-    totals: [],
-    loose: [],
-  })];
 }
 
 // ---- 항목이 아래로, 사람이 옆으로 늘어선 표가 몇 명씩 토막 나 위아래로 이어진 것
@@ -210,7 +143,6 @@ function areasOf(rows, anchors) {
 const cut = (rows, { top, end, left, right }) => rows.slice(top, end).map(cells => cells.slice(left, right));
 
 // ---- 이름표와 값의 짝: '기본급 | 2,300,000', 이름표 아래의 값, '지급일 : 2026-12-10'
-const SIDES = { earn: '지급', cut: '공제', work: '근태' };
 // low: 이름표 아래에 값을 적은 인적사항 줄
 function pairsOf(rows, low) {
   const taken = new Set();
@@ -563,9 +495,13 @@ export function readSheet(sheet, about) {
     const around = sheet.rows.slice(0, 12);
     return { tables: tuckIn(pairUp(sides.flatMap(x => tablesOf(x)).map(x => ({ ...x, around: x.around.length ? x.around : around })))) };
   }
+  const long = itemsOf(sheet);
+  if (long) { // 한 줄에 항목 하나씩 적은 표를 한 줄에 한 사람으로 읽으면 첫 항목만 남는다
+    const rest = pairUp(tablesOf(sheet).filter(x => !x.flip && !(x.head.from <= long.at && x.head.to >= long.at - 1)));
+    return { tables: worth(rest) > worth(long.tables) ? rest : long.tables };
+  }
   const plain = pairUp(tablesOf(sheet));
-  const long = longOf(sheet);
-  const best = [plain, long, blocksOf(sheet)].reduce((a, b) => (worth(b) > worth(a) ? b : a));
+  const best = [plain, blocksOf(sheet)].reduce((a, b) => (worth(b) > worth(a) ? b : a));
   const parts = apart(sheet, about);
   const mine = parts.length ? [finish({ ...join(parts), from: 'apart', flip: false, tall: 1 })] : [];
   // 같은 사람을 한 번 읽은 것과 여러 달 읽은 것을 견줄 때, 이름이 여럿 나오는 쪽을 고른다

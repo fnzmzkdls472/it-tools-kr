@@ -278,13 +278,15 @@ function passedOf({ columns }, { roles, rows, g, d, n }, names, people) {
 // 이름 없이 금액만 적힌 줄. 위의 사람들을 더한 것이거나 '누계', '전월', '증감' 이 적힌 것은 합계 줄이고, 아니면 빠진 사람일 수 있어서 알린다
 const ADDED = /계|합|증감|전월|전년|지난달|평균|차액|차이|누적|총/;
 function unnamed({ columns, loose, totals }, { rows, g, n, d }) {
-  const at = n ?? g ?? d;
-  if (at === undefined || !loose.length) {
-    return { totals, loose: [] };
+  if (!loose.length) {
+    return { totals, loose };
   }
+  const at = n ?? g ?? d;
+  // 합계 칸이 없는 대장이면 지급에서 공제를 뺀 것으로 본다
+  const wonIn = row => (at === undefined ? columns.reduce((sum, x, i) => sum + ({ earn: 1, cut: -1 }[x.kind] ?? 0) * (row[i] ?? 0), 0) : row[at]);
   const read = prove({ columns, people: loose }, {}).rows;
-  const all = rows.reduce((sum, row) => sum + (row[at] ?? 0), 0);
-  const some = loose.map((x, i) => ({ ...x, won: read[i][at] })).filter(x => x.won);
+  const all = rows.reduce((sum, row) => sum + (wonIn(row) ?? 0), 0);
+  const some = loose.map((x, i) => ({ ...x, won: wonIn(read[i]) })).filter(x => x.won);
   const isAll = x => rows.length > 1 && Math.abs(x.won - all) <= Math.max(NEAR, rows.length);
   const isAdded = x => ADDED.test(flat(x.cells.filter(y => typeof y === 'string' && /[가-힣]/.test(y)).join(''))) || x.cells.some(y => typeof y === 'string' && isExpense(y)); // 급여 아래에 이어 적은 임대료와 전기요금
   return { totals: [...totals, ...some.filter(isAll).map(x => ({ ...x, text: '이름 없는 줄' }))], loose: some.filter(x => !isAll(x) && !isAdded(x)).map(x => ({ at: x.at, won: x.won })) };
