@@ -145,7 +145,9 @@ function partial(columns, rows) {
       const [kind, more] = ['earn', 'cut'].filter(y => itemsOf(y).some(([k]) => set.includes(k)));
       const all = itemsOf(kind);
       const own = all.filter(([k]) => set.includes(k));
-      return kind && !more && own.length < all.length && isMade(i, own) && (isClear || spots.some(k => k !== i && kindOf(k) === 'sum' && isMade(k, all)));
+      const hasBase = isInside => all.some(([k]) => columns[k].key === 'base' && set.includes(k) === isInside);
+      return kind && !more && own.length < all.length && isMade(i, own)
+        && (isClear || (hasBase(false) && !hasBase(true)) || spots.some(k => k !== i && kindOf(k) === 'sum' && isMade(k, all))); // 기본급을 빼고 더한 지급합계는 없다
     };
     const isSub = (chain.length > 0 && isPart(spots.filter(k => chain.every((y, n) => chains[k][n] === y)), isVague || again.some(k => chains[k].join('/') !== chain.join('/'))))
       || isPart(spots.filter(k => k > stop && k < i), again.length > 0);

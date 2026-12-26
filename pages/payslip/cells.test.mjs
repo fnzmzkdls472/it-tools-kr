@@ -416,6 +416,12 @@ describe('묶음마다 적은 소계', () => {
     const pack = table(['급여', '기본급', pay], ['급여', '식대', food], ['급여', '합계', add(pay, food)], ['상여금', '상여금', [500000, 0, 0]], ['공제', '소득세', tax]);
     expect([pack.people[0].made.gross, asked(pack)]).toEqual([2600000, [['상여금', 'gone']]]);
   });
+  it('기본급을 빼고 더한 금액은 지급합계가 아니다. 정해 둔 월급을 옆에 적은 것이면 더하지 않는다', () => {
+    const part = table(['급여', '기본급', pay], ['비과세', '식대', food], ['비과세', '지급액', food], ['공제', '소득세', tax]);
+    expect([say(part.people[0]), asked(part)]).toEqual(['김보기: 기본급 2400000 + 식대 200000 - 소득세 32000 = 2568000 bare', []]);
+    const agreed = table(['계약', '월급여', add(pay, food)], ['지급', '기본급', pay], ['지급', '식대', food], ['지급', '지급합계', add(pay, food)], ['공제', '소득세', tax]);
+    expect(say(agreed.people[0])).toBe('김보기: 기본급 2400000 + 식대 200000 - 소득세 32000 = 2568000 ok');
+  });
 });
 
 describe('제목이 빈 칸에 손님이 지어 준 이름', () => {
