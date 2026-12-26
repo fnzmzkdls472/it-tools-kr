@@ -196,7 +196,9 @@ describe('잘못 고르거나 그만둘 때', () => {
     await p.type('col|실지급액', 'sum.cut');
     expect([p.title(), p.text().includes('고르신 칸의 뜻대로 읽으면 급여대장이 되지 않습니다. 처음대로 되돌린 다음 다시 골라 주세요.')]).toEqual(['급여대장을 알아보지 못했습니다', true]);
     expect(JSON.parse(p.kept()).kinds).toEqual({});
+    expect(plain(p.document.activeElement.textContent)).toBe('급여대장을 알아보지 못했습니다'); // 아래쪽에서 골랐으니 까닭이 적힌 위로 옮겨 간다
     await p.press('undo');
+    expect(p.document.activeElement.dataset.key).toBe('cols');
     await p.show('김보기 님의 2026년 11월 임금명세서. 지급액 계 1,000,000원, 공제액 계 33,000원, 실지급액 967,000원');
     await p.type('col|실지급액', 'sum.cut');
     await p.pick('강사료 12월.xlsx', lessons(12));

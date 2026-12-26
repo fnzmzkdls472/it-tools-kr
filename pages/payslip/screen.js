@@ -435,7 +435,7 @@ export function start(code) {
     ].filter(Boolean);
   }
   function headsPart({ paper, pack }) {
-    const keepFirm = firm => remember({ firm, from: pack.firm });
+    const keepFirm = firm => remember({ firm, from: pack.firm || firm !== kept.firm ? pack.firm : kept.from }); // 이름이 없는 대장에 전에 적은 이름을 썼으면, 그 이름이 어느 대장의 것이었는지는 그대로 둔다
     const swap = (words, firm) => button('button.s-link', words, () => {
       head.firm = firm;
       keepFirm(firm);
@@ -905,7 +905,7 @@ export function start(code) {
     return button('button.btn.line', '칸의 뜻을 처음대로 되돌리기', () => {
       kinds = without(kinds, names);
       remember({ kinds: without(kept.kinds, names) });
-      draw();
+      draw({ to: open ? 'cols' : undefined }); // 다시 고를 자리로 간다
     }, { 'data-key': 'undo' });
   }
   function columnsPart({ pack }) {
@@ -1002,8 +1002,13 @@ export function start(code) {
       const bad = now.pack ? [] : pickedKinds(untouched()).filter(x => kinds[x]);
       bad.length > 0 && remember({ kinds: without(kept.kinds, bad) }); // 읽지 못하게 만든 뜻은 남기지 않는다. 다음 달 대장도 읽지 못하게 된다
       stale();
+      const wasFine = frame.isConnected;
       result.replaceChildren(h('div.wrap', ...(now.odd ? unitPart(now) : lostPart()), ...filePart(now), ...footPart(now).filter(Boolean)));
       result.hidden = false;
+      if (wasFine) { // 아래쪽의 칸에서 고르셨으니, 무슨 일인지 적힌 맨 위로 간다
+        result.querySelector('h2').focus({ preventScroll: true });
+        result.scrollIntoView?.({ block: 'start' });
+      }
       return;
     }
     frame.isConnected || result.replaceChildren(frame);

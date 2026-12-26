@@ -129,6 +129,13 @@ describe('달과 회사가 적혀 있지 않은 대장', () => {
     await p.press('firmof');
     expect([p.by('firm').value, p.by('firmof')]).toEqual(['구름카페', undefined]);
   });
+  it('이름이 없는 대장에 전에 적은 이름을 써도, 그 이름이 어느 대장의 것이었는지 잊지 않는다', async () => {
+    const p = load({ kept: JSON.stringify({ firm: '주식회사 하늘푸드', from: '별빛상사', kinds: {}, items: {} }) });
+    await p.pick('표.xlsx', book([['2026년 12월 급여대장'], HEAD, ...PEOPLE]));
+    await p.press('firmof');
+    await p.pick('1월.xlsx', JANUARY);
+    expect([p.by('firm').value, p.by('firmof')]).toEqual(['주식회사 하늘푸드', undefined]);
+  });
 });
 
 describe('달을 바꾸어 볼 때', () => {
