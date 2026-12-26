@@ -26,6 +26,15 @@ describe('계산방법', () => {
     const over = item(itemsOf(own, { items: { 연장수당: { by: 1.5 } } }), '연장수당');
     expect(over.rows.map(x => [x.way, x.guess])).toEqual([['8시간 × 12,000원 × 1.5', true], ['5시간 × 12,000원 × 1.5', true]]);
   });
+  it('시급이 적힌 분에게는 월급으로 셈해 본 시급을 쓰지 않는다. 적힌 시급으로 맞지 않으면 다르다고 알린다', () => {
+    const own = read([['김보기', 12, 12000, 2508000, 216000, 2724000, 133000, 2591000], ['이하늘', 8, 13000, 2299000, 132000, 2431000, 133000, 2298000]], ['성명', '연장시간', '통상시급', '기본급', '연장수당', '지급합계', '국민연금', '실지급액']); // 둘 다 월급을 209로 나눈 시급으로는 맞는다
+    expect(item(itemsOf(own, { items: { 연장수당: { by: 1.5 } } }), '연장수당').rows).toMatchObject([{ way: '12시간 × 12,000원 × 1.5', basis: 'rate' }, { way: '', gap: { rate: 13000, made: 156000 } }]);
+  });
+  it('시급이 어디서 온 것인지 알려 준다: 대장, 월급으로 셈한 것, 금액을 시간으로 나눈 것', () => {
+    const basis = (list, choices) => item(itemsOf(list, { items: { 연장수당: { by: 1.5 } }, ...choices }), '연장수당').rows.map(x => x.basis);
+    const own = read([line('김보기', 2308000, 144000), line('이하늘', 2308000, 90000)]);
+    expect([basis(own), basis(people, { typed: { '연장수당|0|n': 8 } })]).toEqual([['month', 'month'], ['won', undefined]]);
+  });
   it('적힌 시간을 지우면 비운다', () => {
     const own = read([line('김보기', 2308000, 144000)]);
     const list = itemsOf(own, { items: { 연장수당: { by: 1.5 } }, typed: { '연장수당|0|n': null } });
