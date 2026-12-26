@@ -1,5 +1,5 @@
 // 번호 칸 하나를 줄마다 본다. 규칙에 맞는지, 같은 번호가 또 있는지, 이름과 번호가 엇갈리는지
-import { frontless, numberIn, shape } from './cell.js';
+import { frontless, isThree, numberIn, shape } from './cell.js';
 import { FREE, bornOf, isForeign, judge, obeys } from './rule.js';
 
 // 열세 자리가 사람 것인지 회사 것인지. 법인등록번호는 등기소 넷(11xx~28xx), 법인의 종류 둘(11~15, 21~24)로 시작해서 110111 처럼 날짜로 읽히는 것이 많다
@@ -14,14 +14,14 @@ function thirteen(digits) {
   return obeys('firm', digits) ? (isOdd(born, digits) ? 'firm' : 'person') : /[09]/.test(digits[6]) ? 'firm' : 'person';
 }
 
-// 둘이 섞인 칸('주민(사업자)등록번호')에서는 자릿수로 안다
-function meant(kind, digits) {
+// 둘이 섞인 칸('주민(사업자)등록번호')에서는 자릿수로 안다. three: 000-12-34560 처럼 나누어 적었는지
+function meant(kind, digits, three) {
   if (kind !== 'both') {
     return kind;
   }
   if (digits.length <= 10) {
     const full = digits.padStart(13, '0');
-    return digits.length === 10 && !obeys('biz', digits) && /[34]/.test(full[6]) && bornOf(full) && obeys('person', full) ? 'person' : 'biz';
+    return digits.length === 10 && !three && !obeys('biz', digits) && /[34]/.test(full[6]) && bornOf(full) && obeys('person', full) ? 'person' : 'biz';
   }
   return digits.length === 13 ? thirteen(digits) : 'person';
 }
@@ -57,10 +57,11 @@ export function linesOf({ rows, kind: first }, today, kind = first) {
     if (state && state !== 'letter') {
       return { at, name, text, digits: '', kind: kind === 'both' ? 'biz' : kind, state };
     }
-    const own = meant(kind, digits);
+    const three = digits.length === 10 && isThree(value);
+    const own = meant(kind, digits, three);
     const put = own === 'person' ? frontless(value) : '';
     const full = /^.{6}[3478]/.test(put) && bornOf(put) ? put : ''; // 0 으로 시작하는 것은 2000년부터 2009년까지 태어난 분뿐이다
-    const seen = full ? filled(full, today) : judge(own, digits, today);
+    const seen = full ? filled(full, today) : own === 'person' && three ? { state: 'short' } : judge(own, digits, today); // 사업자등록번호에 0 셋을 붙여 없던 주민등록번호를 만들지 않는다
     const not = ['ok', 'zero', 'free'].includes(seen.state) ? '' : other(own, digits); // 이미 다시 볼 것으로 나온 줄에서만, 까닭을 더 알맞은 것으로 바꾼다
     // 영어 O 를 0 으로 적은 것처럼 글자가 섞인 번호는, 숫자로 바꾸어 맞을 때도 고치라고 알린다
     return { at, name, text, digits, kind: own, mixed: kind === 'both', ...seen, ...letters && { letters, state: 'letter', fine: seen.state === 'ok' }, ...not && { state: 'other', other: not }, foreign: own === 'person' && (full || digits).length === 13 && isForeign(full || digits) };
@@ -73,7 +74,8 @@ function longOf(x) { // 맨 앞의 0 이 빠진 것은 0 을 넣은 열세 자�
   const [all, full] = [wholeOf(x), wholeOf(x).padStart(13, '0')];
   return x.kind === 'biz' && !x.mixed ? '' : all.length === 13 ? all : all.length > 9 && all.length < 13 && x.kind !== 'firm' && /[3478]/.test(full[6]) && bornOf(full) ? full : '';
 }
-export function probed(lines) {
+// tried: 보지 않는 칸까지 세어 끝자리만 바꾼 것이 셋 넘는 앞 열두 자리(find.js 의 triedIn)
+export function probed(lines, tried = new Set()) {
   const ends = new Map();
   const long = lines.map(x => [x, longOf(x)]).filter(([, all]) => all);
   long.forEach(([, all]) => {
@@ -82,7 +84,7 @@ export function probed(lines) {
     ends.get(key).add(all[12]);
   });
   // 회사 번호는 차례로 받은 것일 수 있다. 어느 것이 맞는지만 답하지 않는다
-  long.filter(([, all]) => ends.get(all.slice(0, 12)).size > 2).forEach(([x]) => Object.assign(x, x.kind === 'firm' ? { state: 'check', other: undefined, letters: undefined } : { state: 'made', other: undefined, letters: undefined, foreign: false }));
+  long.filter(([, all]) => ends.get(all.slice(0, 12)).size > 2 || tried.has(all.slice(0, 12))).forEach(([x]) => Object.assign(x, x.kind === 'firm' ? { state: 'check', other: undefined, letters: undefined } : { state: 'made', other: undefined, letters: undefined, foreign: false }));
   return lines;
 }
 

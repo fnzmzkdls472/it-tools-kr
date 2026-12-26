@@ -1,11 +1,13 @@
 // 파일에서 번호가 든 칸을 찾는다. 제목을 먼저 보고, 제목으로 모르면 든 것의 생김새로 안다
-import { numberIn } from './cell.js';
+import { clean, isPhone, numberIn } from './cell.js';
 import { likeFirm } from './desk.js';
-import { bornOf, obeys } from './rule.js';
+import { bornOf, obeys, sortOf } from './rule.js';
 
 export const flat = text => String(text ?? '').normalize('NFKC').toLowerCase().replace(/[\s*:;·ㆍ.,_'"`~\-/|()[\]{}<>【】※☆★①-⑳]+/g, '');
 const NOT = /(?:명|명칭|상호|구분|유형|여부|주소|소재지|상태|종류|대표|대표자|성명|이름|전화|연락처|일|일자|일시|날짜|시각|시간|과세|메일|이메일|앞자리|뒷자리|코드|인원|수)$/;
 const HINT = /[([<【][^()[\]<>【】]*(?:필수|선택|옵션|하이픈|숫자|제외|포함|없이|입력|예\)?\s*[:)]|\d)[^()[\]<>【】]*[)\]>】]/g; // 제목에 덧붙인 말: (필수), ('-' 없이 숫자만), (예: 000-00-00000)
+const SAMPLE = /(?:예\s*[):：]|예시\s*[):：]?|보기\s*[):：]|ex\s*[):：.])[\s\d-]*\d{5,}/i; // 괄호 없이 적은 보기: '주민등록번호 예) 900101-1234567'
+const bared = label => label.replace(HINT, '').replace(SAMPLE, '');
 
 // 칸의 제목 → biz person firm both(둘이 섞인 칸), 'no'(번호가 아닌 칸), ''(모름)
 export function kindOf(label) {
@@ -30,15 +32,15 @@ export function kindOf(label) {
   const firm = /법인(?:주민|사업자)?(?:등록|등기)?(?:번호|no)/.test(x);
   return biz && (person || firm) ? 'both' : firm && person ? 'both' : biz ? 'biz' : person ? 'person' : firm ? 'firm' : '';
 }
-const NAME = /성명|이름|상호|업체|거래처|회사|법인명|고객|소득자|근로자|근무자|직원|사원|기부자|후원자|회원|조합원|사업자명|공급받는자|대표|교인|강사|신청인|신청자|가입자|대상자|수급자|입주자|계약자|예금주|매장|가맹점|사업장|협력사|매입처|매출처|납품처|공급처|기관|단체|지점|원생|원아|학생|아동|성함|임차인|임대인|기사|name|company/;
+const NAME = /성명|이름|상호|업체|거래처|회사|법인명|고객|소득자|근로자|근무자|직원|사원|기부자|후원자|회원|조합원|사업자명|공급받는자|대표|교인|강사|신청인|신청자|가입자|대상자|수급자|입주자|계약자|예금주|매장|가맹점|사업장|협력사|매입처|매출처|납품처|공급처|기관|단체|지점|원생|원아|학생|아동|성함|임차인|임대인|차주|기사|name|company/;
 const SHOP = /상호|업체|거래처|회사|법인명|사업자명|공급받는자|매장|가맹점|사업장|협력사|매입처|매출처|납품처|공급처|기관|단체|지점|company/; // 사업자등록번호 옆에서는 대표자보다 상호를 적는다
-const isName = label => NAME.test(flat(label)) && !/번호|코드|주소|소재지|전화|연락처|구분|유형|등급|분류|그룹|종류|담당|관계|은행|계좌|카드|직위|직급|일자|날짜|메일|금액|사업자등록|여부/.test(flat(label));
+const isName = label => NAME.test(flat(label)) && !/번호|주민(?!성?명|이름)|코드|주소|소재지|전화|연락처|구분|유형|등급|분류|그룹|종류|담당|관계|은행|계좌|카드|직위|직급|일자|날짜|메일|금액|사업자등록|여부/.test(flat(label));
 const isTotal = text => typeof text === 'string' && text.length < 30 && (/^(?:.{0,10}(?:합계|총계|소계|누계|월계|총인원)(?:\d+[명인건곳개])?|계|합|total|subtotal|이하여백|끝|(?:총|이상)\d+[명인건곳개])$/.test(flat(text)) || /^\S.{0,10}\s계$/.test(text.trim()));
 
 const filled = x => x !== '' && x !== undefined;
 const widest = rows => rows.reduce((n, x) => Math.max(n, x.length), 0); // 줄이 십만이 넘으면 Math.max(...) 는 넘친다
 // 번호 대신 적은 말. '하이픈 없이' 같은 안내나 '발급일자' 같은 둘째 제목 줄과 다르다
-const NONE = /^[\s([]*(?:(?:해당\s*(?:사항\s*)?)?없음|미(?:제출|등록|발급|확인|정|기재|수취|회신|입력)|(?:확인|발급|등록|신청|제출|진행)\s*(?:중|예정|필요|요망|불가|안\s*됨)|추후\s*[가-힣]{0,6}|예정|모름|보류|폐업|휴업|누락|대기|무|x|n\/?a)(?![가-힣a-z])/i;
+const NONE = /^[\s([]*(?:(?:사업자|주민|외국인|법인)\s*(?:등록)?\s*(?:번호|증)?\s*)?(?:(?:해당\s*(?:사항\s*)?)?없음|미(?:제출|등록|발급|확인|정|기재|수취|회신|입력)|(?:확인|발급|등록|신청|제출|진행)\s*(?:중|예정|필요|요망|불가|안\s*됨)|추후\s*[가-힣]{0,6}|예정|모름|보류|폐업|휴업|누락|대기|무|x|n\/?a)(?![가-힣a-z])/i;
 const isNone = x => typeof x === 'string' && (NONE.test(x) || /^[-.\s]+$/.test(x));
 // 무엇이든 적힌 칸의 번호들. 멀리 떨어진 칸에 빈칸 하나만 있어도 만 칸이 넘는 시트가 된다
 function usedOf(rows) {
@@ -48,14 +50,38 @@ function usedOf(rows) {
 }
 const EIGHT = 8; // 숫자가 이보다 적으면 번호로 보지 않는다
 const read = value => numberIn(value);
+// 큰 파일에서 칸마다 부른다. 숫자가 없거나 짧은 글은 풀어 보지 않는다
 function looks(value) {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) && value >= 10 ** (EIGHT - 1) && value < 1e15;
+  }
+  if (typeof value !== 'string' || !/\p{N}/u.test(value) || (value.length < EIGHT && !/[ex*●○◦•□■#]/i.test(value))) {
+    return false;
+  }
   const { digits, state } = read(value);
   return digits.length >= EIGHT || state === 'mask' || state === 'lost' || state === 'many';
 }
 
+// 끝자리만 바꾸어 셋 넘게 적은 주민등록번호의 앞 열두 자리. 여러 칸과 시트에 나누어 적거나 보지 않는 칸에 적어도 함께 센다
+export function triedIn(sheets) {
+  const ends = new Map();
+  sheets.forEach(({ rows }) => rows.forEach(cells => cells.forEach((x) => {
+    if (typeof x === 'number' ? !(x >= 1e9 && x < 1e13 && Number.isInteger(x)) : typeof x !== 'string' || x.length < 10 || x.length > 80 || !/\p{N}/u.test(x)) {
+      return;
+    }
+    const all = (typeof x === 'number' ? String(x) : /^\d{6}-?\d{7}$/.test(x) ? x.replace('-', '') : read(x).digits).padStart(13, '0');
+    if (all.length === 13 && /[1-8]/.test(all[6]) && bornOf(all)) {
+      const key = all.slice(0, 12);
+      ends.has(key) || ends.set(key, new Set());
+      ends.get(key).add(all[12]);
+    }
+  })));
+  return new Set(Array.from(ends).filter(([, x]) => x.size > 2).map(([key]) => key));
+}
+
 // 제목으로 모르는 칸. 든 것의 모양과 검사 숫자로 안다
-export function guess(values, few = false) {
-  const all = values.filter(filled).slice(0, 400).map(x => ({ text: typeof x === 'number' ? '' : String(x).trim(), ...read(x) })).filter(x => x.state !== 'blank');
+export function guess(values, few = false, tried = new Set()) {
+  const all = values.filter(filled).slice(0, 400).map(x => ({ text: typeof x === 'number' ? '' : clean(x), ...read(x) })).filter(x => x.state !== 'blank');
   const share = test => all.filter(test).length / all.length;
   if (!all.length) {
     return '';
@@ -74,17 +100,28 @@ export function guess(values, few = false) {
     return '';
   }
   const list = all.filter(thirteen);
+  const known = list.filter(x => !tried.has(x.digits.slice(0, 12)));
+  if (known.length < list.length && known.length < 3) { // 끝자리만 바꾸어 여럿 적은 것. 검사 숫자로 칸을 고르면 어느 끝자리가 맞는지 드러난다
+    return '';
+  }
   const part = test => list.filter(x => test(x.digits)).length / Math.max(1, list.length);
   const [dated, right, firm] = [part(x => Boolean(bornOf(x))), part(x => Boolean(bornOf(x)) && (obeys('person', x) || bornOf(x) > '2020-10')), part(x => obeys('firm', x) && (likeFirm(x) || /[09]/.test(x[6])))]; // 틀리게 적은 주민등록번호 열에 하나는 우연히 법인 규칙에 맞는다
   const hyphen = share(x => /^\d{6}-\d{7}$/.test(x.text)) >= 0.5;
   return firm >= 0.5 && firm > right ? 'firm' : dated >= 0.8 && (right >= 0.4 || hyphen || few) ? 'person' : '';
 }
 
+// 제목 줄. 두 줄짜리 제목에서 위아래로 합친 칸의 말은 윗줄에 있다
+function headOf(rows, head) {
+  const [up, own] = [rows[head - 1] ?? [], rows[head] ?? []];
+  const isTitles = up.filter(filled).length > 1 && !up.some(x => (typeof x === 'number' ? !(x > 0 && x < 32) : looks(x)));
+  return isTitles ? Array.from({ length: Math.max(up.length, own.length) }, (_, i) => (filled(own[i]) ? own[i] : up[i] ?? '')) : own;
+}
 // 이름이 든 칸. 같은 줄의 제목 가운데 번호의 종류에 맞고 가장 가까운 것
-function nameAt(rows, head, col, kind) {
-  const cells = rows[head] ?? [];
+function nameAt(cells, col, kind) {
   const fits = i => (kind === 'both' ? 0 : Number(SHOP.test(flat(cells[i])) !== (kind !== 'person')));
   let list = cells.map((x, i) => i).filter(i => i !== col && isName(cells[i]));
+  const korean = list.filter(i => !/영문|영어|english|passport/.test(flat(cells[i]))); // 영문 이름은 외국인에게만 적혀 있는 일이 많다
+  list = korean.length ? korean : list;
   const numbers = cells.map((x, i) => i).filter(i => i === col || !['', 'no'].includes(kindOf(cells[i])) || flat(cells[i]).endsWith('등록번호'));
   if (numbers.length > 1 && col >= 0) { // '공급자 번호 | 상호 | 공급받는자 번호 | 상호': 이름이 번호의 앞에 적힌 표인지 뒤에 적힌 표인지는 첫 번호로 안다
     const at = numbers.indexOf(col);
@@ -103,7 +140,31 @@ function nameless(rows, from, col) { // 제목이 없는 명단. 글이 가장 �
 
 // 한 사람이 두세 줄을 쓰는 표. 사원코드, 사원명, 주민등록번호를 한 칸에 위아래로 적는다 → 몇 줄마다 번호가 있는지. 보통 표면 0
 const TALL = 5;
+const BELOW = /^(?:성명|이름|성함|상호명?|업체명|거래처명|대표자?명?|연락처|전화(?:번호)?|휴대(?:폰|전화)|핸드폰|주소|계좌(?:번호)?|은행|생년월일|직종|공종|직책|직급|직위|부서|입사일자?|사원(?:명|코드|번호)|사번)$/; // 번호와 위아래로 짝지어 적는 것의 제목
+const PASS = /^\s*[a-z]{1,2}\s?\d{7,8}\s*$/i; // 여권번호
+const isCall = x => isPhone(x) || /^\s*01[016-9]\d{7,8}\s*$/.test(x);
+// 자릿수가 다 있는 번호
+function whole(kind, value) {
+  const { digits, state } = read(value);
+  return kind === 'biz' ? digits.length === 10 && !isPhone(value) : digits.length === 13 || state === 'mask' || (kind === 'both' && digits.length === 10 && !isPhone(value));
+}
+// 자릿수를 틀리게 적은 번호로 보이는 것. 전화번호와, 하이픈이 둘 든 계좌번호는 아니다
+function close(kind, value) {
+  const n = read(value).digits.length;
+  return !isCall(value) && (kind === 'biz' ? n > 7 && n < 13 : n > 10 && n < 16 && (String(value).match(/\d\s?-(?=\s?\d)/g) ?? []).length < 2);
+}
 function stepOf(rows, { head, col, kind, until }) {
+  const at = rows.map((_, i) => i).filter(i => i > head && i < until && filled(rows[i][col]) && whole(kind, rows[i][col]));
+  const gaps = at.slice(1).map((x, i) => x - at[i]);
+  const often = Array.from({ length: TALL - 1 }, (_, i) => i + 2).find(n => gaps.length > 1 && gaps.filter(x => x === n).length > gaps.length * 0.6) ?? 0; // 부서마다 소계가 끼면 어긋난다
+  const between = step => at.flatMap(x => Array.from({ length: step - 1 }, (_, i) => x - 1 - i)).filter(x => x > head).map(x => rows[x][col]);
+  // 제목이 어떻게 적혀 있든, 번호가 두세 줄마다 하나씩 있고 사이에 이름이나 주소, 전화번호가 적혀 있으면 그런 표다. 몇 사람 안 되면 우연일 수 있어 제목도 본다
+  const told = [rows[head - 1]?.[col], rows[head + 1]?.[col]].some(x => BELOW.test(flat(x))) || /성명|이름|성함|상호/.test(flat(rows[head]?.[col]));
+  const middle = often && (told || gaps.length > 3) ? between(often) : [];
+  const others = middle.filter(x => filled(x) && !isNone(x) && !PASS.test(x) && !(told ? whole(kind, x) : whole('both', x) || close(kind, x)));
+  if (others.length > middle.length * 0.6 && (told || others.every(isCall) || new Set(others).size > others.length * 0.6)) { // 한 줄 걸러 '개인' 이라고 적은 명단은 그런 표가 아니다
+    return often;
+  }
   const isLabel = (at) => {
     const cells = rows[at] ?? [];
     const [mine, numbers] = [cells[col], cells.filter(x => typeof x === 'number')];
@@ -114,8 +175,6 @@ function stepOf(rows, { head, col, kind, until }) {
   if (!isLabel(head) || (!isLabel(head - 1) && !isLabel(head + 1) && !(typeof under === 'string' && under.trim() && !looks(under) && !isNone(under)))) {
     return 0;
   }
-  const whole = ({ digits, state }) => (kind === 'biz' ? digits.length === 10 : digits.length === 13 || state === 'mask' || (kind === 'both' && digits.length === 10));
-  const at = rows.map((_, i) => i).filter(i => i > head && i < until && filled(rows[i][col]) && whole(read(rows[i][col])));
   let [top, end] = [head, head]; // 제목이 몇 줄인지
   while (head - top < TALL && isLabel(top - 1)) {
     top--;
@@ -124,34 +183,75 @@ function stepOf(rows, { head, col, kind, until }) {
     end++;
   }
   const tall = end - top + 1;
-  const gaps = at.slice(1).map((x, i) => x - at[i]);
-  const step = tall > 1 && tall <= TALL && at.filter(x => (x - head) % tall === 0).length > at.length * 0.6
-    ? tall
-    : Array.from({ length: TALL - 1 }, (_, i) => i + 2).find(n => gaps.length > 1 && gaps.filter(x => x === n).length > gaps.length * 0.6) ?? 0; // 부서마다 소계가 끼면 어긋난다
+  const step = tall > 1 && tall <= TALL && at.filter(x => (x - head) % tall === 0).length > at.length * 0.6 ? tall : often;
   // 번호와 번호 사이의 줄에는 사원코드나 이름이 적혀 있다. 비어 있으면 번호를 안 적은 줄일 뿐이다
-  const between = step ? at.flatMap(x => Array.from({ length: step - 1 }, (_, i) => x - 1 - i)).filter(x => x > head) : [];
-  return between.filter(x => filled(rows[x][col])).length > between.length * 0.6 ? step : 0;
+  const rest = step ? between(step) : [];
+  return rest.filter(filled).length > rest.length * 0.6 ? step : 0;
 }
 // 그런 표에서 이름이 적힌 자리 → [번호에서 몇 줄 떨어졌는지, 칸]
 function nameNear(rows, { head, col, kind }, step) {
   return Array.from({ length: step * 2 - 1 }, (_, i) => i - step + 1).flatMap((by) => {
-    const at = nameAt(rows, head + by, by ? -1 : col, kind);
+    const at = nameAt(rows[head + by] ?? [], by ? -1 : col, kind);
     return at === undefined ? [] : [[by, at]];
   }).sort((a, b) => Math.abs(a[1] - col) - Math.abs(b[1] - col) || Math.abs(a[0]) - Math.abs(b[0]))[0];
 }
+// 제목이 '성명(주민등록번호)' 한 칸뿐이면 이름은 같은 칸의 위나 아래에 있다
+function nameUnder(rows, { col, kind, until }, first, step) {
+  const at = rows.map((_, i) => i).filter(i => i >= first && i < until && filled(rows[i][col]) && whole(kind, rows[i][col]));
+  const by = Array.from({ length: step - 1 }, (_, i) => [-1 - i, i + 1]).flat().find(n => at.filter(i => /^[^\d]{2,20}$/.test(rows[i + n]?.[col] ?? '')).length > at.length * 0.6);
+  return by === undefined ? undefined : [by, col];
+}
+
+// 번호 칸의 제목일 수 있는 말. 큰 파일에서 칸마다 부르니, 제목일 수 없는 것은 먼저 거른다
+const isNumbered = x => typeof x === 'string' && x.length <= 60 && /[업민외거법]|bi|bu|re|rrn|ssn/i.test(x) && !/\d{5}/.test(/\d{5}/.test(x) ? bared(x) : x) && !['', 'no'].includes(kindOf(x));
+// '…번호' 로 끝나는 제목. '주민번호로 발행', '사업자번호 없음', '사업자등록번호 확인 명단' 은 제목이 아닐 수 있다
+const isExact = x => [bared(x), bared(x).split(/[([/,·\n]|\s(?:또는|및|or|and)\s/i)[0]].some(y => /(?:번호|no|number|rrn|ssn|등록|주민|사업자)\d*$/.test(flat(y)));
+// 표의 제목 줄에 적는 말. 번호 칸이 아니어도 된다
+const isTitle = x => typeof x === 'string' && x.length < 40 && !looks(x) && (isName(x) || kindOf(x) !== '' || /(?:번호|^no|순번|연번|비고|구분|분류)$/.test(flat(x)));
+// 새 표의 제목인지. 옆에도 제목이 적혀 있거나, 숫자가 없는 글뿐이거나, 그 칸뿐이다
+function isNew(cells, col) {
+  const others = cells.filter((x, i) => i !== col && filled(x));
+  return isExact(cells[col]) && (!others.length || others.some(isTitle) || (others.length > 1 && others.every(x => typeof x === 'string' && !/\d/.test(x))));
+}
 
 // 표 하나의 번호 칸 → { sheet, col, head, label, kind, name: 이름 칸, rows: [{ at, value, name }] }
-function gather(rows, sheet, { head, col, label, kind, until }) {
+const NEAR = { biz: /^\s*\d{3}-\d\d-\d{4}\s*$/, person: /^\s*\d{5,6}-\d{5,8}\s*$/ }; // 하이픈까지 보면 자릿수를 틀리게 적은 그 번호다
+function gather(rows, sheet, { head, col, label, kind, until, merges = [] }) {
   const step = head < 0 ? 0 : stepOf(rows, { head, col, kind, until });
-  const [by, name] = (step && nameNear(rows, { head, col, kind }, step)) || [0, head < 0 ? nameless(rows, 0, col) : nameAt(rows, head, col, kind) ?? nameless(rows, head + 1, col)];
+  const spots = step ? rows.map((_, i) => i).filter(i => i > head && i < until && filled(rows[i][col]) && whole(kind, rows[i][col])) : [];
+  const [by, name] = (step && (nameNear(rows, { head, col, kind }, step) ?? nameUnder(rows, { col, kind, until }, spots[0], step))) || [0, head < 0 ? nameless(rows, 0, col) : nameAt(headOf(rows, head), col, kind) ?? nameless(rows, head + 1, col)];
   const own = at => (name === undefined ? '' : String(rows[at + by]?.[name] ?? '').trim());
+  const under = new Set(); // 위 칸과 합쳐서 빈 칸. 번호를 안 적은 것이 아니다
+  merges.filter(([, left, , right]) => left <= col && col <= right).forEach(([from, , to]) => {
+    for (let at = from + 1; at <= to && at < rows.length; at++) {
+      under.add(at);
+    }
+  });
   const list = [];
   let last = -1;
-  let due = head + step; // 다음 번호가 있을 줄
+  // 여러 줄을 쓰는 표에서 다음 번호가 있을 줄. 첫 사람이 번호 대신 말을 적었을 수 있어 첫 번호에서 거꾸로 센다
+  let due = step ? spots[0] - Math.floor((spots[0] - head - 1) / step) * step : head;
+  const titles = new Map(step ? rows.slice(0, spots[0]).map((x, at) => [flat(x[col]), at]).slice(Math.max(0, head - TALL)).reverse() : []);
+  let next = 0;
+  const isOff = (at) => { // 소계나 쪽 바꿈으로 줄이 어긋나, 그 줄이 번호의 줄이 아닌지
+    while (spots[next] <= at) {
+      next++;
+    }
+    return next < spots.length && (spots[next] - at) % step !== 0;
+  };
   for (let at = head + 1; at < until; at++) {
     const value = rows[at][col] ?? '';
-    if (step && !(filled(value) && looks(value)) && (at !== due || read(value).state === 'text')) {
+    if (!filled(value) && under.has(at)) {
       continue;
+    }
+    if (step && !(filled(value) && (whole(kind, value) || NEAR[kind]?.test(value)))) {
+      if (at === due && flat(value) && titles.has(flat(value))) { // 쪽마다 되풀이한 제목
+        due = at + spots[0] - titles.get(flat(value));
+        continue;
+      }
+      if (at !== due || (filled(value) && !isNone(value) && !close(kind, value) && isOff(at))) {
+        continue;
+      }
     }
     due = at + step;
     const total = rows[at].some((x, i) => i !== col && isTotal(x)) || isTotal(own(at)) || /^\(?\d+\s*[명인건]\)?$/.test(own(at));
@@ -168,11 +268,11 @@ function gather(rows, sheet, { head, col, label, kind, until }) {
     const keys = (rows[from] ?? []).map((x, i) => i).filter(i => i !== col && filled(rows[from][i]));
     return keys.filter(i => filled(rows[at][i]) && typeof rows[at][i] === typeof rows[from][i]).length * 2 > keys.length;
   };
-  const enough = at => rows[at].filter(filled).length > (head >= 0 && rows[head].filter(filled).length === 2 ? 0 : 1);
   const end = list[last - 1]?.at;
+  const enough = at => (step ? like(at + by, end + by) : rows[at].filter(filled).length > (head >= 0 && rows[head].filter(filled).length === 2 ? 0 : 1)); // 여러 줄을 쓰는 표에서는 번호의 줄에 번호만 있다
   const gap = at => rows.slice(end, at).some(x => !x.some(filled));
   const tail = list.slice(last).filter(x => x.name && name !== undefined && enough(x.at) && (!gap(x.at) || (!filled(x.value) && like(x.at, end) && rows[x.at].filter(filled).length > 1)));
-  const top = list.slice(0, first).filter(x => filled(x.value) && read(x.value).state !== 'text' ? true : x.name && enough(x.at) && !isName(x.name) && !rows[x.at].some(y => kindOf(y) && kindOf(y) !== 'no') && (!filled(x.value) || isNone(x.value)));
+  const top = list.slice(0, Math.max(0, first)).filter(x => filled(x.value) && read(x.value).state !== 'text' ? true : x.name && enough(x.at) && !isName(x.name) && !rows[x.at].some(y => isNumbered(y) && isExact(y)) && (!filled(x.value) || isNone(x.value) || (like(x.at, list[first].at) && !/하이픈|숫자|자리|입력|기재|필수|선택|형식/.test(x.value))));
   return { sheet, col, head, label, kind, name, rows: first < 0 ? [] : [...top, ...list.slice(first, last), ...tail] };
 }
 
@@ -198,12 +298,40 @@ export function joined(rows) {
     made = made === rows ? rows.map(x => x.slice()) : made;
     for (let at = head; at < rows.length; at++) {
       const [a, b] = [rows[at][col] ?? '', rows[at][col + 1] ?? ''];
+      if (at > list[0] && filled(a) && filled(b) && !front(a) && !back(b)) { // 아래에 이어지는 다른 표: '사업자번호 | 상호'
+        continue;
+      }
       const dash = filled(a) && filled(b) && (front(a) || back(b)) ? `${String(a).replace(/[\s-]/g, '')}-${String(b).replace(/[\s-]/g, '')}` : filled(a) && !filled(b) ? a : b;
       made[at][col] = at < list[0] ? (at === head ? '주민등록번호' : '') : dash;
       made[at][col + 1] = '';
     }
   }
-  return made;
+  return threes(made, rows);
+}
+// 사업자등록번호를 세 칸에 나누어 적은 표: 000 | 12 | 34560. 제목은 세 칸을 합친 것이라 옆의 두 칸이 비어 있다
+function threes(made, raw) {
+  const isPart = (x, n) => /^\d+$/.test(String(x ?? '').trim()) && (typeof x === 'number' ? String(x).length <= n : x.trim().length === n);
+  const fits = (cells, col) => [3, 2, 5].filter((n, i) => isPart(cells[col + i], n)).length;
+  let now = made;
+  made.forEach((cells, head) => cells.forEach((title, col) => {
+    if (typeof title !== 'string' || !title.includes('사업자') || !['biz', 'both'].includes(kindOf(title)) || filled(cells[col + 1]) || filled(cells[col + 2])) {
+      return;
+    }
+    const body = made.slice(head + 1).filter(x => filled(x[col]) && filled(x[col + 1]) && filled(x[col + 2]));
+    if (!body.length || body.filter(x => fits(x, col) === 3).length * 2 <= body.length) {
+      return;
+    }
+    now = now === raw ? raw.map(x => x.slice()) : now;
+    now.slice(head + 1).filter(x => fits(x, col) > 1 && [0, 1, 2].every(i => /^\s*\d+\s*$/.test(x[col + i]))).forEach((x) => { // 한 칸의 자릿수가 틀린 줄도 붙여서 알린다
+      x.splice(col, 3, [3, 2, 5].map((n, i) => String(x[col + i]).trim().padStart(typeof x[col + i] === 'number' ? n : 0, '0')).join('-'), '', '');
+    });
+  }));
+  return now;
+}
+// 카톡이나 메일로 받은 글: '상호: 별빛상사' / '사업자번호: 000-12-34560'. 말과 번호를 두 칸으로 나누면 양식과 같다
+function talked(rows) {
+  const lines = rows.map(([x]) => /^\s*([^:：\d]{1,14}?)\s*[:：]\s*(.*)$/.exec(String(x ?? '')));
+  return lines.some(x => x && isNumbered(x[1])) && lines.filter(Boolean).length > rows.filter(([x]) => filled(x ?? '')).length * 0.6 ? lines.map((x, at) => (x ? [x[1], x[2]] : rows[at])) : rows;
 }
 
 // 제목 바로 오른쪽부터 옆으로 이어진 번호들: '등록번호 | 000-12-34560', '사업자등록번호 | 가 | 나 | 다'
@@ -229,28 +357,66 @@ function nameBy(rows, at, kind) {
 // 양식에서 번호의 왼쪽에 적힌 말
 const beside = (cells, col) => String(cells.slice(0, col).reverse().find(x => typeof x === 'string' && x.trim() && !looks(x)) ?? '').trim();
 
+// 표 위에 적은 글이나 안내 문장: '거래처 사업자등록번호 목록' 아래에 '거래일자 | 상호 | 사업자등록번호' 줄이 따로 있다
+function isCaption(rows, at, col) {
+  let low = at + 1;
+  while (low < rows.length && !filled(rows[low][col] ?? '')) {
+    low++;
+  }
+  const text = rows[low]?.[col];
+  if (typeof text !== 'string' || looks(text) || isNone(text)) {
+    return false;
+  }
+  const alone = !rows[at].some((x, i) => i !== col && filled(x));
+  return isExact(rows[at][col]) ? alone && isTitle(text) && rows[low].filter(filled).length > 1 : alone || isTitle(text);
+}
+// 번호 칸의 제목이 적힌 줄들. 한 칸 아래로 표가 둘 이상 이어질 수 있다
+function headsOf(rows, col) {
+  const list = rows.map((_, at) => at).filter(at => isNumbered(rows[at][col]));
+  if (!list.length) {
+    return list;
+  }
+  const marks = new Set(list);
+  const top = rows.findIndex((x, at) => looks(x[col] ?? '') && !marks.has(at)); // 첫 번호
+  const heads = [];
+  list.forEach((at) => {
+    if (looks(rows[at][col])) { // 보기 번호를 함께 적은 제목이면 바로 아래에 번호가 있다. '사업자번호(000-12-34560)' 라고 적은 자료와 다르다
+      const under = rows.slice(at + 1, at + 4).find(x => filled(x[col] ?? ''))?.[col];
+      under !== undefined && looks(under) && !isNumbered(under) && !heads.length && heads.push(at);
+    }
+    else if (!isCaption(rows, at, col)) {
+      const isLater = heads.length > 0 || (top >= 0 && at > top); // 위에 제목이나 번호가 있으면 번호 대신 적은 말일 수 있다
+      (isLater ? isNew(rows[at], col) || (isExact(rows[at][col]) && sidesOf(rows[at], col).length > 0) : isExact(rows[at][col]) || !rows[at].slice(0, col).some(x => looks(x))) && heads.push(at);
+    }
+  });
+  return heads;
+}
+// 보기 번호를 함께 적은 긴 물음: '… 주민등록번호를 적어 주세요. (예: 900101-1234567)'. 아래에 번호만 적힌 칸이 이어지면 제목이다
+const isAsk = x => typeof x === 'string' && looks(x) && /번호/.test(x) && !looks(bared(x)) && /예\s*[):：]|예시|보기|ex|적어|입력|기재|필수|형식|자리|포함|없이|숫자/i.test(x);
+
 export function columnsOf(sheets, pasted = false) {
   const [found, others] = [[], []];
-  const mayBe = x => typeof x === 'string' && x.length <= 60 && /[업민외거법]|bi|bu|re|rrn|ssn/i.test(x) && !/\d{5}/.test(x); // 큰 파일에서 칸마다 부른다. 제목일 수 없는 것은 먼저 거른다
-  sheets.forEach(({ rows: raw, state }, sheet) => {
+  const tried = triedIn(sheets);
+  const seen = []; // 시트마다 칸을 붙이거나 나눈 다음의 줄
+  sheets.forEach(({ rows: raw, state, merges }, sheet) => {
     if (state && state !== 'visible') {
       return;
     }
-    const rows = joined(raw);
+    const rows = pasted && widest(raw) === 1 ? talked(raw) : joined(raw);
+    seen[sheet] = rows;
     const wide = widest(rows);
     rows.forEach((cells, at) => cells.forEach((x, col) => typeof x === 'string' && x.length < 30 && x.includes('등') && flat(x) === '등록번호' && sidesOf(cells, col).forEach((side) => {
-      const kind = guess([cells[side]]);
+      const kind = guess([cells[side]], false, tried);
       kind && found.push({ sheet, col: side, head: -1, label: x.trim(), kind, name: undefined, rows: [{ at, value: cells[side], name: '' }] });
     })));
     const used = usedOf(rows);
     // 바로 아래에 번호가 있는 제목 줄들
-    const titles = rows.map((x, at) => at).filter(at => rows[at].some((y, c) => mayBe(y) && !['', 'no'].includes(kindOf(y)) && rows.slice(at + 1, at + 4).some(x => looks(x[c] ?? ''))) && !rows[at].some(y => looks(y)));
+    const titles = rows.map((_, at) => at).filter(at => rows[at].some((y, c) => isNumbered(y) && isNew(rows[at], c) && rows.slice(at + 1, at + 4).some(x => looks(x[c] ?? ''))) && !rows[at].some(y => looks(isNumbered(y) ? bared(y) : y)));
     for (let col = 0; col < wide; col++) {
       if (!used.has(col)) {
         continue;
       }
-      // 제목 칸들. 한 칸 아래로 표가 둘 이상 이어질 수 있다
-      const heads = rows.map((x, at) => at).filter(at => mayBe(rows[at][col]) && !['', 'no'].includes(kindOf(rows[at][col])));
+      const heads = headsOf(rows, col);
       let any = false;
       heads.forEach((head, i) => {
         if (i && flat(rows[head][col]) === flat(rows[heads[i - 1]][col]) && any) {
@@ -267,7 +433,7 @@ export function columnsOf(sheets, pasted = false) {
         const next = apart ?? last;
         // 아래에 다른 표가 이어지면 거기서 끊는다: '성명 | 휴대폰'
         const other = rows.findIndex((cells, x) => x > head + 1 && x < next && typeof cells[col] === 'string' && kindOf(cells[col]) === 'no' && cells.some((y, c) => c !== col && /^(?:성명|이름|상호명?|업체명?|거래처명?|회사명?|예금주|담당자명?|직원명?|사원명?|고객명?|번호|no|순번)$/.test(flat(y))));
-        const one = gather(rows, sheet, { head, col, label: String(rows[head][col]).trim(), kind: kindOf(rows[head][col]), until: other < 0 ? next : other });
+        const one = gather(rows, sheet, { head, col, label: String(rows[head][col]).trim(), kind: kindOf(rows[head][col]), until: other < 0 ? next : other, merges });
         if (one.rows.length) {
           any = true;
           found.push(one);
@@ -275,13 +441,15 @@ export function columnsOf(sheets, pasted = false) {
         }
         // 제목 오른쪽에 번호가 적힌 양식: '등록번호 | 123-45-67890'
         const side = rows[head].findIndex((x, c) => c > col && filled(x));
-        side > 0 && looks(rows[head][side]) && found.push({ sheet, col: side, head: -1, label: String(rows[head][col]).trim(), kind: one.kind, name: undefined, rows: [{ at: head, value: rows[head][side], name: '' }] });
+        const size = side > 0 && !isCall(rows[head][side]) ? read(rows[head][side]).digits.length : 0;
+        size > EIGHT && size < 16 && found.push({ sheet, col: side, head: -1, label: String(rows[head][col]).trim(), kind: one.kind, name: undefined, rows: [{ at: head, value: rows[head][side], name: '' }] });
       });
       if (any) {
         continue;
       }
       // 제목으로 모르는 칸
-      const first = rows.findIndex(x => looks(x[col] ?? ''));
+      const asked = rows.findIndex(x => looks(x[col] ?? '') && !isAsk(x[col]));
+      const first = asked < 0 ? rows.findIndex(x => looks(x[col] ?? '')) : asked;
       if (first < 0 || found.some(x => x.sheet === sheet && x.col === col)) {
         continue;
       }
@@ -289,8 +457,8 @@ export function columnsOf(sheets, pasted = false) {
       const titled = up >= 0 && typeof rows[up][col] === 'string' && /번호|no$|(?:사업자|등록증|외국인|주민)$/.test(flat(rows[up][col]));
       const head = titled || first - up < 4 ? up : -1;
       const label = head < 0 ? '' : String(rows[head][col]).trim();
-      const kind = kindOf(label) === 'no' ? '' : guess(rows.slice(first).map(x => x[col] ?? ''), head < 0 && (wide === 1 || (pasted && rows.length < 3)));
-      const one = gather(rows, sheet, { head: head < 0 ? first - 1 : head, col, label, kind, until: rows.length });
+      const kind = kindOf(label) === 'no' ? '' : guess(rows.slice(first).map(x => x[col] ?? ''), head < 0 && (wide === 1 || (pasted && rows.length < 3)), tried);
+      const one = gather(rows, sheet, { head: head < 0 ? first - 1 : head, col, label, kind, until: rows.length, merges });
       const numbers = one.rows.filter(x => looks(x.value));
       if (kind && numbers.length < 3 && head < 0 && wide > 1 && !pasted) { // 표가 아니라 양식에 하나씩 적힌 번호: '등록번호 | 123-45-67890 | 상호 | …'
         numbers.forEach(x => found.push({ ...one, head: -1, name: undefined, label: beside(rows[x.at], col), rows: [{ ...x, name: '' }] }));
@@ -308,10 +476,18 @@ export function columnsOf(sheets, pasted = false) {
     const single = x.head < 0 && x.rows.length === 1;
     const same = single && piled.find(y => y.single && y.sheet === x.sheet && y.col === x.col && y.kind === x.kind && y.label === x.label);
     const alone = single && !found.some(y => y !== x && y.sheet === x.sheet && y.rows.some(z => z.at === x.rows[0].at));
-    const near = alone && x.name === undefined ? nameBy(sheets[x.sheet].rows, x.rows[0].at, x.kind) : '';
+    const near = alone && x.name === undefined ? nameBy(seen[x.sheet], x.rows[0].at, x.kind) : '';
     const rows = near ? [{ ...x.rows[0], name: near }] : x.rows;
     same ? same.rows.push(...rows) : piled.push({ ...x, single, rows: rows.slice() });
   });
   piled.forEach(x => x.rows.sort((a, b) => a.at - b.at));
+  // 두 번호 칸 가운데 하나만 적는 표(주민등록번호 | 외국인등록번호)와, 법인이 아닌 곳의 법인등록번호는 비어 있어도 빠진 것이 아니다
+  const has = new Map(piled.map(x => [x, new Map(x.rows.filter(y => looks(y.value)).map(y => [y.at, y.value]))]));
+  piled.forEach((x) => {
+    const near = piled.filter(y => y !== x && y.sheet === x.sheet && y.head === x.head && x.head >= 0);
+    const either = near.filter(y => Array.from(has.get(y).keys()).filter(at => has.get(x).has(at)).length * 10 <= Math.min(has.get(x).size, has.get(y).size));
+    const shops = x.kind === 'firm' ? near.filter(y => y.kind === 'biz') : [];
+    x.rows = x.rows.filter(({ at, value }) => filled(value) || !(either.some(y => has.get(y).has(at)) || shops.some(y => has.get(y).has(at) && !sortOf(read(has.get(y).get(at)).digits).includes('법인'))));
+  });
   return { found: piled.map(({ single: _, ...x }) => x), others };
 }

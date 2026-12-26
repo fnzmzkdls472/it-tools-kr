@@ -20,6 +20,16 @@ describe('줄마다', () => {
     expect(twinsOf([seen, same]).map(x => x.lines.length)).toEqual([2]);
   });
 
+  it('셋, 둘, 다섯으로 나누어 적은 사업자등록번호에 0 셋을 붙여 없던 주민등록번호를 만들지 않는다', () => {
+    const front = ['101', '3'.padEnd(6, '0')].join(''); // 끝자리 하나는 앞에 0 셋을 붙이면 주민등록번호의 규칙에 맞는다. 그 번호는 여기에 적지 않는다
+    const bare = Array.from({ length: 10 }, (_, i) => `${front}${i}`);
+    const dashed = bare.map(x => `${x.slice(0, 3)}-${x.slice(3, 5)}-${x.slice(5)}`);
+    const got = kind => dashed.map(x => linesOf(column(kind, [x]), TODAY)[0]);
+    expect(got('person').filter(x => x.full || x.maybe || !['short', 'other'].includes(x.state))).toEqual([]);
+    expect(got('both').map(x => x.kind)).toEqual(bare.map(() => 'biz'));
+    expect(bare.filter(x => linesOf(column('person', [x]), TODAY)[0].state === 'zero').length).toBe(1); // 하이픈이 없으면 정말 0이 빠진 것일 수 있다
+  });
+
   it('외국인등록번호는 따로 표시한다', () => {
     expect(linesOf(column('person', ['900101-5234567', '900101-1234567']), TODAY).map(x => x.foreign)).toEqual([true, false]);
   });
@@ -72,6 +82,8 @@ describe('끝자리를 알아내려는 것', () => {
     const rest = probed([['980101-3000000'], ['980101-3000001'], ['980101-3000002']].flatMap(list => linesOf(column('both', list), '2099-12-31')));
     expect(rest.map(x => x.state)).toEqual(['made', 'made', 'made']);
     expect(seen(['30405-3234567', '304053234568', '030405-3234569']).every(x => ['made', 'short'].includes(x))).toBe(true);
+    // 보지 않는 칸이나 다른 시트에 나누어 적은 것은 찾는 쪽(find.js 의 triedIn)이 세어 준다
+    expect(probed(linesOf(column('person', ['980101-3000000', '900101-1234567']), '2099-12-31'), new Set(['980101300000'])).map(x => x.state)).toEqual(['made', 'check']);
     // 사업자등록번호는 끝자리만 다른 것이 나란히 있을 수 있다
     expect(reckon(column('biz', ['000-12-34560', '000-12-34561', '000-12-34562']), TODAY).lines.map(x => x.state)).toEqual(['ok', 'check', 'check']);
   });
