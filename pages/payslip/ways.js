@@ -69,7 +69,7 @@ function tablesOf(people) {
   });
   return tables;
 }
-// 이름이 같은 시간 칸이 여럿이면('평일' 과 '휴일' 아래의 '연장시간') 이 항목에서 그 칸들을 무엇으로 볼지: Map(칸의 자리 → 뜻. 남의 것이면 null)
+// 이름이 같은 시간 칸이 여럿이면('평일' 과 '휴일' 아래의 '연장시간') 이 항목에서 그 칸들을 무엇으로 볼지: Map(칸의 자리 → { key 뜻, own 이 항목의 것이 틀림없는지 }. 남의 것이면 null)
 // 항목이 같은 윗제목 아래에 있으면 그것만 쓰고, 항목도 그만큼 되풀이되면 차례대로 짝짓는다
 // 둘 다 아니면 윗제목까지 붙인 이름으로 본다. 근태의 '휴일 > 연장시간' 은 연장수당이 아니라 휴일연장수당의 시간이다
 // 다른 칸의 시간으로도 금액이 맞아떨어지기도 해서(16시간 × 0.5 와 4시간 × 2) 남의 것은 해 보지도 않는다
@@ -83,10 +83,10 @@ function sensesOf({ work, earn }, item) {
     const near = twins.filter(x => x.over && (item.groups ?? []).some(y => flat(y) === flat(x.over)));
     const mine = near.length ? near : twins.length > 1 && siblings.length === twins.length ? [order(twins)[siblings.indexOf(item.i)]] : [];
     if (mine.length) {
-      return twins.map(x => [x.i, mine.includes(x) ? x.key : null]);
+      return twins.map(x => [x.i, mine.includes(x) ? { key: x.key, own: isFit(x.key) } : null]);
     }
     const kin = twins.filter(x => isKin(x.label, item.label)); // '1주 연장수당' 과 '1주 연장시간'
-    return twins.map(x => [x.i, kin.length && !kin.includes(x) ? null : kin.length && isFit(x.key) ? x.key : labelOf(x.label)?.key ?? x.key]);
+    return twins.map(x => [x.i, kin.length && !kin.includes(x) ? null : { key: kin.length && isFit(x.key) ? x.key : labelOf(x.label)?.key ?? x.key }]);
   }));
 }
 // '평일' 과 '주말' 아래마다 '시급 | 시간 | 급여' 가 따로 적힌 대장에서, 급여마다 같은 묶음 아래의 시간과 시급: Map(급여의 자리 → { work, rate 그 칸들의 자리 })
@@ -128,7 +128,7 @@ export function rowsOf(people) {
       known.set(spot, { senses: sensesOf(one, item), share: shareOf(one.blocks, item), lane: Array.from(one.earn.values()).filter(x => x.label === item.label && x.i < item.i).length });
     }
     const { senses, share, lane } = known.get(spot);
-    const work = senses.size ? person.work.map(x => senses.has(x.i) ? { ...x, key: senses.get(x.i) } : x).filter(x => x.key !== null) : person.work;
+    const work = senses.size ? person.work.filter(x => senses.get(x.i) !== null).map(x => ({ ...x, ...senses.get(x.i) })) : person.work;
     return { person, item, won: item.won, work: share.work(work), rate: share.rate(person.rate), lane };
   }));
 }
@@ -145,7 +145,7 @@ export function countIn(rows, { key, label }, measure, units) {
   const isIt = (person, x) => !x.taken && keys.includes(x.key) && (measure === '일' ? ['일', '공수'] : [measure]).includes(units.get(spotOf(person, x)) ?? countOf(x));
   const names = Array.from(new Set(rows.flatMap(({ person, work }) => work.filter(x => !x.own && isIt(person, x)).map(nameIn))));
   const name = names.length > 1 || key === 'other' ? names.find(x => isOwn(x, label)) ?? names.find(x => isKin(x, label)) : names[0];
-  return ({ person, work }) => pick(work, x => isIt(person, x) && (x.own || nameIn(x) === name))?.n;
+  return ({ person, work }) => (pick(work, x => x.own && isIt(person, x)) ?? pick(work, x => !x.own && isIt(person, x) && nameIn(x) === name))?.n;
 }
 
 // ---- 곱해 보기
@@ -164,7 +164,9 @@ export function wayOf(rows) {
     const some = mine.length ? mine : list.filter(x => isKin(x.split('|')[1], label));
     return some.length ? some : list;
   };
-  const counts = kin(Array.from(new Set(own.flatMap(({ work }) => work.filter(x => x.key !== 'used').map(x => `${x.key}|${nameIn(x)}`)))));
+  const namesOf = isIt => Array.from(new Set(own.flatMap(({ work }) => work.filter(isIt).map(x => `${x.key}|${nameIn(x)}`))));
+  const sure = namesOf(x => x.own); // 같은 묶음이나 차례로 짝이 정해진 시간
+  const counts = sure.length ? sure : kin(namesOf(x => x.key !== 'used'));
   const rates = kin(Array.from(new Set(own.flatMap(({ rate }) => rate.map(x => `${x.key}|${x.label}`))))).map(x => [x.split('|')[0], x]);
   const fits = count => count.startsWith(`${key}|`) || isOwn(count.split('|')[1], label) ? 0 : key === 'base' && /^(?:hours|days)\|/.test(count) ? 0 : 2;
   const months = key === 'base' ? [] : [0, 1, 2, 3, 4]; // 기본급을 기본급의 209분의 1로 나누면 누구나 209시간이 된다
