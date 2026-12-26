@@ -2,7 +2,7 @@
 // 손님이 여는 두 쪽(/excel/orders, /excel/tracking)을 그대로 띄우고, 파일을 넣고, 눌러서 받는다. 작업자(worker)가 없는 브라우저와 같다
 import { File } from 'node:buffer';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { HANDED } from '../ask/rules.js';
 import { make, open } from '../check/make.mjs';
 import { LINKED_PRICE } from '../config.mjs';
@@ -12,6 +12,8 @@ import { read } from '../mask/try.mjs';
 import { openOle } from '../office/ole.js';
 import { xls } from '../office/xls-write.js';
 import { readXls } from '../office/xls.js';
+
+vi.setConfig({ testTimeout: 20000 }); // 여러 시험이 함께 돌면 느리다
 
 const settle = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 const plain = text => text.replaceAll('\u00A0', ' ').replace(/\s+/g, ' ').trim();

@@ -33,14 +33,14 @@ function sheet({ rows = [], cells = {}, hidden = [], head = '', foot = '' }) {
   return `<worksheet xmlns="${MAIN}" xmlns:r="${OFFICE}">${head}<sheetData>${body}</sheetData>${foot}</worksheet>`;
 }
 
-// 파일 하나. sheets: { 이름: 시트 }, styles: 숫자 모양들(1번부터), names: { 이름: 식 }, links: [다른 파일 이름], calc: calcPr 의 속성, more: [[이름, 글], …], near: [[종류, 주소], …]
-export function make(sheets, { styles = [], names = {}, links = [], calc = '', more = [], near = [] } = {}) {
+// 파일 하나. sheets: { 이름: 시트 }, styles: 숫자 모양들(1번부터), names: { 이름: 식 }, links: [다른 파일 이름], calc: calcPr 의 속성, more: [[이름, 글], …], near: [[종류, 주소], …], late: 날짜를 1904년부터 세는지
+export function make(sheets, { styles = [], names = {}, links = [], calc = '', more = [], near = [], late = false } = {}) {
   const list = Object.entries(sheets);
   const relation = (id, type, target, outside) => `<Relationship Id="${id}" Type="${OFFICE}/${type}" Target="${esc(target)}"${outside ? ' TargetMode="External"' : ''}/>`;
   const relations = inside => `<Relationships xmlns="${PACKAGE}">${inside}</Relationships>`;
   const parts = zip([
     ['_rels/.rels', relations(relation('rId1', 'officeDocument', 'xl/workbook.xml'))],
-    ['xl/workbook.xml', `<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><sheets>${list.map(([name, { state }], i) => `<sheet name="${esc(name)}" sheetId="${i + 1}"${state ? ` state="${state}"` : ''} r:id="s${i + 1}"/>`).join('')}</sheets>${links.length ? `<externalReferences>${links.map((_, i) => `<externalReference r:id="x${i + 1}"/>`).join('')}</externalReferences>` : ''}<definedNames>${Object.entries(names).map(([name, f]) => `<definedName name="${esc(name)}">${esc(f)}</definedName>`).join('')}</definedNames><calcPr ${calc}/></workbook>`],
+    ['xl/workbook.xml', `<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}">${late ? '<workbookPr date1904="1"/>' : ''}<sheets>${list.map(([name, { state }], i) => `<sheet name="${esc(name)}" sheetId="${i + 1}"${state ? ` state="${state}"` : ''} r:id="s${i + 1}"/>`).join('')}</sheets>${links.length ? `<externalReferences>${links.map((_, i) => `<externalReference r:id="x${i + 1}"/>`).join('')}</externalReferences>` : ''}<definedNames>${Object.entries(names).map(([name, f]) => `<definedName name="${esc(name)}">${esc(f)}</definedName>`).join('')}</definedNames><calcPr ${calc}/></workbook>`],
     ['xl/_rels/workbook.xml.rels', relations([...list.map((_, i) => relation(`s${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`)), relation('st', 'styles', 'styles.xml'), ...links.map((_, i) => relation(`x${i + 1}`, 'externalLink', `externalLinks/externalLink${i + 1}.xml`)), ...near.map(([type, target], i) => relation(`n${i}`, type, target))].join(''))],
     ['xl/styles.xml', `<styleSheet xmlns="${MAIN}"><numFmts>${styles.map((x, i) => `<numFmt numFmtId="${200 + i}" formatCode="${esc(x)}"/>`).join('')}</numFmts><cellXfs><xf numFmtId="0"/>${styles.map((_, i) => `<xf numFmtId="${200 + i}"/>`).join('')}</cellXfs></styleSheet>`],
     ...list.map(([, one], i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet(one)]),

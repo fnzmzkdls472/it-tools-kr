@@ -1,0 +1,27 @@
+@import "../ship/ship.css";
+/* 번호 한꺼번에 검사하기(/excel/numbers). 이름은 모두 k- 로 시작한다. s- 와 v- 는 주문 파일 도구의 것을 함께 쓴다 */
+.k-part{max-width:820px}
+.k-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;font-size:16px;font-weight:700}
+.k-add{max-width:820px;margin-top:34px}
+.k-why{margin-top:22px;border-top:2px solid var(--blue)}
+#result .k-why h4{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin:0;padding-top:12px;font-size:18px;line-height:1.5}
+.k-why h4 span{color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
+.k-why>.v-small{margin-top:2px}
+.k-table{width:100%;margin-top:8px;border-collapse:collapse;font-size:16px;line-height:1.5}
+.k-table th,.k-table td{padding:9px 12px 9px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.k-table tr>:last-child{padding-right:0}
+.k-table th{width:26%;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums}
+.k-table td{width:34%}
+.k-table td:last-child{width:auto}
+.k-table b{font-weight:700;color:var(--ink)}
+.k-table small{display:block;color:var(--sub);font-size:14.5px;line-height:1.5}
+.k-num{display:block;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.k-num mark{padding:0 .14em;background:var(--yellow);color:inherit}
+.k-same{display:flex;flex-wrap:wrap;gap:2px 22px;margin:4px 0 0;padding:0;list-style:none}
+.k-same li{display:flex;flex-wrap:wrap;gap:0 8px;color:var(--sub);font-variant-numeric:tabular-nums}
+.k-more{max-width:44em}
+.k-how{display:grid;margin-top:8px}
+.k-how .s-one{margin-top:0;border-radius:0}
+.k-paste{display:grid;gap:12px;max-width:820px;margin-top:14px}
+.k-paste textarea{font-variant-numeric:tabular-nums;line-height:1.6}
+.hero h1{overflow-wrap:anywhere}

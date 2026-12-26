@@ -4,6 +4,7 @@ export const FIX_LINKS = [
   ['/excel/repair', '안 열리는 엑셀 파일 살리기'],
   ['/excel/csv', 'CSV 한글 깨짐 고치기'],
   ['/excel/mask', '보내기 전에 이름과 번호 가리기'],
+  ['/excel/numbers', '잘못 적힌 사업자·주민등록번호 찾기'],
 ];
 export const SELL_LINKS = [
   ['/excel/orders', '주문 파일을 택배사 양식으로'],

@@ -254,6 +254,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .jumps{display:flex;flex-wrap:wrap;gap:8px}
 .jumps a{display:flex;align-items:center;min-height:44px;padding:0 14px;background:var(--wash);color:var(--blue);font-size:16px;font-weight:600;text-decoration:none}
 .text .seen{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.text .seen.whole{grid-template-columns:1fr}
 .text .seen img{display:block;width:100%;height:auto;border:1px solid var(--line)}
 .text .seen figcaption{grid-column:1/-1;margin-top:0}
 .text .where a{display:flex;align-items:center;min-height:44px}

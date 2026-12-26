@@ -114,8 +114,8 @@ export function look(code) {
   if (/E[+-]|\?\/|General|G\/표준/i.test(first)) {
     return {};
   }
-  if (/^\s*0{2,}\s*$/.test(first)) { // '0000': 7 이 0007 로 보인다. 사번이나 우편번호다
-    return { places: 0, zeros: first.trim().length };
+  if (/^\s*0[0-]*0\s*$/.test(first)) { // '0000': 7 이 0007 로 보인다. 사번이나 우편번호다. '000000-0000000' 은 주민등록번호다
+    return { places: 0, zeros: first.replace(/[^0]/g, '').length };
   }
   const thousands = /,+(?=[^0#?,]*$)/.exec(first.split('.')[0]) && !/[0#?],[0#?]/.test(first) ? 3 : /,(?=\s*$)/.test(first) ? 3 : 0;
   return { places: (/\.([0#?]+)/.exec(first)?.[1].length ?? 0) + (first.includes('%') ? 2 : 0) - thousands };
@@ -395,6 +395,7 @@ export async function openBook(bytes, { tell = () => {}, rest = async () => {} }
     stale: yes(calc.fullCalcOnLoad), // 열 때 다시 계산하라고 적힌 파일. 담긴 값은 아직 엑셀이 계산한 것이 아니다
     asShown: calc.fullPrecision === '0' || calc.fullPrecision === 'false',
     loops: yes(calc.iterate),
+    late: yes(attrs(/<workbookPr\b([^>]*)>/.exec(top)?.[1] ?? '').date1904), // 날짜를 1904년부터 세는 파일(옛 맥에서 만든 것)
     macros: has('xl/vbaProject.bin'),
     charts: Array.from(files.values()).filter(({ name }) => /^xl\/charts\/chart[^/]*\.xml$/i.test(name)).map(({ name }) => ({ name, formulas: Array.from(read(name).matchAll(/<(?:c:)?f>([\s\S]*?)<\/(?:c:)?f>/g), ([, f]) => plain(f)) })),
     pivots: Array.from(files.values()).filter(({ name }) => /^xl\/pivotCache\/pivotCacheDefinition[^/]*\.xml$/i.test(name)).map(({ name }) => ({ name, outside: relations(read, name).some(x => x.outside) })),

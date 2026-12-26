@@ -1,4 +1,6 @@
 const CHECK_WEIGHTS = [2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5];
+// 이 날부터 새로 받은 번호는 뒤의 여섯 자리가 임의번호라 규칙으로 볼 수 없다(주민등록법 시행규칙 제2조, 2020. 10. 5. 개정)
+const FREE_FROM = '2020-10-05';
 
 interface GenderCenturyInfo {
   century: number
@@ -20,20 +22,22 @@ const GENDER_CODE_MAP: Record<string, GenderCenturyInfo> = {
 };
 
 export function getDigits(raw: string): string {
-  return raw.replace(/\D/g, '').slice(0, 13);
+  return raw.replace(/\D/g, '');
 }
 
 export function formatRrn(raw: string): string {
   const d = getDigits(raw);
-  return [d.slice(0, 6), d.slice(6, 13)].filter(Boolean).join('-');
+  return [d.slice(0, 6), d.slice(6)].filter(Boolean).join('-');
 }
 
 export interface RrnInfo {
   birthDate?: string
+  late?: boolean // 아직 오지 않은 날
   age?: number
   gender?: string
   foreigner?: boolean
   checksumValid: boolean
+  free?: boolean // 규칙으로 볼 수 없는 번호(2020년 10월 5일부터 태어난 내국인)
 }
 
 function parseBirthDate(digits: string): { iso: string; date: Date } | null {
@@ -75,7 +79,8 @@ export function validateChecksum(digits: string): boolean {
   for (let i = 0; i < 12; i++) {
     sum += n[i] * CHECK_WEIGHTS[i];
   }
-  const check = (11 - (sum % 11)) % 10;
+  // 외국인등록번호(일곱째 자리 5~8)는 같은 셈에 2를 더한다. 전자정부 표준프레임워크의 EgovNumberCheckUtil.java 와 같다
+  const check = (11 - (sum % 11) + (n[6] >= 5 && n[6] <= 8 ? 2 : 0)) % 10;
   return check === n[12];
 }
 
@@ -87,12 +92,15 @@ export function analyzeRrn(raw: string): RrnInfo | null {
 
   const info = GENDER_CODE_MAP[digits[6]];
   const parsed = parseBirthDate(digits);
+  const late = Boolean(parsed && parsed.date > new Date());
 
   return {
     birthDate: parsed?.iso,
-    age: parsed ? calcKoreanAge(parsed.date) : undefined,
+    late,
+    age: parsed && !late ? calcKoreanAge(parsed.date) : undefined,
     gender: info?.gender,
     foreigner: info?.foreigner,
     checksumValid: validateChecksum(digits),
+    free: Boolean(parsed && !info?.foreigner && parsed.iso >= FREE_FROM),
   };
 }

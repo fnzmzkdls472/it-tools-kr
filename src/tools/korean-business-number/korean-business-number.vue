@@ -17,7 +17,7 @@ const info = computed<CKeyValueListItems>(() => {
   return [
     {
       label: '번호 규칙',
-      value: isComplete ? (isValid ? '맞습니다. 등록된 번호인지는 홈택스에서 확인하세요.' : '틀린 번호입니다. 잘못 적은 곳이 있는지 보세요.') : `10자리를 적으세요 (지금 ${digits.length}자리)`,
+      value: isComplete ? (isValid ? '맞습니다. 등록된 번호인지는 홈택스에서 확인하세요.' : '맞지 않습니다. 잘못 적은 숫자가 있을 가능성이 큽니다. 사업자등록증과 한 자리씩 견주어 보세요.') : `10자리를 적으세요 (지금 ${digits.length}자리)`,
       showCopyButton: false,
     },
     {
@@ -52,7 +52,7 @@ const description = `
 
 ## 세금계산서를 끊기 전에
 
-받는 쪽의 사업자등록번호는 세금계산서에 꼭 들어가야 합니다([부가가치세법 제32조](https://www.law.go.kr/법령/부가가치세법/제32조)). 틀리게 적었으면 처음 것을 취소하는 것과 바르게 고친 것을 다시 끊어야 합니다. 전화로 받아 적은 번호는 끊기 전에 여기에 적어 보세요.
+받는 쪽이 사업자이면 그 사업자등록번호를 세금계산서에 적어야 하고, 사업자가 아니면 고유번호나 주민등록번호를 적습니다([부가가치세법 제32조](https://www.law.go.kr/법령/부가가치세법/제32조)). 틀리게 적었으면 처음 것을 취소하는 것과 바르게 고친 것을 다시 끊어야 합니다. 전화로 받아 적은 번호는 끊기 전에 여기에 적어 보세요. 거래처가 많으면 [거래처 명단 엑셀을 넣어 한꺼번에](/excel/numbers) 볼 수 있고, 쓰시는 엑셀에 [번호를 검사하는 식](/guide/check-id-numbers-in-excel)을 넣어 두셔도 됩니다.
 
 견적서와 거래명세서는 [휴대폰에서 바로 만들 수 있습니다](/phone/quote).
 
@@ -73,6 +73,9 @@ const description = `
       placeholder="예: 123-45-67890"
       test-id="biz-number-input"
     />
+    <p class="many">
+      번호가 여러 개면 <a href="/excel/numbers">엑셀이나 번호 칸째로 한꺼번에 검사하세요</a>.
+    </p>
 
     <c-card v-if="info.length > 0" mt-5>
       <c-key-value-list :items="info" data-test-id="biz-number-info" />
@@ -87,3 +90,16 @@ const description = `
     <c-markdown :markdown="description" mt-8 />
   </div>
 </template>
+
+<style scoped>
+.many {
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.many a {
+  color: #1b4c9e;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+</style>
