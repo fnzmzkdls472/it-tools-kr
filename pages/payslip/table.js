@@ -81,6 +81,7 @@ const PLAINLY = /^(?:금액|총금액|계산금액|합계금액)$/; // 항목 �
 export function headsOf(rows, work = false) {
   const looks = rows.map(lookAt);
   const heads = [];
+  let before; // 바로 앞에서 본 제목 줄들
   for (let r = 0; r < rows.length; r++) {
     const { known: first, words } = looks[r];
     // '회사명 | 별빛전자 | 지급일자 | 2026-12-31' 처럼 이름표와 값이 번갈아 있는 줄은 제목이 아니다
@@ -111,7 +112,14 @@ export function headsOf(rows, work = false) {
     const counted = ['rate', 'work'].every(kind => kinds.some(x => x.kind === kind)); // '이름 | 시급 | 시간 | 페이' 처럼 돈 칸의 이름을 몰라도
     const small = named && !money.size && (counted || kinds.some(x => ['rate', 'work'].includes(x.kind))) && !rows.slice(from, to + 1).some(cells => cells.some(x => /^(?:항목|항목명|내역|내역명|과목|수당명|명칭)$/.test(bare(x)))) && (counted || rows.slice(from, to + 1).some(cells => cells.some(x => PLAINLY.test(bare(x)))));
     if (work ? !money.size && !small && (named || kinds.some(x => x.key === 'id')) && kinds.some(x => ['work', 'either'].includes(x.kind)) : money.size > 1 || (money.size && named) || small) {
-      heads.push({ from, to, money: money.size, name: kinds.some(x => x.key === 'name') });
+      // '성명 | 지급합계 | 지급' 과 '기본급 | 식대' 사이에 '고정급 | 변동급' 처럼 모르는 말만 적은 줄이 끼어 있어도 한 제목이다. 이름 칸이 앞의 것에만 있으면 잇는다
+      const isNext = before?.name && !named && before.to === from - 1 && to - before.from < DEEP;
+      isNext && heads[heads.length - 1] === before && heads.pop();
+      heads.push({ from: isNext ? before.from : from, to, money: money.size + (isNext ? before.money : 0), name: named || Boolean(isNext) });
+      before = heads[heads.length - 1];
+    }
+    else {
+      before = { from, to, money: money.size, name: named };
     }
     r = to;
   }
