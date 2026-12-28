@@ -263,6 +263,14 @@
       "엑셀로 사업자등록번호·주민등록번호 검사하는 수식 (외국인등록번호, 중복, 앞의 0)"
     ],
     [
+      "/guide/paper-form-to-excel",
+      "종이 양식을 엑셀로 만드는 법, 칸 크기와 계산식, A4 인쇄까지"
+    ],
+    [
+      "/guide/excel-file-cost",
+      "엑셀 양식 제작 비용, 맡기기 전에 볼 것과 견적 문의 글"
+    ],
+    [
       "/guide/how-to-make-staff-schedule",
       "근무표 양식(PDF), 주간 알바 스케줄표와 2027년 월간 근무표"
     ],
@@ -325,6 +333,10 @@
     [
       "/guide/membership-contract-forms",
       "회원가입서 양식, 필라테스·PT 계약서, 환불 신청서(PDF)"
+    ],
+    [
+      "/guide/paper-consent-to-tablet",
+      "동의서와 회원가입서를 태블릿으로 받는 법, 무료 방법부터 전자계약까지"
     ],
     [
       "/guide/enrollment-forms-for-academies",

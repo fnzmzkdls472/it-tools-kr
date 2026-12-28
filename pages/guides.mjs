@@ -5,6 +5,7 @@ import rise from './guide/price-change-notice-for-shops.mjs';
 import gyms from './guide/price-notice-for-gyms.mjs';
 import pets from './guide/pet-shop-consent-forms.mjs';
 import shops from './guide/consent-forms-for-shops.mjs';
+import tablet from './guide/paper-consent-to-tablet.mjs';
 import photo from './guide/photo-and-privacy-consent-forms.mjs';
 import join from './guide/membership-contract-forms.mjs';
 import enroll from './guide/enrollment-forms-for-academies.mjs';
@@ -56,6 +57,8 @@ import hours from './guide/work-hours-in-excel.mjs';
 import punches from './guide/fingerprint-attendance-excel.mjs';
 import resident from './guide/resident-number-looks-wrong.mjs';
 import numbers from './guide/check-id-numbers-in-excel.mjs';
+import cost from './guide/excel-file-cost.mjs';
+import paper from './guide/paper-form-to-excel.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
@@ -77,6 +80,8 @@ export const GUIDES = [
   { ...punches, date: '2026-12-28', files: [], og: 'excel-hours' },
   { ...resident, date: '2026-12-28', files: [], og: 'excel-numbers' }, // 번호 한꺼번에 검사하기(/excel/numbers)로 이어지는 글 둘. 1월부터 3월까지 지급명세서를 낼 때 많이 찾는다
   { ...numbers, date: '2026-12-28', files: [], og: 'excel-numbers' },
+  { ...paper, date: '2026-12-29', files: [], og: 'custom-excel' }, // 종이 양식을 스스로 옮기려는 분이 찾는 글. 엑셀의 메뉴 이름이 바뀌었는지 해마다 본다
+  { ...cost, date: '2026-12-29', files: [], og: 'custom-excel' }, // 맡기려는 분이 찾는 글. 다른 곳의 값은 한 해에 한 번 다시 찾아본다
   { ...schedule, date: '2026-12-23', changed: '2026-12-28', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...asking, date: '2026-12-24', files: [], og: 'parcel-orders' }, // 설 선물 주문을 받을 때 쓰는 글. 해마다 11월에 season 과 closed 의 날짜를 그 해의 설날에 맞춘다
   { ...parcels, date: '2026-12-24', files: [], og: 'excel-orders' }, // 온라인에서 파는 가게를 위한 글 둘. 주문 옮기기(/excel/orders)와 송장번호 붙이기(/excel/tracking)로 이어진다
@@ -93,6 +98,7 @@ export const GUIDES = [
   { ...mask, date: '2026-12-24', files: [], og: 'excel-mask' }, // 엑셀 속 이름·전화번호 가리기(/excel/mask)로 이어지는 글
   { ...gyms, date: '2026-12-24', files: [], paper: ['rates', 'kids'], og: 'gym-price' },
   { ...join, date: '2026-12-23', changed: '2026-12-24', files: [], paper: ['join', 'pt', 'refund', 'rates'], og: 'signup' }, // 새해에 등록이 몰리는 철이라 위에 둔다
+  { ...tablet, date: '2026-12-29', files: [], og: 'custom-sign' }, // 종이로 받던 동의서와 가입서를 태블릿으로. 전자계약 서비스의 값은 한 해에 한 번 다시 찾아본다
   { ...enroll, date: '2026-12-23', changed: '2026-12-25', files: [], paper: ['dojang', 'academy'], og: 'signup' },
   { ...cctv, date: '2026-12-23', files: [], paper: ['sign', 'policy', 'log'], og: 'shop-notice' },
   { ...pets, date: '2026-12-23', files: [], paper: ['pet', 'hotel'], og: 'consent-form' },
