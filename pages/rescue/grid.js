@@ -138,6 +138,7 @@ export async function write(sheets) {
   const paths = all.map((_, i) => `xl/worksheets/sheet${i + 1}.xml`);
   const quoted = name => esc(`'${name.replaceAll('\'', '\'\'')}'`);
   const filters = all.map(({ head, count, columns, merges, calm }, i) => head >= 0 && count > head + 1 && !merges?.length && !calm ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${quoted(names[i])}!$A$${head + 1}:$${letter(columns.length - 1)}$${count}</definedName>` : '').join('');
+  const tops = all.map(({ head, paper }, i) => paper && head >= 0 && head < 5 ? `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${quoted(names[i])}!$1:$${head + 1}</definedName>` : '').join(''); // 인쇄하면 쪽마다 제목 줄이 다시 나온다
   put('[Content_Types].xml', contents('', false).write([
     ['xl/workbook.xml', 'xl/workbook.xml', 'workbook'],
     ['xl/styles.xml', 'xl/styles.xml', 'styleSheet'],
@@ -145,7 +146,7 @@ export async function write(sheets) {
     ['xl/sharedstrings.xml', 'xl/sharedStrings.xml', 'sst'],
   ], { key: 'xl/workbook.xml', type: BOOK.plain }));
   put('_rels/.rels', relsXml([relation('rId1', 'officeDocument', 'xl/workbook.xml')]));
-  put('xl/workbook.xml', `${HEAD}<workbook xmlns="${MAIN}" xmlns:r="${SPACES.r}"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/></bookViews><sheets>${names.map((name, i) => `<sheet name="${esc(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${filters ? `<definedNames>${filters}</definedNames>` : ''}</workbook>`);
+  put('xl/workbook.xml', `${HEAD}<workbook xmlns="${MAIN}" xmlns:r="${SPACES.r}"><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/></bookViews><sheets>${names.map((name, i) => `<sheet name="${esc(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${filters || tops ? `<definedNames>${filters}${tops}</definedNames>` : ''}</workbook>`);
   put('xl/_rels/workbook.xml.rels', relsXml([...paths.map((_, i) => relation(`rId${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`)), relation(`rId${all.length + 1}`, 'styles', 'styles.xml'), relation(`rId${all.length + 2}`, 'sharedStrings', 'sharedStrings.xml')]));
   all.forEach((one, i) => put(paths[i], sheetXml(one, one.batches, { look, words })));
   // 시트를 다 적은 뒤에야 쓰인 모양과 글을 안다. pack 은 차례대로 담으므로 맨 뒤에 둔다
