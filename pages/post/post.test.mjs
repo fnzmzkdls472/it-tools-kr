@@ -4,12 +4,16 @@ import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pages } from '../../scripts/pages.mjs';
 import { BUSINESS, EXCEL_PRICE, LINKED_PRICE, MERGED_PRICE, SITE } from '../config.mjs';
+import { BIZ, PLAIN } from '../guide/check-id-numbers-in-excel.mjs';
+import january from '../guide/january-2027-changes.mjs';
 import { HOLIDAYS } from '../phone/core/holidays.js';
 import { picture } from './post.mjs';
 import { POSTS } from './words.mjs';
 
 const won = n => `${n.toLocaleString('ko-KR')}원`;
 const text = Object.fromEntries(POSTS.map(p => [p.key, p.text]));
+const tools = JSON.parse(readFileSync(new URL('../../src/shown-tools.json', import.meta.url), 'utf-8'));
+const weekday = (year, month, day) => '일월화수목금토'[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
 
 describe('블로그에 올릴 글', () => {
   it('제목은 한눈에 읽히는 길이이고, 이름과 제목이 겹치지 않는다', () => {
@@ -40,8 +44,10 @@ describe('블로그에 올릴 글', () => {
 
   it('값이 사이트의 값과 같다', () => {
     expect(EXCEL_PRICE).toBe(30000); // 글마다 '3만 원부터' 라고 적었다. 값을 바꾸면 아직 안 올린 글도 고친다
-    expect(text.schedule).toContain('3만 원부터');
-    expect(text.leave).toContain('3만 원부터');
+    for (const p of POSTS.filter(x => x.key !== 'order')) {
+      expect(p.text, p.key).toContain('3만 원부터');
+      expect(p.text, p.key).toContain('마음에 들 때만 돈을 내시면 됩니다');
+    }
     for (const price of [EXCEL_PRICE, LINKED_PRICE, MERGED_PRICE]) {
       expect(text.order).toContain(`${won(price)}부터`);
     }
@@ -56,13 +62,38 @@ describe('블로그에 올릴 글', () => {
         for (let day = Number(d); day <= Number(to ?? d); day++) {
           told.add(`2027-${month.padStart(2, '0')}-${String(day).padStart(2, '0')}`);
         }
-        const name = day => '일월화수목금토'[new Date(Date.UTC(2027, month - 1, day)).getUTCDay()];
-        expect([line, week]).toEqual([line, name(d)]);
-        week2 && expect([line, week2]).toEqual([line, name(to)]);
+        expect([line, week]).toEqual([line, weekday(2027, month, d)]);
+        week2 && expect([line, week2]).toEqual([line, weekday(2027, month, to)]);
       }
     }
     const real = Object.keys(HOLIDAYS).filter(day => day.startsWith('2027-'));
     expect([...told].sort()).toEqual(real.sort());
+  });
+
+  it('새해에 바뀌는 숫자가 안내 글의 숫자와 같고, 요일이 맞다', () => {
+    const guide = january.blocks.map(b => b.html).join('').replace(/<[^>]+>/g, '');
+    const told = [...text.january.split('■ 아직 정해지지 않은 것')[0].matchAll(/\d[\d,.]*(?:원|%)/g)].map(m => m[0]);
+    expect(told.length).toBeGreaterThan(20);
+    const own = ['967,000원']; // 이 글에만 있는 숫자
+    expect([...new Set(told)].filter(n => !guide.includes(n) && !own.includes(n))).toEqual([]);
+    expect(1_000_000 * (1 - 0.033)).toBe(967_000);
+    expect(1_000_000 * (1 - 0.022)).toBe(978_000);
+    expect(10_700 * 209).toBe(2_236_300);
+    expect(10_320 * 209).toBe(2_156_880);
+    expect(10_700 * 1.2).toBe(12_840);
+    const days = [...`${text.january}`.matchAll(/^(\d+)월 (\d+)일\((.)\)/gm)];
+    expect(days.length).toBe(6);
+    for (const [line, m, d, week] of days) {
+      expect([line, week]).toEqual([line, weekday(m === '12' ? 2026 : 2027, m, d)]);
+    }
+  });
+
+  it('급여대장 글의 셈이 맞고, 번호 글의 식이 안내 글의 식과 같다', () => {
+    expect(text.payroll).toContain('225,000원');
+    expect(text.payroll).toContain('10시간 × 15,000원 × 1.5');
+    expect(10 * 15_000 * 1.5).toBe(225_000);
+    expect(text.numbers.split('\n')).toContain(PLAIN);
+    expect(text.numbers.split('\n')).toContain(BIZ);
   });
 });
 
@@ -99,7 +130,8 @@ describe.runIf(BUSINESS)('글을 꺼내는 쪽', () => {
       });
       expect(existsSync(new URL(`../assets/${picture(p.key, p.pics.length)}`, import.meta.url))).toBe(false);
       for (const url of [SITE + p.link, ...p.text.match(/https:\/\/\S+/g)]) {
-        expect(names.has(url.slice(SITE.length) || '/'), url).toBe(true);
+        const path = url.slice(SITE.length) || '/';
+        expect(names.has(path) || tools.includes(path), url).toBe(true);
       }
     }
   });
