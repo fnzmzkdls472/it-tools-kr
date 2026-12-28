@@ -1,0 +1,31 @@
+/* 블로그에 올릴 글을 꺼내는 쪽(/post). 색과 단추는 style.css 의 것을 쓴다 */
+.b-all{padding-top:26px;padding-bottom:56px;max-width:720px}
+.b-all [hidden]{display:none!important}
+.b-all h1{font-size:clamp(30px,8.2vw,46px)}
+.b-all .lead{margin-top:12px;color:var(--sub)}
+.b-one{margin-top:28px;padding-top:24px;border-top:2px solid var(--ink)}
+.b-nth{font-weight:800;color:var(--blue)}
+.b-one h2{margin-top:4px;font-size:clamp(23px,6.2vw,30px);line-height:1.4}
+.b-do{list-style:none;margin:20px 0 0;display:grid;gap:18px;counter-reset:b}
+.b-do li{counter-increment:b;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;align-items:center}
+.b-do li::before{content:counter(b);display:grid;place-items:center;place-content:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;font-size:17px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.b-do .btn{width:100%;min-height:58px;font-size:19px}
+.b-do p{grid-column:2;margin-top:7px;font-size:16px;line-height:1.55;color:var(--sub)}
+.b-do .did::before{content:"✓";background:var(--blue)}
+.b-do .did .btn{background:var(--wash);color:var(--deep);box-shadow:inset 0 0 0 1px var(--line)}
+.b-said:empty{display:none}
+.b-said{margin-top:18px;padding:12px 14px;background:var(--yellow);font-weight:700;line-height:1.55}
+.b-hand{display:block;width:100%;margin-top:12px;padding:10px;border:1px solid var(--line);font-size:16px;line-height:1.5}
+.b-see{margin-top:24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.b-see summary{min-height:56px;display:flex;align-items:center;font-weight:700;color:var(--blue);cursor:pointer}
+.b-pics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 18px}
+.b-pics img{display:block;width:100%;height:auto;border:1px solid var(--line)}
+.b-words{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.7;padding-bottom:20px}
+.b-end{margin-top:28px;font-size:20px;font-weight:700}
+.b-list{margin-top:36px;display:grid;gap:10px}
+.b-list h2{font-size:22px}
+.b-list a{display:block;padding:14px 16px;border:1px solid var(--line);color:var(--ink);text-decoration:none;line-height:1.5}
+.b-list a[aria-current]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.b-list b{font-weight:700}
+.b-list small{display:block;font-size:15px;color:var(--sub)}
+.b-list .b-up{color:var(--blue);font-weight:700}
