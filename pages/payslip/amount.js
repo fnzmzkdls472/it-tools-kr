@@ -42,7 +42,7 @@ export function rateIn(x) {
   return Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
 }
 
-// 시간이나 날수: 12.5, '12:30', '12시간 30분', 엑셀이 시각으로 담은 것(1899-12-30 이 0일이다). 비었으면 null, 아니면 NaN
+// 시간이나 날수: 12.5, '12:30', '12시간 30분', '12시30분', '750분', 엑셀이 시각으로 담은 것(1899-12-30 이 0일이다). 비었으면 null, 아니면 NaN
 export function hours(x) {
   if (typeof x === 'number') {
     return Number(x.toFixed(4));
@@ -59,12 +59,25 @@ export function hours(x) {
     const days = (Date.UTC(Number(span[1]), Number(span[2]) - 1, Number(span[3])) - Date.UTC(1899, 11, 30)) / 864e5;
     return Number((days * 24 + Number(span[4] ?? 0) + Number(span[5] ?? 0) / 60).toFixed(4));
   }
-  const [, h, m] = text.match(/^(\d+)(?::| ?시간 ?)(\d{1,2})(?::\d\d| ?분)?$/) ?? [];
+  const [, h, m] = text.match(/^(\d+) ?(?::|시간?|h|hrs?) ?(\d{1,2})(?::\d\d| ?(?:분|m|min))?$/i) ?? [];
   if (h !== undefined) {
     return Number((Number(h) + Number(m) / 60).toFixed(4));
   }
+  const [, only] = text.match(/^(\d[\d,]*(?:\.\d+)?) ?(?:분|min)$/i) ?? [];
+  if (only !== undefined) {
+    return Number((Number(only.replace(/,/g, '')) / 60).toFixed(4));
+  }
   const [, n] = text.match(/^(\d[\d,]*(?:\.\d+)?|\.\d+) ?(?:시간|시|h|hr|hrs|일|회|공수)?$/i) ?? [];
   return n === undefined ? Number.NaN : Number(n.replace(/,/g, ''));
+}
+
+// 숫자만이 아니라 '16시간', '12:30', '2일' 처럼 단위까지 적은 칸. 그 단위. 숫자뿐이거나 시간이 아니면 빈 글
+export function writtenUnit(x) {
+  if (typeof x !== 'string' || !(hours(x) >= 0)) {
+    return '';
+  }
+  const [, last = ''] = flat(x).match(/(:\d\d|시간?|분|min|hrs?|h|m|일|회|공수)$/i) ?? [];
+  return /^(?:1899|19[0-2]\d)-/.test(x.trim()) ? '시간' : !last ? '' : ['일', '회', '공수'].includes(last) ? last : '시간';
 }
 
 // ---- 날짜와 달

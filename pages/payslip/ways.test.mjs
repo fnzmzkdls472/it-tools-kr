@@ -35,6 +35,18 @@ describe('시간과 시급이 적힌 대장', () => {
     });
     expect(ways(some.map(([name, base, food, hours]) => paid(name, base, food, hours, 209000, (base + food + 209000) / 209)))).toEqual(['12시간 × 14,875.6원 × 1.5', '9시간 × 13,918.66원 × 1.5', '16시간 × 13,000원 × 1.5']);
   });
+  it('대장에 적힌 시급을 먼저 쓴다. 적히지 않은 분의 것을 월급으로 셈한 시급으로 섞어 맞추지 않는다', () => {
+    const paid = (name, base, hours, rate, written) => person(name, [['기본급', base, 'base'], ['연장수당', rate * hours * 1.5, 'over']], { work: [['연장시간', hours, 'over']], rate: written ? [['시급', rate, 'hour']] : [] });
+    const mixed = [paid('김보기', 2700000, 16, 12000, true), paid('이하늘', 2600000, 10, 12000, true), paid('박구름', 2900000, 8, 13000, true), paid('최나무', 2299000, 6, 11000, false)];
+    expect(Array.from(findWay(mixed, '연장수당'), ([{ name }, x]) => [name, x.kind, x.rate])).toEqual([['김보기', 'hour', 12000], ['이하늘', 'hour', 12000], ['박구름', 'hour', 13000]]);
+    expect(Array.from(findWay(mixed.slice(3), '연장수당').values(), x => x.kind)).toEqual(['month']); // 아무도 적혀 있지 않으면 셈해 보고, 셈해 본 것이라고 알린다
+  });
+  it('휴일이나 주휴라고만 적힌 칸은 시간과 날을 둘 다 곱해 보고 맞는 쪽으로 적는다', () => {
+    const paid = (label, key, won, word) => [person('김보기', [[label, won, key]], { work: [[word, 2, key]], rate: [['시급', 11000, 'hour']] })];
+    const way = (...x) => said(findWay(paid(...x), x[0]))[0]?.slice(4);
+    expect([way('휴일수당', 'holiday', 264000, '휴일'), way('휴일수당', 'holiday', 33000, '휴일'), way('주휴수당', 'weekly', 176000, '주휴'), way('휴일수당', 'holiday', 250000, '휴일')]).toEqual(['2일 × 8시간 × 11,000원 × 1.5', '2시간 × 11,000원 × 1.5', '2일 × 8시간 × 11,000원', undefined]);
+    expect([way('휴일수당', 'holiday', 264000, '휴일시간'), way('휴일수당', 'holiday', 33000, '휴일일수')]).toEqual([undefined, undefined]); // 단위가 적혀 있으면 다른 쪽은 해 보지 않는다
+  });
   it('맞지 않으면 적지 않는다', () => {
     const odd = people.map(x => ({ ...x, earn: x.earn.map(y => y.key === 'over' ? { ...y, won: y.won + 5000 } : y) }));
     expect(findWay(odd, '연장근로수당').size).toBe(0);

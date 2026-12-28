@@ -1,7 +1,7 @@
 // 한 줄에 항목 하나씩 적은 급여대장: '성명 | 항목 | 금액', '성명 | 구분 | 항목 | 금액', '성명 | 항목 | 지급 | 공제', '성명 | 지급항목 | 금액 | 공제항목 | 금액'. 이름은 첫 줄에만 적기도 한다
 // 한 줄을 한 사람으로 읽으면 기본급만 있고 공제가 없는 명세서가 나간다
-import { hours, won } from './amount.js';
-import { bare, flat, groupOf, isTotal, labelOf, spaced } from './labels.js';
+import { hours, won, writtenUnit } from './amount.js';
+import { bare, flat, groupOf, isTotal, labelOf, spaced, unitIn } from './labels.js';
 import { finish, has, looksName, meaning } from './table.js';
 
 export const NAMED = { firm: '상호', month: '귀속월', payday: '지급일', id: '사번', name: '성명', birth: '생년월일', rrn: '주민등록번호', dept: '부서', rank: '직급' };
@@ -69,7 +69,9 @@ function linesOf(rows, at, { titles, texts, lists, side, who, extras }, items) {
     items.has(name) || items.set(name, { text, groups, ...meaning({ text, groups }) });
     return name;
   };
-  const unitOf = ({ span }) => (texts[span] === '일수' ? '일수' : '시간');
+  // '일수' 칸의 숫자를 시간이라고 적으면 안 된다. '수량' 은 연장과 야간일 때만 시간이다
+  const unitOf = ({ span }) => (texts[span] === '일수' ? '일수' : unitIn(titles[span]) === '분' ? '분' : '시간');
+  const isCounted = ({ span }, text) => texts[span] !== '수량' || ['over', 'night', 'holidayOver'].includes(labelOf(text)?.key);
   // 사번이나 부서 칸에 '합계' 라고 적은 줄은 모두를 더한 것이다
   const totalIn = cells => cells.slice(0, lists[0].item).find((x, c) => c !== side && typeof x === 'string' && isTotal(x));
   let [group, near, month] = ['', '']; // 바로 위에 적은 '지급' 과 '공제'. '소계' 가 무엇을 더한 것인지도 이것으로 안다. 귀속월도 첫 줄에만 적기도 한다
@@ -89,7 +91,7 @@ function linesOf(rows, at, { titles, texts, lists, side, who, extras }, items) {
       const known = side === undefined ? x.sides[k] ?? (isTotal(text) ? near : '') : /합계|총계|^계$/.test(flat(group)) ? '' : group;
       near = SIDES[labelOf(text)?.kind] ?? near;
       const groups = known ? [known] : [];
-      const span = x.span !== undefined && has(cells[x.span]) && hours(cells[x.span]) ? [{ name: nameItem(unitOf(x), [...groups, text]), value: cells[x.span] }] : [];
+      const span = x.span !== undefined && has(cells[x.span]) && hours(cells[x.span]) && isCounted(x, text) ? [{ name: nameItem(unitOf(x), [...groups, text]), value: cells[x.span] }] : [];
       return [{ name: nameItem(text, groups), value: cells[c] }, ...span];
     }));
     const more = extras.filter(c => has(cells[c]) && (isPaid(cells[c]) || hours(cells[c]))).map(c => ({ name: nameItem(spaced(titles[c]), []), value: cells[c], isMore: true }));
@@ -182,6 +184,11 @@ function blocksOf(lines, { isSum, isBase, spanAt }) {
 
 // ---- 이름 없이 적은 합계를 제자리에 놓기
 const addUp = list => list.reduce((n, x) => n + (won(x) || 0), 0);
+// 같은 항목이 두 줄이면 더한다. 시간은 '4시간' 이라고 적혀 있기도 하다
+function added(list) {
+  const unit = list.map(writtenUnit).find(Boolean);
+  return unit ? `${Number(list.reduce((n, x) => n + (hours(x) || 0), 0).toFixed(4))}${unit}` : addUp(list);
+}
 function settle(blocks, { kindOf, isSum }) {
   const people = blocks.filter(isNamed);
   // 합계들(names)이 그분의 항목을 더한 것인지
@@ -262,7 +269,7 @@ export function itemsOf({ rows, merges = [] }) {
     rows: some,
     cells: [...facts.map(x => own[x] ?? ''), ...order.map(([name]) => {
       const got = list.get(name) ?? [];
-      return got.length > 1 ? addUp(got) : got[0] ?? '';
+      return got.length > 1 ? added(got) : got[0] ?? '';
     })],
   });
   return {

@@ -1,7 +1,8 @@
 // 급여대장을 적는 꼴은 여럿이다. 사람마다 시트 하나, 달마다 한 줄, 명세서를 이어 붙인 것, 한 줄에 항목 하나, 다섯 명씩 토막 난 것.
 // 모두 '한 사람이 한 줄' 인 표로 바꿔 놓으면 그다음은 한 가지로 할 수 있다
 import { personLike } from '../mask/words.js';
-import { dayIn, hours, monthIn, won } from './amount.js';
+import { dayIn, hours, monthIn, won, writtenUnit } from './amount.js';
+import { MOST } from './count.js';
 import { factsOf, yearFor } from './facts.js';
 import { NAMED, SIDES, itemsOf, whoOf } from './items.js';
 import { flat, groupOf, isTotal, labelOf, spaced } from './labels.js';
@@ -166,11 +167,12 @@ function pairsOf(rows, low) {
     const kind = labelOf(x)?.kind;
     const right = find(r, c);
     const value = right && rows[right[0]][right[1]];
-    if (right && !(kind === 'who' && r === low) && (isNumber(value) || (kind === 'work' && hours(value)) || (['who', 'firm'].includes(kind) && isValue(value, x) && !INSIDE.test(value)))) {
+    const more = right && find(...right);
+    const next = more && rows[more[0]][more[1]];
+    const isTimed = more && ['earn', 'cut', 'either'].includes(kind) && (typeof value === 'number' ? Math.abs(value) <= MOST : writtenUnit(value)) && isNumber(next) && Math.abs(won(next)) > 999; // '연장수당 | 12시간 | 198,000'
+    if (right && !(kind === 'who' && r === low) && (isNumber(value) || isTimed || (['work', 'either'].includes(kind) && hours(value)) || (['who', 'firm'].includes(kind) && isValue(value, x) && !INSIDE.test(value)))) {
       taken.add(`${right[0]}|${right[1]}`);
-      const more = find(...right);
-      const next = more && rows[more[0]][more[1]];
-      if (more && ['earn', 'cut', 'either'].includes(kind) && typeof value === 'number' && Math.abs(value) < 745 && isNumber(next) && Math.abs(won(next)) > 999) { // '연장수당 | 12 | 198,000'
+      if (isTimed) {
         taken.add(`${more[0]}|${more[1]}`);
         out.push({ label: '시간', upper: x, value, r, c, way: 'side' }, { label: x, value: next, r, c, way: 'side' });
         return;
@@ -183,7 +185,7 @@ function pairsOf(rows, low) {
     // '지급금액' 아래의 값 왼쪽에 '기본급' 이 적혀 있으면 그 값은 기본급이다
     const left = under === undefined ? undefined : rows[under].slice(0, c).filter(has).pop();
     const below = under === undefined || (kind !== 'who' && [...MONEY, 'rate'].includes(labelOf(left)?.kind)) ? '' : rows[under][c]; // '시간급 | 924,000' 의 시간급도
-    if (has(below) && (isNumber(below) || (kind === 'work' && hours(below)) || (kind === 'who' && isValue(below, x)))) {
+    if (has(below) && (isNumber(below) || (['work', 'either'].includes(kind) && hours(below)) || (kind === 'who' && isValue(below, x)))) {
       taken.add(`${under}|${c}`);
       out.push({ label: x, value: below, r, c, way: 'under' });
     }
