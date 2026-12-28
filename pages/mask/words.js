@@ -1,5 +1,11 @@
 // 이름과 번호를 알아보는 데 쓰는 낱말들. 엑셀도 화면도 모른다
 
+// 주민등록번호나 외국인등록번호를 적었다는 말. 이 말이 있는 글에서는 하이픈 없는 열세 자리도 번호로 본다
+export const RESIDENT = /주민|외국인/;
+
+// '９００１０１' 처럼 넓게 적은 숫자와 하이픈을 보통 것으로
+export const narrow = text => /[０-９]/.test(text) ? text.replace(/[０-９－]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)) : text;
+
 // 띄어쓰기와 기호를 뺀 글자만. 낱말을 견줄 때 쓴다
 export const lettersOf = text => (text.match(/\p{L}/gu) ?? []).join('').toLowerCase();
 

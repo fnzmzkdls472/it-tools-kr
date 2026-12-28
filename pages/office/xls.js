@@ -1,5 +1,5 @@
 // 옛 엑셀 파일(.xls)에서 시트와 값만 읽는다. 계산식은 마지막에 계산된 값으로 읽고, 색과 그림은 보지 않는다. [MS-XLS]
-import { Shut, look } from '../check/book.js';
+import { Shut, look, padded } from '../check/book.js';
 import { u16, u32 } from '../check/zip.js';
 import { fromKorean } from '../rescue/letters.js';
 import { dayText } from '../rescue/view.js';
@@ -129,7 +129,7 @@ function readSheet(b, start, { strings, dates, old, letters }) {
   const clock = (n = 0) => `${two(Math.floor(n / 60))}:${two(n % 60)}`; // 날짜 없이 시각이나 시간만 적은 칸
   const day = (value, style) => dates.has(style) && value >= 0 && value < 2958466
     ? value < 1 || dates.long.has(style) ? clock(Math.round(value * 1440)) : dayText(value + dates.shift, value % 1 ? 1 : 0)
-    : dates.zeros.has(style) && Number.isInteger(value) && value >= 0 ? String(value).padStart(dates.zeros.get(style), '0') : value; // '0000' 서식의 7 은 0007 이다
+    : dates.zeros.has(style) && Number.isInteger(value) && value >= 0 ? padded(value, dates.zeros.get(style)) : value; // '0000' 서식의 7 은 0007 이다
   const words = (parts, from) => old ? letters(parts[0].subarray(from + 2, from + 2 + u16(parts[0], from))) : safely(reader([parts[0].subarray(from), ...parts.slice(1)]).string) ?? '';
   for (const [kind, data, parts] of records(b, start)) {
     if (kind === BOF) {

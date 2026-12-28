@@ -1,6 +1,6 @@
 // 이름과 번호를 지어낸 것으로 바꾸거나 별표로 가린다. 글 하나나 숫자 하나만 다루고, 엑셀은 모른다.
 // 같은 이름은 어디에 있든 같은 것으로 바뀐다. 띄어쓰기와 괄호 같은 모양은 그대로 두어서, 잘못 적힌 것은 바꾼 뒤에도 똑같이 잘못되어 있다
-import { AFTER, BEFORE, FOLLOW, PLAIN, SUFFIX, SURNAMES, TITLE, lettersOf, personLike } from './words.js';
+import { AFTER, BEFORE, FOLLOW, PLAIN, RESIDENT, SUFFIX, SURNAMES, TITLE, lettersOf, narrow, personLike } from './words.js';
 
 const LETTER = /\p{L}/u;
 const PIECE = /[^,/·ㆍ・&+;\n\r()[\]{}<>|~:.\-_，、（）]+/g; // 한 칸에 여러 이름을 적을 때 그 사이에 쓰는 것
@@ -23,7 +23,7 @@ function refill(text, digits) {
   });
 }
 const tail = (n, size) => String(n).padStart(size, '0').slice(-size);
-const whole = text => /[\u1100-\u11FF]/.test(text) ? text.normalize('NFC') : text; // 맥에서 온 글은 자음과 모음이 따로 적혀 있기도 하다
+const whole = text => narrow(/[\u1100-\u11FF]/.test(text) ? text.normalize('NFC') : text); // 맥에서 온 글은 자음과 모음이 따로 적혀 있기도 하다
 
 // 글에서 이름이 될 수 있는 토막들: [{ key: 글자만 이은 것, at: 그 글자들의 자리 }]
 // split: '홍길동 김민수'나 '영업부 김민수'처럼 띄어 적은 것에 사람 이름이 있으면 낱말마다 따로 본다
@@ -182,12 +182,14 @@ export function changer({ star = false, taken = () => false, like } = {}) {
   const MOBILE = /(^|[^\d-])((?:\+?82[\s.-]{0,2}0?1|01)[016-9][\s.-]{0,2}\d{3,4}[\s.-]{0,2}\d{4})(?!\d)/g;
   const LAND = /(^|[^\d-])(\(?0(?:2|[3-6][1-5]|70|50\d|80)[)\s.-]{1,2}\d{3,4}[\s.-]{1,2}\d{4})(?!\d)/g;
   const RRN = /(^|\D)(\d{2}(?:0\d|1[0-2])(?:[0-2]\d|3[01])\s?[-–]\s?[1-8]\d{6})(?!\d)/g;
+  // 하이픈 없이 적은 것까지. 바코드나 송장번호와 헷갈려서 이름 칸과, '주민등록번호'라는 말이 있는 글에서만 이것으로 찾는다
+  const BARE = /(^|\D)(\d{2}(?:0\d|1[0-2])(?:[0-2]\d|3[01])[\s.\-–]{0,3}[1-8]\d{6})(?!\d)/g;
   const CARD = /(^|[^\d-])(\d{4}([ -])\d{4}\3\d{4}\3\d{4})(?![\d-])/g;
   const MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
   const mail = text => text.replace(MAIL, all => star ? all.replace(/^(.{1,2})[^@]*/, '$1***') : once(`mail:${all.toLowerCase()}`, () => `user${next('mail')}@example.com`));
-  function patterns(text) {
+  function patterns(text, bare = RESIDENT.test(text)) {
     return (text.includes('@') ? mail(text) : text)
-      .replace(RRN, (_, a, b) => a + refill(b, digits('rrn', digitsOf(b))))
+      .replace(bare ? BARE : RRN, (_, a, b) => a + refill(b, digits('rrn', digitsOf(b))))
       .replace(CARD, (_, a, b) => a + refill(b, digits('card', digitsOf(b))))
       .replace(MOBILE, (_, a, b) => a + phone(b))
       .replace(LAND, (_, a, b) => a + phone(b));
@@ -236,7 +238,7 @@ export function changer({ star = false, taken = () => false, like } = {}) {
   }
 
   // ---- 칸 하나의 글
-  const names = split => text => (made => cores(made, split).reduce(rename, made))(patterns(text));
+  const names = split => text => (made => cores(made, split).reduce(rename, made))(patterns(text, true));
   const groups = (kind, least) => text => text.replace(/\+?\d[\d\s().*-]*\d|\d/g, some => digitsOf(some).length < least ? some : kind === 'phone' ? phone(some) : refill(some, digits(kind, digitsOf(some))));
   const address = (text) => {
     if (!/[가-힣]/.test(text)) {
@@ -280,7 +282,10 @@ export function changer({ star = false, taken = () => false, like } = {}) {
     name: names(true),
     firm: names(false),
     phone: text => contained(mail(groups('phone', 3)(text))),
-    rrn: groups('rrn', 6),
+    rrn: (text) => {
+      const made = digitsOf(text).length > 13 || text.includes('–') ? patterns(text, true) : text; // 전화번호와 한 칸에 적은 것은 따로따로 바꾼다
+      return made === text ? groups('rrn', 6)(text) : made;
+    },
     account: text => (made => cores(made, true).filter(x => !BANK.test(x.key)).reduce(rename, made))(groups('account', 6)(text)),
     card: groups('card', 8),
     bizno: groups('bizno', 10),

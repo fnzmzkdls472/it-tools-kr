@@ -32,6 +32,12 @@ describe('결과 적기', () => {
     expect([sheet.includes('COUNTA(B2:B3)'), sheet.includes('width="30"')]).toEqual([true, true]);
   });
 
+  it('번호가 든 칸도 작업자가 찾아서 보낸다. 칸이 많은 파일에서 화면이 멈추지 않는다', async () => {
+    const { info } = await session(make({ 명단: { rows: ROWS } }), { name: '명단.xlsx' });
+    const { found, others, tried } = structuredClone(info).found; // 작업자가 화면에 보낼 때처럼 베낀다
+    expect([found.map(x => [x.sheet, x.col, x.kind, x.rows.length]), others, tried]).toEqual([[[0, 1, 'biz', 2]], [], new Set()]);
+  });
+
   it('시트 둘에 함께 적는다', async () => {
     const s = await session(make({ 가: { rows: ROWS }, 나: { rows: ROWS } }), { name: '명단.xlsx' });
     const again = await session(await bytesOf((await s.make({ plans: [plan[0], { ...plan[0], sheet: 1 }] })).parts), { name: '명단.xlsx' });
@@ -58,6 +64,39 @@ describe('결과 적기', () => {
     expect([s.info.type, s.info.own, s.info.sheets[0].shut]).toEqual(['xls', false, []]);
   });
 
+  it('CSV의 금액은 숫자로 옮긴다. 번호와 코드, 글이 섞인 칸은 글 그대로다', async () => {
+    const rows = [['상호', '사업자번호', '공급가액', '거래처코드', '비고 금액'], ['별빛상사', '0001234560', '"1,200,000"', '0012', '100'], ['하늘공방', '0001234561', '-3500', '0013', '없음'], ['구름식품', '0008100009', '0', '0014', '']];
+    const s = await session(text(rows), { name: '명단.csv' });
+    const again = await session(await bytesOf((await s.make({ plans: [{ sheet: 0, head: 0, cells: [[0, 5, '검사 결과'], [1, 5, '맞음']] }] })).parts), { name: '명단.xlsx' });
+    expect(again.info.sheets[0].rows.map(x => [1, 2, 3, 4].map(i => x[i] ?? ''))).toEqual([['사업자번호', '공급가액', '거래처코드', '비고 금액'], ['0001234560', 1200000, '0012', '100'], ['0001234561', -3500, '0013', '없음'], ['0008100009', 0, '0014', '']]);
+  });
+
+  it('원 표시가 붙은 금액, 쉼표를 찍은 칸, 0을 줄표로 적은 칸도 숫자로 옮긴다. 계좌번호와 날짜는 글 그대로다', async () => {
+    const rows = [
+      ['사업자번호', '배달료', '실지급액', '전월미수', '원천세(3.3%)', '출자좌수', '12월', '계좌번호', '급여통장', '매출일', '비고'],
+      ['0001234560', '"312,000"', '"₩299,208"', '6171000', '"-10,296"', '100', '"3,300"', '110123000000', '110123000000', '20261226', '1'],
+      ['0001234561', '0', '"\\ 1,000"', ' - ', '-2496', '0', '80', '110123000001', '110123000001', '20261201', '없음'],
+    ];
+    const s = await session(text(rows), { name: '정산.csv' });
+    const again = await session(await bytesOf((await s.make({ plans: [{ sheet: 0, head: 0, cells: [[0, 11, '검사 결과'], [1, 11, '맞음']] }] })).parts), { name: '정산.xlsx' });
+    expect(again.info.sheets[0].rows.slice(1).map(x => x.slice(1, 11))).toEqual([
+      [312000, 299208, 6171000, -10296, 100, 3300, '110123000000', '110123000000', '20261226', '1'],
+      [0, 1000, ' - ', -2496, 0, 80, '110123000001', '110123000001', '20261201', '없음'],
+    ]);
+  });
+
+  it('번호가 없는 시트도 함께 옮기고, 숨긴 시트와 빈 시트는 옮기지 않는다', async () => {
+    const sheets = [{ name: '명단', state: 'visible', rows: ROWS }, { name: '안내', state: 'visible', rows: [['분기마다 봅니다']] }, { name: '옛것', state: 'hidden', rows: ROWS }, { name: '빈것', state: 'visible', rows: [['', '']] }];
+    const { info } = await session(await bytesOf((await fresh(sheets, plan)).parts), { name: '명단.xlsx' });
+    expect(info.sheets.map(x => [x.name, x.rows.length])).toEqual([['명단', 3], ['안내', 1]]);
+  });
+
+  it('파일에 없던 줄에도 적는다', async () => {
+    const s = await session(make({ 명단: { rows: [ROWS[0], [], ROWS[1]] } }), { name: '명단.xlsx' });
+    const again = await session(await bytesOf((await s.make({ plans: [{ sheet: 0, head: 0, cells: [[0, 2, '검사 결과'], [1, 2, '비어 있음'], [2, 2, '맞음'], [4, 2, '비어 있음']] }] })).parts), { name: '명단.xlsx' });
+    expect(again.info.sheets[0].rows.map(x => x[2] ?? '')).toEqual(['검사 결과', '비어 있음', '맞음', '', '비어 있음']);
+  });
+
   it('원래 줄을 고치지 않는다', async () => {
     const sheets = [{ name: '명단', rows: ROWS.map(x => x.slice()) }];
     await fresh(sheets, plan);
@@ -72,5 +111,7 @@ describe('읽지 못한 것', () => {
     const locked = open('orders-smart.xlsx');
     expect((await session(locked, { name: '주문.xlsx' })).info.shut).toBe('password');
     expect((await session(locked, { name: '주문.xlsx', password: '0' })).info.shut).toBe('wrong');
+    const cut = make({ 명단: { rows: ROWS } }); // 받다가 끊긴 엑셀
+    expect((await session(cut.slice(0, cut.length * 0.6), { name: '명단.xlsx' })).info.shut).toBe('torn');
   });
 });

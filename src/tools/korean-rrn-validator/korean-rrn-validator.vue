@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { analyzeRrn, getDigits } from './korean-rrn-validator.service';
+import { analyzeRrn, getDigits, lostZero } from './korean-rrn-validator.service';
 import type { CKeyValueListItems } from '@/ui/c-key-value-list/c-key-value-list.types';
 
 const rawRrn = ref('');
@@ -15,7 +15,7 @@ const info = computed<CKeyValueListItems>(() => {
     return [
       {
         label: '상태',
-        value: `13자리를 적으세요 (지금 ${digits.length}자리)`,
+        value: `13자리를 적으세요 (지금 ${digits.length}자리)${lostZero(digits) ? '. 엑셀에서 복사하셨으면 맨 앞의 0이 빠졌는지 보세요' : ''}`,
         showCopyButton: false,
       },
     ];

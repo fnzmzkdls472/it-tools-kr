@@ -101,7 +101,7 @@ export async function session(bytes, { tell, rest = async () => {} } = {}) {
   // plan: { star: 별표로, on: 고른 묶음의 id, loose: 섞인 번호도, said, extra: 더 적은 말, tabs: 시트 이름도, pictures, notes, name: 파일 이름 }
   const make = async (plan) => {
     const groups = [...got.groups, ...got.others].filter(g => plan.on.includes(g.id));
-    const made = await write(bytes, book, { star: plan.star, groups, loose: plan.loose, said: plan.said, extra: plan.extra, sheets: plan.tabs ? got.sheets : [], pictures: plan.pictures, notes: plan.notes }, { like: fake, taken, rest });
+    const made = await write(bytes, book, { star: plan.star, groups, loose: plan.loose, said: plan.said, extra: plan.extra, sheets: plan.tabs ? got.sheets : [], pictures: plan.pictures, notes: plan.notes, alike: got.alike }, { like: fake, taken, rest });
     const [, base, end] = /^([\s\S]*?)(\.\w+)?$/.exec(plan.name);
     return { ...made, name: `${made.rename(base)} 가림${end ?? '.xlsx'}`, rename: undefined };
   };

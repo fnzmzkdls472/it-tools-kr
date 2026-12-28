@@ -685,7 +685,7 @@ export function listOf({ rows: raw }, { picks = {}, sum: how, view } = {}) {
   const told = cells => marked.map(i => toldIn(cells[i], { way: /방법|수단|방식|구분|종류|유형|형태/.test(titles[i]) && !titles[i].startsWith('영수') })).find(Boolean) ?? (ours < 0 || lasts(text(cells, note)) ? toldIn(text(cells, note), { note: true }) : '');
   const unitIn = (cells, n) => {
     const [a, b] = [wings[n].replace(/동$/, ''), text(cells, unit)];
-    const [, down, room] = b.match(/^(b|지하)?\s*(\d{1,4})$/i) ?? [];
+    const [, down, room] = b.match(/^(b|지하)?\s*0*(\d{1,4})$/i) ?? []; // '00000' 서식의 1101 은 01101 로 온다
     const [, x, y] = b.match(/^([a-z\d]{1,4})\s*-\s*(\d{1,4})$/i) ?? [];
     return a && b ? unitOf(`${a}동 ${b.replace(/호$/, '')}호`) : x ? `${/^\d+$/.test(x) ? Number(x) : x.toLowerCase()}-${Number(y)}` : room ? unitOf(`${down ? '지하 ' : ''}${room}호`) : unitOf(b);
   };

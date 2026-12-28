@@ -122,6 +122,20 @@ describe('신청 칸', () => {
     expect(body.files).toEqual([{ tag: expect.any(String), name: '김가나 외 손님 명단 가림.xlsx', type: TYPE, size: blob.size }]);
   });
 
+  it('주민등록번호처럼 보이는 것이 남으면 한 번 멈추고, 한 번 더 누르면 그대로 바꾼다', async () => {
+    const p = load();
+    await p.pick('명단.xlsx', make({ 명단: { rows: [['연번', '인적사항', '성명'], ...['김보기', '이하늘', '박구름'].map((name, i) => [i + 1, `${name} 900101123456${i} 반장`, name])] } })); // 끝자리가 맞지 않는 번호다
+    await p.until(() => told(p), '알림');
+    await p.press('가리기');
+    await p.until(() => p.document.querySelector('.mask .x-rows'), '고르는 창');
+    await p.press('이대로 바꾸기');
+    await p.until(() => p.text('.mask .x-acts .x-say').startsWith('주민'), '남았다는 말');
+    expect(p.text('.mask .x-acts .x-say')).toBe('주민등록번호처럼 보이는 숫자가 3칸에 남아 있습니다(명단 B2, 명단 B3, 명단 B4). 번호가 맞으면 위에서 그 열을 켜 주세요. 번호가 아니면 한 번 더 누르세요.');
+    await p.press('이대로 바꾸기');
+    await p.until(() => !p.document.querySelector('.mask'), '닫힘');
+    expect(p.text('.picked .name')).toBe('명단 가림.xlsx가렸습니다');
+  });
+
   it('손님 것이 아니면 한 번 더 눌러 그대로 보낸다', async () => {
     const p = load();
     await p.pick('직원.xlsx', LIST);

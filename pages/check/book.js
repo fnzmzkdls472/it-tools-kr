@@ -99,9 +99,21 @@ export function refuse(bytes) {
 
 // ---- 모양: 숫자를 어떻게 보이는지
 const CODES = { 0: 'General', 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 11: '0.00E+00', 12: '# ?/?', 13: '# ??/??', 37: '#,##0', 38: '#,##0', 39: '#,##0.00', 40: '#,##0.00', 41: '#,##0', 42: '#,##0', 43: '#,##0.00', 44: '#,##0.00', 49: '@' };
-// { date: 날짜나 시각인지, text: 글자 칸인지, places: 보이는 소수점 자리. 정해 두지 않았으면 undefined }
+const zerosIn = part => (/^\s*0[0-]*0\s*$/.test(part) ? part.replace(/[^0]/g, '').length : 0); // '0000': 7 이 0007 로 보인다. 사번이나 우편번호다. '000000-0000000' 은 주민등록번호다
+// 서식대로 앞의 0 을 채운다. zeros: 자릿수. 값에 따라 다르면 [나누는 수, 그보다 작을 때, 클 때]
+export function padded(value, zeros) {
+  const size = typeof zeros === 'number' ? zeros : zeros[value > zeros[0] ? 2 : 1];
+  return size ? String(value).padStart(size, '0') : value;
+}
+// { date: 날짜나 시각인지, text: 글자 칸인지, places: 보이는 소수점 자리. 정해 두지 않았으면 undefined, zeros: 앞에 0 을 채워 보이는 자릿수 }
 export function look(code) {
-  const [first] = code.replace(/"[^"]*"|\\.|_.|\*./g, '').replace(/\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, '').split(';');
+  const [first, second = ''] = code.replace(/"[^"]*"|\\.|_.|\*./g, '').replace(/\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, '').split(';');
+  // 사업자등록번호와 주민등록번호를 한 칸에 적는 '[>9999999999]000000-0000000;000-00-00000'
+  const [, sign, edge] = /\[([<>])=?(\d+)\]/.exec(code) ?? [];
+  const sizes = edge ? (sign === '<' ? [first, second] : [second, first]).map(zerosIn) : [];
+  if (sizes.some(Boolean)) {
+    return { places: 0, zeros: [Number(edge), ...sizes] };
+  }
   if (first.trim() === '@') {
     return { text: true };
   }
@@ -114,8 +126,8 @@ export function look(code) {
   if (/E[+-]|\?\/|General|G\/표준/i.test(first)) {
     return {};
   }
-  if (/^\s*0[0-]*0\s*$/.test(first)) { // '0000': 7 이 0007 로 보인다. 사번이나 우편번호다. '000000-0000000' 은 주민등록번호다
-    return { places: 0, zeros: first.replace(/[^0]/g, '').length };
+  if (zerosIn(first)) {
+    return { places: 0, zeros: zerosIn(first) };
   }
   const thousands = /,+(?=[^0#?,]*$)/.exec(first.split('.')[0]) && !/[0#?],[0#?]/.test(first) ? 3 : /,(?=\s*$)/.test(first) ? 3 : 0;
   return { places: (/\.([0#?]+)/.exec(first)?.[1].length ?? 0) + (first.includes('%') ? 2 : 0) - thousands };

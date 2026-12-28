@@ -84,6 +84,12 @@ export function validateChecksum(digits: string): boolean {
   return check === n[12];
 }
 
+// 2000년부터 2009년까지 태어난 분의 번호는 0으로 시작해서, 엑셀이 숫자로 여기면 앞의 0이 사라진다. 0을 채웠을 때 그 사이의 날짜가 되는지 본다
+export function lostZero(raw: string): boolean {
+  const digits = getDigits(raw);
+  return digits.length >= 10 && digits.length <= 12 && Boolean(parseBirthDate(digits.padStart(13, '0'))?.iso.startsWith('200'));
+}
+
 export function analyzeRrn(raw: string): RrnInfo | null {
   const digits = getDigits(raw);
   if (digits.length !== 13) {

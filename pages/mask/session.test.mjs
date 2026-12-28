@@ -57,6 +57,19 @@ describe('찾기: 머리글을 보고', () => {
     expect(found(info).sort()).toEqual(['귀하 1', '담당자 1', '받는 곳 주소 1', '받는 분 1', '전화 1', '주문자 1']);
   });
 
+  it('거래처 카드: 법인등록번호가 옆에 있어도 이름표 줄을 표의 제목 줄로 보지 않는다', async () => {
+    const cards = {
+      가: [['상호', '별빛상사', '법인등록번호', '000011-0000007'], ['개업일', '2020-01-02', '업태', '도매']],
+      나: [['상호', '별빛상사', '법인등록번호'], ['개업일', '2020-01-02', '000011-0000007']],
+      다: [['대표자', '김보기', '법인등록번호', '000011-0000007'], ['자본금', '5000만', '종업원', '6명']],
+    };
+    for (const [name, rows] of Object.entries(cards)) {
+      const { value } = await coverSheets({ [name]: { rows } });
+      expect([value('A1'), value('A2'), value('B2')], name).toEqual([rows[0][0], rows[1][0], rows[1][1]]);
+      expect(value('B1'), name).not.toBe(rows[0][1]);
+    }
+  });
+
   it('근무표: 이름이 옆으로 늘어선 줄', async () => {
     const { info } = await coverSheets({ 근무표: { rows: [['날짜', ...PEOPLE.slice(0, 5)], ...times(7, r => [r, '9-18', '휴무', '9-18', '12-21', '휴무'])] } });
     expect(found(info)).toEqual(['옆으로 적힌 이름 5']);
@@ -82,6 +95,81 @@ describe('찾기: 머리글을 보고', () => {
     const { info, value } = await coverSheets({ 장부: { rows: [['날짜', '내용', '금액'], ['12/1', '홍길동님 3월 회비', 30000], ['12/2', `김예시 고객님 ${phone(1)} 환불`, -30000], ['12/3', '전기 요금', -50000]] } });
     expect(info.said.map(([name]) => name).sort()).toEqual(['김예시', '홍길동']);
     expect([value('B2'), value('B3'), value('B4')]).toEqual([expect.stringMatching(/^[가-힣]{3}님 3월 회비$/), expect.stringMatching(/^[가-힣]{3} 고객님 010-0000-000\d 환불$/), '전기 요금']);
+  });
+});
+
+describe('하이픈 없이 적은 주민등록번호', () => {
+  const rrn = i => `900101123456${i}`; // 모두 끝자리가 맞지 않는 번호다
+  const wide = text => text.replace(/\d/g, d => String.fromCharCode(d.charCodeAt(0) + 0xFEE0));
+  const kept = ({ book }) => book.sheets.flatMap(s => s.value).filter(x => /900101\D{0,3}123456/.test(String(x).normalize('NFKC')));
+  const list = (title, value) => ({ 명단: { rows: [['연번', '성명', title, '연락처'], ...PEOPLE.map((name, i) => [i + 1, name, value(i), phone(i)])] } });
+  const ASK = '여행자보험에 들기 위해 주민등록번호를 적어 주세요 (숫자만)';
+
+  it.each([
+    ['보기 번호가 든 제목', '주민등록번호 (예: 900101-1000000)', rrn],
+    ['설문의 물음이 그대로 제목인 것', ASK, rrn],
+    ['영문을 함께 적은 제목', '주민등록번호\nResident Registration No.', rrn],
+    ['수로 적은 것', ASK, i => Number(rrn(i))],
+    ['빈칸으로 띄어 적은 것', ASK, i => rrn(i).replace(/^\d{6}/, '$& ')],
+    ['넓은 숫자로 적은 것', ASK, i => wide(rrn(i))],
+    ['전화번호와 한 칸에 적은 것', '주민등록번호 / 연락처', i => `${rrn(i)} ${phone(i)}`],
+    ['제목이 낯선 것', '적는 곳', rrn],
+  ])('%s', async (_, title, value) => {
+    for (const star of [false, true]) {
+      const made = await coverSheets(list(title, value), { star });
+      expect([kept(made), made.made.still.count, made.info.groups.find(g => g.kind === 'rrn')?.count]).toEqual([[], 0, 6]);
+    }
+  });
+
+  it('사람마다 다른 번호가 되고, 한 칸에 적은 전화번호도 따로 바뀐다', async () => {
+    const { value } = await coverSheets(list('주민등록번호 / 연락처', i => `${rrn(i)} ${phone(i)}`));
+    expect([value('C2'), value('C3'), value('D2')]).toEqual(['9001011000001 010-0000-0001', '9001011000002 010-0000-0002', '010-0000-0001']);
+  });
+
+  it('성명과 위아래로 적거나 괄호에 넣은 것', async () => {
+    const two = await coverSheets({ 명단: { rows: [['연번', '성명\n(주민등록번호)', '일당'], ...PEOPLE.flatMap((name, i) => [[i + 1, name, 150000], [null, i % 2 ? `(${rrn(i)})` : Number(rrn(i)), null]])] } });
+    expect([kept(two), found(two.info), two.value('B2'), two.value('B5')]).toEqual([[], ['성명 (주민등록번호) 6', '주민등록번호 6'], '김가나', '(9001011000002)']);
+    const one = await coverSheets({ 명단: { rows: [['연번', '성명(주민등록번호)', '일당'], ...PEOPLE.map((name, i) => [i + 1, `${name}(${rrn(i)})`, 150000])] } });
+    expect([kept(one), one.value('B2')]).toEqual([[], '김가나(9001011000001)']);
+  });
+
+  it('수로 적어 앞의 0이 둘이나 셋 빠진 번호도 가린다', async () => {
+    const { value, info } = await coverSheets(list('주민등록번호', i => [13323000000, 1323000000][i] ?? Number(rrn(i)))); // 2000년 13월 32일과 1월 32일. 없는 날이다
+    expect([info.groups.find(g => g.kind === 'rrn').count, value('C2'), value('C3')]).toEqual([6, 11011000001, 1011000002]);
+  });
+
+  it('비고에 주민번호라고 적은 것도 바꾼다', async () => {
+    const { value, info } = await coverSheets({ 명단: { rows: [['성명', '비고'], ['홍길동', `주민번호 ${rrn(1)} 확인함`], ['김예시', '서류를 아직 받지 못함']] } });
+    expect([value('B2'), info.mixed.count]).toEqual(['주민번호 9001011000001 확인함', 1]);
+  });
+
+  it('가리지 못한 것은 어디에 남았는지 알리고, 그 열을 켤 수 있다', async () => {
+    const sheets = { 명단: { rows: [['연번', '인적사항', '일당'], ...PEOPLE.map((name, i) => [i + 1, `${name} ${rrn(i)} 반장`, 150000])] } };
+    const first = await coverSheets(sheets);
+    expect([kept(first).length, first.made.still]).toEqual([6, { count: 6, at: ['명단 B2', '명단 B3', '명단 B4'] }]);
+    const column = first.info.others.find(x => x.title === '명단 B열');
+    const second = await coverSheets(sheets, { on: [column.id] });
+    expect([kept(second), second.made.still.count]).toEqual([[], 0]);
+    const digits = await coverSheets({ 명단: { rows: [['번호', '품목', '값'], [rrn(1), '가', 1], ['12', '나', 2], ['13', '다', 3], ['14', '라', 4]] } }); // 숫자뿐인 글도 켤 수 있어야 한다
+    expect([digits.made.still.at, digits.info.others.map(x => x.title)]).toEqual([['명단 A2'], ['번호']]);
+  });
+
+  it('바코드와 주문번호, 표 위에 적은 안내는 주민등록번호로 보지 않는다', async () => {
+    const goods = await coverSheets({ 재고: { rows: [['품명', '바코드', '주문번호', '번호'], ...[5, 6, 7].map(i => [`연필 ${i}`, `880111500000${i}`, `260101123456${i}`, '8801115000006'])] } });
+    expect([found(goods.info), goods.info.mixed.count, goods.made.still.count, goods.value('B2'), goods.value('C2')]).toEqual([[], 0, 0, '8801115000005', '2601011234565']);
+    const said = await coverSheets({ 명단: { rows: [['※ 주민등록번호는 지급명세서를 내는 데에만 쓰고 바로 지웁니다'], [], ['사번', '성명', '부서'], ...PEOPLE.map((name, i) => [202601 + i, name, '영업부'])] } });
+    expect([found(said.info), said.value('A4')]).toEqual([['성명 6'], 202601]);
+  });
+});
+
+describe('제목 줄은 이름처럼 생겼어도 그대로 둔다', () => {
+  it.each(['원아명', '라이더명', '수급자명', '어르신', '봉사자명', '신랑'])('%s', async (title) => {
+    const { value, made, info } = await coverSheets({ 명부: { rows: [[`2026학년도 ${title} 명부`], ['번호', title, '반', '연락처'], ...PEOPLE.map((name, i) => [i + 1, name, '새싹반', phone(i)])] } }, { name: `2026학년도 ${title} 명부.xlsx` });
+    expect([value('A1'), value('B2'), value('B3'), made.name, found(info)[0]]).toEqual([`2026학년도 ${title} 명부`, title, '김가나', `2026학년도 ${title} 명부 가림.xlsx`, '이름 같은 것 6']);
+  });
+  it('성처럼 생긴 글자로 시작하는 제목이 나란히 있어도 옆으로 적힌 이름으로 보지 않는다', async () => {
+    const { info, value } = await coverSheets({ 명부: { rows: [['번호', '주주명', '주식수', '지분율', '주소'], ...PEOPLE.map((name, i) => [i + 1, name, 100, 0.1, ROADS[i]])] } });
+    expect([found(info), value('B1'), value('C1'), value('D1')]).toEqual([['이름 같은 것 6', '주소 6'], '주주명', '주식수', '지분율']);
   });
 });
 

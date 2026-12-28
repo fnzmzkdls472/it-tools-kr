@@ -11,7 +11,7 @@ afterEach(after);
 
 const rowsOf = async (file, at = 0) => (await readFile(file.bytes, { name: file.name, rest: async () => {} })).sheets[at].rows;
 const SHOPS = [['상호', '대표', '사업자등록번호'], ['별빛상사', '김보기', '000-12-34560'], ['하늘공방', '이하늘', '000-12-34561'], ['구름식품', '박구름', '000-12-3456'], ['나무제과', '최나무', '']];
-const STAFF = [['성명', '주민등록번호', '지급액'], ['김보기', '900101-1234567', 100], ['이하늘', '901332-2345678', 200], ['박구름', '210101-3234567', 300], ['최나무', '900101-5234567', 400]];
+const STAFF = [['성명', '주민등록번호', '지급액'], ['김보기', '900101-1234567', 100], ['이하늘', '901332-2345678', 200], ['박구름', '210101-3000000', 300], ['최나무', '900101-5234567', 400]];
 
 describe('본보기', () => {
   it('다시 볼 줄을 까닭마다 모아 보이고, 결과를 적은 파일을 준다', async () => {
@@ -31,7 +31,7 @@ describe('본보기', () => {
     const rows = await rowsOf(file);
     const at = rows[1].indexOf('검사 결과');
     expect(at).toBeGreaterThan(2);
-    expect([rows[2][at], rows[3][at], rows[5][at], rows[16][at]]).toEqual(['맞음', '맞음, 같은 번호가 1줄에 또 있음', '확인: 검사 숫자가 맞지 않습니다. 사업자등록증과 견주어 보세요', '비어 있음']);
+    expect([rows[2][at], rows[3][at], rows[5][at], rows[16][at]]).toEqual(['맞음', '맞음, 같은 번호가 모두 2번 적혀 있음', '확인: 검사 숫자가 맞지 않습니다. 사업자등록증과 견주어 보세요', '비어 있음']);
     expect([p.asked.length, p.window.sessionStorage.length]).toEqual([1, 0]);
     p.result.querySelector('.fixit a.btn').addEventListener('click', event => event.preventDefault());
     p.result.querySelector('.fixit a.btn').click(); // 본보기에서 본 것은 신청 칸에 옮기지 않는다
@@ -156,16 +156,27 @@ describe('읽지 못하는 파일', () => {
     const p = load();
     await p.pick('매출.xlsx', book([['날짜', '금액'], ['2026-12-01', 1000]]));
     expect(p.title()).toBe('번호가 든 칸을 찾지 못했습니다');
+    expect(p.text()).toContain('번호 하나를 여러 칸에 나누어 적으셨으면 한 칸에 이어 적어 넣어 주세요.');
   });
 
   it('비밀번호가 걸린 파일은 비밀번호를 묻는다', async () => {
     const p = load();
     await p.pick('주문.xlsx', open('orders-smart.xlsx'));
     expect(p.title()).toBe('비밀번호를 적어 주세요');
-    p.by('word').value = '0';
-    p.result.querySelector('form').dispatchEvent(new p.window.Event('submit', { bubbles: true, cancelable: true }));
+    const enter = () => {
+      p.by('word').value = '0';
+      p.result.querySelector('form').dispatchEvent(new p.window.Event('submit', { bubbles: true, cancelable: true }));
+    };
+    const from = Date.now();
+    enter();
     await p.until(() => p.text().includes('비밀번호가 맞지 않습니다.'));
-  });
+    const took = Date.now() - from;
+    enter(); // 여는 사이에 붙여 넣기 화면을 열면, 다 연 다음에도 적던 글이 그대로 있다
+    p.document.getElementById('paste').click();
+    p.by('pasted').value = '000-12-34560';
+    await settle(took * 2 + 200);
+    expect(p.by('pasted')?.value).toBe('000-12-34560');
+  }, 60000); // 비밀번호를 십만 번 섞어 보는 파일이라, 컴퓨터가 바쁘면 오래 걸린다
 });
 
 describe('휴대폰', () => {
