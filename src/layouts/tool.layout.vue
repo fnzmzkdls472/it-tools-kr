@@ -100,6 +100,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/phone/shop-notice', text: '가게에 붙일 안내문을 그림과 A4로 만들기' },
   ],
   '/eta-calculator': [
+    { href: '/excel/work-hours', text: '출근과 퇴근 시각을 붙여 넣으면 일한 시간을 세어 주는 도구' },
     { href: '/phone/vehicle-log', text: '계기판만 적으면 모이는 휴대폰 차량 운행일지' },
   ],
   '/math-evaluator': [
@@ -114,6 +115,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
   ],
   '/korean-salary-calculator': [
     { href: '/excel/payslips', text: '급여대장 엑셀로 직원마다 임금명세서 만들기' },
+    { href: '/excel/work-hours', text: '출퇴근 기록으로 직원마다 일한 시간, 연장, 밤 시간 세기' },
     { href: '/calc/withholding', text: '프리랜서 3.3%, 2.2% 계산기' },
     { href: '/calc/annual-leave', text: '직원 연차가 며칠인지, 연차수당은 얼마인지 계산하기' },
     { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },

@@ -17,6 +17,7 @@ export const DUES = [
   ['/phone/tuition-certificate', '명단으로 교육비납입증명서 만들기'],
 ];
 export const PAY = [
+  ['/excel/work-hours', '출퇴근 기록에서 일한 시간 세기'],
   ['/excel/payslips', '급여대장으로 임금명세서 만들기'],
   ['/excel/payroll', '명세서까지 나오는 급여대장 엑셀'],
   ['/guide/how-to-write-payslips', '임금명세서 쓰는 법과 빈 양식'],
@@ -31,6 +32,6 @@ export const sellTools = wide => links(SELL_LINKS, wide);
 // 회비나 수강료를 받는 곳이 달마다 쓰는 것
 export const dueTools = wide => links(DUES, wide);
 // 직원에게 월급을 주는 곳이 달마다 쓰는 것
-export const payTools = wide => links(PAY.slice(0, 2), wide); // 안내 글은 첫 화면 아래의 '서류 쓰는 법' 에 있다
+export const payTools = wide => links(PAY.slice(0, 3), wide); // 안내 글은 첫 화면 아래의 '서류 쓰는 법' 에 있다
 // own: 지금 보고 있는 쪽의 주소(저를 가리키지 않는다)
-export const excelTools = own => links([...FIX_LINKS, DUES[0], PAY[0], ...SELL_LINKS].filter(([path]) => path !== own));
+export const excelTools = own => links([...FIX_LINKS, DUES[0], PAY[0], PAY[1], ...SELL_LINKS].filter(([path]) => path !== own));

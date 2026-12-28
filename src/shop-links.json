@@ -115,6 +115,10 @@
         [
           "/excel/payroll",
           "급여대장과 임금명세서"
+        ],
+        [
+          "/excel/attendance",
+          "출퇴근 기록부"
         ]
       ]
     },
@@ -144,6 +148,10 @@
         [
           "/excel/deposits",
           "통장 입금내역과 명단 맞춰 보기"
+        ],
+        [
+          "/excel/work-hours",
+          "출퇴근 기록에서 일한 시간 세기"
         ],
         [
           "/excel/payslips",
@@ -237,6 +245,14 @@
     [
       "/guide/payslips-from-payroll-excel",
       "급여대장 엑셀 하나로 임금명세서를 사람마다 뽑는 법: 찾는 식과 한 번에 인쇄"
+    ],
+    [
+      "/guide/work-hours-in-excel",
+      "엑셀 근무시간 계산 수식, 자정 넘긴 퇴근과 쉬는 시간, 밤 10시부터 6시까지"
+    ],
+    [
+      "/guide/fingerprint-attendance-excel",
+      "지문인식기 출퇴근 엑셀 정리하는 법, 한 줄에 하나씩 찍힌 기록을 하루 한 줄로"
     ],
     [
       "/guide/resident-number-looks-wrong",

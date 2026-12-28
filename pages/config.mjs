@@ -40,7 +40,7 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 export const TOOLS_CHANGED = '2026-12-25'; // 옛 도구 쪽이 함께 쓰는 틀을 바꾼 날
 export const CHANGED = {
   '/': '2026-12-28',
-  '/forms': '2026-12-26',
+  '/forms': '2026-12-28',
   '/custom': '2026-12-23',
   '/custom/phone': '2026-12-23',
   '/custom/sign': '2026-12-24',
@@ -65,8 +65,10 @@ export const CHANGED = {
   '/excel/deposits': '2026-12-25',
   '/excel/payslips': '2026-12-28',
   '/excel/numbers': '2026-12-28',
+  '/excel/work-hours': '2026-12-28',
+  '/excel/attendance': '2026-12-28',
   '/excel/payroll': '2026-12-28',
-  '/excel/schedule': '2026-12-26',
+  '/excel/schedule': '2026-12-28',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-28',
   '/calc/annual-leave': '2026-12-24',
