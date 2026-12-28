@@ -1,6 +1,7 @@
 // 화면에 보일 말. 급여가 맞는지, 법에 맞는지는 말하지 않는다. 대장에 적힌 숫자끼리 맞는지만 말한다
 import { josa } from '../phone/core/josa.js';
 import { comma, short, closed as shut } from '../ship/words.js';
+import { unnumbered } from './amount.js';
 
 export { comma, short };
 export const won = n => `${n < 0 ? '-' : ''}${comma(Math.abs(n))}원`;
@@ -53,7 +54,7 @@ export function offText({ off }) {
     cuts: ({ there, here }) => `공제 항목을 더하면 ${won(here)}인데 대장의 공제액 계는 ${won(there)}입니다.`,
     net: ({ there, here }) => `지급에서 공제를 빼면 ${won(here)}인데 대장의 실지급액은 ${won(there)}입니다.`,
     minus: ({ here }) => `지급보다 공제가 많아 실지급액이 ${won(here)}이 됩니다.`,
-    lost: ({ label, text }) => `${quote(label)} 칸에 적힌 ${josa(quote(text), '을', '를')} 금액으로 읽지 못했습니다.`,
+    lost: ({ label, text }) => `${quote(label)} 칸에 적힌 ${josa(quote(unnumbered(text) || '번호'), '을', '를')} 금액으로 읽지 못했습니다.`,
   };
   return off.map(x => say[x.what](x)).join(' ');
 }
@@ -68,6 +69,28 @@ export function movedText(list) {
 export function lumpText(list) {
   const names = list.map(quote).join(', ');
   return `${josa(names, '은', '는')} 여러 가지를 한 칸에 적은 것입니다. 명세서에는 뺀 것을 하나씩 적게 되어 있으니, 대장에서 국민연금, 건강보험, 고용보험, 소득세처럼 나누어 적은 다음 다시 넣어 주세요.`;
+}
+
+const cells = list => listing(list.map(quote), n => `${n}칸`);
+// 대장에는 적혀 있는데 명세서에 넣지 않은 칸. veiled 엑셀에서 숨긴 칸, left 합계에 없는 칸, was 지난번에 고른 대로 뺀 칸. 까닭이 여러 가지면 하나로 묶는다
+export function leftText({ veiled = [], left = [], was = [] }) {
+  const all = [[veiled, '엑셀에서 숨긴 칸'], [left, '대장의 합계에 없음'], [was, '지난번에 고르신 대로']].filter(([list]) => list.length);
+  if (all.length > 1) {
+    return `명세서에 넣지 않은 칸이 있습니다: ${listing(all.flatMap(([list, why]) => list.map(x => `${quote(x)}(${why})`)), n => `${n}칸`)}. 준 돈이나 뺀 돈이면 칸의 뜻을 골라 주세요. `;
+  }
+  return [
+    veiled.length && `엑셀에서 숨긴 칸에 적힌 금액은 명세서에 넣지 않았습니다: ${cells(veiled)}. 넣으시려면 칸의 뜻을 골라 주세요. `,
+    left.length && `${cells(left)} 칸은 대장의 합계에 들어 있지 않아 명세서에 넣지 않았습니다. 준 돈이나 뺀 돈이면 칸의 뜻을 골라 주세요. `,
+    was.length && `지난번에 고르신 대로 명세서에 넣지 않은 칸: ${cells(was)}. 넣으시려면 칸의 뜻을 바꿔 주세요. `,
+  ].find(Boolean) ?? '';
+}
+// 합계가 없는 대장에서 지난번에 고른 뜻으로 읽은 칸. list: [[이름, 'earn' | 'cut']]
+export function trustText(list) {
+  return `지난번에 고르신 대로 읽은 칸: ${listing(list.map(([x, side]) => `${quote(x)}(${side === 'cut' ? '뺀 돈' : '준 돈'})`), n => `${n}칸`)}. 합계가 없는 대장이라 맞춰 볼 수 없으니, 이번에도 맞는지 보아 주세요. `;
+}
+// 실지급액에 경비를 더해서 통장에 넣은 대장. more: 더한 칸들
+export function paidText({ text, more }) {
+  return `${josa(quote(text), '은', '는')} ${more.length ? `실지급액에 ${josa(cells(more), '을', '를')} 더한 돈입니다.` : '실지급액과 다릅니다.'} 명세서에는 실지급액만 적으니, 통장에 넣으신 돈과 다르게 보일 수 있습니다.`;
 }
 
 // 명세서의 파일 이름. 달을 모르면 뺀다

@@ -334,7 +334,7 @@ function tableInfo(seen, kinds, hidden, lines) {
     count.set(key, nth + 1);
     return nth ? `${key}#${nth + 1}` : key;
   });
-  const own = Object.fromEntries(names.map((name, i) => [i, kinds[name]]).filter(x => x[1]?.kind).map(([i, { kind, key }]) => [i, { kind, key }]));
+  const own = Object.fromEntries(names.map((name, i) => [i, kinds[name]]).filter(x => x[1]?.kind).map(([i, { kind, key, beyond }]) => [i, { kind, key, beyond }]));
   const columns = given.columns.map((x, i) => (kinds[names[i]]?.called ? { ...x, called: kinds[names[i]].called } : x));
   const proof = prove({ ...given, columns }, own);
   // 제목이 빈 칸에 손님이 지어 준 이름도 대장에 적힌 이름처럼 뜻을 알아본다. '연장수당' 이라고 지었으면 계산방법도 적어야 한다
@@ -509,15 +509,15 @@ function commonDay(people, flip) {
 // 시트들 → 고를 수 있는 묶음들. 한 묶음이 한 달치다. 가장 그럴듯한 것이 맨 앞이다
 // 우리가 나눠 주는 급여대장 엑셀. 같은 달의 같은 금액이 여러 시트에 있어서 '급여대장' 만 읽는다
 const OURS = ['적는 곳', '급여대장', '명세서', '모두 인쇄'];
+export const isOurs = sheets => OURS.every(x => sheets.some(y => y.name === x));
 // 잘못 적은 줄이 있으면 그분은 '급여대장' 에서 빠지고 위쪽에 이렇게 적힌다. 몇 줄이 빠졌는지
 const shortIn = rows => Number(rows.slice(0, 6).flat().map(x => String(x ?? '').match(/^고칠 줄 (\d+)개가 빠져 있습니다$/)?.[1]).find(Boolean) ?? 0);
 
-// kinds: 손님이 고친 칸의 뜻 { 칸 이름: { kind, key } }, lines: 직원인지 더한 줄인지 손님이 알려 준 것, today: 오늘
+// kinds: 손님이 고친 칸의 뜻 { 칸 이름: { kind, key, called 빈 제목에 적어 준 이름, beyond 합계 밖의 돈이라고 했는지 } }, lines: 직원인지 더한 줄인지 손님이 알려 준 것, today: 오늘
 export function packsOf(sheets, { file = '', today, kinds = {}, lines = {} }) {
   const shown = sheets.filter(x => x.state === 'visible');
-  const isOurs = OURS.every(x => sheets.some(y => y.name === x));
-  const some = isOurs ? sheets.filter(x => x.name === '급여대장') : shown.length ? shown : sheets;
-  const short = isOurs ? shortIn(some[0].rows) : 0;
+  const some = isOurs(sheets) ? sheets.filter(x => x.name === '급여대장') : shown.length ? shown : sheets;
+  const short = isOurs(sheets) ? shortIn(some[0].rows) : 0;
   const read = some.map((sheet, at) => ({ at, name: sheet.name, hidden: sheet.hidden ?? [], ...readSheet(sheet, { sheet: sheet.name, file, today }) })).filter(x => x.tables.length);
   const packs = bind(read).flatMap(({ name, sheets: joined, tables: given, hidden, at, twice = [] }) => {
     const tables = leaveSums(given.filter(x => isPicked(x, lines)).map(table => tableInfo(table, kinds, new Set(hidden), lines)));
