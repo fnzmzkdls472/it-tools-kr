@@ -52,6 +52,8 @@ import deposits from './guide/match-bank-deposits-in-excel.mjs';
 import dues from './guide/unpaid-fee-message.mjs';
 import payslip from './guide/how-to-write-payslips.mjs';
 import payslips from './guide/payslips-from-payroll-excel.mjs';
+import hours from './guide/work-hours-in-excel.mjs';
+import punches from './guide/fingerprint-attendance-excel.mjs';
 import resident from './guide/resident-number-looks-wrong.mjs';
 import numbers from './guide/check-id-numbers-in-excel.mjs';
 
@@ -71,9 +73,11 @@ export const GUIDES = [
   { ...deposits, date: '2026-12-25', files: [], og: 'excel-deposits' }, // 회비와 수강료를 받는 곳을 위한 글 둘. 통장과 명단 맞춰 보기(/excel/deposits)로 이어진다
   { ...dues, date: '2026-12-25', files: [], og: 'fee-message' },
   { ...payslips, date: '2026-12-26', changed: '2026-12-28', files: ['payroll'], og: 'excel-payslips' },
+  { ...hours, date: '2026-12-28', files: ['attendance'], paper: 'clock', og: 'excel-hours' }, // 출퇴근 기록 세기(/excel/work-hours)로 이어지는 글 둘
+  { ...punches, date: '2026-12-28', files: [], og: 'excel-hours' },
   { ...resident, date: '2026-12-28', files: [], og: 'excel-numbers' }, // 번호 한꺼번에 검사하기(/excel/numbers)로 이어지는 글 둘. 1월부터 3월까지 지급명세서를 낼 때 많이 찾는다
   { ...numbers, date: '2026-12-28', files: [], og: 'excel-numbers' },
-  { ...schedule, date: '2026-12-23', changed: '2026-12-26', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
+  { ...schedule, date: '2026-12-23', changed: '2026-12-28', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...asking, date: '2026-12-24', files: [], og: 'parcel-orders' }, // 설 선물 주문을 받을 때 쓰는 글. 해마다 11월에 season 과 closed 의 날짜를 그 해의 설날에 맞춘다
   { ...parcels, date: '2026-12-24', files: [], og: 'excel-orders' }, // 온라인에서 파는 가게를 위한 글 둘. 주문 옮기기(/excel/orders)와 송장번호 붙이기(/excel/tracking)로 이어진다
   { ...tracking, date: '2026-12-24', files: [], og: 'excel-tracking' },

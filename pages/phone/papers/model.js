@@ -37,6 +37,7 @@ const CALLED = {
   push: { name: '회사 이름' },
   leave: { name: '회사 이름' },
   leaves: { name: '회사 이름' },
+  clock: { name: '회사 이름' },
   payslip: { name: '회사 이름' },
   payroll: { name: '회사 이름' },
   car: { name: '상호' },

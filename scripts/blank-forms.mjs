@@ -25,6 +25,7 @@ import { PAY_CSS, payroll, payslip } from './blank-pay.mjs';
 import { PROOF_CSS, proof } from './blank-proof.mjs';
 import { SAFETY_CSS, lesson, risk, rule, tbm } from './blank-safety.mjs';
 import { SIGNUP_CSS, academy, dojang, gym, pilates, refund } from './blank-signup.mjs';
+import { TIME_CSS, attendance } from './blank-time.mjs';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'pages', 'assets', 'files');
 const face = async (name, weight) => `@font-face{font-family:P;font-weight:${weight};src:url(data:font/woff2;base64,${(await readFile(join(process.argv[2], `Pretendard-${name}.woff2`))).toString('base64')})}`;
@@ -775,6 +776,7 @@ const FORMS = [
   ['leave-notice-blank.pdf', '연차 유급휴가 사용 촉진 통지서 빈 양식: 1차, 사용 계획서, 2차, 노무 수령 거부, 주는 법', leaveNotice()],
   ['leave-one-blank.pdf', '연차 사용 대장 빈 양식, 한 사람에 한 장', leaveOne()],
   ['leave-all-blank.pdf', '직원 연차 현황 빈 양식, 모든 직원의 한 해', leaveAll()],
+  ['attendance-record-blank.pdf', '출퇴근 기록부 빈 양식, 한 사람의 한 달, 여러 사람의 하루, 네 사람의 한 달', attendance()],
   ['payslip-blank.pdf', '임금명세서 빈 양식, 한 장짜리와 반 장짜리', payslip()],
   ['payroll-blank.pdf', '급여대장 빈 양식, 한 달에 여러 사람과 한 사람의 한 해(근로기준법 시행규칙 별지 제17호서식 임금대장)', payroll()],
   ['safety-risk-blank.pdf', '위험성평가표 빈 양식', risk(wide)],
@@ -792,7 +794,7 @@ function linkOf(name) {
 }
 
 const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
-const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${PAY_CSS}${PROOF_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
+const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${PAY_CSS}${TIME_CSS}${PROOF_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
 // 벽에 붙이는 것은 틀의 높이가 정해져 있어, 넘친 글이 테두리나 맨 아래 주소를 덮는다. 덮은 것이 있으면 그 글을 돌려준다
 function covered() {
   return [...document.querySelectorAll('.sign, .letter, .facility, .proved, .leave, .leave>section, .pay, .pay>section')].flatMap((frame) => {
@@ -825,11 +827,11 @@ for (const [name, title, body] of FORMS.filter(f => !only || only === '--own' ||
     await page.close();
     continue;
   }
-  // 빈칸이 오천 개인 근무표는 칸마다 이름표를 붙이면 열 배로 무거워진다
-  await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !name.startsWith('staff') }));
+  // 빈칸이 오천 개인 근무표와 천 개인 출퇴근 기록부는 칸마다 이름표를 붙이면 일곱 배에서 열 배로 무거워진다
+  await writeFile(join(out, name), await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: !/^(?:staff|attendance)/.test(name) }));
   // 안내 글에 보여 줄 작은 그림. 용량은 따로 줄여서 올린다
-  // 근무표는 둘째 쪽인 1월을, 주문서와 접수증, 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서, 임금명세서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지, 급여대장, 달력처럼 적는 점검표는 가로라서 한 쪽을 다 보인다
-  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary|leave-all|payroll|safety-risk|check-(?!vending|fridge|toilet))/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup|leave|payslip|safety|check)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
+  // 근무표는 둘째 쪽인 1월을, 주문서와 접수증, 마감 양식, CCTV 서류, 휴무 안내문, 가격 안내문, 운행기록부, 동의서, 가입서, 출퇴근 기록부, 임금명세서는 위쪽 절반만 보여 준다. 영상 관리대장과 운행일지, 급여대장, 달력처럼 적는 점검표는 가로라서 한 쪽을 다 보인다
+  const [width, height, y] = name.startsWith('staff') ? [1123, 794, 794] : /^(?:cctv-log|vehicle-diary|leave-all|payroll|safety-risk|check-(?!vending|fridge|toilet))/.test(name) ? [1123, 785, 0] : /^(?:order|till|cctv|claim|closed|open|away|price|vehicle|consent|signup|leave|attendance|payslip|safety|check)/.test(name) ? [794, 555, 0] : [794, 1123, 0];
   await page.setViewport({ width, height });
   await writeFile(join(out, '..', 'img', name.replace('-blank.pdf', '-form.png').replace('quote-form-form', 'quote-form')), await page.screenshot({ clip: { x: 0, y, width, height } }));
   await page.close();
