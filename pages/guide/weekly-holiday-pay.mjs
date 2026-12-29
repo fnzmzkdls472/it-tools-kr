@@ -2,7 +2,7 @@
 // 딱 집어 말한 글을 찾지 못한 것: 해가 바뀌는 주의 주휴수당에 어느 해의 시급을 쓰는지. 그래서 우리가 세는 법이라고 적는다
 // 식은 모두 LibreOffice 로 셈해 표의 답과 견주었다. 진짜 엑셀에서는 아직 열어 보지 않았다
 import { table as answers, day, h } from '../clock/probe.mjs';
-import { ASK, LAST, RULING, WAGE, YEAR, answer, box, law, monthPay, restHours, restPay, table, weekPay, won } from '../wage/pay.mjs';
+import { ASK, LAST, RULING, WAGE, YEAR, answer, box, card, law, monthPay, restHours, restPay, table, weekPay, won } from '../wage/pay.mjs';
 
 // 주휴 시트: A 이름, B 그 주의 월요일, C 한 주에 정한 시간, D 그 주에 나오기로 한 날 수, E 나온 날 수, F 주휴수당. 식은 둘째 줄에 적는다
 export const CAME = '=SUMPRODUCT(--(COUNTIFS(기록!$B$2:$B$2000,A2,기록!$A$2:$A$2000,B2+{0,1,2,3,4,5,6},기록!$F$2:$F$2000,">0")>0))'; // E2 하루에 두 줄이 있어도 한 번만 센다
@@ -41,7 +41,8 @@ export default {
 <li><b>왜 5로 나누나요?</b><br>하루 8시간씩 닷새 일하는 사람이 하루치인 8시간을 받는 것에 맞춘 것입니다. 한 주에 이틀이나 사흘만 나와도 5로 나눕니다(${RULING}). 하루 8시간씩 이틀이면 16시간이니 8시간이 아니라 3.2시간입니다.</li>
 <li><b>40시간을 넘게 일해도</b><br>8시간까지입니다. 40시간을 넘은 시간은 넣지 않습니다.</li>
 <li><b>몇 시간인지는 정한 시간으로 봅니다</b><br>근로계약서에 적은 한 주 시간입니다. 그 주만 대신 나와서 더 일한 시간은 넣지 않습니다.</li>
-</ul>`,
+</ul>
+${card('feed-wage-week.png', `${YEAR}년 주휴수당 표 그림. 시급이 ${won(WAGE)}일 때 ${[15, 20, 25, 30, 40].map(x => `한 주 ${x}시간은 ${won(restPay(x))}`).join(', ')}`)}`,
     },
     {
       id: 'when',

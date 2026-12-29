@@ -56,4 +56,8 @@ export function box({ title, text, img, size: [width, height], alt, note }) {
     : '';
 }
 
+// 표를 옮겨 담은 정사각형 그림. 휴대폰에 저장해 두거나 보내기 좋게 표 아래에 둔다. 그림 속의 수는 여기서 고쳐지지 않으니, 해가 바뀌면 그림을 새 이름으로 다시 만들고 나서 DRAWN 을 고친다
+export const DRAWN = 2027;
+export const card = (img, alt) => `<figure class="seen whole" style="max-width:440px"><img src="img/${img}" width="1080" height="1080" alt="${alt}" loading="lazy"><figcaption>휴대폰에서 길게 누르면 저장하거나 보낼 수 있습니다.</figcaption></figure>`;
+
 export const ASK = '<p>이 글은 노무 상담이 아닙니다. 우리 가게에 어떻게 맞는지는 고용노동부(국번 없이 1350)에 물어보세요.</p>';

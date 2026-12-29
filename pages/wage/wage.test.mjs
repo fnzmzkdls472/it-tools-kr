@@ -9,13 +9,14 @@ import { YEAR_RATES } from '../../src/tools/korean-salary-calculator/korean-sala
 import { parse, show } from '../check/formula.js';
 import { since } from '../check/names.js';
 import { BUSINESS, SHELF } from '../config.mjs';
-import { guidePath } from '../guide.mjs';
+import { guidePath, story } from '../guide.mjs';
+import { GUIDES } from '../guides.mjs';
 import * as seollal from '../guide/holiday-pay-seollal.mjs';
 import * as monthly from '../guide/part-time-monthly-pay.mjs';
 import * as under from '../guide/under-five-employees.mjs';
 import * as weekly from '../guide/weekly-holiday-pay.mjs';
 import { HOLIDAYS } from '../phone/core/holidays.js';
-import { LAST, RATES, WAGE, YEAR, cuts, monthPay, restPay } from './pay.mjs';
+import { DRAWN, LAST, RATES, WAGE, YEAR, cuts, monthPay, restPay } from './pay.mjs';
 
 const FOUR = [['주휴수당', weekly], ['알바 월급', monthly], ['5명 미만', under], ['설날', seollal]].map(([name, m]) => [name, guidePath(m.default), m]);
 const [WEEKLY, MONTHLY, UNDER, SEOLLAL] = FOUR.map(x => x[1]);
@@ -256,6 +257,31 @@ describe('갈리는 것과 찾지 못한 것', () => {
   it('저희가 세는 법이라고 적는다', () => {
     ['이 주를 딱 집어 말한 고용노동부의 글은 찾지 못했습니다', '저희는 10,700원으로 셈하고'].forEach(x => expect(read(WEEKLY)).toContain(x));
     expect(read(MONTHLY)).toContain('고용보험의 80만 원과 1%는 2027년 1월 1일부터이고, 2026년 12월 29일 국무회의에서 정해졌습니다');
+  });
+});
+
+describe('표 그림', () => {
+  it.each([...FOUR.map(x => x[1]), '/guide/january-2027-changes'])('%s 에 한 장 있고, 그림 설명의 수가 모두 글에 있다', (path) => {
+    const drawn = [...open(path).querySelectorAll('main article figure.seen img')];
+    expect(drawn).toHaveLength(1);
+    const [file] = drawn[0].getAttribute('src').slice(2).split('?');
+    expect(existsSync(new URL(`../assets${file}`, import.meta.url)), file).toBe(true);
+    const text = read(path);
+    const told = drawn[0].alt.match(/[\d,.]*\d(?:원|%|시간|명)/g);
+    expect(told.length).toBeGreaterThan(1);
+    told.forEach(x => expect(text, x).toContain(x));
+    expect(story(GUIDES.find(g => guidePath(g) === path))).toContain(`src="https://too-liz.com/s${file}?v=`); // 글 목록(rss.xml)에도 그림이 간다
+  });
+
+  it('해가 바뀌면 그림도 새로 만든다', () => expect(DRAWN).toBe(YEAR));
+
+  it('글마다 대표 그림이 있다', () => {
+    GUIDES.forEach((g) => {
+      const facts = [...open(guidePath(g)).querySelectorAll('script[type="application/ld+json"]')].map(x => JSON.parse(x.textContent));
+      const { image } = facts.find(x => x['@type'] === 'Article');
+      expect(image).toMatch(/^https:\/\/too-liz\.com\/s\/img\/og-[\w-]+\.png\?v=/);
+      expect(existsSync(new URL(`../assets${new URL(image).pathname.slice(2)}`, import.meta.url)), image).toBe(true);
+    });
   });
 });
 

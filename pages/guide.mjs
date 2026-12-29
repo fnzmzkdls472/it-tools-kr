@@ -53,15 +53,16 @@ export function guide(g) {
   const sold = SHELF && g.blocks.some(({ html }) => html.includes(`href="${SHELF.path}"`)); // 글 안에서 파는 급여 엑셀을 이미 알렸으면 끝에 또 적지 않는다
   const at = GUIDES.indexOf(g);
   const others = [...GUIDES.slice(at + 1), ...GUIDES.slice(0, at)]; // 다음 글부터 차례로
+  const og = g.og ?? g.files[0] ?? 'home';
   return shell({
     title: g.title,
     desc: g.desc,
     path,
-    og: g.og ?? g.files[0] ?? 'home',
+    og,
     script: g.blocks.some(({ html }) => html.includes('data-copy')) ? app : '', // 글 복사 단추는 문구를 모은 글에 있다
     jsonld: [
       crumbLd(g.h1, path),
-      { '@context': 'https://schema.org', '@type': 'Article', 'headline': g.h1, 'description': g.desc, 'inLanguage': 'ko', 'datePublished': g.date, 'dateModified': g.changed ?? g.date, 'mainEntityOfPage': SITE + path, 'author': { '@type': 'Organization', 'name': '오토플로우', 'url': `${SITE}/about` }, 'publisher': { '@type': 'Organization', 'name': 'too-liz', 'url': `${SITE}/` } },
+      { '@context': 'https://schema.org', '@type': 'Article', 'headline': g.h1, 'description': g.desc, 'image': SITE + asset(`img/og-${og}.png`), 'inLanguage': 'ko', 'datePublished': g.date, 'dateModified': g.changed ?? g.date, 'mainEntityOfPage': SITE + path, 'author': { '@type': 'Organization', 'name': '오토플로우', 'url': `${SITE}/about` }, 'publisher': { '@type': 'Organization', 'name': 'too-liz', 'url': `${SITE}/` } },
       ...(g.faq?.length ? [faqLd(g.faq)] : []),
     ],
     body: `<article class="wrap">
