@@ -140,6 +140,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
   ],
 };
 const links = computed(() => nextLinks[route.path] ?? []);
+const TOP = 3; // 도구 위에는 셋까지만 둔다. 더 있으면 휴대폰에서 도구가 아래로 밀리니 나머지는 도구 아래에 둔다
 
 // 카카오톡 안에서는 파일이 받아지지 않는 일이 있어, 파일을 받는 도구에 다른 브라우저로 여는 줄을 둔다. 카카오톡에서만 보인다(index.html 이 표시해 둔다)
 const kakaoLink = computed(() => ['/image-to-pdf', '/qrcode-generator', '/wifi-qrcode-generator'].includes(route.path)
@@ -171,7 +172,7 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
           {{ toolDescription }}
         </div>
 
-        <a v-for="link in links" :key="link.href" class="excel-link" :href="link.href">{{ link.text }}</a>
+        <a v-for="link in links.slice(0, TOP)" :key="link.href" class="excel-link" :href="link.href">{{ link.text }}</a>
         <a v-if="kakaoLink" class="excel-link kakao-link" :href="kakaoLink">카카오톡 안에서는 파일이 받아지지 않을 수 있습니다. 여기를 눌러 다른 브라우저로 여세요.</a>
       </div>
     </div>
@@ -179,6 +180,10 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
     <div class="tool-content">
       <slot />
     </div>
+
+    <nav v-if="links.length > TOP" class="tool-more" aria-label="이어서 쓰는 것">
+      <a v-for="link in links.slice(TOP)" :key="link.href" class="excel-link" :href="link.href">{{ link.text }}</a>
+    </nav>
   </BaseLayout>
 </template>
 
@@ -195,6 +200,28 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
     flex: 0 1 600px;
     min-width: 0;
   }
+}
+
+.excel-link {
+  display: block;
+  margin-top: 18px;
+  padding: 12px 14px;
+  background: #fff0a1;
+  border-left: 4px solid #1b4c9e;
+  color: #15233c;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+
+  + .excel-link {
+    margin-top: 8px;
+  }
+}
+
+.tool-more {
+  max-width: 600px;
+  margin: 32px auto 0;
 }
 
 .tool-layout {
@@ -229,23 +256,6 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
       margin: 0;
 
       opacity: 0.8;
-    }
-
-    .excel-link {
-      display: block;
-      margin-top: 18px;
-      padding: 12px 14px;
-      background: #fff0a1;
-      border-left: 4px solid #1b4c9e;
-      color: #15233c;
-      font-weight: 600;
-      line-height: 1.5;
-      text-decoration: underline;
-      text-underline-offset: 4px;
-
-      + .excel-link {
-        margin-top: 8px;
-      }
     }
 
     .kakao-link {
