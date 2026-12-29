@@ -241,6 +241,7 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 @media (max-width:479px){.text table{font-size:14.5px}.text th,.text td{padding-left:8px;padding-right:8px}}
 @media (max-width:374px){.text th,.text td{padding-left:6px;padding-right:6px}}
 @media (max-width:359px){.text table{font-size:14px}.text th,.text td{padding-left:4px;padding-right:4px}}
+@media (max-width:429px){.text .wons{font-size:13.5px;letter-spacing:-.02em}.text .wons th{font-size:13px}.text .wons th,.text .wons td{padding-left:5px;padding-right:5px}}
 .text .days{table-layout:fixed;min-width:342px}
 .text .days th,.text .days td{padding:8px 2px;border-left:1px solid var(--line);text-align:center}
 .text .days th:last-child{width:17%}
