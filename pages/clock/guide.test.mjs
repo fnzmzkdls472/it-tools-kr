@@ -31,7 +31,11 @@ function open(path) { // 다른 쪽은 볼 때에만 읽는다
   typeof page === 'string' && docs.set(path, new JSDOM(page).window.document);
   return docs.get(path);
 }
-const read = path => written(open(path).querySelector('main article').textContent); // 아래의 다른 글 목록은 뺀다
+function read(path) { // 아래의 다른 글 목록과, 파는 급여 엑셀을 알리는 줄(pages/shelf 에서 따로 본다)은 뺀다
+  const box = open(path).querySelector('main article').cloneNode(true);
+  box.querySelectorAll('a[href="/excel/staff-pay"]').forEach(a => a.closest('p').remove());
+  return written(box.textContent);
+}
 function tables(path, id) { // id 인 소제목 아래의 표들. 제목 줄은 뺀 칸의 글
   const found = [];
   for (let x = open(path).getElementById(id).nextElementSibling; x && x.tagName !== 'H2'; x = x.nextElementSibling) {

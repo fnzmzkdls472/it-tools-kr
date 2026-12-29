@@ -66,7 +66,7 @@ import paper from './guide/paper-form-to-excel.mjs';
 export const GUIDES = [
   { ...greetings, date: '2026-12-24', files: [], og: 'greeting' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 해마다 11월에 notice/words.js 의 YEAR 를 고치고 양 그림(2027년)을 그 해의 띠로 바꾼다
   { ...january, date: '2026-12-23', changed: '2026-12-29', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
-  { ...payslip, date: '2026-12-26', changed: '2026-12-28', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
+  { ...payslip, date: '2026-12-26', changed: '2026-12-29', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
   { ...proof, date: '2026-12-25', files: [], paper: 'proof', og: 'tuition' }, // 연말정산 철이 지나면(3월) 학원 양식(enroll) 아래로 내린다. 해마다 12월에 글의 YEAR 와 보기 그림의 해를 고친다
   { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
   { ...tbm, date: '2026-12-24', files: [], paper: ['tbm', 'lesson'], og: 'safety' },
@@ -75,8 +75,8 @@ export const GUIDES = [
   { ...rise, date: '2026-12-24', files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다
   { ...deposits, date: '2026-12-25', files: [], og: 'excel-deposits' }, // 회비와 수강료를 받는 곳을 위한 글 둘. 통장과 명단 맞춰 보기(/excel/deposits)로 이어진다
   { ...dues, date: '2026-12-25', files: [], og: 'fee-message' },
-  { ...payslips, date: '2026-12-26', changed: '2026-12-28', files: ['payroll'], og: 'excel-payslips' },
-  { ...hours, date: '2026-12-28', files: ['attendance'], paper: 'clock', og: 'excel-hours' }, // 출퇴근 기록 세기(/excel/work-hours)로 이어지는 글 둘
+  { ...payslips, date: '2026-12-26', changed: '2026-12-29', files: ['payroll'], og: 'excel-payslips' },
+  { ...hours, date: '2026-12-28', changed: '2026-12-29', files: ['attendance'], paper: 'clock', og: 'excel-hours' }, // 출퇴근 기록 세기(/excel/work-hours)로 이어지는 글 둘
   { ...punches, date: '2026-12-28', files: [], og: 'excel-hours' },
   { ...resident, date: '2026-12-28', files: [], og: 'excel-numbers' }, // 번호 한꺼번에 검사하기(/excel/numbers)로 이어지는 글 둘. 1월부터 3월까지 지급명세서를 낼 때 많이 찾는다
   { ...numbers, date: '2026-12-28', files: [], og: 'excel-numbers' },

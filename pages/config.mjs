@@ -42,8 +42,8 @@ const STAFF_PAY = {
   name: '직원·알바 급여 엑셀 2027',
   price: 25000,
   where: '그로블',
-  from: '2026년 12월 30일', // 이용약관의 파는 파일 대목이 적용되는 날. 여는 날에 맞춘다
-  url: process.env.SHELF_URL ?? '',
+  from: '2026년 12월 29일', // 이용약관의 파는 파일 대목이 적용되는 날. 여는 날에 맞춘다
+  url: process.env.SHELF_URL ?? 'https://groble.im/products/t7ruUh',
 };
 export const SHELF = BUSINESS && STAFF_PAY.url ? STAFF_PAY : null;
 export const SOON = BUSINESS && !STAFF_PAY.url ? STAFF_PAY : null; // 아직 팔지 않는 것
@@ -55,13 +55,13 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 // 여기에 없는 도구는 TOOLS_CHANGED 로 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
 export const TOOLS_CHANGED = '2026-12-25'; // 옛 도구 쪽이 함께 쓰는 틀을 바꾼 날
 export const CHANGED = {
-  '/': '2026-12-28',
+  '/': '2026-12-29',
   '/forms': '2026-12-28',
   '/custom': '2026-12-23',
   '/custom/phone': '2026-12-23',
   '/custom/sign': '2026-12-24',
   '/custom/excel': '2026-12-25',
-  '/terms': '2026-12-23',
+  '/terms': '2026-12-29',
   '/privacy': '2026-12-28',
   '/phone/monthly-statement': '2026-12-23',
   '/phone/work-report': '2026-12-23',
@@ -79,11 +79,11 @@ export const CHANGED = {
   '/excel/orders': '2026-12-24',
   '/excel/tracking': '2026-12-24',
   '/excel/deposits': '2026-12-25',
-  '/excel/payslips': '2026-12-28',
+  '/excel/payslips': '2026-12-29',
   '/excel/numbers': '2026-12-28',
-  '/excel/work-hours': '2026-12-28',
-  '/excel/attendance': '2026-12-28',
-  '/excel/payroll': '2026-12-28',
+  '/excel/work-hours': '2026-12-29',
+  '/excel/attendance': '2026-12-29',
+  '/excel/payroll': '2026-12-29',
   '/excel/staff-pay': '2026-12-29',
   '/excel/schedule': '2026-12-28',
   '/calc/vat': '2026-12-23',
