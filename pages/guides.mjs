@@ -25,6 +25,10 @@ import quote from './guide/how-to-write-quote.mjs';
 import work from './guide/work-completion-report.mjs';
 import stock from './guide/minimum-stock-level.mjs';
 import january from './guide/january-2027-changes.mjs';
+import weekly from './guide/weekly-holiday-pay.mjs';
+import monthly from './guide/part-time-monthly-pay.mjs';
+import under from './guide/under-five-employees.mjs';
+import seollal from './guide/holiday-pay-seollal.mjs';
 import risk from './guide/risk-assessment-for-small-business.mjs';
 import tbm from './guide/tbm-log-for-small-sites.mjs';
 import greetings from './guide/new-year-greetings-for-shops.mjs';
@@ -66,6 +70,10 @@ import paper from './guide/paper-form-to-excel.mjs';
 export const GUIDES = [
   { ...greetings, date: '2026-12-24', files: [], og: 'greeting' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 해마다 11월에 notice/words.js 의 YEAR 를 고치고 양 그림(2027년)을 그 해의 띠로 바꾼다
   { ...january, date: '2026-12-23', changed: '2026-12-29', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
+  { ...weekly, date: '2026-12-29', files: ['payroll'], og: 'wage-weekly' }, // 여기부터 넷은 파는 급여 엑셀(/excel/staff-pay)로 이어지는 급여 글. 셈은 wage/pay.mjs 에 모아 두었다. 해마다 12월에 시급과 요율을 고친다
+  { ...monthly, date: '2026-12-29', files: ['payroll'], og: 'wage-month' },
+  { ...under, date: '2026-12-29', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
+  { ...seollal, date: '2026-12-29', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
   { ...payslip, date: '2026-12-26', changed: '2026-12-29', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
   { ...proof, date: '2026-12-25', files: [], paper: 'proof', og: 'tuition' }, // 연말정산 철이 지나면(3월) 학원 양식(enroll) 아래로 내린다. 해마다 12월에 글의 YEAR 와 보기 그림의 해를 고친다
   { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
@@ -82,7 +90,7 @@ export const GUIDES = [
   { ...numbers, date: '2026-12-28', files: [], og: 'excel-numbers' },
   { ...paper, date: '2026-12-29', files: [], og: 'custom-excel' }, // 종이 양식을 스스로 옮기려는 분이 찾는 글. 엑셀의 메뉴 이름이 바뀌었는지 해마다 본다
   { ...cost, date: '2026-12-29', files: [], og: 'custom-excel' }, // 맡기려는 분이 찾는 글. 다른 곳의 값은 한 해에 한 번 다시 찾아본다
-  { ...schedule, date: '2026-12-23', changed: '2026-12-28', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
+  { ...schedule, date: '2026-12-23', changed: '2026-12-29', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...asking, date: '2026-12-24', files: [], og: 'parcel-orders' }, // 설 선물 주문을 받을 때 쓰는 글. 해마다 11월에 season 과 closed 의 날짜를 그 해의 설날에 맞춘다
   { ...parcels, date: '2026-12-24', files: [], og: 'excel-orders' }, // 온라인에서 파는 가게를 위한 글 둘. 주문 옮기기(/excel/orders)와 송장번호 붙이기(/excel/tracking)로 이어진다
   { ...tracking, date: '2026-12-24', files: [], og: 'excel-tracking' },

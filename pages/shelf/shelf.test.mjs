@@ -150,7 +150,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('급여 도구 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/staff-pay.html' && html.includes('/excel/staff-pay')).map(([name]) => name).sort();
-    expect(near).toEqual(['excel/attendance.html', 'excel/payroll.html', 'excel/payslips.html', 'excel/work-hours.html', 'guide/how-to-write-payslips.html', 'guide/january-2027-changes.html', 'guide/payslips-from-payroll-excel.html', 'guide/work-hours-in-excel.html', 'index.html', 'terms.html']);
+    expect(near).toEqual(['excel/attendance.html', 'excel/payroll.html', 'excel/payslips.html', 'excel/work-hours.html', 'guide/holiday-pay-seollal.html', 'guide/how-to-write-payslips.html', 'guide/january-2027-changes.html', 'guide/part-time-monthly-pay.html', 'guide/payslips-from-payroll-excel.html', 'guide/under-five-employees.html', 'guide/weekly-holiday-pay.html', 'guide/work-hours-in-excel.html', 'index.html', 'terms.html']);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toContain('25,000원'));
   });
 
