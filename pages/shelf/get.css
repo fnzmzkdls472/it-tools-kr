@@ -1,0 +1,14 @@
+/* 사신 파일을 받는 화면(/get). 색과 단추는 style.css 의 것을 쓴다 */
+#get{padding-top:34px;padding-bottom:70px}
+#get [hidden]{display:none!important}
+#get h1{font-size:clamp(31px,8vw,46px);text-wrap:balance}
+#get h2{margin-top:52px;font-size:26px}
+#get .lead,#get>p{margin-top:14px;max-width:38em}
+#get>.btn{margin-top:22px}
+#get .get{gap:20px}
+#get .get div>p{margin-top:8px}
+#get .outway{margin-top:20px;max-width:560px}
+#get .said{font-weight:700;color:var(--blue)}
+#get .said:empty{display:none}
+#get .letter{display:block;width:100%;margin-top:10px;padding:10px;border:1px solid var(--line);font-size:16px;word-break:break-all}
+#get a[href^="mailto:"]{overflow-wrap:anywhere}

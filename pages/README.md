@@ -31,3 +31,10 @@
 
 - 엑셀 파일(`assets/files/`)은 오토플로우가 만들었습니다. 가게나 회사에서 쓰는 것은 자유이고, 그대로 되파는 것은 안 됩니다. 도구 모음의 GPL-3.0 과는 따로입니다.
 - 글꼴은 Pretendard 와 나눔명조에서 쓰는 글자만 덜어 낸 것이고, 둘 다 SIL Open Font License 1.1 을 따릅니다. 원문은 `assets/font/OFL.txt` 에 있습니다.
+
+## 파는 엑셀
+
+- `shelf.mjs`: 파는 엑셀을 알리는 쪽. `config.mjs` 의 `STAFF_PAY.url`(결제를 맡는 곳의 상품 쪽 주소)이 비어 있으면 만들지 않고 어디에서도 잇지 않습니다. 연 모양을 보려면 `SHELF_URL=https://… node scripts/pages.mjs` 로 짓습니다.
+- `shelf/`: 사신 분이 파일을 받는 쪽(`/get/열쇠`). 파는 일을 그만두어도 남깁니다.
+- 파는 파일과 열쇠는 저장소에 넣지 않습니다. `scripts/shelf-pack.mjs` 로 잠근 것만 따로 둔 가지에 넣습니다. 고친 파일을 낼 때 전에 쓴 열쇠를 주면 받는 주소가 그대로입니다.
+- `assets/files/staff-pay-trial.xlsx` 는 맛보기입니다.

@@ -2,7 +2,7 @@
 // 적은 근거: 근로기준법 제48조 제2항, 시행령 제27조의2(명세서에 적을 여섯 가지), 별표 1(4명 이하에도 적용), 제11조(함께 사는 친족만 쓰는 곳과 가사 사용인 빼고)
 // 여기서는 손님이 정한 숫자를 사람마다 나누어 적기만 한다. 급여를 셈하거나 맞는지 보아 주는 것처럼 쓰지 않는다(공인노무사법 제2조, 제27조)
 import { BUSINESS, EXCEL_PRICE, LINKED_PRICE, MERGED_PRICE } from './config.mjs';
-import { PAY, excelTools } from './excel-tools.mjs';
+import { PAY, SOLD, excelTools } from './excel-tools.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell, won } from './lib.mjs';
 import { bundle } from './phone/build.mjs';
 
@@ -59,7 +59,7 @@ const PAID = [
   ['여러 매장이나 여러 파일을 하나로 모으기', MERGED_PRICE],
 ];
 
-const NEAR = [...PAY.filter(([path]) => path !== PATH), ['/guide/payslips-from-payroll-excel', '엑셀 식으로 직접 만드는 법']];
+const NEAR = [...PAY.filter(([path]) => path !== PATH), ['/guide/payslips-from-payroll-excel', '엑셀 식으로 직접 만드는 법'], ...SOLD];
 
 const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s => `<li>${s}</li>`).join('')}</ul>`;
 

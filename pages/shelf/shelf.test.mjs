@@ -1,0 +1,190 @@
+// @vitest-environment node
+// 파는 엑셀: 잠근 파일이 원래대로 열리는지, 팔기 전에는 어디에도 보이지 않는지, 파는 동안에는 알려야 할 것이 모두 있는지
+import { Buffer } from 'node:buffer';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import process from 'node:process';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { YEAR_RATES } from '../../src/tools/korean-salary-calculator/korean-salary-calculator.service';
+import { BUSINESS } from '../config.mjs';
+import { newKey } from '../phone/form/lock.js';
+import { idOf, keyIn, linkOf, load, seal, unseal } from './seal.js';
+
+const SELLER = 'https://www.groble.im/products/XXXX';
+const bytes = length => Uint8Array.from({ length }, (_, i) => (i * 7 + (i >> 5)) % 256);
+
+describe('잠그고 열기', () => {
+  it('잠근 것을 열면 원래 파일 그대로다', async () => {
+    const key = newKey();
+    for (const length of [0, 1, 4096, 300001]) {
+      const locked = await seal(bytes(length), key);
+      expect(locked.length).toBeGreaterThan(length);
+      expect(Buffer.compare(Buffer.from(await unseal(locked, key)), Buffer.from(bytes(length)))).toBe(0);
+    }
+  });
+
+  it('같은 파일도 잠글 때마다 다르고, 안의 글이 비치지 않는다', async () => {
+    const key = newKey();
+    const text = new TextEncoder().encode('이하늘 000-81-00009 '.repeat(50));
+    const [a, b] = [await seal(text, key), await seal(text, key)];
+    expect(Buffer.compare(Buffer.from(a), Buffer.from(b))).not.toBe(0);
+    expect(Buffer.from(a).includes(Buffer.from('이하늘'))).toBe(false);
+  });
+
+  it('다른 열쇠, 바뀐 글자, 덜 받은 파일은 열리지 않는다', async () => {
+    const key = newKey();
+    const locked = await seal(bytes(5000), key);
+    const touched = locked.slice();
+    touched[200] ^= 1;
+    await expect(unseal(locked, newKey())).rejects.toThrow();
+    await expect(unseal(touched, key)).rejects.toThrow();
+    await expect(unseal(locked.slice(0, -1), key)).rejects.toThrow();
+    await expect(unseal(new TextEncoder().encode('<!doctype html><title>없는 쪽</title>'), key)).rejects.toThrow();
+  });
+
+  it('파일의 이름은 열쇠에서 나오고, 이름만 보고는 서로 이어지는지 알 수 없다', async () => {
+    const key = newKey();
+    const ids = await Promise.all([0, 1, 2].map(n => idOf(key, n)));
+    ids.forEach(id => expect(id).toMatch(/^[0-9a-f]{32}$/));
+    expect(new Set(ids).size).toBe(3);
+    expect(await idOf(key, 1)).toBe(ids[1]);
+    expect(await idOf(newKey(), 1)).not.toBe(ids[1]);
+  });
+
+  it('메신저가 주소 뒤에 붙인 글자는 버리고, 잘린 주소는 받지 않는다', () => {
+    const key = newKey();
+    const path = new URL(linkOf('https://too-liz.com', key)).pathname;
+    expect(keyIn(path)).toBe(key);
+    [`${path}/`, `${path}%EC%9D%84`, `${path}.`, `${path})`].forEach(p => expect(keyIn(p)).toBe(key));
+    [path.slice(0, -1), '/get', '/get/', `/f/${key}`].forEach(p => expect(keyIn(p)).toBe(''));
+  });
+});
+
+describe('받아서 열기', () => {
+  const key = newKey();
+  const answer = (body, status = 200) => vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status })));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('번호로 받아서 연다', async () => {
+    answer(await seal(bytes(900), key));
+    expect(await load(key, 2)).toEqual(bytes(900));
+    expect(fetch.mock.calls[0][0]).toBe(`/s/f/${await idOf(key, 2)}.bin`);
+  });
+
+  it('없는 파일과 끊긴 인터넷을 갈라서 알린다', async () => {
+    answer('없음', 404);
+    await expect(load(key, 0)).rejects.toMatchObject({ code: 'gone' });
+    answer('고장', 503);
+    await expect(load(key, 0)).rejects.toMatchObject({ code: 'offline' });
+    answer((await seal(bytes(900), key)).slice(0, 500));
+    await expect(load(key, 0)).rejects.toMatchObject({ code: 'offline' });
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('끊김');
+    }));
+    await expect(load(key, 0)).rejects.toMatchObject({ code: 'offline' });
+  });
+});
+
+describe('파일을 잠그는 도구', () => {
+  it('안내와 파일을 하나씩 잠그고, 같은 열쇠를 주면 주소가 그대로다', async () => {
+    const at = mkdtempSync(join(tmpdir(), 'shelf-'));
+    const item = { name: '시험 엑셀', steps: ['엽니다'], changes: [['오늘', '처음']], files: [{ path: 'a.xlsx', name: '가.xlsx', label: '빈 파일', say: '적는 파일' }, { path: 'b.xlsx', name: '나.xlsx', label: '예시', say: '보는 파일' }] };
+    writeFileSync(join(at, 'item.json'), JSON.stringify(item));
+    writeFileSync(join(at, 'a.xlsx'), bytes(1000));
+    writeFileSync(join(at, 'b.xlsx'), bytes(2000));
+    const run = (to, ...more) => execFileSync(process.execPath, ['scripts/shelf-pack.mjs', join(at, 'item.json'), join(at, to), ...more], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+
+    const link = run('one');
+    const key = keyIn(new URL(link).pathname);
+    expect(link).toBe(`https://too-liz.com/get/${key}`);
+    const read = async (to, n) => unseal(new Uint8Array(readFileSync(join(at, to, `${await idOf(key, n)}.bin`))), key);
+    expect(readdirSync(join(at, 'one'))).toHaveLength(3);
+    expect(JSON.parse(new TextDecoder().decode(await read('one', 0)))).toEqual({ name: '시험 엑셀', steps: ['엽니다'], changes: [['오늘', '처음']], files: [{ name: '가.xlsx', label: '빈 파일', say: '적는 파일', size: 1000 }, { name: '나.xlsx', label: '예시', say: '보는 파일', size: 2000 }] });
+    expect(await read('one', 1)).toEqual(bytes(1000));
+    expect(await read('one', 2)).toEqual(bytes(2000));
+
+    writeFileSync(join(at, 'a.xlsx'), bytes(1500));
+    expect(run('two', key)).toBe(link);
+    expect(readdirSync(join(at, 'two')).sort()).toEqual(readdirSync(join(at, 'one')).sort());
+    expect(await read('two', 1)).toEqual(bytes(1500));
+    expect(() => run('three', key.slice(1))).toThrow();
+  });
+});
+
+const texts = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+async function site(url) {
+  vi.resetModules();
+  vi.stubEnv('SHELF_URL', url);
+  const list = Object.fromEntries(await (await import('../../scripts/pages.mjs')).pages());
+  vi.unstubAllEnvs();
+  return list;
+}
+
+describe.runIf(BUSINESS)('파는 쪽', () => {
+  let closed;
+  let open;
+  beforeAll(async () => {
+    closed = await site('');
+    open = await site(SELLER);
+  }, 120000);
+
+  it('팔기 전에는 어느 쪽에서도 보이지 않는다', () => {
+    expect(closed['excel/staff-pay.html']).toBeUndefined();
+    Object.values(closed).forEach(html => expect(html).not.toMatch(/staff-pay|그로블|groble/i));
+  });
+
+  it('받는 쪽은 팔지 않을 때도 있고, 검색에 나오지 않는다', () => {
+    [closed, open].forEach((list) => {
+      expect(list['get.html']).toContain('name="robots" content="noindex');
+      expect(list['get.html']).toContain('id="get"');
+    });
+  });
+
+  it('급여 도구 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
+    const near = Object.entries(open).filter(([name, html]) => name !== 'excel/staff-pay.html' && html.includes('/excel/staff-pay')).map(([name]) => name).sort();
+    expect(near).toEqual(['excel/attendance.html', 'excel/payroll.html', 'excel/payslips.html', 'excel/work-hours.html', 'guide/how-to-write-payslips.html', 'guide/january-2027-changes.html', 'guide/payslips-from-payroll-excel.html', 'guide/work-hours-in-excel.html', 'index.html', 'terms.html']);
+    near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toContain('25,000원'));
+  });
+
+  it('사기 전에 알려야 할 것이 모두 있다(전자상거래법 제13조, 상품정보제공 고시)', () => {
+    const html = open['excel/staff-pay.html'];
+    const say = texts(html);
+    expect(html).toContain(`href="${SELLER}"`);
+    ['25,000원', '부가세가 들어 있고', '파는 곳', '받는 방법', '배송비는 없습니다', '필요한 것', '쓰는 기간', '취소와 환불', '제17조 제2항 제5호', '3개월 안', '30일 안', '맛보기 파일', '물어볼 곳'].forEach(word => expect(say).toContain(word));
+    expect(html).toContain('href="/custom#seller"');
+    expect(html).toContain('href="/terms"');
+    expect(html).toMatch(/href="\/s\/files\/staff-pay-trial\.xlsx\?v=[0-9a-f]{8}" download="직원알바급여_2027_맛보기\.xlsx"/);
+    [BUSINESS.owner, BUSINESS.phone, 'data-who'].forEach(word => expect(html).not.toContain(word));
+    expect(say).not.toMatch(/환불 불가|유일|최저가|할인|법을 다 지/);
+  });
+
+  it('이용약관에 파일을 사실 때의 약속이 있고, 취소와 환불은 소개 쪽과 같은 말이다', () => {
+    const say = texts(open['terms.html']).replace(/\s+/g, ' ');
+    expect(open['terms.html']).toContain('id="file"');
+    const back = texts(open['excel/staff-pay.html'].match(/취소와 환불<\/dt><dd[^>]*>([\s\S]*?)<\/dd>/)[1].replace(/<br>/g, '\n')).split('\n').map(s => s.trim());
+    expect(back).toHaveLength(3);
+    back.forEach(line => expect(say).toContain(line));
+    expect(texts(closed['terms.html'])).not.toContain('만들어 둔 엑셀 파일');
+  });
+
+  it('적어 둔 요율이 계산기의 2027년 요율과 같다', () => {
+    // 여기서 틀리면 소개 쪽만 고치지 말고 파는 파일의 기본값도 함께 고친다
+    const row = name => texts(open['excel/staff-pay.html'].match(new RegExp(`${name}</dt><dd[^>]*>([^<]*)`))[1]);
+    const rate = YEAR_RATES[2027];
+    const percent = n => `${+(n * 100).toFixed(4)}%`;
+    expect(row('국민연금')).toBe(percent(rate.pension));
+    expect(row('건강보험')).toBe(percent(rate.health));
+    expect(row('고용보험')).toBe(percent(rate.employment));
+    expect(row('장기요양보험')).toBe(`건강보험료의 ${(rate.longTermCare * 100).toFixed(2)}%`);
+  });
+});
+
+describe('저장소에 두는 것', () => {
+  it('파는 파일은 없고 맛보기만 있다', () => {
+    const files = readdirSync(new URL('../assets/files/', import.meta.url)).filter(name => /staff-pay|직원/.test(name));
+    expect(files).toEqual(['staff-pay-trial.xlsx']);
+    expect(readFileSync(new URL('../assets/files/staff-pay-trial.xlsx', import.meta.url)).length).toBeLessThan(400000);
+  });
+});

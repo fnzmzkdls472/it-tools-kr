@@ -4,7 +4,7 @@ import { FILES } from './files.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { COUNT, card } from './blanks.mjs';
-import { BUSINESS, SITE } from './config.mjs';
+import { BUSINESS, SHELF, SITE } from './config.mjs';
 import { dueTools, fixTools, payTools, sellTools } from './excel-tools.mjs';
 import { OWN, asset, esc, faq, faqLd, shell, won } from './lib.mjs';
 
@@ -48,7 +48,7 @@ const links = list => `<div class="links">${list.map(g => `<a href="/guide/${g.s
 const guides = () => links(GUIDES.slice(0, OPEN)) + (GUIDES.length > OPEN ? `<details class="fold"><summary>나머지 ${GUIDES.length - OPEN}개 보기</summary>${links(GUIDES.slice(OPEN))}</details>` : '');
 
 const FAQ = [
-  ['정말 무료인가요?', `네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.${BUSINESS ? ' 돈을 받는 것은 쓰던 양식을 보내 주시면 만들어 드리는 <a href="/custom">맞춤 제작</a>뿐입니다.' : ''}`],
+  ['정말 무료인가요?', `네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.${BUSINESS ? ` 돈을 받는 것은 쓰던 양식을 보내 주시면 만들어 드리는 <a href="/custom">맞춤 제작</a>${SHELF ? `과 <a href="${SHELF.path}">${SHELF.name}</a> 파일` : ''}뿐입니다.` : ''}`],
   ['적은 내용이 이 사이트로 넘어오나요?', PHONES.length
     ? '아니요. 휴대폰에서 적은 것은 그 휴대폰에만 남습니다. 엑셀에 적은 것은 그 파일 안에만 있습니다.'
     : '아니요. 적은 내용은 그 파일 안에만 있습니다. 이 사이트로 오지 않습니다.'],

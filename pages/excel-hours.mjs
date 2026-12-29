@@ -2,7 +2,7 @@
 // 적은 근거: 근로기준법 제50조, 제53조, 제54조, 제56조, 시행령 별표 1(상시 4명 이하), 대법원 2023. 12. 7. 선고 2020도15393 판결(1주 12시간은 한 주 40시간을 넘은 시간으로 본다)
 // 시간만 센다. 돈을 셈하지 않고 법에 맞는지 말하지 않는다. 분을 버리는 단추도 두지 않는다
 import { BUSINESS, EXCEL_PRICE, LINKED_PRICE, MERGED_PRICE } from './config.mjs';
-import { excelTools } from './excel-tools.mjs';
+import { SOLD, excelTools } from './excel-tools.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell, won } from './lib.mjs';
 import { bundle } from './phone/build.mjs';
 
@@ -59,6 +59,7 @@ const PAID = [
 const NEAR = [
   ['/guide/work-hours-in-excel', '엑셀 근무시간 계산 수식'],
   ['/guide/fingerprint-attendance-excel', '지문인식기 출퇴근 엑셀 정리하는 법'],
+  ...SOLD,
   ['/excel/payroll', '명세서까지 나오는 급여대장 엑셀'],
   ['/excel/payslips', '급여대장으로 임금명세서 만들기'],
   ['/excel/attendance', '날마다 적는 출퇴근 기록부 엑셀'],

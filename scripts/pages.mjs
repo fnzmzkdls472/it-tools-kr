@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CALCS } from '../pages/calcs.mjs';
-import { BUSINESS, CHANGED, FORMS, INDEXNOW_KEY, SITE, TOOLS_CHANGED } from '../pages/config.mjs';
+import { BUSINESS, CHANGED, FORMS, INDEXNOW_KEY, SHELF, SITE, TOOLS_CHANGED } from '../pages/config.mjs';
 import { FILES } from '../pages/files.mjs';
 import { PHONES } from '../pages/phones.mjs';
 import { GUIDES } from '../pages/guides.mjs';
@@ -24,6 +24,8 @@ import { guide, guideList, guidePath, story } from '../pages/guide.mjs';
 import { notFound } from '../pages/other.mjs';
 import { esc, whoScript } from '../pages/lib.mjs';
 import { inOrder } from '../pages/moved.mjs';
+import { staffPay } from '../pages/shelf.mjs';
+import { getPage } from '../pages/shelf/get.mjs';
 import { placeForms } from './forms.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -90,7 +92,7 @@ const HEADERS = `/*
   Referrer-Policy: no-referrer
   Cache-Control: public, max-age=86400, no-transform
   X-Robots-Tag: noindex
-${['/ask', '/ask/', '/desk', '/desk/'].map(path => `${path}
+${['/ask', '/ask/', '/desk', '/desk/', '/get', '/get/*'].map(path => `${path}
   ! Referrer-Policy
   Referrer-Policy: no-referrer
   Cache-Control: public, max-age=0, must-revalidate, no-transform
@@ -125,6 +127,10 @@ export async function pages() {
   list.push(['excel/numbers.html', await excelNumbers()]);
   list.push(['excel/work-hours.html', await excelHours()]);
   list.push(['f.html', await phone.openPage()]); // 맞춤 제작한 양식을 여는 쪽. 번호가 달라도 이것 하나다. 새로 맡지 않을 때에도 손님 양식은 열려야 한다
+  list.push(['get.html', await getPage()]); // 사신 파일을 받는 쪽. 열쇠가 달라도 이것 하나다. 파는 일을 그만두어도 사신 분은 다시 받을 수 있어야 한다
+  if (SHELF) {
+    list.push([`${SHELF.path.slice(1)}.html`, staffPay()]);
+  }
   if (BUSINESS) {
     const { custom } = await import('../pages/custom.mjs');
     const { customExcel } = await import('../pages/custom-excel.mjs');
@@ -153,7 +159,7 @@ export async function buildPages(toolRoutes = []) {
   }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
-  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), '/excel/check', '/excel/mask', '/excel/repair', '/excel/csv', '/excel/orders', '/excel/tracking', '/excel/deposits', '/excel/payslips', '/excel/work-hours', '/excel/numbers', ...CALCS.map(f => f.path), '/forms', ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/sign', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
+  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), '/excel/check', '/excel/mask', '/excel/repair', '/excel/csv', '/excel/orders', '/excel/tracking', '/excel/deposits', '/excel/payslips', '/excel/work-hours', '/excel/numbers', ...(SHELF ? [SHELF.path] : []), ...CALCS.map(f => f.path), '/forms', ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/sign', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   const listed = [...own, ...rest.filter(path => SHOWN.includes(path))]; // 검색에서 뺀 옛 도구(src/shop-links.ts)는 사이트맵에도 적지 않는다
   await writeFile(join(dist, 'sitemap.xml'), sitemap(listed));
@@ -166,6 +172,8 @@ export async function buildPages(toolRoutes = []) {
   // 이것을 다시 /이름 으로 돌려보내면 끝없이 돌아 쪽이 열리지 않는다. 그래서 / 가 붙은 주소에서도 같은 화면을 그대로 내준다.
   const moved = [
     '/f/* /f 200',
+    '/get/* /get 200',
+    ...(SHELF ? [`${SHELF.path}/ ${SHELF.path} 200`] : []),
     ...(BUSINESS ? ['/ask/ /ask 200', '/desk/ /desk 200', '/post/ /post 200'] : []),
     '/excel /#files 301',
     '/excel/ /#files 301',
@@ -225,7 +233,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (process.argv.includes('--chars')) {
     const sources = (await readdir(join(root, 'pages'), { recursive: true })).filter(name => /\.m?js$|\.json$/.test(name) && !/\.test\.mjs$/.test(name));
     // 휴대폰 서류와 맞춤 제작에만 나오는 글자는 따로 담는다(--chars more). 그래야 첫 화면과 안내 글이 가볍다
-    const later = name => /^(?:phone[\\/]|ask[\\/]|check[\\/]|mask[\\/]|rescue[\\/]|office[\\/]|ship[\\/]|deposit[\\/]|payslip[\\/]|ids[\\/]|clock[\\/]|post[\\/]|excel-(?:check|mask|rescue|ship|deposit|payslip|numbers|hours)\.mjs|custom(?:-excel)?\.mjs|terms\.mjs)/.test(name);
+    const later = name => /^(?:phone[\\/]|ask[\\/]|check[\\/]|mask[\\/]|rescue[\\/]|office[\\/]|ship[\\/]|deposit[\\/]|payslip[\\/]|ids[\\/]|clock[\\/]|post[\\/]|shelf[\\/]|excel-(?:check|mask|rescue|ship|deposit|payslip|numbers|hours)\.mjs|custom(?:-excel)?\.mjs|shelf\.mjs|terms\.mjs)/.test(name);
     const read = async names => new Set((await Promise.all(names.map(name => readFile(join(root, 'pages', name), 'utf-8')))).join(''));
     const first = await read(sources.filter(name => !later(name)));
     const more = [...await read(sources.filter(later))].filter(c => !first.has(c) && c > '~');

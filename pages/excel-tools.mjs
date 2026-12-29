@@ -1,4 +1,6 @@
 // 엑셀 파일을 골라서 쓰는 도구들. 첫 화면, 무료 엑셀 쪽, 서로의 아래쪽에 같은 이름으로 나온다
+import { SHELF } from './config.mjs';
+
 export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
   ['/excel/repair', '안 열리는 엑셀 파일 살리기'],
@@ -23,6 +25,15 @@ export const PAY = [
   ['/guide/how-to-write-payslips', '임금명세서 쓰는 법과 빈 양식'],
 ];
 
+// 파는 급여 엑셀(config.mjs 의 SHELF). 파는 동안만 급여 도구 곁에 나온다. 무료인 것들 사이에 있으니 값을 함께 적는다
+export const SOLD = SHELF ? [[SHELF.path, `출퇴근만 적으면 되는 급여 엑셀 (${SHELF.price.toLocaleString('ko-KR')}원)`]] : [];
+// 같은 일을 손으로 하는 무료 엑셀(files.mjs 의 key)을 보는 분께 드리는 한 줄
+export function soldNote(keys) {
+  return SHELF && keys.some(key => ['payroll', 'attendance'].includes(key))
+    ? `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 셈하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
+    : '';
+}
+
 const links = (list, wide) => `<div class="links"${wide ? '' : ' style="grid-template-columns:1fr"'}>${list.map(([path, name]) => `<a href="${path}">${name}</a>`).join('')}</div>`;
 
 // 쓰던 엑셀에 탈이 났을 때. wide: 컴퓨터에서 두 줄로 늘어놓는다
@@ -32,6 +43,6 @@ export const sellTools = wide => links(SELL_LINKS, wide);
 // 회비나 수강료를 받는 곳이 달마다 쓰는 것
 export const dueTools = wide => links(DUES, wide);
 // 직원에게 월급을 주는 곳이 달마다 쓰는 것
-export const payTools = wide => links(PAY.slice(0, 3), wide); // 안내 글은 첫 화면 아래의 '서류 쓰는 법' 에 있다
+export const payTools = wide => links([...PAY.slice(0, 3), ...SOLD], wide); // 안내 글은 첫 화면 아래의 '서류 쓰는 법' 에 있다
 // own: 지금 보고 있는 쪽의 주소(저를 가리키지 않는다)
 export const excelTools = own => links([...FIX_LINKS, DUES[0], PAY[0], PAY[1], ...SELL_LINKS].filter(([path]) => path !== own));

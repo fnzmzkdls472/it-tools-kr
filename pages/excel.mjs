@@ -4,7 +4,7 @@ import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { PAPERS, putName } from './papers.mjs';
 import { BUSINESS } from './config.mjs';
-import { fixTools } from './excel-tools.mjs';
+import { fixTools, soldNote } from './excel-tools.mjs';
 import { asset, crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
@@ -51,7 +51,7 @@ ${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href=
 <div class="send"><button class="btn line" type="button" data-share>이 화면을 컴퓨터로 보내기</button>
 <p style="margin-top:10px">카카오톡에서 나에게 보내면 컴퓨터에서 열어 받을 수 있습니다. 휴대폰에서 파일이 받아지지 않을 때도 이렇게 하세요.</p></div>
 </div>
-${f.also ? `<p class="tip">${f.also}</p>\n` : ''}${f.papers ? `<div class="papers"><p>손으로 적어 쓰려면 빈 양식을 인쇄하세요.</p><ul>${f.papers.map(k => `<li><a href="${asset(`files/${PAPERS[k].file}`)}">${esc(PAPERS[k].name)} (PDF)</a>${putName(k) && ` <a href="/forms#${k}">${putName(k)}</a>`}</li>`).join('')}</ul></div>` : ''}
+${f.also ? `<p class="tip">${f.also}</p>\n` : ''}${soldNote([f.key])}${f.papers ? `<div class="papers"><p>손으로 적어 쓰려면 빈 양식을 인쇄하세요.</p><ul>${f.papers.map(k => `<li><a href="${asset(`files/${PAPERS[k].file}`)}">${esc(PAPERS[k].name)} (PDF)</a>${putName(k) && ` <a href="/forms#${k}">${putName(k)}</a>`}</li>`).join('')}</ul></div>` : ''}
 </div>
 </div>
 

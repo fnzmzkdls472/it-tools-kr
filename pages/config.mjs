@@ -1,4 +1,5 @@
 // 사이트 전체에서 쓰는 값. 글이나 가격을 바꿀 때는 여기부터 본다.
+import process from 'node:process';
 import { readShop } from '../scripts/forms.mjs';
 
 export const SITE = 'https://too-liz.com';
@@ -31,6 +32,19 @@ export const FORMS = 'forms';
 //   receipt: 세금계산서나 현금영수증을 받을 수 있는지 답하는 글,
 // }
 export const BUSINESS = OPEN ? readShop(FORMS) : null;
+
+// 돈을 받고 파는 엑셀. 돈을 받는 일은 결제를 맡는 곳(where)이 하고, url 은 그곳의 상품 쪽 주소다.
+// url 이 비어 있으면 알리는 쪽(pages/shelf.mjs)을 만들지 않고 어디에서도 잇지 않는다. SHELF_URL 은 열었을 때의 모양을 시험할 때만 쓴다.
+// 파는 파일은 저장소에 없다. 잠근 것만 따로 둔 가지(FORMS)에 있고, 사신 분께 드리는 주소(/get/열쇠)에서 열린다(pages/shelf/get.mjs).
+const STAFF_PAY = {
+  path: '/excel/staff-pay',
+  name: '직원·알바 급여 엑셀 2027',
+  price: 25000,
+  where: '그로블',
+  from: '2026년 12월 30일', // 이용약관의 파는 파일 대목이 적용되는 날. 여는 날에 맞춘다
+  url: process.env.SHELF_URL ?? '',
+};
+export const SHELF = BUSINESS && STAFF_PAY.url ? STAFF_PAY : null;
 
 // 네이버와 빙에 새 쪽을 알릴 때 쓰는 열쇠(IndexNow). 비밀번호가 아니라 공개하는 값이다.
 export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
@@ -68,6 +82,7 @@ export const CHANGED = {
   '/excel/work-hours': '2026-12-28',
   '/excel/attendance': '2026-12-28',
   '/excel/payroll': '2026-12-28',
+  '/excel/staff-pay': '2026-12-29',
   '/excel/schedule': '2026-12-28',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-28',
