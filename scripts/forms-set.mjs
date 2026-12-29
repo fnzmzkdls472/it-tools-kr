@@ -1,5 +1,5 @@
 // 맞춤 양식을 넣거나 뺀다. 가지를 커밋 하나로 새로 만들어 올린다.
-//   node scripts/forms-set.mjs add <번호.bin> <언제까지, 예: 2028-01-31>
+//   node scripts/forms-set.mjs add <번호.bin …> <언제까지, 예: 2028-01-31>   (여러 개를 한 번에 넣어도 된다)
 //   node scripts/forms-set.mjs remove <번호>
 //   node scripts/forms-set.mjs shop <파는 사람 정보.json>   (적을 것은 pages/config.mjs 의 BUSINESS 위에 있다)
 //   node scripts/forms-set.mjs list
@@ -13,17 +13,21 @@ import { REPO, getForms, pack } from './forms.mjs';
 
 const BRANCH = 'forms';
 const NOTE = process.env.FORMS_NOTE ?? ''; // 커밋 글 끝에 붙일 말
-const [, , what, target, until] = process.argv;
+const [, , what, target, ...rest] = process.argv;
+const until = rest.at(-1);
+const files = [target, ...rest.slice(0, -1)];
 const git = (folder, ...words) => execFileSync('git', ['-C', folder, ...words], { encoding: 'utf8' }).trim();
 const say = text => process.stdout.write(`${text}\n`);
 
 const old = execFileSync('git', ['ls-remote', REPO, `refs/heads/${BRANCH}`], { encoding: 'utf8' }).split('\t')[0];
 const { folder, list } = old ? getForms(BRANCH) : { folder: mkdtempSync(join(tmpdir(), 'forms-')), list: {} };
 
-if (what === 'add' && existsSync(target ?? '') && /^\d{4}-\d\d-\d\d$/.test(until ?? '')) {
-  const id = basename(target, '.bin');
-  copyFileSync(target, join(folder, `${id}.bin`));
-  list[id] = { until };
+if (what === 'add' && files.every(file => existsSync(file ?? '')) && /^\d{4}-\d\d-\d\d$/.test(until ?? '')) {
+  for (const file of files) {
+    const id = basename(file, '.bin');
+    copyFileSync(file, join(folder, `${id}.bin`));
+    list[id] = { until };
+  }
 }
 else if (what === 'remove' && list[target]) {
   rmSync(join(folder, `${target}.bin`));

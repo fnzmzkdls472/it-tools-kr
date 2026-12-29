@@ -87,6 +87,9 @@ const FAQ = [
   ['2028년에도 쓸 수 있나요?', '2027년의 달력과 공휴일, 요율에 맞춘 파일이라 2028년 급여에는 맞지 않습니다. 2027년 파일은 지우지 말고 남겨 두세요. 급여대장은 3년 동안 두어야 합니다.'],
 ];
 
+// 결제를 맡는 곳의 상품 쪽에도 같은 글을 쓴다. 글을 고치면 그쪽도 고친다
+export const PARTS = { PICS, WIDE, STEPS, DOES, NOT, FIT, SKIP, FAQ };
+
 // 그림의 너비와 높이는 PNG 파일 머리에서 읽는다
 function size(name) {
   const b = readFileSync(new URL(`./assets/img/${name}`, import.meta.url));
@@ -112,7 +115,7 @@ export function staffPay() {
     current: 'files',
     jsonld: [
       crumbLd(name, path),
-      { '@context': 'https://schema.org', '@type': 'Product', name, 'description': '출근과 퇴근만 적으면 급여대장과 급여명세서까지 나오는 2027년 급여 엑셀', 'image': `${SITE}${asset('img/og-staff-pay.png')}`, 'offers': { '@type': 'Offer', 'price': String(price), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + path } },
+      { '@context': 'https://schema.org', '@type': 'Product', name, 'description': '출근과 퇴근만 적으면 급여대장과 급여명세서까지 나오는 2027년 급여 엑셀', 'image': ['paid-thumb.png', 'og-staff-pay.png'].map(file => SITE + asset(`img/${file}`)), 'offers': { '@type': 'Offer', 'price': String(price), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + path } },
       faqLd(FAQ),
     ],
     script: app,
