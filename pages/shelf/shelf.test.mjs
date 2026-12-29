@@ -130,9 +130,15 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     open = await site(SELLER);
   }, 120000);
 
-  it('팔기 전에는 어느 쪽에서도 보이지 않는다', () => {
-    expect(closed['excel/staff-pay.html']).toBeUndefined();
-    Object.values(closed).forEach(html => expect(html).not.toMatch(/staff-pay|그로블|groble/i));
+  it('팔기 전에는 어느 쪽에서도 잇지 않고, 주소를 아는 사람에게도 아직 팔지 않는다고 알린다', () => {
+    Object.entries(closed).filter(([name]) => name !== 'excel/staff-pay.html').forEach(([, html]) => expect(html).not.toMatch(/staff-pay|그로블|groble/i));
+    const html = closed['excel/staff-pay.html'];
+    expect(html).toContain('name="robots" content="noindex');
+    expect(html).not.toMatch(/그로블|groble|사러 가기|사는 곳으로|InStock/i);
+    expect(texts(html)).toContain('아직 팔지 않습니다');
+    expect(html).toMatch(/href="\/s\/files\/staff-pay-trial\.xlsx\?v=[0-9a-f]{8}" download=/);
+    expect(open['excel/staff-pay.html']).not.toContain('noindex');
+    expect(texts(open['excel/staff-pay.html'])).not.toContain('아직 팔지 않습니다');
   });
 
   it('받는 쪽은 팔지 않을 때도 있고, 검색에 나오지 않는다', () => {

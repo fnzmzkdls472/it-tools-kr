@@ -34,7 +34,8 @@ export const FORMS = 'forms';
 export const BUSINESS = OPEN ? readShop(FORMS) : null;
 
 // 돈을 받고 파는 엑셀. 돈을 받는 일은 결제를 맡는 곳(where)이 하고, url 은 그곳의 상품 쪽 주소다.
-// url 이 비어 있으면 알리는 쪽(pages/shelf.mjs)을 만들지 않고 어디에서도 잇지 않는다. SHELF_URL 은 열었을 때의 모양을 시험할 때만 쓴다.
+// url 이 비어 있으면 알리는 쪽(pages/shelf.mjs)은 '아직 팔지 않습니다' 라고 적히고, 검색에 나오지 않으며, 어디에서도 잇지 않는다.
+// 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL 은 열었을 때의 모양을 시험할 때만 쓴다.
 // 파는 파일은 저장소에 없다. 잠근 것만 따로 둔 가지(FORMS)에 있고, 사신 분께 드리는 주소(/get/열쇠)에서 열린다(pages/shelf/get.mjs).
 const STAFF_PAY = {
   path: '/excel/staff-pay',
@@ -45,6 +46,7 @@ const STAFF_PAY = {
   url: process.env.SHELF_URL ?? '',
 };
 export const SHELF = BUSINESS && STAFF_PAY.url ? STAFF_PAY : null;
+export const SOON = BUSINESS && !STAFF_PAY.url ? STAFF_PAY : null; // 아직 팔지 않는 것
 
 // 네이버와 빙에 새 쪽을 알릴 때 쓰는 열쇠(IndexNow). 비밀번호가 아니라 공개하는 값이다.
 export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';

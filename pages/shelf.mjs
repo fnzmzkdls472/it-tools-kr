@@ -1,8 +1,8 @@
-// 돈을 받고 파는 엑셀을 알리는 쪽. config.mjs 의 SHELF 가 열렸을 때만 만들어진다.
+// 돈을 받고 파는 엑셀을 알리는 쪽. config.mjs 의 STAFF_PAY.url 이 비어 있으면 사는 단추 없이 '아직 팔지 않습니다' 라고 적힌다.
 // 파는 파일과 그것을 만드는 코드는 저장소 밖에 있다. 여기에 있는 것은 맛보기 파일(staff-pay-trial.xlsx)뿐이다.
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트와 말이 같은지 본다.
 import { readFileSync } from 'node:fs';
-import { MAIL, SHELF, SITE } from './config.mjs';
+import { MAIL, SHELF, SITE, SOON } from './config.mjs';
 import { asset, crumbLd, esc, faq, faqLd, mailto, shell, won } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
@@ -104,20 +104,26 @@ const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s => `<l
 const table = rows => `<dl class="io" style="max-width:760px;margin-top:22px;background:#fff">${rows.map(([k, v]) => `<dt class="to">${k}</dt><dd style="font-weight:500">${v}</dd>`).join('')}</dl>`;
 
 export function staffPay() {
-  const { path, name, price, where, url } = SHELF;
-  const buy = `<a class="btn" href="${esc(url)}">${won(price)}원에 사러 가기</a>`;
-  const trial = `<a class="btn line" href="${asset(TRIAL)}" download="직원알바급여_2027_맛보기.xlsx">맛보기 파일 먼저 받기 (${kb}KB)</a>`;
+  const { path, name, price, where, url } = SHELF ?? SOON;
+  const buy = SHELF
+    ? `<a class="btn" href="${esc(url)}">${won(price)}원에 사러 가기</a>
+<p>결제는 ${esc(where)}에서 합니다. 휴대폰에서 사셔도 되고, 파일은 컴퓨터의 엑셀에서 여시면 됩니다.</p>`
+    : '<p><b>아직 팔지 않습니다.</b> 맛보기 파일은 지금 받아 보실 수 있습니다.</p>';
+  const trial = `<a class="btn${SHELF ? ' line' : ''}" href="${asset(TRIAL)}" download="직원알바급여_2027_맛보기.xlsx">맛보기 파일 먼저 받기 (${kb}KB)</a>`;
   return shell({
     title: '알바·직원 급여 계산 엑셀 2027, 주휴수당부터 급여명세서까지 | too-liz',
     desc: '출근과 퇴근만 적으면 연장과 밤 시간, 주휴수당, 4대보험, 세금을 셈해 급여대장과 급여명세서, 이체 목록까지 나오는 엑셀입니다. 2027년 요율이 들어 있습니다. 맛보기 파일을 먼저 열어 보고 정하세요.',
     path,
     og: 'staff-pay',
     current: 'files',
-    jsonld: [
-      crumbLd(name, path),
-      { '@context': 'https://schema.org', '@type': 'Product', name, 'description': '출근과 퇴근만 적으면 급여대장과 급여명세서까지 나오는 2027년 급여 엑셀', 'image': ['paid-thumb.png', 'og-staff-pay.png'].map(file => SITE + asset(`img/${file}`)), 'offers': { '@type': 'Offer', 'price': String(price), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + path } },
-      faqLd(FAQ),
-    ],
+    noindex: !SHELF,
+    jsonld: !SHELF
+      ? []
+      : [
+          crumbLd(name, path),
+          { '@context': 'https://schema.org', '@type': 'Product', name, 'description': '출근과 퇴근만 적으면 급여대장과 급여명세서까지 나오는 2027년 급여 엑셀', 'image': ['paid-thumb.png', 'og-staff-pay.png'].map(file => SITE + asset(`img/${file}`)), 'offers': { '@type': 'Offer', 'price': String(price), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + path } },
+          faqLd(FAQ),
+        ],
     script: app,
     body: `<section class="hero"><div class="wrap">
 <div>
@@ -128,7 +134,6 @@ export function staffPay() {
 <div><b style="font-size:18px">${esc(name)}</b><br><b class="num" style="font-size:36px;line-height:1.3;letter-spacing:-.02em">${won(price)}원</b></div>
 <p>부가세가 들어 있고 한 번만 내십니다. 빈 파일과 예시가 든 파일을 함께 드립니다. 직원은 20명까지 적습니다.</p>
 ${buy}
-<p>결제는 ${esc(where)}에서 합니다. 휴대폰에서 사셔도 되고, 파일은 컴퓨터의 엑셀에서 여시면 됩니다.</p>
 ${trial}
 <p>맛보기는 두 사람, 1월 한 달까지 적을 수 있습니다. 쓰시는 엑셀에서 잘 열리는지 먼저 보세요.</p>
 <div class="send"><button class="btn line" type="button" data-share>이 화면을 컴퓨터로 보내기</button></div>
@@ -173,7 +178,7 @@ ${table([
   ['물어볼 곳', `<a href="${mailto('급여 엑셀에 대해')}">${esc(MAIL)}</a>`],
 ])}
 <p style="margin-top:16px">돈을 돌려드리는 날과 다툼이 생겼을 때 물어볼 곳은 <a href="/terms">이용약관</a>에 있습니다.</p>
-<div class="go"><a class="btn" href="#buy">사는 곳으로 가기</a></div>
+<div class="go"><a class="btn" href="#buy">${SHELF ? '사는 곳으로 가기' : '맛보기 받는 곳으로 가기'}</a></div>
 </div></section>`,
   });
 }

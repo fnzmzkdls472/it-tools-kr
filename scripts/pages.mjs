@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CALCS } from '../pages/calcs.mjs';
-import { BUSINESS, CHANGED, FORMS, INDEXNOW_KEY, SHELF, SITE, TOOLS_CHANGED } from '../pages/config.mjs';
+import { BUSINESS, CHANGED, FORMS, INDEXNOW_KEY, SHELF, SITE, SOON, TOOLS_CHANGED } from '../pages/config.mjs';
 import { FILES } from '../pages/files.mjs';
 import { PHONES } from '../pages/phones.mjs';
 import { GUIDES } from '../pages/guides.mjs';
@@ -128,8 +128,8 @@ export async function pages() {
   list.push(['excel/work-hours.html', await excelHours()]);
   list.push(['f.html', await phone.openPage()]); // 맞춤 제작한 양식을 여는 쪽. 번호가 달라도 이것 하나다. 새로 맡지 않을 때에도 손님 양식은 열려야 한다
   list.push(['get.html', await getPage()]); // 사신 파일을 받는 쪽. 열쇠가 달라도 이것 하나다. 파는 일을 그만두어도 사신 분은 다시 받을 수 있어야 한다
-  if (SHELF) {
-    list.push([`${SHELF.path.slice(1)}.html`, staffPay()]);
+  if (SHELF ?? SOON) {
+    list.push([`${(SHELF ?? SOON).path.slice(1)}.html`, staffPay()]); // 팔지 않는 동안에는 검색에 나오지 않고 사이트맵에도 없다
   }
   if (BUSINESS) {
     const { custom } = await import('../pages/custom.mjs');
@@ -173,7 +173,7 @@ export async function buildPages(toolRoutes = []) {
   const moved = [
     '/f/* /f 200',
     '/get/* /get 200',
-    ...(SHELF ? [`${SHELF.path}/ ${SHELF.path} 200`] : []),
+    ...(SHELF ?? SOON ? [`${(SHELF ?? SOON).path}/ ${(SHELF ?? SOON).path} 200`] : []),
     ...(BUSINESS ? ['/ask/ /ask 200', '/desk/ /desk 200', '/post/ /post 200'] : []),
     '/excel /#files 301',
     '/excel/ /#files 301',
