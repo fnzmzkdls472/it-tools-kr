@@ -2,6 +2,15 @@
 
 [too-liz.com](https://too-liz.com) 의 소스입니다. 작은 가게와 회사가 쓰는 무료 엑셀 양식과 온라인 도구를 모아 둔 사이트입니다.
 
+## 자주 찾는 쪽
+
+- 급여: [2027년 1월에 달라지는 것](https://too-liz.com/guide/january-2027-changes), [주휴수당 시간별 표와 엑셀 식](https://too-liz.com/guide/weekly-holiday-pay), [알바 월급 표와 4대보험](https://too-liz.com/guide/part-time-monthly-pay), [5명이 안 되는 가게가 주는 것](https://too-liz.com/guide/under-five-employees), [설날에 일한 수당](https://too-liz.com/guide/holiday-pay-seollal)
+- 무료 엑셀: [급여대장](https://too-liz.com/excel/payroll), [근무표](https://too-liz.com/excel/schedule), [출퇴근 기록부](https://too-liz.com/excel/attendance), [연차 관리대장](https://too-liz.com/excel/annual-leave), [견적서와 거래명세서](https://too-liz.com/excel/quote)
+- 엑셀 도구(파일이 브라우저 밖으로 나가지 않습니다): [합계가 안 맞을 때 까닭 찾기](https://too-liz.com/excel/check), [안 열리는 파일 살리기](https://too-liz.com/excel/repair), [출퇴근 기록으로 일한 시간 세기](https://too-liz.com/excel/work-hours), [급여대장으로 임금명세서 만들기](https://too-liz.com/excel/payslips)
+- [빈 양식 PDF 모음](https://too-liz.com/forms), [온라인 도구 모음](https://too-liz.com/tools)
+
+## 저장소
+
 - 첫 화면과 무료 엑셀 쪽: [`pages/`](pages/README.md)
 - 도구 모음(`/tools`): [it-tools](https://github.com/CorentinTh/it-tools)(GPL-3.0, Corentin Thomasset)를 한국어로 옮기고 한국에서 쓰는 도구를 더한 것입니다. 아래는 원작의 설명입니다.
 - 나눠 주는 엑셀 파일(`pages/assets/files/`)은 GPL-3.0 이 아닙니다. 가게나 회사에서 마음대로 쓰고 고쳐도 되고, 그대로 되파는 것만 안 됩니다.
