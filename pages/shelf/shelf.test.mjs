@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { YEAR_RATES } from '../../src/tools/korean-salary-calculator/korean-salary-calculator.service';
-import { BUSINESS } from '../config.mjs';
+import { BUSINESS, SHELF } from '../config.mjs';
 import { newKey } from '../phone/form/lock.js';
 import { idOf, keyIn, linkOf, load, seal, unseal } from './seal.js';
 
@@ -184,6 +184,14 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     expect(row('건강보험')).toBe(percent(rate.health));
     expect(row('고용보험')).toBe(percent(rate.employment));
     expect(row('장기요양보험')).toBe(`건강보험료의 ${(rate.longTermCare * 100).toFixed(2)}%`);
+  });
+});
+
+describe('월급 계산기', () => {
+  it('파는 동안에만 파는 엑셀로 잇고, 값을 함께 적는다', () => {
+    const lines = readFileSync(new URL('../../src/layouts/tool.layout.vue', import.meta.url), 'utf8').split('\n').filter(line => line.includes('/excel/staff-pay'));
+    expect(lines).toHaveLength(SHELF ? 1 : 0);
+    lines.forEach(line => expect(line).toContain(`(${SHELF.price.toLocaleString('ko-KR')}원)`));
   });
 });
 
