@@ -118,25 +118,25 @@ describe('korean-salary-calculator', () => {
 
   describe('2027년', () => {
     it('연봉 5,000만원', () => {
-      // 과세표준 29,212,516 / 산출세액 3,121,877 - 세액공제 660,000 = 2,461,877
+      // 과세표준 29,164,912 / 산출세액 3,114,737 - 세액공제 660,000 = 2,454,737
       expect(calculate(2027, 50_000_000)).toEqual({
         monthlyGross: 4_166_667,
         nationalPension: 198_333, // 3,966,667 x 5%
         healthInsurance: 142_602, // 2026년과 같음
         longTermCare: 19_822, // 142,602 x 13.90%
-        employmentInsurance: 35_700, // 0.9% 그대로
-        incomeTax: 205_156,
-        localTax: 20_516,
-        totalDeduction: 622_129,
-        netMonthly: 3_544_538,
-        netAnnual: 42_534_456,
+        employmentInsurance: 39_667, // 3,966,667 x 1.0%
+        incomeTax: 204_561,
+        localTax: 20_456,
+        totalDeduction: 625_441,
+        netMonthly: 3_541_226,
+        netAnnual: 42_494_712,
       });
     });
 
     it('연봉 3,000만원, 7,000만원, 1억원', () => {
-      expect(calculate(2027, 30_000_000)).toMatchObject({ nationalPension: 115_000, longTermCare: 11_493, netMonthly: 2_235_592 });
-      expect(calculate(2027, 70_000_000)).toMatchObject({ nationalPension: 281_667, longTermCare: 28_150, netMonthly: 4_810_861 });
-      expect(calculate(2027, 100_000_000)).toMatchObject({ nationalPension: 329_500, longTermCare: 40_643, netMonthly: 6_573_324 });
+      expect(calculate(2027, 30_000_000)).toMatchObject({ nationalPension: 115_000, longTermCare: 11_493, netMonthly: 2_233_360 });
+      expect(calculate(2027, 70_000_000)).toMatchObject({ nationalPension: 281_667, longTermCare: 28_150, netMonthly: 4_806_157 });
+      expect(calculate(2027, 100_000_000)).toMatchObject({ nationalPension: 329_500, longTermCare: 40_643, netMonthly: 6_567_338 });
     });
   });
 

@@ -51,12 +51,12 @@ describe('연차 안내 글', () => {
     expect(leave(half, '2027-01-01').got).toBe(15);
   });
 
-  it('사유를 꼭 적으라고 하지 않고, 확정되지 않은 것은 그렇다고 적는다', () => {
+  it('사유를 꼭 적으라고 하지 않고, 확정됐는지 모르는 것은 그렇다고 적는다', () => {
     expect(text).toContain('왜 쉬는지는 적지 않아도 됩니다');
     expect(forms[0].match(/.{4}(?:사유|까닭)/g)).toEqual(['바꾸는 까닭']); // 회사가 날을 바꿀 때 적는 칸뿐이다
     [text, words, plain(january.faq.flat().join('\n'))].forEach((page) => {
       expect(page).toMatch(/6월 10일/);
-      expect(page).toMatch(/확정되지 않았습니다/);
+      expect(page).toMatch(/확정됐다는 발표는 아직 찾지 못했습니다/);
     });
   });
 

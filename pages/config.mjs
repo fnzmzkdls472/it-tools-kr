@@ -112,7 +112,7 @@ export const CHANGED = {
   '/korean-vat-calculator': '2026-12-23',
   '/korean-business-number': '2026-12-28',
   '/korean-rrn-validator': '2026-12-28',
-  '/korean-salary-calculator': '2026-12-23',
+  '/korean-salary-calculator': '2026-12-29',
   '/percentage-calculator': '2026-12-23',
   '/qrcode-generator': '2026-12-23',
   '/wifi-qrcode-generator': '2026-12-23',
