@@ -198,15 +198,4 @@
       navigator.clipboard.writeText(words.innerText.replace(/\u00A0/g, ' ')).then(() => say('복사했습니다'), pick);
     });
   });
-
-  // 카카오톡 안에서 열면 파일이 받아지지 않는 일이 있어, 다른 브라우저로 여는 단추를 보인다
-  if (/KAKAOTALK/i.test(navigator.userAgent)) {
-    each('.kakao', (notice) => {
-      notice.style.display = 'block';
-      const link = $('a', notice);
-      if (link) {
-        link.href = `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}`;
-      }
-    });
-  }
 })();

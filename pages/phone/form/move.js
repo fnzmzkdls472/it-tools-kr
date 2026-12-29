@@ -1,5 +1,5 @@
 // 적은 서류를 잃지 않게 돕는 말: 다른 앱 안에서 열었을 때 밖으로 옮기는 법, 다음에 다시 여는 법
-import { appName, copy, inApp, isIPhone, outside } from '../core/send.js';
+import { copy, inApp, isIPhone, wayOut } from '../core/send.js';
 import { button, h } from '../core/ui.js';
 import { now } from './state.js';
 
@@ -16,20 +16,16 @@ function copyUrl(look, text) {
 
 // 다른 앱 안에서 연 창은 적은 것이 남지 않거나 보내기가 안 될 수 있어서, 보통 브라우저로 옮기게 한다
 export function moveOut() {
-  const app = inApp();
-  if (!app) {
+  const way = wayOut();
+  if (!way) {
     return '';
   }
-  const [place, open] = {
-    kakao: ['카카오톡 밖', '카카오톡 밖에서 열기'],
-    android: ['크롬', '크롬으로 열기'],
-    iphone: ['사파리'], // 바로 여는 주소가 없다
-  }[app];
+  const { name, place, open, to } = way;
   const how = now.keep.docs.size
     ? `여기에 적은 서류는 저절로 옮겨지지 않습니다. 보낼 것을 먼저 보낸 다음, 새 서류는 ${place}에서 열어 적으세요.`
     : `여기서는 적은 것이 남지 않거나 보내기가 안 될 수 있습니다. 적기 전에 ${place}에서 여세요. 전에 ${place}에서 적은 것은 여기서 보이지 않습니다.`;
-  return h('div.notice', h('p', h('b', `${appName()} 안에서 보고 계십니다. `), how), open
-    ? [h('a.btn.line', { href: outside(app, now.url) }, open), ...copyUrl('button.plain', '열리지 않으면 주소 복사하기')]
+  return h('div.notice', h('p', h('b', `${name} 안에서 보고 계십니다. `), how), to
+    ? [h('a.btn.line', { href: to(now.url) }, open), ...copyUrl('button.plain', '열리지 않으면 주소 복사하기')]
     : copyUrl('button.btn.line', '주소 복사하기'));
 }
 

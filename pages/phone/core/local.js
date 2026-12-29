@@ -1,6 +1,6 @@
 // 적은 것을 localStorage(store.js)에 두는 도구의 화면들이 함께 쓰는 부품. 무엇을 적는 도구인지는 모른다.
 import { eul } from './josa.js';
-import { appName, copy, inApp, isIPhone, outside } from './send.js';
+import { copy, inApp, isIPhone, wayOut } from './send.js';
 import { back, bar, button, field, h, refresh, textInput, toast } from './ui.js';
 
 // 사장님이 적은 글. 사이트 글꼴에 없는 글자가 섞이면 들쭉날쭉해서 휴대폰 글꼴로 보인다
@@ -86,28 +86,23 @@ export function frame({ store, used, spare }) {
   // 적은 것은 저절로 따라가지 않아서, 적은 것이 있으면 복사해 가게 한다
   // at: 옮겨 간 곳에서 바로 열 것('#laundry')
   function moveOut(at = '') {
-    const app = inApp();
-    if (!app) {
+    const way = wayOut();
+    if (!way) {
       return '';
     }
+    const { name, place, open, to } = way;
     const url = location.origin + location.pathname + at;
     const some = used();
-    const [place, open] = {
-      kakao: ['카카오톡 밖', '카카오톡 밖에서 열기'],
-      android: ['크롬', '크롬으로 열기'],
-      iphone: ['사파리'], // 바로 여는 주소가 없다
-    }[app];
-
     const how = !some
       ? `여기서는 적은 것이 남지 않거나 보내기가 안 될 수 있습니다. 적기 전에 ${place}에서 여세요. 전에 ${place}에서 적은 것은 여기서 보이지 않습니다.`
-      : open
+      : to
         ? `여기에 적은 것은 저절로 옮겨지지 않습니다. 먼저 적은 것을 복사하고, ${place}에서 연 다음 붙여 넣으세요.`
         : `여기에 적은 것은 저절로 옮겨지지 않습니다. 먼저 주소를 복사해 ${place}에서 열어 두고, 여기로 돌아와 적은 것을 복사해 가세요.`;
     const copyRows = some && copyButton('button.btn', '적은 것 복사하기', store.text, `복사했습니다. ${place}에서 연 다음 '전에 쓰던 자료 불러오기'를 누르고 붙여 넣으세요.`);
-    const copyUrl = copyButton(open ? 'button.plain' : 'button.btn.line', open ? '열리지 않으면 주소 복사하기' : '주소 복사하기', () => url,
+    const copyUrl = copyButton(to ? 'button.plain' : 'button.btn.line', to ? '열리지 않으면 주소 복사하기' : '주소 복사하기', () => url,
       `주소를 복사했습니다. ${isIPhone() ? '사파리를' : '크롬이나 삼성 인터넷을'} 열고 주소 칸에 붙여 넣으세요.${some ? ' 적은 것은 그다음에 여기서 복사하세요.' : ''}`);
-    return h('div.notice', h('p', h('b', `${appName()} 안에서 보고 계십니다. `), how),
-      open ? [copyRows, h('a.btn.line', { href: outside(app, url) }, open), copyUrl] : [copyUrl, copyRows]);
+    return h('div.notice', h('p', h('b', `${name} 안에서 보고 계십니다. `), how),
+      to ? [copyRows, h('a.btn.line', { href: to(url) }, open), copyUrl] : [copyUrl, copyRows]);
   }
 
   // 목록 아래에 두는 줄. 누르면 펼쳐진다

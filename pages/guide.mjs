@@ -3,7 +3,7 @@ import { GUIDES } from './guides.mjs';
 import { PHONES } from './phones.mjs';
 import { PAPERS, putName } from './papers.mjs';
 import { BUSINESS, SITE } from './config.mjs';
-import { OWN, OWN_SIGN, asset, crumbLd, esc, faq, faqLd, kakao, shell } from './lib.mjs';
+import { OWN, OWN_SIGN, asset, crumbLd, esc, faq, faqLd, shell } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const day = d => `${+d.slice(0, 4)}년 ${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
@@ -56,7 +56,7 @@ export function guide(g) {
     desc: g.desc,
     path,
     og: g.og ?? g.files[0] ?? 'home',
-    script: g.paper || g.blocks.some(({ html }) => html.includes('data-copy')) ? app : '', // 카카오톡 안내는 빈 양식을 받는 글에, 글 복사 단추는 문구를 모은 글에 있다
+    script: g.blocks.some(({ html }) => html.includes('data-copy')) ? app : '', // 글 복사 단추는 문구를 모은 글에 있다
     jsonld: [
       crumbLd(g.h1, path),
       { '@context': 'https://schema.org', '@type': 'Article', 'headline': g.h1, 'description': g.desc, 'inLanguage': 'ko', 'datePublished': g.date, 'dateModified': g.changed ?? g.date, 'mainEntityOfPage': SITE + path, 'author': { '@type': 'Organization', 'name': '오토플로우', 'url': `${SITE}/about` }, 'publisher': { '@type': 'Organization', 'name': 'too-liz', 'url': `${SITE}/` } },
@@ -67,7 +67,7 @@ export function guide(g) {
 <div class="head">
 <h1>${keep(esc(g.h1))}</h1>
 <p class="lead">${keep(esc(g.lead))}</p>
-${g.paper ? `${kakao(path)}\n${Array.isArray(g.paper) ? papers(g.paper, g.paperNote, phone, sheet) : paper(g.paper, phone, sheet)}` : g.top ? pictures(g.top) : ''}
+${Array.isArray(g.paper) ? papers(g.paper, g.paperNote, phone, sheet) : g.paper ? paper(g.paper, phone, sheet) : g.top ? pictures(g.top) : ''}
 </div>
 <div class="text">
 ${g.blocks.map(b => `<h2${b.id ? ` id="${b.id}"` : ''}>${keep(esc(b.h2))}</h2>\n${keep(tables(pictures(clean(b.html))))}`).join('\n')}

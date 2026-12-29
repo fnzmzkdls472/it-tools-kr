@@ -1,42 +1,8 @@
 // 파일을 공유창으로 보내거나 휴대폰에 저장하고, 글을 복사한다. 앱 안에서 열린 브라우저도 알아본다.
 
-// 앱 안에서 열린 브라우저인지. 이런 곳에서는 적은 것이 남지 않거나 파일을 못 보낼 수 있다
-// 'kakao' 카카오톡, 'android' 안드로이드의 다른 앱, 'iphone' 아이폰의 다른 앱, '' 보통 브라우저
-export function inApp(ua = navigator.userAgent, standalone = navigator.standalone) {
-  if (/KAKAOTALK/i.test(ua)) {
-    return 'kakao';
-  }
-  const named = appName(ua) !== '다른 앱' || /; wv\)/.test(ua);
-  if (/Android/.test(ua)) {
-    return named ? 'android' : '';
-  }
-  // 아이폰의 앱 안 브라우저에는 Safari 라는 말이 없다. 홈 화면에 추가해서 연 것도 없지만 그것은 괜찮다
-  const bare = /(iPhone|iPad|iPod|Macintosh).*AppleWebKit/.test(ua) && !/Safari\//.test(ua) && !standalone;
-  return named || bare ? 'iphone' : '';
-}
+import { inApp } from '../../inapp.js';
 
-const APPS = [
-  [/KAKAOTALK/i, '카카오톡'],
-  [/NAVER\(inapp/, '네이버 앱'],
-  [/Instagram/, '인스타그램'],
-  [/FBA[NV]\/|FB_IAB/, '페이스북'],
-  [/\bLine\//, '라인'],
-  [/DaumApps/, '다음 앱'],
-  [/\bBAND\//, '밴드'],
-];
-
-// 화면에 보일 앱 이름
-export function appName(ua = navigator.userAgent) {
-  return APPS.find(([mark]) => mark.test(ua))?.[1] ?? '다른 앱';
-}
-
-// 다른 브라우저로 여는 주소. 아이폰의 다른 앱에는 그런 주소가 없다
-export function outside(app, url) {
-  return {
-    kakao: `kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`,
-    android: `intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end`,
-  }[app] ?? '';
-}
+export { appName, inApp, wayOut } from '../../inapp.js';
 
 export function isIPhone(ua = navigator.userAgent, touch = navigator.maxTouchPoints) {
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1); // 아이패드는 맥이라고 말한다

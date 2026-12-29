@@ -37,6 +37,11 @@ const NAV = [
   ['/#calc', '계산기', 'calc'],
 ];
 
+// 스레드나 카카오톡 같은 앱 안에서는 파일 단추가 듣지 않는다. 파일을 받는 쪽마다 저절로 들어가, 휴대폰의 브라우저로 내보낸다
+const read = name => readFileSync(new URL(name, import.meta.url), 'utf-8');
+export const OUT = `(function () {\n${`${read('./inapp.js')}${read('./out.js')}`.replace(/^export |^\s*(?:\/\/.*|\/\*.*\*\/)?\n/gm, '')}})();`;
+const gives = html => /<a\b(?![^>]*data-paper)[^>]*href="\/s\/files\//.test(html);
+
 export function mailto(subject, body = '') {
   return `mailto:${MAIL}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
 }
@@ -115,14 +120,11 @@ ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replac
 ${body}
 </main>
 ${foot}
-${script ? `<script>${script}</script>` : ''}
+${script ? `<script>${script}</script>` : ''}${gives(body) ? `\n<script>${OUT}</script>` : ''}
 ${seller}</body>
 </html>
 `;
 }
-
-// 카카오톡 안에서는 파일이 받아지지 않는 일이 있다. 평소에는 숨겨 두고 app.js 가 카카오톡에서만 보인다
-export const kakao = path => `<div class="kakao"><b>카카오톡 안에서 보고 계십니다.</b> 여기서는 파일이 받아지지 않을 수 있습니다.<br><a class="btn" href="${path}">다른 브라우저로 열기</a></div>`;
 
 export function faq(items) {
   return `<div class="faq">${items.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('')}</div>`;

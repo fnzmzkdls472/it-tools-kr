@@ -1,7 +1,7 @@
 // 빈 양식 모음(/forms). 가게 이름을 한 번 적어 두고, 고른 양식의 PDF 에 찍어서 받는다
 // 양식의 목록은 쪽(pages/blanks.mjs)에 HTML 로 있다. 여기서는 그 카드에 적힌 것(data-*)을 읽어 쓴다
 import { frame, whereSaved } from '../core/local.js';
-import { fileName, save, send } from '../core/send.js';
+import { fileName, save, send, wayOut } from '../core/send.js';
 import { button, field, go, h, longInput, refresh, start, textInput } from '../core/ui.js';
 import { letters } from '../notice/letters.js';
 import PLACES from '../../papers-own.json';
@@ -75,6 +75,7 @@ function make({ key }) {
   const paper = cards.get(key);
   const { places, name, note, url } = paper;
   const needed = neededBy(places);
+  const way = wayOut();
   const front = places.filter(({ page }) => page === 0);
   const page = whole(front, `${name}의 첫 쪽`);
   const near = needed.length > 0 && closeUp(front, `적은 것이 ${name}에 찍힌 모습`);
@@ -89,16 +90,16 @@ function make({ key }) {
   const ready = () => bytesOf(url).then(got => (bytes = got));
   ready().catch(() => {});
   // 공유창은 누른 바로 그때만 열려서, 양식을 미리 받아 두고 누르면 그 자리에서 찍는다
-  const take = way => () => {
+  const take = give => () => {
     if (!bytes) {
       tell('양식을 받고 있습니다. 잠시 뒤에 다시 누르세요.');
       ready().then(() => tell('다 받았습니다. 이제 누르세요.'), () => tell('양식을 받지 못했습니다. 인터넷 연결을 보고 다시 누르세요.'));
       return;
     }
     const title = fileName(needed.length && store.data.name ? `${store.data.name} ${name}` : `${name} 빈 양식`);
-    way(new File([stamped(bytes, places, store.data)], `${title}.pdf`, { type: 'application/pdf' }));
+    give(new File([stamped(bytes, places, store.data)], `${title}.pdf`, { type: 'application/pdf' }));
   };
-  const out = way => take(file => way([file]).then((result) => {
+  const out = give => take(file => give([file]).then((result) => {
     if (result === 'hold') {
       tell('이 앱 안에서는 받을 수 없습니다. 위에 적힌 대로 다른 브라우저에서 여세요.');
     }
@@ -123,7 +124,7 @@ function make({ key }) {
       h('div.more',
         row(paper.how, '쓰는 법 보기', paper.title),
         paper.tool && row(paper.tool, '종이 없이 휴대폰에서 적기', paper.toolname),
-        needed.length > 0 && row(url, '이름 없이 빈 양식 그대로 받기'),
+        needed.length > 0 && row(way?.sure ? way.to(new URL(url, location.href).href) : url, '이름 없이 빈 양식 그대로 받기'),
         paper.custom && row(paper.custom, '쓰던 양식이 따로 있나요?', '사진으로 보내 주시면 휴대폰 서류로 만들어 드립니다'))),
     h('div.dock', say, h('div.acts',
       button('button.btn.on-phone', 'PDF로 보내기', out(send)),

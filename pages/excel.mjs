@@ -5,7 +5,7 @@ import { GUIDES } from './guides.mjs';
 import { PAPERS, putName } from './papers.mjs';
 import { BUSINESS } from './config.mjs';
 import { fixTools } from './excel-tools.mjs';
-import { asset, crumbLd, esc, faq, faqLd, kakao, mailto, shell } from './lib.mjs';
+import { asset, crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/files/${file}`, import.meta.url)).length / 1024)).toLocaleString('ko-KR')}KB`;
@@ -43,7 +43,6 @@ export function excel(f) {
 <div class="head">
 <h1>${esc(f.name)} 엑셀</h1>
 <p class="lead">${esc(f.lead)}</p>
-${kakao(f.path)}
 ${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href="${phone.path}">휴대폰에서 바로 만들 수 있습니다.</a></p>` : ''}
 <div class="get" id="get">
 <a class="btn" href="${asset(`files/${blank}`)}" download="${esc(f.name)} 빈 파일.xlsx">빈 파일 받기 (${size(blank)})</a>

@@ -1,4 +1,5 @@
 // 맞춤 제작 신청 칸(/custom#ask). 모양은 ask.mjs 에 있고, 여기서는 사진 고르기와 보내기를 맡는다.
+import { wayOut } from '../phone/core/send.js';
 import { h } from '../phone/core/ui.js';
 import { keepLink } from './keep.js';
 import { picker } from './pick.js';
@@ -11,9 +12,15 @@ const said = document.getElementById('ask-said');
 const go = form.querySelector('[type=submit]');
 const label = go.textContent;
 const pick = picker({ onchange: () => calm(place) });
+const way = wayOut(); // 스레드나 카카오톡 같은 앱 안에서 연 창인지
 let key = newKey(); // 다시 눌러도 같은 신청이 되게, 보낼 때까지 바꾸지 않는다
 
 place.append(pick.box);
+if (way) {
+  place.append(h('p.fine', `${way.here} 안에서 사진을 고를 수 없으면 `, way.to
+    ? [h('a', { href: way.to(`${location.origin}${location.pathname}#ask`) }, way.open), '를 눌러 주세요.']
+    : `${way.place}에서 ${location.host}${location.pathname}을 열어 주세요.`));
+}
 
 function tell(text, bad = false) {
   said.textContent = text;
@@ -87,13 +94,14 @@ function trouble(error) {
   return '보내지 못했습니다. 인터넷이 되는지 보고 다시 눌러 주세요. 적으신 것은 그대로 있습니다. 계속 안 되면 아래의 메일로 보내 주세요.';
 }
 
-function done({ number }, way) {
+function done({ number }, by) {
   const keep = keepLink(key, number, '확인 화면의 주소를 나에게 보내 두기');
   const title = h('h3', { tabIndex: -1 }, '잘 받았습니다');
   form.replaceWith(h('div.askform.done',
     title,
-    h('p', '신청 번호는 ', h('b.num', number), '입니다. 늦어도 3영업일 안에 ', way === 'phone' ? '문자로' : '메일로', ' 답을 드립니다.'),
+    h('p', '신청 번호는 ', h('b.num', number), '입니다. 늦어도 3영업일 안에 ', by === 'phone' ? '문자로' : '메일로', ' 답을 드립니다.'),
     h('p', '보내신 것과 답은 신청 확인 화면에서 다시 보실 수 있습니다. 더 보내실 것이 있거나 지우고 싶으실 때도 거기에서 하시면 됩니다.'),
+    way && h('p', `${way.here} 안에서 연 창은 닫으면 다시 찾기 어렵습니다. 아래의 단추로 주소를 보내 두세요.`),
     h('div.acts', h('a.btn', { href: `/ask#${key}` }, '신청 확인 화면 열기'), keep.press),
     keep.said, keep.area,
     h('p.fine', '이 주소로 열면 보내신 것이 보입니다. 다른 분께는 보내지 마세요.')));
@@ -125,7 +133,7 @@ form.addEventListener('submit', async (event) => {
   sending = true;
   go.setAttribute('aria-disabled', 'true');
   const files = [...pick.files];
-  const way = wayIs();
+  const by = wayIs();
   try {
     for (const [i, item] of files.entries()) {
       tell(files.length > 1 ? `보내고 있습니다(${i + 1}/${files.length}). 이 화면을 닫지 마세요.` : '보내고 있습니다. 이 화면을 닫지 마세요.');
@@ -135,7 +143,7 @@ form.addEventListener('submit', async (event) => {
     const answer = await sendAsk(key, { ...body, files });
     remember({ key, number: answer.number, at: answer.at });
     pick.clear();
-    done(answer, way);
+    done(answer, by);
     key = newKey();
   }
   catch (error) {
