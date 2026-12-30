@@ -1152,6 +1152,19 @@ describe('신고할 때 적을 것', () => {
     expect(text()).not.toContain('신고할 때 적을 것');
   });
 
+  it('신고마다 적는 법을 적은 안내 글로 이어진다', async () => {
+    const guides = async (...taps) => {
+      await open();
+      await tap(...taps);
+      return [...document.querySelectorAll('#app a[href^="/guide/"]')].map(x => [words(x), x.getAttribute('href')]);
+    };
+    expect(await guides('원천세 신고')).toEqual([['적는 법 자세히 보기', '/guide/withholding-tax-return']]);
+    expect(await guides('지방소득세 신고')).toEqual([['적는 법 자세히 보기', '/guide/withholding-tax-return#local']]);
+    expect(await guides('간이지급명세서 (근로소득)')).toEqual([['적는 법 자세히 보기', '/guide/monthly-wage-statement']]);
+    expect(await guides('간이지급명세서 (사업소득)')).toEqual([['적는 법 자세히 보기', '/guide/monthly-wage-statement#what']]);
+    expect(await guides('4대보험 취득 신고')).toEqual([]); // 아직 쓴 글이 없다
+  });
+
   it('원천세: 신고서에 적을 차례대로 나오고, 누르면 숫자만 복사된다', async () => {
     await open();
     await tap('원천세 신고');

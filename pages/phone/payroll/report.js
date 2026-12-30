@@ -106,6 +106,9 @@ const PATH = {
   gone: '정보연계센터에서 네 가지 보험을 한 번에 신고할 수 있습니다. 그만둔 까닭은 사실대로 고르세요.',
 };
 
+// 칸마다 무엇을 적고 어디를 누르는지 적은 안내 글
+const GUIDE = { tax: 'withholding-tax-return', local: 'withholding-tax-return#local', slip: 'monthly-wage-statement', free: 'monthly-wage-statement#what' };
+
 const plainText = many => `아무것도 떼지 않는 것으로 고른 ${many}명도 들어 있습니다. 일용직으로 따로 신고하는 분이면 빼고 적으세요.`;
 
 const NOTES = {
@@ -196,7 +199,7 @@ export function report({ key }) {
       pay && h('dl.total', h('dt', pay[0]), h('dd', won(pay[1])))),
     area,
     notes.map(text => h('p.small', text)),
-    h('p.small', PATH[kind]),
+    h('p.small', PATH[kind], GUIDE[kind] && [' ', h('a', { href: `/guide/${GUIDE[kind]}` }, '적는 법 자세히 보기')]),
     h('a.btn.line', { href: url, target: '_blank', rel: 'noopener' }, `${site} 열기`),
     copyButton('button.btn.line', '모두 글로 복사하기', () => textOf(job), '복사했습니다.'),
     done && !moved

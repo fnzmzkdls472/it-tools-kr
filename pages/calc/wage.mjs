@@ -185,7 +185,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a><a href="/guide/weekly-holiday-pay">주휴수당 시간별 표</a><a href="/guide/part-time-monthly-pay">알바 월급과 4대보험 표</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 지킬 것</a><a href="/guide/holiday-pay-seollal">설날에 일한 수당</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/work-hours">출퇴근 기록에서 일한 시간 세기</a><a href="/excel/payslips">급여대장으로 명세서 한꺼번에 만들기</a><a href="/excel/payroll">급여대장 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a><a href="/guide/weekly-holiday-pay">주휴수당 시간별 표</a><a href="/guide/part-time-monthly-pay">알바 월급과 4대보험 표</a><a href="/guide/withholding-tax-return">뗀 세금 신고하는 법</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 지킬 것</a><a href="/guide/holiday-pay-seollal">설날에 일한 수당</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/work-hours">출퇴근 기록에서 일한 시간 세기</a><a href="/excel/payslips">급여대장으로 명세서 한꺼번에 만들기</a><a href="/excel/payroll">급여대장 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }
