@@ -1,12 +1,13 @@
 // 메뉴 원가 계산 쪽: 적는 칸과, 검색으로 온 사람이 읽을 글. 칸의 움직임은 menu-cost.js, 셈은 menu/cost.js 와 menu/lines.js 에 있다
 // 규칙의 근거는 menu/cost.js 의 맨 위에 적었다. 글에 나오는 금액은 여기서 셈하고 menu-cost.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
-import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
+import { crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { UNITS, priceFor, sell } from '../menu/cost.js';
 import { NAME as DISH, PRICE } from '../menu/sample.js';
 import { WAY } from '../menu/words.js';
 import { bundle } from '../phone/build.mjs';
 import { law, table, won } from '../wage/pay.mjs';
+import { yes } from './parts.mjs';
 import { keepWords as keep } from './shared.js';
 
 const PATH = '/calc/menu-cost';
@@ -36,7 +37,6 @@ const questions = [
 ];
 
 const chip = (type, id, text, more = '') => `<label><input type="${type}" id="${id}"${more}><span>${text}</span></label>`;
-const yes = (id, text, more = '') => `<label class="yes"${more}><input type="checkbox" id="${id}"><span>${text}</span></label>`;
 const cell = (id, unit, keys, more = '') => `<span class="cell${unit && ' unit'}"><input id="${id}" type="text" inputmode="${keys}" enterkeyhint="done" autocomplete="off"${more}>${unit && `<i>${unit}</i>`}</span>`;
 // 이름과 칸이 한 줄인 자리. 못 읽었을 때의 말은 바로 아래에 나온다
 const line = (id, name, unit, keys, more = '', small = '') => `<div id="${id}-line"><label class="line" for="${id}"><span>${name}${small && `<small>${small}</small>`}</span>${cell(id, unit, keys, `${more} aria-describedby="${id}-say"`)}</label><p class="say" id="${id}-say" role="status"></p></div>`;
@@ -184,7 +184,7 @@ ${mine}
 </div>
 
 <section class="sec desk"><div class="wrap"><div class="text">
-${text}
+${tables(text)}
 </div></div></section>
 
 <section class="sec"><div class="wrap">

@@ -1,7 +1,8 @@
 /* 알바 급여와 메뉴 원가 계산 쪽이 같이 쓰는 모양: 비운 뒤에 나오는 알림 줄, 셈을 적은 표, 답 아래에서 적는 칸 */
 @import "./yes.css";
-.emptied:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px var(--side);background:var(--wash);font-size:15px;line-height:1.45}
-.emptied button{flex:none;min-height:46px;padding:0 0 0 8px;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;cursor:pointer}
+.emptied:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:2px var(--side);background:var(--wash);font-size:15px;line-height:1.45}
+.emptied span{flex:1 1 9em}
+.emptied button{min-height:46px;margin-left:auto;padding:0;text-align:right;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;cursor:pointer}
 .sums{width:100%;margin-top:12px;border-collapse:collapse;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
 .sums td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 .sums td+td{padding-left:12px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}

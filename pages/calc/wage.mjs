@@ -2,12 +2,12 @@
 // 규칙의 근거는 wage/month.js 와 wage/rates.js 의 맨 위에 적었다. 글에 나오는 금액은 여기서 셈하고 wage-page.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
 import { SHELF } from '../config.mjs';
-import { asset, crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
+import { asset, crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { average, count } from '../wage/month.js';
 import { LAST, WAGE, YEAR, box, law, table, won } from '../wage/pay.mjs';
 import { YEARS, cuts } from '../wage/rates.js';
-import { money } from './parts.mjs';
+import { money, yes } from './parts.mjs';
 import { keepWords as keep } from './shared.js';
 
 const PATH = '/calc/part-time-pay';
@@ -38,7 +38,6 @@ const questions = [
 ];
 
 const chip = (type, id, text, more = '') => `<label><input type="${type}" id="${id}"${more}><span>${text}</span></label>`;
-const yes = (id, text, more = '') => `<label class="yes"${more}><input type="checkbox" id="${id}"><span>${text}</span></label>`;
 const pull = (id, name, help, options) => `<div class="field"><label for="${id}">${name}</label>${help && `<p class="help" id="${id}-help">${help}</p>`}<span class="cell pull"><select id="${id}"${help && ` aria-describedby="${id}-help"`}>${options.map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select></span></div>`;
 
 const calc = `<div class="calc vat wage">
@@ -125,7 +124,7 @@ const limits = [
   ['주마다 시간이 다른 분', '날짜마다 시간을 고치면 일한 몫은 맞게 나옵니다. 주휴수당은 위에서 고른 한 주 시간으로 보므로, 넉 주를 더해 60시간 이상인지 <a href="/guide/weekly-holiday-pay#shift">따로 세어 보고</a> 주휴 칸을 눌러 고치세요.'],
   ['월급이나 일당으로 정한 분', '시급으로 주는 분만 계산합니다. 월급은 <a href="/phone/payroll">휴대폰 급여대장</a>에서 계산합니다.'],
   ['하루나 며칠만 쓰는 일용직', '세금을 떼는 방법이 다릅니다. 하루 15만 원까지는 소득세가 없고 고용보험료만 뗍니다. <a href="/guide/part-time-monthly-pay#day">하루만 쓰는 알바</a>'],
-  ['산재보험료와 퇴직금', '산재보험료는 사장님이 내고 업종마다 달라서 넣지 않았습니다. 퇴직금은 1년 넘게 일하고 그만둘 때 따로 계산합니다.'],
+  ['산재보험료와 퇴직금', '산재보험료는 사장님이 내고 업종마다 달라서 넣지 않았습니다. 1년 이상 일하고 그만두면 <a href="/calc/severance-pay">퇴직금 계산기</a>에서 따로 계산하세요.'],
 ];
 
 function percent(key) {
@@ -180,7 +179,7 @@ ${mine}
 </div>
 
 <section class="sec desk"><div class="wrap"><div class="text">
-${text}
+${tables(text)}
 </div></div></section>
 
 <section class="sec"><div class="wrap">

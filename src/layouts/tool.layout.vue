@@ -88,6 +88,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
   ],
   '/korean-dday-calculator': [
     { href: '/calc/annual-leave', text: '직원 연차가 며칠인지 계산하기' },
+    { href: '/calc/severance-pay', text: '퇴직금 계산기: 처음 나온 날과 마지막 날, 급여만 적으면 나옵니다' },
     { href: '/guide/closing-notice-for-shops', text: '설날과 임시 휴무 안내문 만들기' },
   ],
   '/text-statistics': [
@@ -123,6 +124,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/guide/part-time-monthly-pay', text: '알바 월급 표 2027: 주 15시간부터 40시간까지, 4대보험을 뗀 금액' },
     { href: '/guide/weekly-holiday-pay', text: '주휴수당 표 2027: 한 주 시간마다 얼마인지, 결근하면 어떻게 되는지' },
     { href: '/excel/work-hours', text: '출퇴근 기록으로 직원마다 일한 시간, 연장, 밤 시간 세기' },
+    { href: '/calc/severance-pay', text: '퇴직금 계산기: 알바와 직원 퇴직금, 언제까지 어디로 보내는지' },
     { href: '/calc/annual-leave', text: '직원 연차가 며칠인지, 연차수당은 얼마인지 계산하기' },
     { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
     { href: '/guide/tuition-payment-certificate', text: '아이 학원비를 연말정산에 올릴 때 내는 교육비납입증명서' },

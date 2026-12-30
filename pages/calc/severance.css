@@ -1,0 +1,11 @@
+/* 퇴직금 계산 쪽에만 쓰는 모양. 나머지는 calc.css, vat.css, refund.css, lines.css 에 있다 */
+@import "./lines.css";
+.vat .pair{padding-top:18px}
+.tool .vat .pair legend{padding-bottom:8px;font-size:17px;line-height:1.4}
+.tool .vat .pair legend small{color:var(--sub);font-size:14px}
+.vat .ask .yes{margin-top:10px}
+.vat .faq .yes{margin-top:12px}
+.vat .faq .field+.lead2{margin-top:22px}
+.lead2{font-size:15px;line-height:1.55}
+.few+.why{border-top:1px solid var(--line)}
+.formula{margin-top:14px;padding:12px 14px;background:var(--wash);border-left:4px solid var(--blue);font-weight:700;font-size:18px;line-height:1.5}

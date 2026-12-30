@@ -21,6 +21,8 @@ const styleFor = text => ([...text].some(c => more.has(c)) ? css : light);
 
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const won = n => Math.round(n).toLocaleString('ko-KR');
+// 글 속의 표를 감싸서, 좁은 화면에서는 표만 옆으로 밀리게 한다
+export const tables = html => html.replace(/<table/g, '<div class="table"><table').replace(/<\/table>/g, '</table></div>');
 
 // 맞춤 제작을 알리는 글. 첫 화면, 안내 글, 휴대폰 서류에서 함께 쓴다. 열리지 않았으면 비어 있다
 const deal = `모양은 되도록 그대로 둡니다. 하나에 <b>${won(PRICE)}원</b>이고 한 번만 내십니다.`;

@@ -6,7 +6,7 @@ import { BUSINESS } from '../config.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { yearly } from './leave-calc.js';
-import { count, day, money } from './parts.mjs';
+import { count, day, money, two } from './parts.mjs';
 import { keepWords as keep } from './shared.js';
 
 const PATH = '/calc/annual-leave';
@@ -28,14 +28,12 @@ const questions = [
   ['지각이나 조퇴를 하면 그달 연차가 안 생기나요?', `생깁니다. 늦게 오거나 일찍 가도 나온 날이라서 결근이 아닙니다(<a href="${ask('202407290324408500901')}">노동부 답변</a>).`],
   ['수습 기간도 들어가나요?', `네. 수습으로 일한 첫날부터 셉니다(<a href="${ask('202310160924426071000')}">노동부 답변</a>).`],
   ['빨간 날에 쉰 것을 연차로 빼도 되나요?', `다섯 명 이상이 일하는 곳에서는 안 됩니다. 공휴일은 원래 돈을 받고 쉬는 날입니다(${law('55', '근로기준법 제55조')}).`],
-  ['통상임금에는 무엇이 들어가나요?', '일한 값으로 정기적으로, 모두에게 주기로 정한 돈입니다(<a href="https://www.law.go.kr/법령/근로기준법시행령/제6조">시행령 제6조</a>). 기본급과 달마다 주는 직책수당이 그렇습니다. 정기 상여금도 달마다의 몫으로 나눠 더합니다(<a href="https://www.moel.go.kr/news/notice/noticeView.do?bbs_seq=20250200254">2025년에 바뀐 노동부 지침</a>). 야근수당은 넣지 않습니다. 회사 규칙에 평균임금으로 준다고 적혀 있으면 그것으로 계산합니다.'],
-  ['연차수당은 언제까지 달라고 할 수 있나요?', `받을 날부터 3년입니다(${law('49', '근로기준법 제49조')}). 그만둘 때는 14일 안에 주어야 합니다(${law('36', '제36조')}).`],
+  ['통상임금에는 무엇이 들어가나요?', '일한 값으로 정기적으로, 모두에게 주기로 정한 돈입니다(<a href="https://www.law.go.kr/법령/근로기준법시행령/제6조">시행령 제6조</a>). 기본급과 달마다 주는 직책수당이 그렇습니다. 정기 상여금도 달마다의 몫으로 나눠 더합니다(<a href="https://www.moel.go.kr/news/notice/noticeView.do?bbs_seq=20250200285">2025년에 바뀐 노동부 지침</a>). 야근수당은 넣지 않습니다. 회사 규칙에 평균임금으로 준다고 적혀 있으면 그것으로 계산합니다.'],
+  ['연차수당은 언제까지 달라고 할 수 있나요?', `받을 날부터 3년입니다(${law('49', '근로기준법 제49조')}). 그만둘 때는 14일 안에 주어야 합니다(${law('36', '제36조')}). 1년 이상 다녔으면 <a href="/calc/severance-pay">퇴직금</a>도 같은 날까지입니다.`],
   ['반차나 시간으로 쪼개 쓸 수 있나요?', `2027년 6월 9일까지는 회사가 정한 대로입니다. 6월 10일부터는 직원이 나눠 쓰겠다고 하면 회사가 주어야 합니다(${law('60', '근로기준법 제60조')}). 얼마씩 며칠까지인지는 시행령으로 정하는데, 2026년 7월에 나온 안은 반나절씩 한 해에 5일까지이고, 확정됐다는 발표는 아직 찾지 못했습니다.`],
   ['회사가 1월 1일로 세는데 손해 아닌가요?', `다니는 동안에는 회사 규칙대로 하고, 그만둘 때 입사일로 센 것보다 적으면 모자란 만큼 돈으로 받습니다(<a href="${ask('202312131054528681000')}">노동부 답변</a>). 위에서 '그만둘 때'와 '1월 1일'을 고르면 견주어 줍니다.`],
   ['여기에 적은 내용이 이 사이트로 넘어오나요?', '아니요. 계산도 글도 지금 쓰는 휴대폰이나 컴퓨터 안에서만 만들고, 저장하지 않습니다. 화면을 닫으면 사라집니다.'],
 ];
-
-const two = (legend, name, [a, first], [b, second]) => `<fieldset class="kind"><legend>${legend}</legend><div><label><input type="radio" name="${name}" id="${a}" checked><span>${first}</span></label><label><input type="radio" name="${name}" id="${b}"><span>${second}</span></label></div></fieldset>`;
 
 const calc = `<div class="calc vat">
 <div class="ask">

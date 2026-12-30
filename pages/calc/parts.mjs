@@ -9,3 +9,9 @@ export const count = (id, name, unit, help, example, keys = 'numeric') => `<div 
 
 // 날짜 칸 하나. 우리말로 적은 날짜 위에 투명한 날짜 칸을 둔다. more 는 칸 아래에 둘 단추들, first 는 고를 수 있는 첫날이다
 export const day = (id, name, help, more = '', first = '2020-01-01') => `<div class="field"><label for="${id}">${name}</label><p class="help" id="${id}-help">${keep(help)}</p><span class="cell date"><b id="${id}-text" aria-hidden="true"></b><input id="${id}" type="date" min="${first}" max="2099-12-31" aria-describedby="${id}-help"></span>${more}</div>`;
+
+// 둘 가운데 하나를 고르는 칸. 처음에는 앞의 것이 골라져 있다
+export const two = (legend, name, [a, first], [b, second]) => `<fieldset class="kind"><legend>${legend}</legend><div><label><input type="radio" name="${name}" id="${a}" checked><span>${first}</span></label><label><input type="radio" name="${name}" id="${b}"><span>${second}</span></label></div></fieldset>`;
+
+// 네모를 눌러 고르는 줄 하나. 모양은 yes.css 에 있다. more 는 label 에 더 적을 것
+export const yes = (id, text, more = '') => `<label class="yes"${more}><input type="checkbox" id="${id}"><span>${text}</span></label>`;

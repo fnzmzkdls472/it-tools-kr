@@ -204,7 +204,7 @@ export function countField(input, say, most, change, kind = whole) {
 // 접어 둔 칸. 뒤로 가기로 돌아왔을 때 브라우저가 되살린 것이 그 안에 들어 있으면 펴서 보여 준다
 export function openFilled(details) {
   window.addEventListener('pageshow', () => {
-    details.open ||= [...details.querySelectorAll('input')].some(input => input.value);
+    details.open ||= [...details.querySelectorAll('input:not([type=checkbox])')].some(input => input.value); // 네모 칸은 고르지 않아도 값이 있다
   });
 }
 

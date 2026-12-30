@@ -63,7 +63,7 @@
 /* 매장, 포장, 배달을 나란히 둔 표 */
 .ways{width:100%;margin-top:12px;border-collapse:collapse;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
 .ways th,.ways td{padding:8px 0;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
-.ways td{padding-left:8px;font-weight:700}
+.ways td{padding-left:8px;font-weight:700;overflow-wrap:anywhere}
 .ways th{font-weight:600}
 .ways th[scope=row]{text-align:left;color:var(--sub)}
 .ways thead>tr>*{background:var(--wash);color:var(--blue);font-size:15px}
