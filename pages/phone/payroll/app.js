@@ -13,6 +13,7 @@ import { open } from './open.js';
 import { worried } from './parts.js';
 import { pay } from './pay.js';
 import { person } from './person.js';
+import { plan, planFrom } from './plan.js';
 import { shop } from './shop.js';
 import { slip, zoom } from './slip.js';
 import { store } from './state.js';
@@ -23,12 +24,13 @@ const key = keyIn(`/get/${from}`); // 산 분이 받은 주소에서 왔다
 start({
   root: document.getElementById('app'),
   first: 'home',
-  screens: { home, person, who, sheet: slip, zoom, all, pay, book, shop, keep, open },
+  screens: { home, person, who, plan, sheet: slip, zoom, all, pay, book, shop, keep, open },
   paths: { sheet: '/sheet' }, // 명세서를 만든 횟수를 세려고 이 화면만 주소를 바꾼다. 누구의 것인지는 담지 않는다
 });
 store.watch(refresh, worried);
 key && unlockFrom(key);
 from === 'calc' && bring(); // 알바 급여 계산기에서 왔다
+planFrom(from); // 휴대폰 근무표에서 왔다
 
 // 어제 열어 둔 화면을 오늘 다시 보면 오늘 것으로 맞춘다
 let now = today();

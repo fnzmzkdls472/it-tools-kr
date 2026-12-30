@@ -9,10 +9,13 @@ import { set, store } from './state.js';
 export const sold = () => document.querySelector('.about a[data-price]'); // 급여 엑셀로 가는 줄. 파는 동안에만 쪽에 있다
 export const DONE = `급여 엑셀을 산 것을 확인했습니다. 이제 한 달에 ${MANY.people}명까지 적을 수 있습니다.`;
 
-// 이분을 더 적을 수 있는지. 안 되면 까닭을 보여 준다
-export function hasRoom(person, params = {}) {
-  const many = crowd(store.data, person);
-  if (many > MANY.free && !store.data.open && sold()) {
+// 몇 분까지 적을 수 있는지
+export const limit = () => (!store.data.open && sold() ? MANY.free : MANY.people);
+
+// 이분(들)을 더 적을 수 있는지. 안 되면 까닭을 보여 준다
+export function hasRoom(some, params = {}) {
+  const many = crowd(store.data, ...[some].flat());
+  if (many > limit() && limit() === MANY.free) {
     go('open', params);
     return false;
   }

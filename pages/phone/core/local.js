@@ -31,7 +31,7 @@ export function whereSaved(result, photo) {
 }
 
 // 홈 화면에 추가해서 연 것인지
-const standalone = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+export const standalone = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 
 // 아이폰에서 홈 화면에 추가하는 법
 const addOnIPhone = '공유 단추(네모에서 화살표가 위로 나온 그림)를 누르고 \'홈 화면에 추가\'를 고릅니다. 공유 단추가 안 보이면 점 세 개를 눌러 보세요.';

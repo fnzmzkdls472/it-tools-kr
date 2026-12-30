@@ -221,7 +221,7 @@ describe('적고 지우기, 읽어 오기', () => {
     expect(data.months['2027-01']).toEqual({ payday: '', who: { 정바다: { night: 60, fix: { tax: 0 } }, 이하늘: { less: [{ what: '가불', won: 1000 }] } } });
     setEntry(data, '정바다', '2027-01', { night: 0, fix: {} });
     expect(Object.keys(data.months['2027-01'].who)).toEqual(['이하늘']);
-    expect(entryOf(data, '정바다', '2027-01')).toEqual({ night: 0, sum: 0, more: [], less: [], fix: {}, sent: null, paid: null });
+    expect(entryOf(data, '정바다', '2027-01')).toEqual({ night: 0, planned: 0, sum: 0, more: [], less: [], fix: {}, sent: null, paid: null });
   });
 
   it('적은 것을 저장했다가 읽으면 그대로다', () => {

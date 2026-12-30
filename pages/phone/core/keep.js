@@ -8,6 +8,25 @@ import { back, button, field, forget, h, refresh, toast } from './ui.js';
 const dayWord = day => (day.slice(0, 4) === today().slice(0, 4) ? korean : full)(day);
 const textFile = (name, text) => new File(['\uFEFF', text], `${fileName(name)}.txt`, { type: 'text/plain' }); // 첫 글자는 한글이 깨지지 않게 하는 표시다
 
+// 보관한 글을 받는 자리: 파일을 고르거나 복사한 글을 붙여 넣는다. read(글, 파일인지) 를 부른다
+export function textIn(look, read) {
+  const input = h('input', { type: 'file', accept: '.txt,text/plain' });
+  input.addEventListener('change', async () => {
+    const text = await input.files[0].text().catch(() => '');
+    input.value = '';
+    read(text, true);
+  });
+  const paste = h('textarea', { rows: 2, autocomplete: 'off', placeholder: '여기를 길게 눌러 붙여 넣으세요' });
+  paste.addEventListener('input', () => {
+    if (paste.value.length > 40) { // 손으로 친 것이 아니라 붙여 넣은 것이다
+      const text = paste.value;
+      paste.value = '';
+      read(text, false);
+    }
+  });
+  return [h(look, input, '파일 고르기'), h('div.block.paste', field('복사한 글', paste))];
+}
+
 // store: 자료, screen 과 tell: frame() 이 준 것
 // name: 자료 파일의 이름 앞에 붙는 말('거래명세서'), some(자료): 꺼내 둘 것이 있는지, size(자료): 얼마나 들었는지
 // newest(자료): 마지막으로 적은 날, secret: 남에게 보내지 말라는 말
@@ -81,28 +100,13 @@ export function keeper({ store, screen, tell, name, some: has, size, newest, sec
         wrong.textContent = error.message;
       }
     };
-
-    const input = h('input', { type: 'file', accept: '.txt,text/plain' });
-    input.addEventListener('change', async () => {
-      const text = await input.files[0].text().catch(() => '');
-      input.value = '';
-      read(text, true);
-    });
-    const paste = h('textarea', { rows: 2, autocomplete: 'off', placeholder: '여기를 길게 눌러 붙여 넣으세요' });
-    paste.addEventListener('input', () => {
-      if (paste.value.length > 40) { // 손으로 친 것이 아니라 붙여 넣은 것이다
-        read(paste.value);
-        paste.value = '';
-      }
-    });
     return [
       some && h('h2', '전에 쓰던 자료 불러오기'),
       h('p.say', some
         ? '지금 적혀 있는 것이 불러온 것으로 바뀝니다. 지금 것은 따로 남겨 두어서 되돌릴 수 있습니다.'
         : `전에 쓰던 휴대폰이나 브라우저에서 보관한 파일을 고르세요. 파일 이름은 '${name} 자료'로 시작합니다.`),
       h('p.small', '카카오톡이나 메일로 받은 파일은 먼저 휴대폰에 저장한 다음 고르세요.'),
-      h(some ? 'label.btn.line' : 'label.btn', input, '파일 고르기'),
-      h('div.block.paste', field('복사한 글', paste)),
+      ...textIn(some ? 'label.btn.line' : 'label.btn', read),
       wrong,
     ];
   }

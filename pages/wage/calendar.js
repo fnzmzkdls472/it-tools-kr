@@ -90,7 +90,7 @@ export function calendar({ body, read, write, payIf }) {
           far: !x.mine || !x.here,
           word,
           miss: x.kind === 'gone',
-          fixed: x.day in marks || [first, last].includes(x.day),
+          fixed: (x.day in marks && !marks[x.day].plan) || [first, last].includes(x.day), // 근무표에서 옮긴 것은 손으로 고친 것이 아니다
         });
       });
       const month = nameOf(week.sunday);
@@ -124,7 +124,7 @@ export function calendar({ body, read, write, payIf }) {
       ? [['', '안 나옴'], ['work', '일함']]
       : x.red
         ? [['', '쉬고 돈을 줌'], ['work', '일함']]
-        : [['', `정한 대로 ${timeText(x.agreed)}`], ['work', '다른 시간'], ['gone', '결근'], ['off', '가게가 쉼'], ['paid', now.five ? '연차' : '돈 주고 쉼']];
+        : [['', `정한 대로 ${timeText(x.agreed)}`], ['work', '다른 시간'], ['gone', '결근'], ['off', mark?.plan && kind === 'off' ? '근무표에 없음' : '가게가 쉼'], ['paid', now.five ? '연차' : '돈 주고 쉼']];
 
     const input = h('input', { 'type': 'text', 'inputmode': 'decimal', 'enterkeyhint': 'done', 'autocomplete': 'off', 'value': short(minutes), 'aria-label': '이날 일한 시간' });
     input.addEventListener('input', () => {

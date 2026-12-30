@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { fakeCanvas } from '../core/fake-canvas.mjs';
 import { replace } from '../core/ui.js';
+import { planOf } from '../payroll/roster.js';
 import { FROM, example } from './example.js';
 import { empty } from './model.js';
 import { setWeek, store } from './state.js';
@@ -338,6 +339,7 @@ it('한 달 시간을 모아 보고 글로 복사한다', async () => {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: copied }, configurable: true });
   await tap('한 달 시간');
   expect(text()).toContain('민지 3일16시간 30분');
+  expect(document.querySelector('#app a.btn').getAttribute('href')).toBe('/phone/payroll#plan-2026-12');
   await tap('글로 복사하기');
   expect(copied).toHaveBeenCalledWith('가나카페 12월 근무 시간\n민지: 3일, 16시간 30분\n준호: 3일, 16시간 30분\n서연: 2일, 11시간');
   document.querySelector('[aria-label="한 달 뒤"]').click();
@@ -346,6 +348,21 @@ it('한 달 시간을 모아 보고 글로 복사한다', async () => {
   expect(text()).toContain('하늘 3일15시간');
   await goBack();
   expect(title()).toBe('근무표'); // 달을 옮겨도 뒤로 가기는 한 번이다
+});
+
+it('아이폰의 홈 화면에서 연 근무표는 급여대장에 붙여 넣을 글도 준다', async () => {
+  cafe();
+  const copied = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: copied }, configurable: true });
+  await tap('한 달 시간');
+  expect(text()).not.toContain('급여대장에 넣을 근무표 복사하기');
+  await goBack();
+  Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+  Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', configurable: true });
+  await tap('한 달 시간', '급여대장에 넣을 근무표 복사하기');
+  expect(planOf(copied.mock.calls[0][0]).people.map(({ name }) => name)).toEqual(store.data.people.map(({ name }) => name));
+  delete navigator.standalone;
+  delete navigator.userAgent;
 });
 
 it('한 주의 시작을 일요일로 바꾸면 표가 일요일부터 나온다', async () => {

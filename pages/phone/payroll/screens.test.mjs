@@ -7,6 +7,7 @@ import { replace, setShared } from '../core/ui.js';
 import { bring } from './come.js';
 import { unlockFrom } from './gate.js';
 import { empty, newPerson, newTerms } from './model.js';
+import { planFrom } from './plan.js';
 import { store } from './state.js';
 
 vi.stubGlobal('TextDecoder', TextDecoder);
@@ -639,6 +640,215 @@ describe('알바 급여 계산기에서 넘어온 분', () => {
       expect([title(), people()], bad).toEqual(['목록', []]);
     }
     sessionStorage.clear();
+  });
+});
+
+describe('근무표에서 시간 가져오기', () => {
+  const PLAN = 'too-liz.schedule';
+  // 1월에 걸친 다섯 주. 이하늘은 월수금, 정바다는 화목토에 5시간씩이다
+  const weeks = ['2026-12-28', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'];
+  const HABIT = { 이하늘: 'a - a - a - -', 정바다: '- a - a - a -', 박구름: 'a a - - - - -', 최나무: '- - a a - - -' };
+  function paper(names = ['이하늘', '정바다'], change = () => {}) {
+    const days = {};
+    weeks.forEach(week => names.forEach((name, i) => (HABIT[name] ?? HABIT.이하늘).split(' ').forEach((cell, k) => {
+      const day = new Date(Date.parse(`${week}T00:00:00Z`) + k * 864e5).toISOString().slice(0, 10);
+      cell !== '-' && ((days[day] ??= {})[`s${i}`] = cell);
+    })));
+    const data = { shop: '보기카페', first: 1, people: names.map((name, i) => ({ id: `s${i}`, name })), shifts: [{ id: 'a', name: '오픈', from: '09:00', to: '14:00' }, { id: 'x', name: '대타' }], days };
+    change(data);
+    return data;
+  }
+  const write = (...args) => localStorage.setItem(PLAN, JSON.stringify({ v: 1, data: paper(...args) }));
+  const blocks = () => [...document.querySelectorAll('.p-plan')].filter(x => x.querySelector('.p-who'));
+  const block = name => blocks().find(x => words(x.querySelector('.p-who')).startsWith(name));
+  const pick = name => block(name).querySelector('select');
+  const small = () => words(buttons().find(x => words(x).startsWith('근무표에서 시간 가져오기'))).replace('근무표에서 시간 가져오기', '');
+  const act = () => words(document.querySelector('.dock .btn'));
+  async function choose(name, value) {
+    const select = pick(name);
+    select.value = [...select.options].find(x => clear(x.textContent) === value).value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+  }
+  beforeEach(() => localStorage.removeItem(PLAN));
+
+  it('근무표를 쓰던 분은 첫 화면에서 바로 시작한다. 시급만 고치면 목록에 실수령액이 나온다', async () => {
+    write();
+    await start();
+    await tap('근무표에 적은 시간으로 시작하기');
+    expect([title(), blocks().map(x => words(x.querySelector('.p-who'))), act()]).toEqual(['근무표에서 시간 가져오기', ['이하늘13일, 65시간', '정바다13일, 65시간'], '2명의 시간 가져오기']);
+    expect(words(block('이하늘'))).toContain('실수령액 771,380원');
+    expect(words(block('이하늘'))).toContain('이렇게 적습니다: 월·수·금 5시간, 4대보험과 세금 떼기.');
+    const wage = block('이하늘').querySelector('input[type=text]');
+    expect(wage.value).toBe('10,700');
+    put(wage, '');
+    await tap('2명의 시간');
+    expect([title(), words(block('이하늘'))]).toEqual(['근무표에서 시간 가져오기', expect.stringContaining('시급을 적으세요.')]);
+    put(wage, '9000');
+    expect(words(block('이하늘'))).toContain('최저시급은 10,700원입니다');
+    put(wage, '12,000');
+    expect(words(block('이하늘'))).toContain('실수령액 865,080원');
+    await tap('2명의 시간');
+    expect([title(), said(), lines()]).toEqual(['목록', '2명의 1월 근무를 근무표에서 가져왔습니다.', [['이하늘', '865,080', '13일, 65시간'], ['정바다', '771,380', '13일, 65시간']]]);
+    expect(small()).toBe('근무표와 같습니다');
+    await tap('되돌리기');
+    expect(people()).toEqual([]);
+  });
+
+  it('근무표를 고치면 목록에서 알리고, 다시 가져와도 달력에서 고친 날은 그대로 둔다', async () => {
+    write();
+    await start([one('정바다')]);
+    expect(small()).toBe('근무표에만 있는 분 1명');
+    await tap('근무표에서 시간 가져오기', '2명의 시간'.replace('2', '1'));
+    expect(people().map(x => [x.name, x.plan, Object.keys(x.marks)])).toEqual([['정바다', 's1', []], ['이하늘', 's0', []]]);
+
+    await tap('정바다');
+    day('1월 5일').click();
+    await tap('결근');
+    await goBack();
+    write(['이하늘', '정바다'], ({ days }) => {
+      delete days['2027-01-07'].s1; // 목요일을 쉬고 금요일에 나왔다
+      days['2027-01-08'].s1 = '10:00-13:00';
+    });
+    await start(people());
+    expect(small()).toBe('시간이 다른 분 1명');
+    await tap('근무표에서 시간 가져오기');
+    expect(words(block('이하늘'))).toContain('근무표와 같습니다.');
+    const said1 = words(block('정바다'));
+    for (const part of ['달력에서 2일이 바뀝니다.', '직접 고친 날은 그대로 둡니다: 1월 5일 결근.', '→']) {
+      expect(said1).toContain(part);
+    }
+    await tap('직접 고친 것도 근무표대로 바꾸기');
+    expect(words(block('정바다'))).toContain('달력에서 3일이 바뀝니다.');
+    await tap('직접 고친 것도 근무표대로 바꾸기', '1명의 시간');
+    expect(people()[0].marks).toEqual({ '2027-01-05': { kind: 'gone' }, '2027-01-07': { kind: 'off', plan: true }, '2027-01-08': { kind: 'work', minutes: 180, plan: true } });
+
+    // 옮긴 날을 손으로 정한 대로 돌려놓으면 다음에도 그대로다
+    await tap('정바다');
+    day('1월 7일').click();
+    expect(words(document.querySelector('.pane'))).toContain('근무표에 없음');
+    await tap('정한 대로');
+    await goBack();
+    expect(people()[0].marks['2027-01-07']).toBe(undefined);
+    expect(small()).toBe('근무표와 같습니다');
+    await tap('근무표에서 시간 가져오기');
+    expect([words(block('정바다')).includes('1월 5일 결근, 7일 정한 대로.'), act()]).toEqual([true, '목록으로']);
+    await tap('목록으로');
+    expect([title(), people()[0].marks['2027-01-07']]).toEqual(['목록', undefined]);
+  });
+
+  it('이름이 달라 누구인지 모르면 묻는다. 가져오지 않기로 한 분은 다음에 묻지 않는다', async () => {
+    write(['이하늘', '구름이', '사장']);
+    await start([one('이하늘'), one('박구름')], { open: '2027-01-02' });
+    await tap('근무표에서 시간 가져오기');
+    expect([act(), [...pick('구름이').options].map(x => clear(x.textContent))]).toEqual(['1명의 시간 가져오기', ['누구인지 고르세요', '새로 적기', '박구름', '가져오지 않기']]);
+    await tap('1명의 시간');
+    expect([title(), words(block('구름이')).includes('누구인지 고르세요.')]).toEqual(['근무표에서 시간 가져오기', true]);
+    await choose('구름이', '박구름');
+    expect([...pick('사장').options].map(x => clear(x.textContent))).toEqual(['새로 적기', '가져오지 않기']); // 이제 남은 분이 없어서 새로 적는 것으로 골라 둔다
+    await choose('사장', '가져오지 않기');
+    await tap('2명의 시간');
+    expect([people().map(x => [x.name, x.plan]), store.data.aside]).toEqual([[['이하늘', 's0'], ['박구름', 's1']], ['s2']]);
+    expect(small()).toBe('근무표와 같습니다');
+    await tap('근무표에서 시간 가져오기');
+    expect([act(), pick('사장').value, words(block('사장')).includes('급여대장에 넣지 않습니다.')]).toEqual(['목록으로', 'not', true]);
+  });
+
+  it('무료로는 두 분까지 넣고, 산 주소를 넣고 돌아오면 고르던 것이 남아 있다', async () => {
+    write(['이하늘', '정바다', '박구름']);
+    await start();
+    await tap('근무표에 적은 시간으로 시작하기');
+    expect([act(), pick('박구름').value, words(block('박구름')).includes('한 달에 2명까지 적을 수 있어서 넣지 않습니다.')]).toEqual(['2명의 시간 가져오기', 'not', true]);
+    expect(text()).toContain('무료로는 한 달에 두 명까지라 1명은 넣지 않습니다.');
+    put(block('이하늘').querySelector('input[type=text]'), '11000');
+    await choose('박구름', '새로 적기'); // 고른 분이 먼저다
+    expect([act(), pick('정바다').value]).toEqual(['2명의 시간 가져오기', 'not']);
+    await choose('정바다', '새로 적기');
+    expect(act()).toBe('2명의 시간 가져오기');
+    await choose('이하늘', '새로 적기');
+    await tap('3명의 시간');
+    expect(title()).toBe('세 명부터 쓰려면');
+    type('받은 주소', `https://too-liz.com/get/${KEY}`);
+    await tap('확인하기');
+    expect([title(), act(), block('이하늘').querySelector('input[type=text]').value]).toEqual(['근무표에서 시간 가져오기', '3명의 시간 가져오기', '11,000']);
+    await tap('3명의 시간');
+    expect(lines().map(([name]) => name)).toEqual(['이하늘', '정바다', '박구름']);
+  });
+
+  it('근무표에 아무도 적지 않은 주와, 근무가 하나도 없는 분을 알린다', async () => {
+    write(['이하늘', '정바다', '최나무'], ({ days }) => {
+      Object.keys(days).filter(key => key > '2027-01-24').forEach(key => delete days[key]);
+      Object.values(days).forEach(cells => delete cells.s2);
+    });
+    await start([one('이하늘', { hours: hours(5, 0, 5, 0, 5, 0, 0) }), one('최나무')], { open: '2027-01-02' });
+    await tap('근무표에서 시간 가져오기');
+    expect(words(block('이하늘'))).toContain('10일, 50시간');
+    expect(words(block('이하늘'))).toContain('근무표와 같습니다.');
+    expect(text()).toContain('근무표에 아무도 적지 않은 주는 가져오지 않습니다: 1월 25일~31일.');
+    expect(text()).toContain('근무표에 1월 근무가 하나도 없는 분: 최나무.');
+    const before = words(block('정바다'));
+    await tap('똑같이 나왔음');
+    expect([before.includes('실수령액 580,710원'), words(block('정바다')).includes('실수령액 771,380원')]).toEqual([true, true]);
+    await tap('안 나왔음', '1명의 시간');
+    expect(lines()[2]).toEqual(['정바다', '580,710', '10일, 50시간']);
+  });
+
+  it('달 중간에 처음 나온 분, 시간을 적지 않은 근무, 이미 보낸 명세서를 알린다', async () => {
+    write(['이하늘', '정바다'], ({ days }) => {
+      Object.keys(days).filter(key => key < '2027-01-11').forEach(key => delete days[key].s1);
+      days['2027-01-05'] = { s0: 'x' };
+    });
+    await start([one('이하늘', { hours: hours(5, 0, 5, 0, 5, 0, 0) })], { months: { '2027-01': { payday: '', who: { 이하늘: { sent: { at: '2027-02-01', won: 771380 } } } } } });
+    await tap('근무표에서 시간 가져오기');
+    expect(words(block('이하늘'))).toContain('근무표에 시간이 없어서 넣지 못한 날: 1월 5일. 가져온 다음 달력에서 적으세요.');
+    expect([words(block('정바다')).includes('1월 12일에 처음 나온 분입니다'), block('정바다').querySelector('input[type=checkbox]').checked]).toEqual([true, true]);
+    await tap('1명의 시간');
+    expect(people()[1].first).toBe('2027-01-12');
+
+    write(['이하늘', '정바다'], ({ days }) => (days['2027-01-06'] = { s0: '09:00-12:00' }));
+    await start(people(), { months: store.data.months });
+    await tap('근무표에서 시간 가져오기');
+    expect(words(block('이하늘'))).toContain('이미 보낸 명세서와 금액이 달라집니다.');
+    expect(words(block('정바다'))).toContain('다니지 않은 때라 넣지 않은 날: 1월 2일, 5일, 7일, 9일.');
+  });
+
+  it('근무표가 없으면 다른 곳에서 보관한 것을 붙여 넣는다. 다른 글은 받지 않는다', async () => {
+    await start([one('이하늘', { hours: hours(5, 0, 5, 0, 5, 0, 0) })]);
+    expect(small()).toBe('휴대폰 근무표에 적은 근무를 달력에 넣습니다');
+    await tap('근무표에서 시간 가져오기');
+    expect([text().includes('이 브라우저에 적은 휴대폰 근무표가 없습니다.'), document.querySelector('#app a.btn').getAttribute('href')]).toEqual([true, '/phone/staff-schedule']);
+    type('복사한 글', store.text()); // 급여대장을 보관한 글이다
+    await settle();
+    expect(text()).toContain('휴대폰 근무표에서 보관한 것이 아닙니다.');
+    type('복사한 글', `근무표를 보관한 글입니다.\n${JSON.stringify({ app: PLAN, v: 1, saved: '2027-01-31', data: paper() })}`);
+    await settle();
+    expect([blocks().length, text().includes('가져온 근무표에 적은 분 2명'), localStorage.getItem(PLAN)]).toEqual([2, true, null]); // 쓰고 나서 남기지 않는다
+    await tap('1명의 시간');
+    expect(lines().map(([name]) => name)).toEqual(['이하늘', '정바다']);
+    await tap('근무표에서 시간 가져오기');
+    expect(text()).toContain('이 브라우저에 적은 휴대폰 근무표가 없습니다.');
+  });
+
+  it('휴대폰 근무표에서 넘어오면 그달이 열린다', async () => {
+    write();
+    await start();
+    planFrom('plan-2027-01');
+    await settle();
+    expect([title(), words(document.querySelector('.month b')), act()]).toEqual(['근무표에서 시간 가져오기', '2027년 1월', '2명의 시간 가져오기']);
+    await tap('한 달 뒤');
+    expect(text()).toContain('근무표에 2월 근무가 없습니다.');
+    await tap('1월 근무 보기');
+    expect(blocks().length).toBe(2);
+    await goBack();
+    planFrom('plan-2026-11');
+    await settle();
+    expect([words(document.querySelector('.month b')), said()]).toEqual(['2026년 12월', '급여대장은 2026년 12월부터 2027년 12월까지 적습니다.']);
+    await goBack();
+    for (const text of ['', 'calc', 'plan-', 'plan-2027-1', 'plan-2027-01-05']) {
+      planFrom(text);
+      await settle();
+      expect(title()).toBe('목록');
+    }
   });
 });
 

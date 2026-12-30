@@ -88,7 +88,7 @@ export function count(month, { hours, five = false, split = 6, first = '', last 
         free: isRed, // 휴일에 일한 것은 휴일수당으로 따로 센다
         red1: isRed ? Math.min(DAY, work) : 0, // 휴일에 일한 8시간까지
         red2: isRed ? Math.max(0, work - DAY) : 0, // 8시간을 넘은 것
-        came: ['usual', 'work', 'paid', 'off'].includes(kind) || (red && due && !kind),
+        came: ['usual', 'work', 'paid'].includes(kind) || (due && (kind === 'off' || (red && !kind))),
       };
     });
     return { days, filled };

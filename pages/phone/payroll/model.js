@@ -25,20 +25,22 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // shop 가게 이름, foot 그림 맨 아래의 작은 글씨, payday { next 다음 달에 주는지, day 며칠(31은 말일) }, open 셋째 분부터 쓰게 연 날
 // rules: 몇 월부터의 가게 규칙 { from, five 5명 이상인지, split 엿새 나오는 분의 주휴를 몇으로 나눌지 }
-// people: { id, name, first 처음 나온 날, last 마지막 날, bank 은행과 계좌, marks 와 gives 달력에 고친 것(month.js 의 count), terms 몇 월부터의 약속들(newTerms 의 모양) }
-//   달력에 고친 것은 달마다 나누지 않고 한곳에 둔다. 달을 걸치는 주는 두 달의 셈에 모두 쓰인다
+// aside: 근무표에 있지만 급여대장에는 가져오지 않기로 한 분들의 번호(roster.js)
+// people: { id, name, first 처음 나온 날, last 마지막 날, bank 은행과 계좌, plan 근무표에서 짝지은 분의 번호, marks 와 gives 달력에 고친 것(month.js 의 count), terms 몇 월부터의 약속들(newTerms 의 모양) }
+//   달력에 고친 것은 달마다 나누지 않고 한곳에 둔다. 달을 걸치는 주는 두 달의 셈에 모두 쓰인다. 근무표에서 옮긴 것에는 plan 이 붙어 있다
+//   own: { '2027-01-05': true } 고친 것을 지워 정한 대로 돌려놓은 날. 근무표에서 다시 가져와도 그대로 둔다
 // months: { '2027-01': { payday 그달만 다르게 정한 급여 주는 날, who: { 직원 id: BLANK 와 다른 것만 } } }
-export const empty = () => ({ shop: '', foot: true, open: '', payday: { next: true, day: 10 }, rules: [{ from: FIRST, five: false, split: 6 }], people: [], months: {} });
+export const empty = () => ({ shop: '', foot: true, open: '', payday: { next: true, day: 10 }, rules: [{ from: FIRST, five: false, split: 6 }], aside: [], people: [], months: {} });
 
 // 한 분과 정한 것. pay 는 시급이나 월급, hours 는 월요일부터 일요일까지 정한 시간(분), packed 는 시급에 주휴수당이 들어 있는지
 // cut 은 무엇을 떼는지, off 는 들지 않은 보험, told 는 공단에 신고한 한 달 급여(0 이면 셈한 평균), meal 은 달마다 주는 식대
-export const newPerson = values => ({ id: newId(), name: '', first: '', last: '', bank: '', marks: {}, gives: {}, terms: [], ...values });
+export const newPerson = values => ({ id: newId(), name: '', first: '', last: '', bank: '', plan: '', marks: {}, gives: {}, own: {}, terms: [], ...values });
 export const newTerms = month => ({ from: month, way: 'hour', pay: leastWage(month), hours: [0, 0, 0, 0, 0, 0, 0], packed: false, cut: 'all', off: [], told: 0, family: 1, kids: 0, meal: 0 });
 
-// 한 분의 한 달에만 있는 것. night 는 밤에 일한 분, sum 은 금액을 직접 적는 분의 급여
+// 한 분의 한 달에만 있는 것. night 는 밤에 일한 분, planned 는 그 가운데 근무표에서 옮긴 것(night 와 다르면 손으로 고친 것이다), sum 은 금액을 직접 적는 분의 급여
 // more 와 less 는 이달에만 더 주거나 뺄 돈 [{ what, won }], fix 는 고지서 금액으로 고친 것 { pension: 금액 }
 // sent 는 명세서를, paid 는 돈을 보낸 { at 날, won 그때의 실수령액 }. 명세서를 보내지 않고 휴대폰에 저장만 했으면 saved 가 붙는다
-const BLANK = { night: 0, sum: 0, more: [], less: [], fix: {}, sent: null, paid: null };
+const BLANK = { night: 0, planned: 0, sum: 0, more: [], less: [], fix: {}, sent: null, paid: null };
 
 // ---- 몇 월부터의 것 가운데 그달에 쓰는 것
 export const at = (list, month) => list.reduce((found, one) => (one.from <= month ? one : found), list[0]);
@@ -187,12 +189,12 @@ export function monthFor(data, day) {
 // 무엇을 뗄지 고르기 전에 골라 둘 것. 한 달에 60시간이 안 되면 보통 국민연금과 건강보험에는 들지 않는다
 export const usualCut = hours => (total(hours) > 0 && total(hours) * 365 / 84 < INSURED ? 'job' : 'all');
 
-// 이분까지 넣으면 어느 달에 몇 분이 되는지. 가장 많은 달의 것
-export function crowd(data, person) {
-  const all = [...data.people.filter(one => one.id !== person.id), person];
+// 이분들까지 넣으면 어느 달에 몇 분이 되는지. 이분들이 있는 달 가운데 가장 많은 달의 것
+export function crowd(data, ...some) {
+  const all = [...data.people.filter(one => !some.some(({ id }) => id === one.id)), ...some];
   let most = 0;
   for (let month = FIRST; month <= LAST; month = moveMonth(month, 1)) {
-    most = Math.max(most, isIn(person, month) ? all.filter(one => isIn(one, month)).length : 0);
+    most = Math.max(most, some.some(one => isIn(one, month)) ? all.filter(one => isIn(one, month)).length : 0);
   }
   return most;
 }
@@ -242,14 +244,16 @@ export function clean(raw) {
     meal: amount(x.meal),
   });
   const mark = (x) => {
-    const { kind, minutes } = Object(x);
-    return kind === 'work' ? amount(minutes, 1441) > 0 && { kind, minutes: amount(minutes, 1441) } : ['gone', 'off', 'paid'].includes(kind) && { kind };
+    const { kind, minutes, plan } = Object(x);
+    const more = plan === true && { plan };
+    return kind === 'work' ? amount(minutes, 1441) > 0 && { kind, minutes: amount(minutes, 1441), ...more } : ['gone', 'off', 'paid'].includes(kind) && { kind, ...more };
   };
   const done = x => (isDay(Object(x).at) ? { at: x.at, won: Number.isFinite(x.won) ? Math.round(x.won) : 0, ...(x.saved === true && { saved: true }) } : null);
   const extra = x => list(x).map(one => ({ what: text(one.what, MAX.what), won: amount(one.won) })).filter(one => one.what || one.won).slice(0, MANY.extra);
   const entry = (x) => {
     const all = {
       night: amount(x.night, LONG + 1),
+      planned: amount(x.planned, LONG + 1),
       sum: amount(x.sum),
       more: extra(x.more),
       less: extra(x.less),
@@ -266,8 +270,10 @@ export function clean(raw) {
     first: day(x.first),
     last: day(x.last),
     bank: text(x.bank, MAX.bank),
+    plan: text(x.plan, 40),
     marks: Object.fromEntries(pairs(x.marks).map(([key, one]) => [key, mark(one)]).filter(([key, one]) => isDay(key) && one)),
     gives: Object.fromEntries(pairs(x.gives).filter(([key, one]) => isDay(key) && typeof one === 'boolean')),
+    own: Object.fromEntries(pairs(x.own).filter(([key, one]) => isDay(key) && one === true)),
     terms: rising(list(x.terms).map(terms)),
   })).filter(x => x.terms.length && !isBlank(x));
   const known = new Set(people.map(x => x.id));
@@ -278,6 +284,7 @@ export function clean(raw) {
     open: day(raw.open),
     payday: { next: next !== false, day: Math.min(31, amount(nth)) || 10 },
     rules: rules.length ? rules : empty().rules,
+    aside: (Array.isArray(raw.aside) ? raw.aside : []).map(x => text(x, 40)).filter(Boolean).slice(0, 60),
     people,
     months: Object.fromEntries(pairs(raw.months).filter(([key, one]) => isMonth(key) && one && typeof one === 'object').map(([key, one]) => [key, {
       payday: day(one.payday),
