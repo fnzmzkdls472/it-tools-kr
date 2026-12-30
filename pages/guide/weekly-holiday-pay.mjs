@@ -124,5 +124,6 @@ ${ASK}`,
     ['임금명세서에는 어떻게 적나요?', '\'4주 × 3.6시간 × 10,700원\'처럼 몇 주에 몇 시간씩인지 적습니다. 다른 항목의 예는 <a href="/guide/how-to-write-payslips#ways">임금명세서 쓰는 법</a>에 있습니다.'],
   ],
   next: { href: '/excel/payroll', text: '무료 급여대장 엑셀 받기' },
-  phone: null,
+  phone: '/phone/payroll',
+  say: '휴대폰으로 급여 계산하고 명세서 보내기',
 };

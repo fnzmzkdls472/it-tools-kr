@@ -3,6 +3,8 @@
 // { path, name, part: 첫 화면에서 묶을 이름, line, input, output, excel: 같은 일을 하는 엑셀의 key(없으면 뺀다), page: 쪽을 만드는 함수 }
 // 같은 part 끼리 붙여 적는다. 첫 화면은 이 순서대로 번호를 매긴다
 // page 는 () => import('./phone/이름.mjs').then(m => m.page()) 처럼 그때 불러온다. 위에서 import 하면 lib.mjs 와 서로 물려 멈춘다.
+import { SHELF } from './config.mjs';
+
 export const PHONES = [
   {
     path: '/phone/monthly-statement',
@@ -102,7 +104,7 @@ export const PHONES = [
     path: '/phone/payroll',
     name: '급여대장',
     part: '직원 근무와 급여',
-    line: '일한 날만 고치면 실수령액과 명세서, 이체할 돈, 급여대장이 나옵니다. 두 명까지 무료입니다.',
+    line: `일한 날만 고치면 실수령액과 명세서, 이체할 돈, 급여대장이 나옵니다.${SHELF ? ' 두 명까지 무료입니다.' : ''}`,
     input: '시급이나 월급, 요일, 결근',
     output: '임금명세서, 이체 목록, 엑셀',
     excel: 'payroll',

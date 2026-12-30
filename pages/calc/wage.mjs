@@ -1,6 +1,7 @@
 // 알바 급여 계산 쪽: 적는 칸과 달력, 명세서를 만드는 자리, 검색으로 온 사람이 읽을 글. 칸의 움직임은 wage.js, 셈은 wage/month.js 와 wage/rates.js 에 있다
 // 규칙의 근거는 wage/month.js 와 wage/rates.js 의 맨 위에 적었다. 글에 나오는 금액은 여기서 셈하고 wage-page.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
+import { SHELF } from '../config.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { average, count } from '../wage/month.js';
@@ -32,7 +33,7 @@ const questions = [
   ['공단 고지서와 금액이 달라요', '고지서에 나온 금액이 맞습니다. 공단은 신고한 급여로 계산하고, 나이나 들어온 날에 따라 빠지는 보험도 있습니다. \'가게와 일하는 분에 맞추기\'를 펴서 공단에 신고한 한 달 급여를 적으면 더 가깝게 나옵니다.'],
   ['직원이 5명이 안 되는데 밤이나 휴일에 일하면 더 주나요?', '법으로는 더 얹지 않아도 됩니다. 일한 시간만큼 시급대로 줍니다. 5월 1일 노동절은 5명이 안 되어도 유급으로 쉬는 날입니다. <a href="/guide/under-five-employees">5명이 안 되는 가게가 지킬 것</a>에 모아 두었습니다.'],
   ['수습 기간에는 시급을 90%만 줘도 되나요?', `1년 이상 일하기로 계약한 분만, 처음 3개월까지입니다. ${YEAR}년이면 한 시간에 9,630원입니다. 주방 보조나 청소처럼 고용노동부가 정한 단순노무는 처음부터 ${won(WAGE)} 이상을 줍니다(${law('최저임금법/제5조', '최저임금법 제5조')}).`],
-  ['여기에 적은 내용이 이 사이트로 넘어오나요?', '아니요. 계산도 명세서도 지금 쓰는 휴대폰이나 컴퓨터 안에서만 만듭니다. 적은 것은 이 창에만 남아 있어서, 창을 닫으면 사라집니다.'],
+  ['여기에 적은 내용이 이 사이트로 넘어오나요?', '아니요. 계산도 명세서도 지금 쓰는 휴대폰이나 컴퓨터 안에서만 만듭니다. 적은 것은 이 창에만 남아 있어서, 창을 닫으면 사라집니다. 급여대장에 넣은 것은 그 휴대폰이나 컴퓨터의 브라우저에 남습니다.'],
   ['헷갈리면 어디에 물어보나요?', '여기 나온 금액은 어림이고 노무 상담이나 세무 상담이 아닙니다. 급여와 수당은 고용노동부(국번 없이 1350), 세금은 국세상담센터(국번 없이 126)에 물어보세요.'],
 ];
 
@@ -106,8 +107,10 @@ const mine = `<div id="made">
 <p class="wait">프리랜서에게는 급여명세서 대신 얼마를 떼고 보냈는지 알려 줍니다. <a href="/calc/withholding">3.3%, 2.2% 계산기</a>에 금액을 적으면 보낼 글이 나옵니다.</p>
 </div>
 <div id="again" hidden>
-<div class="go"><button class="btn line" id="anew" type="button">다른 분 계산하기</button></div>
-<p class="note">달력에 고친 것과 이름을 비웁니다. 시급과 요일, 가게 이름은 그대로 둡니다.</p>
+<h2>달마다 모아 두려면</h2>
+<p class="wait">이분을 휴대폰 급여대장에 넣으면 다음 달에는 다르게 일한 날만 고치면 됩니다. 이체할 돈도 함께 나옵니다.</p>
+<div class="go"><a class="btn" id="to-book" href="/phone/payroll#calc">급여대장에 넣기</a><button class="btn line" id="anew" type="button">다른 분 계산하기</button></div>
+<p class="note">다른 분을 계산하면 달력에 고친 것과 이름을 비웁니다. 시급과 요일, 가게 이름은 그대로 둡니다.</p>
 </div>`;
 
 const rules = [
@@ -120,7 +123,7 @@ const rules = [
 ];
 const limits = [
   ['주마다 시간이 다른 분', '날짜마다 시간을 고치면 일한 몫은 맞게 나옵니다. 주휴수당은 위에서 고른 한 주 시간으로 보므로, 넉 주를 더해 60시간 이상인지 <a href="/guide/weekly-holiday-pay#shift">따로 세어 보고</a> 주휴 칸을 눌러 고치세요.'],
-  ['월급이나 일당으로 정한 분', '시급으로 주는 분만 계산합니다.'],
+  ['월급이나 일당으로 정한 분', '시급으로 주는 분만 계산합니다. 월급은 <a href="/phone/payroll">휴대폰 급여대장</a>에서 계산합니다.'],
   ['하루나 며칠만 쓰는 일용직', '세금을 떼는 방법이 다릅니다. 하루 15만 원까지는 소득세가 없고 고용보험료만 뗍니다. <a href="/guide/part-time-monthly-pay#day">하루만 쓰는 알바</a>'],
   ['산재보험료와 퇴직금', '산재보험료는 사장님이 내고 업종마다 달라서 넣지 않았습니다. 퇴직금은 1년 넘게 일하고 그만둘 때 따로 계산합니다.'],
 ];
@@ -138,9 +141,12 @@ ${table(['한 주 시간', '한 달 급여', '떼는 돈', '실수령액'], MONT
 <p>떼는 돈은 4대보험과 소득세(가족은 본인만)입니다. 급여에는 주휴수당이 들어 있습니다. 시급에 주휴수당을 넣어 주기로 했으면 한 시간에 ${won(packedWage)} 이상입니다.</p>
 <h2>계산하지 못하는 것</h2>
 <ul class="ticks no">${limits.map(([name, how]) => `<li><b>${name}</b><br>${keep(how)}</li>`).join('')}</ul>
+<h2 id="book">직원이 여럿이고 달마다 모아 두려면</h2>
+<p>이 계산기는 한 번에 한 분씩 계산하고 남겨 두지 않습니다. <a href="/phone/payroll">휴대폰 급여대장</a>은 계산하는 방법이 같고, 직원마다 달력을 달마다 남깁니다. 명세서를 보냈는지, 이체했는지도 적어 둡니다.${SHELF ? ' 두 명까지 무료입니다.' : ''}</p>
+<p class="go"><a class="btn line" href="/phone/payroll">휴대폰 급여대장 열기</a></p>
 ${box({
-  title: '직원이 여럿이고 달마다 모아 두려면',
-  text: '이 계산기는 한 번에 한 분씩 계산하고 남겨 두지 않습니다. 출근과 퇴근만 적으면 직원 20명까지 급여대장과 급여명세서, 이체 목록이 이어서 나오는 엑셀을 따로 만들었습니다.',
+  title: '컴퓨터에서 엑셀로 하시려면',
+  text: '출근과 퇴근만 적으면 직원 20명까지 급여대장과 급여명세서, 이체 목록이 이어서 나오는 엑셀을 따로 만들었습니다. 이 엑셀을 사시면 휴대폰 급여대장도 20명까지 쓰실 수 있습니다.',
   img: 'paid-book.png',
   size: [1062, 390],
   alt: '1월 급여대장의 일부. 김보기는 지급 합계 3,077,514원에서 305,940원을 빼고 2,771,574원, 이하늘은 714,940원, 박구름은 651,470원을 받는다',
@@ -179,7 +185,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/weekly-holiday-pay">주휴수당 시간별 표</a><a href="/guide/part-time-monthly-pay">알바 월급과 4대보험 표</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 지킬 것</a><a href="/guide/holiday-pay-seollal">설날에 일한 수당</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/work-hours">출퇴근 기록에서 일한 시간 세기</a><a href="/excel/payslips">급여대장으로 명세서 한꺼번에 만들기</a><a href="/excel/payroll">급여대장 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a><a href="/guide/weekly-holiday-pay">주휴수당 시간별 표</a><a href="/guide/part-time-monthly-pay">알바 월급과 4대보험 표</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 지킬 것</a><a href="/guide/holiday-pay-seollal">설날에 일한 수당</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/work-hours">출퇴근 기록에서 일한 시간 세기</a><a href="/excel/payslips">급여대장으로 명세서 한꺼번에 만들기</a><a href="/excel/payroll">급여대장 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }

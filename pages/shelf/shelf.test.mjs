@@ -87,6 +87,36 @@ describe('받아서 열기', () => {
   });
 });
 
+describe('받는 화면', () => {
+  const key = newKey();
+  const item = (...names) => ({ name: '시험 엑셀', steps: ['엽니다'], changes: [['오늘', '처음']], files: names.map(name => ({ name, label: '빈 파일', say: '적는 파일', size: 1000 })) });
+  async function shown(info) {
+    const { JSDOM } = await import('jsdom');
+    const { window } = new JSDOM('<main id="get" data-mail="a@b.c"></main>', { url: `https://too-liz.com/get/${key}` });
+    vi.resetModules();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(await seal(new TextEncoder().encode(JSON.stringify(info)), key))));
+    ['window', 'document', 'location', 'navigator', 'Node'].forEach(name => vi.stubGlobal(name, window[name]));
+    await import('./get.js');
+    for (let i = 0; i < 100 && !window.document.querySelector('.steps'); i++) {
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    return window.document;
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('급여 엑셀을 사신 분께는 휴대폰 급여대장을 여는 단추도 있다', async () => {
+    const page = await shown(item('직원알바급여_2027.xlsx', '직원알바급여_2027_예시.xlsx'));
+    expect(page.querySelector('h1').textContent).toBe('시험 엑셀');
+    expect([...page.querySelectorAll('.get a')].map(a => [a.textContent, a.getAttribute('href')])).toEqual([['휴대폰 급여대장 열기', `/phone/payroll#${key}`]]);
+  });
+
+  it('다른 파일을 사신 분께는 그 단추가 없다', async () => {
+    const page = await shown(item('근무표.xlsx'));
+    expect(page.querySelector('.steps').textContent).toBe('엽니다');
+    expect(page.querySelectorAll('.get a')).toHaveLength(0);
+  });
+});
+
 describe('파일을 잠그는 도구', () => {
   it('안내와 파일을 하나씩 잠그고, 같은 열쇠를 주면 주소가 그대로다', async () => {
     const at = mkdtempSync(join(tmpdir(), 'shelf-'));
@@ -150,7 +180,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('급여 도구 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/staff-pay.html' && html.includes('/excel/staff-pay')).map(([name]) => name).sort();
-    expect(near).toEqual(['calc/part-time-pay.html', 'excel/attendance.html', 'excel/payroll.html', 'excel/payslips.html', 'excel/work-hours.html', 'guide/holiday-pay-seollal.html', 'guide/how-to-write-payslips.html', 'guide/january-2027-changes.html', 'guide/part-time-monthly-pay.html', 'guide/payslips-from-payroll-excel.html', 'guide/under-five-employees.html', 'guide/weekly-holiday-pay.html', 'guide/work-hours-in-excel.html', 'index.html', 'terms.html']);
+    expect(near).toEqual(['calc/part-time-pay.html', 'excel/attendance.html', 'excel/payroll.html', 'excel/payslips.html', 'excel/work-hours.html', 'guide/holiday-pay-seollal.html', 'guide/how-to-write-payslips.html', 'guide/january-2027-changes.html', 'guide/part-time-monthly-pay.html', 'guide/payslips-from-payroll-excel.html', 'guide/under-five-employees.html', 'guide/weekly-holiday-pay.html', 'guide/work-hours-in-excel.html', 'index.html', 'phone/payroll.html', 'terms.html']);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toContain('25,000원'));
   });
 

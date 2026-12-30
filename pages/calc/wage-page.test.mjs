@@ -3,6 +3,8 @@
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeCanvas } from '../phone/core/fake-canvas.mjs';
+import { put, read } from '../phone/payroll/hand.js';
+import { empty, reckon } from '../phone/payroll/model.js';
 import { average, count, earn } from '../wage/month.js';
 import { cuts } from '../wage/rates.js';
 import { openPage } from './open.js';
@@ -363,6 +365,93 @@ describe('새로 고치기와 다음 사람', () => {
     expect(p.how('일한 몫')).toBe('13일, 65시간 × 11,000원');
     await p.press('undo');
     expect([p.top(), p.rows(), p.$('name').value, p.$('none').checked, p.seen('emptied')]).toEqual([top, rows, '정바다', true, false]);
+  });
+});
+
+describe('급여대장에 넣기', () => {
+  const stay = p => p.$('to-book').addEventListener('click', event => event.preventDefault()); // 다른 쪽으로 넘어가지 않는다
+  // 누르고 나서, 급여대장이 읽어 들인 뒤의 셈과 자료를 준다
+  function moved(p) {
+    stay(p);
+    p.$('to-book').click();
+    const made = read(p.window.sessionStorage.getItem('too-liz.wage-hand'));
+    const data = empty();
+    const id = put(data, made);
+    const now = reckon(data, data.people.find(x => x.id === id), made.month);
+    return { data, now, top: [`${Number(made.month.slice(5))}월 실수령액`, won(now.net), `떼기 전 ${won(now.gross)}`], payday: now.payday };
+  }
+  const same = (p) => {
+    const { top, data, payday } = moved(p);
+    expect(top).toEqual(p.top().slice(0, 3));
+    expect([p.$('payday').value, p.noise]).toEqual([payday, []]);
+    return data;
+  };
+
+  it('옮긴 뒤에도 금액이 같다', async () => {
+    const p = open();
+    p.write('name', '정바다');
+    p.write('shop', '별빛국밥');
+    expect(same(p)).toMatchObject({ shop: '별빛국밥', payday: { next: true, day: 10 }, people: [{ name: '정바다', terms: [{ from: '2027-01', pay: 10700, told: 0 }] }] });
+    p.tap('1월 12일');
+    p.choose_('결근');
+    p.write('meal', '250000');
+    p.write('plus', '50000');
+    p.write('minus', '100000');
+    p.write('told', '900000');
+    p.choose('kids', '1');
+    p.check('no-pension');
+    const data = same(p);
+    expect(data.months['2027-01'].who[data.people[0].id]).toEqual({ more: [{ what: '', won: 50000 }], less: [{ what: '미리 준 돈', won: 100000 }] });
+    p.check('five');
+    p.write('night', '7');
+    p.write('wage', '13000');
+    p.check('packed');
+    p.tap('1월 23일');
+    p.choose_('다른 시간');
+    same(p);
+    const input = p.pane().querySelector('.step input');
+    input.value = '9';
+    p.fire(input, 'input');
+    expect(same(p).rules).toEqual([{ from: '2026-12', five: true, split: 6 }]);
+    p.write('payday', '2027-01-29');
+    expect(same(p).payday).toEqual({ next: false, day: 29 });
+    p.write('payday', '2027-03-05'); // 두 달 뒤는 그달만의 날로 적는다
+    expect(same(p)).toMatchObject({ payday: { next: true, day: 10 }, months: { '2027-01': { payday: '2027-03-05' } } });
+  });
+
+  it('달 중간에 처음 나온 분, 요일마다 다른 시간, 엿새, 12월의 프리랜서', async () => {
+    const p = open();
+    p.check('vary');
+    ['3', '5', '4:30', '', '6', '7'].forEach((x, k) => p.write(`h${k}`, x));
+    p.check('on3');
+    p.write('h3', '2');
+    same(p);
+    p.check('by5');
+    expect(same(p).rules[0].split).toBe(5);
+    p.tap('1월 11일');
+    p.choose_('처음 나온 날');
+    same(p);
+    await p.press('before');
+    same(p);
+    p.check('free');
+    same(p);
+    p.check('early');
+    expect(p.top()[1]).not.toBe('');
+    const { top, payday } = moved(p);
+    expect([top, payday]).toEqual([p.top().slice(0, 3), '2026-12-31']);
+  });
+
+  it('손대지 않은 예시에는 단추가 없고, 저장을 막아 둔 브라우저에서도 잘못되지 않는다', () => {
+    const p = open();
+    expect(p.seen('to-book')).toBe(false);
+    p.write('name', '정바다');
+    expect([p.seen('to-book'), p.$('to-book').getAttribute('href')]).toEqual([true, '/phone/payroll#calc']);
+    stay(p);
+    p.window.Storage.prototype.setItem = () => {
+      throw new Error('막힘');
+    };
+    p.$('to-book').click();
+    expect(p.noise).toEqual([]);
   });
 });
 

@@ -1,7 +1,7 @@
 // 사신 파일을 받는 화면(/get/열쇠). 잠근 파일을 받아 이 화면 안에서 열고, 원래 이름으로 저장한다. 모양은 get.mjs 에 있다.
 import { button, h } from '../phone/core/ui.js';
 import { canShare, copy, isIPhone, save, wayOut } from '../phone/core/send.js';
-import { keyIn, load } from './seal.js';
+import { hasPay, infoOf, keyIn, load } from './seal.js';
 
 const root = document.getElementById('get');
 const MAIL = root.dataset.mail;
@@ -95,7 +95,8 @@ function draw(key, { name, files, steps, changes }) {
     outside(),
     h('div.get',
       h('div.on-phone', ...sender('button.btn', '이 주소를 컴퓨터로 보내기'), h('p', '카카오톡에서 나에게 보내면 컴퓨터에서 열어 받을 수 있습니다.')),
-      files.map((file, i) => row(key, file, i + 1))),
+      files.map((file, i) => row(key, file, i + 1)),
+      hasPay({ files }) && h('div', h('a.btn.line', { href: `/phone/payroll#${key}` }, '휴대폰 급여대장 열기'), h('p', '휴대폰에서 급여를 계산하고 명세서를 보내는 도구입니다. 여기에서 열면 직원을 20명까지 적으실 수 있습니다.'))),
     h('p.tip', h('b', '이 주소를 즐겨찾기에 넣어 두세요. '), '고친 파일을 내면 여기에서 다시 받으실 수 있습니다. 주소에 열쇠가 들어 있으니 다른 사람에게는 보내지 마세요.'),
     h('h2', '처음 여실 때'),
     h('ol.steps', steps.map(step => h('li', h('span', step)))),
@@ -112,7 +113,7 @@ async function start() {
     return;
   }
   try {
-    draw(key, JSON.parse(new TextDecoder().decode(await load(key, 0))));
+    draw(key, await infoOf(key));
   }
   catch (error) {
     if (error.code === 'gone') {

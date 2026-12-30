@@ -36,12 +36,16 @@
           "마감 정산표"
         ],
         [
+          "/phone/checklist",
+          "점검표"
+        ],
+        [
           "/phone/staff-schedule",
           "근무표"
         ],
         [
-          "/phone/checklist",
-          "점검표"
+          "/phone/payroll",
+          "급여대장"
         ],
         [
           "/phone/shop-notice",

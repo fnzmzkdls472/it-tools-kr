@@ -48,7 +48,7 @@ const links = list => `<div class="links">${list.map(g => `<a href="/guide/${g.s
 const guides = () => links(GUIDES.slice(0, OPEN)) + (GUIDES.length > OPEN ? `<details class="fold"><summary>나머지 ${GUIDES.length - OPEN}개 보기</summary>${links(GUIDES.slice(OPEN))}</details>` : '');
 
 const FAQ = [
-  ['정말 무료인가요?', `네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.${BUSINESS ? ` 돈을 받는 것은 쓰던 양식을 보내 주시면 만들어 드리는 <a href="/custom">맞춤 제작</a>${SHELF ? `과 <a href="${SHELF.path}">${SHELF.name}</a> 파일` : ''}뿐입니다.` : ''}`],
+  ['정말 무료인가요?', `네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.${BUSINESS ? ` 돈을 받는 것은 쓰던 양식을 보내 주시면 만들어 드리는 <a href="/custom">맞춤 제작</a>${SHELF ? `과 <a href="${SHELF.path}">${SHELF.name}</a> 파일` : ''}뿐입니다.${SHELF ? ' <a href="/phone/payroll">휴대폰 급여대장</a>은 한 달에 두 명까지 무료이고, 세 명부터는 그 엑셀을 산 분이 씁니다.' : ''}` : ''}`],
   ['적은 내용이 이 사이트로 넘어오나요?', PHONES.length
     ? '아니요. 휴대폰에서 적은 것은 그 휴대폰에만 남습니다. 엑셀에 적은 것은 그 파일 안에만 있습니다.'
     : '아니요. 적은 내용은 그 파일 안에만 있습니다. 이 사이트로 오지 않습니다.'],
@@ -88,7 +88,7 @@ export function home() {
 <div>
 <h1><span class="cell">노란 칸만 적으세요</span> <span class="out">나머지는 저절로 채워집니다</span></h1>
 <p class="lead" style="margin-top:20px">${PHONES.length
-  ? '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 대신합니다. 휴대폰에서 바로 쓰거나 엑셀로 받으세요. 모두 무료입니다.'
+  ? '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 대신합니다. 휴대폰에서 바로 쓰거나 엑셀로 받으세요. 가입하지 않고 무료로 쓰실 수 있습니다.'
   : '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 엑셀 파일 하나로 끝냅니다. 무료로 받아 컴퓨터의 엑셀에서 씁니다.'}</p>
 ${PHONES.length
   ? `<div class="go on-phone"><a class="btn" href="${PHONES[1] ? '#phone' : PHONES[0].path}">휴대폰으로 바로 만들기</a><a class="btn line" href="${FILES[0].path}">엑셀 파일로 받기</a></div>
@@ -114,7 +114,7 @@ ${phones()}
 <p style="margin-top:8px">합계가 안 맞거나, 안 열리거나, 한글이 깨지는 파일을 고르면 그 자리에서 봐 드립니다. 파일은 어디로도 올라가지 않습니다.</p>
 ${fixTools(true)}
 <h3 style="margin-top:44px">직원에게 월급을 주시나요?</h3>
-<p style="margin-top:8px">알바가 나오는 요일과 시간을 적으면 한 달 급여와 떼는 돈이 나옵니다. 출퇴근 기록을 고르면 사람마다 일한 시간과 연장, 밤 시간을 셉니다. 급여대장을 고르면 임금명세서를 직원마다 한 장씩 PDF로 만듭니다.</p>
+<p style="margin-top:8px">알바가 나오는 요일과 시간을 적으면 한 달 급여와 떼는 돈이 나옵니다. 휴대폰 급여대장은 직원마다 달마다 모아 두고 명세서까지 보냅니다. 출퇴근 기록을 고르면 사람마다 일한 시간과 연장, 밤 시간을 셉니다. 급여대장을 고르면 임금명세서를 직원마다 한 장씩 PDF로 만듭니다.</p>
 ${payTools(true)}
 <h3 style="margin-top:44px">회비나 수강료를 받으시나요?</h3>
 <p style="margin-top:8px">통장 입금내역과 명단을 함께 고르면 누가 냈는지 찾습니다. 부모님 이름으로 들어온 돈은 누구의 것인지 여쭙니다.</p>

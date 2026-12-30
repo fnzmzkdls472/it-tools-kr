@@ -29,6 +29,8 @@ export async function unseal(bytes, key) {
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(HEAD, HEAD + 12) }, await open(key, 'decrypt'), bytes.slice(HEAD + 12)));
 }
 
+export const hasPay = ({ files }) => files.some(({ name }) => name.includes('알바급여')); // 급여 엑셀을 산 주소인지. 휴대폰 급여대장도 함께 쓴다
+
 // 번호로 받아서 연다. code: 'offline' 받지 못했거나 받다가 끊김, 'gone' 그런 파일이 없음
 export async function load(key, n) {
   const trouble = code => Object.assign(new Error(code), { code });
@@ -46,3 +48,5 @@ export async function load(key, n) {
     throw trouble('offline');
   }
 }
+
+export const infoOf = async key => JSON.parse(new TextDecoder().decode(await load(key, 0))); // 안내

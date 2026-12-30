@@ -3,24 +3,18 @@ import { korean } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { button, go, h, jump, refresh } from '../core/ui.js';
 import { timeText } from '../../wage/month.js';
-import { MANY, crowd, isIn, monthOf, newPerson, newTerms, raise, since } from './model.js';
-import { sold } from './open.js';
+import { hasRoom } from './gate.js';
+import { isIn, monthOf, newPerson, newTerms, raise, since } from './model.js';
 import { alarm, called, comeBack, doneText, link, mine, monthNav, moveOut, nameOf, tell, won } from './parts.js';
 import { dropBlank, edit, month, setMonth, store } from './state.js';
 
 export function add() {
   dropBlank();
-  const { data } = store;
   const fresh = newPerson({ terms: [newTerms(month())] });
-  const many = crowd(data, fresh);
-  if (many > MANY.free && !data.open && sold()) {
-    return go('open');
+  if (hasRoom(fresh)) {
+    store.change(data => (data.people = [...data.people, fresh]));
+    go('person', { id: fresh.id, fresh: true });
   }
-  if (many > MANY.people) {
-    return tell(`한 달에 ${MANY.people}명까지 적을 수 있습니다.`);
-  }
-  store.change(data => (data.people = [...data.people, fresh]));
-  go('person', { id: fresh.id, fresh: true });
 }
 
 const isLow = now => now.wage > 0 && raise(now) > 0; // 아직 적지 않은 급여는 적다고 하지 않는다

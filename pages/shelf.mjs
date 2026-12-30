@@ -132,7 +132,7 @@ export function staffPay() {
 </div>
 <div class="get" style="margin-top:0" id="buy">
 <div><b style="font-size:18px">${esc(name)}</b><br><b class="num" style="font-size:36px;line-height:1.3;letter-spacing:-.02em">${won(price)}원</b></div>
-<p>부가세가 들어 있고 한 번만 내십니다. 빈 파일과 예시가 든 파일을 함께 드립니다. 직원은 20명까지 적습니다.</p>
+<p>부가세가 들어 있고 한 번만 내십니다. 빈 파일과 예시가 든 파일을 함께 드립니다. 직원은 20명까지 적습니다. <a href="#phone">휴대폰 급여대장</a>도 함께 쓰실 수 있습니다.</p>
 ${buy}
 ${trial}
 <p>맛보기는 두 사람, 1월 한 달까지 적을 수 있습니다. 쓰시는 엑셀에서 잘 열리는지 먼저 보세요.</p>
@@ -155,21 +155,27 @@ ${table(RATES)}
 <h3 style="margin-top:38px">하지 않는 것</h3>${ticks(NOT, ' no')}</div>
 </div></section>
 
-<section class="sec desk"><div class="wrap two">
+<section class="sec desk" id="phone"><div class="wrap"><div class="text">
+<h2>휴대폰 급여대장도 함께 쓰실 수 있습니다</h2>
+<p>엑셀을 사신 분은 <a href="/phone/payroll">휴대폰 급여대장</a>에도 직원을 20명까지 적으실 수 있습니다. 달력에서 결근한 날을 고치고, 명세서를 카톡으로 보내고, 이체할 계좌와 금액을 복사합니다. 파일을 받는 주소에서 '휴대폰 급여대장 열기'를 누르시면 됩니다.</p>
+<p>두 명까지는 사지 않으셔도 무료입니다. 엑셀과 휴대폰은 따로 쓰는 것이라, 한쪽에 적은 것이 다른 쪽으로 옮겨지지는 않습니다.</p>
+</div></div></section>
+
+<section class="sec"><div class="wrap two">
 <div><h2>이런 가게에 맞습니다</h2>${ticks(FIT)}</div>
 <div><h2>이런 분은 사지 않으셔도 됩니다</h2>${ticks(SKIP, ' no')}</div>
 </div></section>
 
-<section class="sec"><div class="wrap">
+<section class="sec desk"><div class="wrap">
 <h2>자주 묻는 것</h2>
 ${faq(FAQ)}
 </div></section>
 
-<section class="sec desk" id="before"><div class="wrap">
+<section class="sec" id="before"><div class="wrap">
 <h2>사시기 전에 보실 것</h2>
 ${table([
   ['파는 곳', '오토플로우(too-liz). <a href="/custom#seller">대표자, 주소, 전화번호 보기</a>'],
-  ['받으시는 것', '엑셀 파일(.xlsx) 두 개. 빈 파일과 예시가 든 파일입니다.'],
+  ['받으시는 것', '엑셀 파일(.xlsx) 두 개. 빈 파일과 예시가 든 파일입니다. 휴대폰 급여대장에도 2027년 12월 급여까지 한 달에 20명을 적으실 수 있습니다.'],
   ['받는 방법', '결제하시면 파일 받는 주소를 바로 드립니다. 그 주소를 컴퓨터에서 여세요. 배송비는 없습니다.'],
   ['필요한 것', '컴퓨터와 엑셀 2010 이상'],
   ['쓰는 기간', '정해 두지 않았습니다. 2027년 1월부터 12월까지의 급여에 맞춘 파일입니다.'],

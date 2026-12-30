@@ -4,6 +4,8 @@ import { TextDecoder, TextEncoder } from 'node:util';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sheets } from '../core/read-xlsx.mjs';
 import { replace, setShared } from '../core/ui.js';
+import { bring } from './come.js';
+import { unlockFrom } from './gate.js';
 import { empty, newPerson, newTerms } from './model.js';
 import { store } from './state.js';
 
@@ -29,9 +31,10 @@ vi.mock('../core/send.js', async real => ({
 }));
 vi.mock('../../shelf/seal.js', async real => ({
   ...await real(),
-  load: (key, n) => {
-    sent.keys.push([key, n]);
-    return sent.online && key === 'A'.repeat(43) ? Promise.resolve({}) : Promise.reject(Object.assign(new Error('x'), { code: sent.online ? 'gone' : 'offline' }));
+  infoOf: (key) => {
+    sent.keys.push(key);
+    const name = { A: '직원알바급여_2027.xlsx', C: '재고장_2027.xlsx' }[key[0]];
+    return sent.online && name ? Promise.resolve({ files: [{ name }] }) : Promise.reject(Object.assign(new Error('x'), { code: sent.online ? 'gone' : 'offline' }));
   },
 }));
 // 그리는 일은 하지 않고 몇 쪽인지만 센다
@@ -511,11 +514,27 @@ describe('세 명부터', () => {
     sent.online = true;
     type('받은 주소', `주소는 https://too-liz.com/get/${KEY} 입니다`);
     await tap('확인하기');
-    expect([title(), store.data.open, said()]).toEqual(['목록', '2027-02-03', '급여 엑셀을 사신 것을 확인했습니다. 이제 한 달에 20명까지 적을 수 있습니다.']);
-    expect(sent.keys.pop()).toEqual([KEY, 0]);
+    expect([title(), store.data.open, said()]).toEqual(['목록', '2027-02-03', '급여 엑셀을 산 것을 확인했습니다. 이제 한 달에 20명까지 적을 수 있습니다.']);
+    expect(sent.keys.pop()).toBe(KEY);
     expect(JSON.stringify({ ...localStorage })).not.toContain(KEY);
     await tap('＋ 직원 적기');
     expect([title(), people().length]).toEqual(['직원 적기', 3]);
+  });
+
+  it('다른 파일을 산 주소로는 열리지 않는다', async () => {
+    await start(two());
+    await tap('＋ 직원 적기');
+    type('받은 주소', `https://too-liz.com/get/${'C'.repeat(43)}`);
+    await tap('확인하기');
+    expect([text().includes('급여 엑셀을 산 주소가 아닙니다.'), store.data.open]).toEqual([true, '']);
+  });
+
+  it('받은 주소의 화면에서 눌러 오면 바로 열린다', async () => {
+    await unlockFrom(KEY);
+    expect([store.data.open, said()]).toEqual(['2027-02-03', '급여 엑셀을 산 것을 확인했습니다. 이제 한 달에 20명까지 적을 수 있습니다.']);
+    await start();
+    await unlockFrom('B'.repeat(43));
+    expect([store.data.open, said().startsWith('이 주소로 산 것을 찾지 못했습니다.')]).toEqual(['', true]);
   });
 
   it('그만둔 분은 세지 않는다', async () => {
@@ -537,6 +556,88 @@ describe('세 명부터', () => {
     await start(Array.from({ length: 20 }, (_, i) => one(`직원${i}`)), { open: '2027-01-02' });
     await tap('＋ 직원 적기');
     expect([title(), said(), people().length]).toEqual(['목록', '한 달에 20명까지 적을 수 있습니다.', 20]);
+  });
+});
+
+describe('알바 급여 계산기에서 넘어온 분', () => {
+  const made = (more = {}, terms = {}, rest = {}) => sessionStorage.setItem('too-liz.wage-hand', JSON.stringify({
+    month: '2027-01',
+    person: { name: '정바다', first: '', last: '', marks: { '2027-01-12': { kind: 'gone' } }, gives: {}, terms: [{ from: '2027-01', way: 'hour', pay: 10700, hours: hours(0, 5, 0, 5, 0, 5, 0), packed: false, cut: 'all', off: [], told: 0, family: 1, kids: 0, meal: 0, ...terms }], ...more },
+    entry: { night: 0, more: [], less: [{ what: '미리 준 돈', won: 10000 }] },
+    shop: '보기카페',
+    rule: { five: false, split: 6 },
+    payday: '',
+    early: false,
+    ...rest,
+  }));
+  const come = async () => {
+    bring();
+    await settle();
+  };
+
+  it('그분을 적고 달력을 연다. 가게 이름도 함께 온다', async () => {
+    made();
+    await come();
+    expect([title(), net(), said()]).toEqual(['정바다 1월 급여', '676,640원', '정바다 님의 1월 급여를 옮겼습니다. 이제 이 휴대폰에 남습니다.']);
+    expect([store.data.shop, sessionStorage.getItem('too-liz.wage-hand')]).toEqual(['보기카페', null]);
+    await goBack();
+    expect(lines()).toEqual([['정바다', '676,640', '12일, 60시간']]);
+    await come(); // 넘어온 것이 더 없으면 아무 일도 없다
+    expect([title(), people().length]).toEqual(['목록', 1]);
+  });
+
+  it('이름을 적지 않았으면 이름부터 묻는다. 두 번 눌러도 한 분이다', async () => {
+    made({ name: '' });
+    await come();
+    expect([title(), said(), box('이름').value]).toEqual(['직원 적기', '계산기에 적은 것을 옮겼습니다. 이름을 적어 두세요.', '']);
+    await goBack();
+    made({ name: '' });
+    await come();
+    expect(people()).toHaveLength(1);
+    await goBack();
+    made({ name: '' }, { pay: 12000 });
+    await come();
+    expect(people()).toHaveLength(2);
+  });
+
+  it('이름이 같은 분은 그달의 것만 바꾸고, 되돌릴 수 있다', async () => {
+    const before = one('정바다', { from: '2026-12', pay: 10320 }, { bank: '가나은행 000', marks: { '2026-12-31': { kind: 'gone' }, '2027-01-05': { kind: 'gone' } } });
+    await start([before, one('이하늘')], { shop: '우리가게' });
+    made({}, { pay: 11000 });
+    await come();
+    expect(people()).toHaveLength(2);
+    expect(people()[0]).toMatchObject({ bank: '가나은행 000', marks: { '2026-12-31': { kind: 'gone' }, '2027-01-12': { kind: 'gone' } }, terms: [{ from: '2026-12', pay: 10320 }, { from: '2027-01', pay: 11000 }] });
+    expect([people()[0].marks['2027-01-05'], store.data.shop, said()]).toEqual([undefined, '우리가게', '정바다 님의 1월 급여를 계산기에 적은 것으로 바꿨습니다.']);
+    await tap('되돌리기');
+    expect(people()[0]).toEqual(before);
+  });
+
+  it('세 명째면 산 주소를 묻고, 열리면 이어서 옮긴다', async () => {
+    await start([one('이하늘'), one('최나무')]);
+    made();
+    await come();
+    expect([title(), people().length]).toEqual(['세 명부터 쓰려면', 2]);
+    type('받은 주소', `https://too-liz.com/get/${KEY}`);
+    await tap('확인하기');
+    expect([title(), people().length, said()]).toEqual(['정바다 1월 급여', 3, '급여 엑셀을 산 것을 확인했습니다. 이제 한 달에 20명까지 적을 수 있습니다. 정바다 님의 1월 급여를 옮겼습니다. 이제 이 휴대폰에 남습니다.']);
+    await goBack();
+    expect(title()).toBe('목록');
+  });
+
+  it('가게에 골라 둔 직원 수가 계산기와 다르면 알린다', async () => {
+    await start([one('이하늘')], { shop: '우리가게', rules: [{ from: '2026-12', five: true, split: 6 }] });
+    made();
+    await come();
+    expect(said()).toBe('정바다 님의 1월 급여를 옮겼습니다. 이제 이 휴대폰에 남습니다. 가게에 골라 둔 \'5명 이상\'으로 계산합니다.');
+  });
+
+  it('깨진 것이나 쓸 수 없는 달은 버린다', async () => {
+    for (const bad of ['{', 'null', '{}', '{"month":"2030-01","person":{"name":"가","terms":[{}]}}', '{"month":"2027-01","person":{"name":"","terms":[]}}', '{"month":"__proto__","person":{"name":"가","terms":[{}]}}']) {
+      sessionStorage.setItem('too-liz.wage-hand', bad);
+      await come();
+      expect([title(), people()], bad).toEqual(['목록', []]);
+    }
+    sessionStorage.clear();
   });
 });
 

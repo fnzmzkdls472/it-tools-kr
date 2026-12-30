@@ -360,6 +360,29 @@ $('undo').addEventListener('click', () => {
   quietly(() => put(JSON.parse(before)));
 });
 
+// ---- 급여대장에 넣기. 달마다 모아 두는 도구(/phone/payroll)가 이것을 읽어 그분을 옮긴다. 이 창에만 적어 두고, 옮기면 지워진다
+// 모양은 phone/payroll/hand.js 의 read 와 짝이다
+function handed() {
+  const { month, first, last, marks, gives, payday } = state;
+  const { wage, five, packed, kind, who, night, meal, plus, minus, rate, family } = now;
+  const terms = { from: month, way: 'hour', pay: wage, hours: who.hours, packed, cut: kind, off: ['pension', 'health', 'job'].filter(x => $(`no-${x}`).checked), told: typed.told.own ? typed.told.amount : 0, family, kids: Number($('kids').value), meal };
+  return {
+    month,
+    person: { name: nameNow(), first, last, marks, gives, terms: [terms] },
+    entry: { night, more: plus ? [{ what: '', won: plus }] : [], less: minus ? [{ what: '미리 준 돈', won: minus }] : [] },
+    shop: $('shop').value.trim(),
+    rule: { five, split: who.split },
+    payday,
+    early: rate === 3,
+  };
+}
+$('to-book').addEventListener('click', () => {
+  try {
+    sessionStorage.setItem('too-liz.wage-hand', JSON.stringify(handed()));
+  }
+  catch {} // 저장을 막아 둔 브라우저에서는 빈 급여대장이 열린다
+});
+
 // ---- 이 창에 남겨 두기. 카톡을 보고 돌아왔더니 달력에 적은 것이 사라지는 일이 없게 한다
 function pack() {
   return { state, wage: typed.wage.own ? $('wage').value : '', texts: texts.map(x => x.value), choices: choices.map(x => (['radio', 'checkbox'].includes(x.type) ? x.checked : x.value)) };

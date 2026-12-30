@@ -5,9 +5,11 @@ import { keyIn } from '../../shelf/seal.js';
 import { all } from './all.js';
 import { add } from './board.js';
 import { book } from './book.js';
+import { bring } from './come.js';
+import { unlockFrom } from './gate.js';
 import { home } from './home.js';
 import { keep } from './keep.js';
-import { open, unlockFrom } from './open.js';
+import { open } from './open.js';
 import { worried } from './parts.js';
 import { pay } from './pay.js';
 import { person } from './person.js';
@@ -16,7 +18,8 @@ import { slip, zoom } from './slip.js';
 import { store } from './state.js';
 import { who } from './who.js';
 
-const key = keyIn(`/get/${location.hash.slice(1)}`); // 산 분이 받은 주소에서 넘어왔다. 시작하면 주소창에서는 사라진다
+const from = location.hash.slice(1); // 어디에서 넘어왔는지. 시작하면 주소창에서는 사라진다
+const key = keyIn(`/get/${from}`); // 산 분이 받은 주소에서 왔다
 start({
   root: document.getElementById('app'),
   first: 'home',
@@ -25,6 +28,7 @@ start({
 });
 store.watch(refresh, worried);
 key && unlockFrom(key);
+from === 'calc' && bring(); // 알바 급여 계산기에서 왔다
 
 // 어제 열어 둔 화면을 오늘 다시 보면 오늘 것으로 맞춘다
 let now = today();
