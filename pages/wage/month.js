@@ -51,6 +51,8 @@ export function count(month, { hours, five = false, split = 6, first = '', last 
   const total = add(hours);
   const need = hours.filter(Boolean).length;
   const free = hours[6] ? -1 : 6; // 일요일에 나오기로 하지 않았으면 일요일을 주휴일로 본다
+  // 5명 이상인 가게에서 연장으로 셀 한 주 기준. 한 주 40시간보다 짧게 일하기로 한 분은 그 주에 정한 시간인데, 정한 시간은 하루 8시간까지다(근로기준법 제2조 제1항 제8호)
+  const most = total && total < WEEK ? add(hours.map(x => Math.min(DAY, x))) : WEEK;
   const weeks = [];
 
   // 한 주의 날들. until 부터는 달력에 고친 것이 있어도 보지 않고 정한 대로 나온다고 본다
@@ -71,7 +73,7 @@ export function count(month, { hours, five = false, split = 6, first = '', last 
       const isRed = five ? red || k === free : salary && red;
       const part = Math.min(work, five && total < WEEK && agreed ? Math.min(DAY, agreed) : DAY);
       filled += part;
-      const over = five && !isRed ? work - part + Math.max(0, Math.min(part, filled - (total ? Math.min(WEEK, total) : WEEK))) : 0;
+      const over = five && !isRed ? work - part + Math.max(0, Math.min(part, filled - most)) : 0;
       return {
         day,
         mine: day.startsWith(month),

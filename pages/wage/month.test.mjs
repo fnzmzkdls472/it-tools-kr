@@ -191,6 +191,15 @@ describe('5명 이상인 가게', () => {
     expect(pays(small)).toEqual({ base: 70 * WAGE, rest: 15 * WAGE });
   });
 
+  it('하루 8시간을 넘게 정한 분의 한 주 기준은 하루 8시간까지만 더한 것이다', () => {
+    const over = (list, marks) => count('2027-01', { hours: list, five: true }, marks).over / 60;
+    const weekend = hours(0, 0, 0, 0, 0, 10, 10);
+    expect(over(weekend, {})).toBe(20); // 주말 열흘에 두 시간씩
+    expect(over(weekend, { '2027-01-06': work(4) })).toBe(24); // 수요일의 네 시간은 그 주에 정한 16시간을 넘는다
+    expect(over(weekend, { '2027-01-09': off, '2027-01-06': work(8) })).toBe(18); // 토요일 대신 수요일에 나와서 여덟 시간
+    expect(over(hours(10, 10, 10, 10, 0, 0, 0), { '2027-01-08': work(8) })).toBe(32); // 한 주 40시간을 정한 분은 40시간이 기준이다. 열여섯 날에 두 시간씩
+  });
+
   it('밤에 일한 시간은 절반을 더 얹고, 시급에 주휴수당이 들어 있으면 따로 더하지 않는다', () => {
     const sums = count('2027-01', { hours: TTS, five: true });
     expect(pays(sums, { five: true, night: 90 })).toMatchObject({ night: 8025 });
@@ -253,6 +262,11 @@ describe('월급인 분', () => {
     expect(both({ '2026-12-29': off, '2027-01-03': work(5) }, { hours: TTS })).toEqual([[0, 0], [0, 0]]); // 화요일에 쉬고 일요일에 나왔다
     expect(both({ '2026-12-29': off, '2027-01-03': work(6) }, { hours: TTS })).toEqual([[0, 0], [0, 1]]);
     expect(both({ '2027-01-03': work(5) }, { hours: TTS })).toEqual([[0, 0], [0, 5]]);
+  });
+
+  it('2027년의 마지막 주는 2028년 1월 1일까지 이어지고, 그날은 쉬는 날이다', () => {
+    const sums = at('2027-12', { hours: TTS, five: true }, { '2027-12-29': work(5) }); // 화요일과 목요일에 나오고 수요일에 다섯 시간 더. 토요일은 새해 첫날이다
+    expect(more(sums)).toEqual([0, 5]);
   });
 
   it('나오지 않는 날이던 공휴일에 일해도, 정한 날의 시간이 연장이 되지는 않는다', () => {

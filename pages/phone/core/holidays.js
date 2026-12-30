@@ -28,6 +28,7 @@ export const HOLIDAYS = {
   '2027-10-11': '대체공휴일',
   '2027-12-25': '성탄절',
   '2027-12-27': '대체공휴일',
+  '2028-01-01': '새해 첫날', // 2027년의 마지막 주가 이날까지 이어진다
 };
 
 export const isRed = day => day in HOLIDAYS || weekday(day) === '일';
