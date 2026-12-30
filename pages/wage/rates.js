@@ -11,8 +11,14 @@ export const YEARS = {
   2027: { wage: 10700, pension: [5, 100], health: [3595, 100000], care: [139, 1000], job: [1, 100], boss: [125, 10000] },
 };
 export const PENSION = { least: 410000, most: 6590000, until: '2027-06' }; // 국민연금을 셈하는 한 달 급여의 하한과 상한. 해마다 7월에 바뀐다
+// 건강보험료의 하한과 상한(직원 몫). 월별 건강보험료액의 상한과 하한에 관한 고시: 2026년 제2025-222호, 2027년 제2026-280호의 절반씩
+export const HEALTH = {
+  2026: { least: 10080, most: 4591740 },
+  2027: { least: 10080, most: 4715790 },
+};
 
 const ten = (n, [times, by]) => Math.floor(n * times / by / 10) * 10; // 10원 미만은 버린다
+const within = (n, { least, most }) => Math.min(most, Math.max(least, n));
 
 // ---- 근로소득세
 let columns; // 처음 셈할 때 한 번만 푼다
@@ -59,8 +65,8 @@ export function incomeTax(paid, family = 1, kids = 0) {
 export function cuts({ year, kind = 'all', off = [], told, paid, total = paid, family, kids, percent = 2 }) {
   const rate = YEARS[year];
   const is = name => (kind === 'all' && !off.includes(name)) || (kind === 'job' && name === 'job');
-  const pension = is('pension') && total > 0 ? ten(Math.min(PENSION.most, Math.max(PENSION.least, Math.floor(told / 1000) * 1000)), rate.pension) : 0;
-  const health = is('health') && total > 0 ? ten(told, rate.health) : 0;
+  const pension = is('pension') && total > 0 ? ten(within(Math.floor(told / 1000) * 1000, PENSION), rate.pension) : 0;
+  const health = is('health') && total > 0 ? within(ten(told, rate.health), HEALTH[year]) : 0;
   const care = ten(health, rate.care);
   const job = is('job') ? ten(paid, rate.job) : 0;
   const tax = kind === 'free' ? ten(total, [percent, 100]) : kind === 'none' ? 0 : incomeTax(paid, family, kids);

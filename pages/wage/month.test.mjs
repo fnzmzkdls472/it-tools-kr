@@ -3,9 +3,9 @@
 // 지어낸 사람 수천 달을 따로 만든 계산과 맞춰 보는 일은 여기서 하지 않는다. 규칙을 고쳤으면 그것부터 다시 한다
 import { describe, expect, it } from 'vitest';
 import { YEAR_RATES } from '../../src/tools/korean-salary-calculator/korean-salary-calculator.service';
-import { average, count, earn, leastWage, readTime, restOf, short, timeText } from './month.js';
+import { average, count, earn, earnMonthly, fullHours, hourly, leastWage, readTime, restOf, short, timeText } from './month.js';
 import { LAST, RATES, WAGE, cuts as guide, monthPay } from './pay.mjs';
-import { PENSION, YEARS, cuts, incomeTax } from './rates.js';
+import { HEALTH, PENSION, YEARS, cuts, incomeTax } from './rates.js';
 import { letterOf, linesOf, lowWage, slipOf, whyRest } from './words.js';
 
 const hours = (...list) => list.map(x => x * 60);
@@ -54,6 +54,16 @@ describe('요율', () => {
     const pension = told => cuts({ year: 2027, told, paid: told }).pension;
     expect([836893, 100000, 9000000].map(pension)).toEqual([41800, 20500, 329500]);
     expect(PENSION.until).toBe('2027-06'); // 7월에 새 하한과 상한이 나온다
+  });
+
+  it('건강보험료는 하한과 상한 안에서 셈하고, 장기요양은 그 금액에 곱한다', () => {
+    const at = (told, year = 2027) => {
+      const { health, care } = cuts({ year, told, paid: told });
+      return [health, care];
+    };
+    expect([at(100000), at(280000), at(281000)]).toEqual([[10080, 1400], [10080, 1400], [10100, 1400]]); // 281,000원 × 3.595% = 10,101원
+    expect([at(200000000), at(200000000, 2026)]).toEqual([[4715790, 655490], [4591740, 603350]]);
+    expect(HEALTH[2027].most * 2).toBe(9431580); // 고시에 적힌 한 달 보험료는 둘이 나눠 낸다
   });
 
   it('들지 않은 보험, 프리랜서, 떼지 않는 사람', () => {
@@ -186,6 +196,93 @@ describe('5명 이상인 가게', () => {
     expect(pays(sums, { five: true, night: 90 })).toMatchObject({ night: 8025 });
     expect(pays(sums, { night: 90 }).night).toBeUndefined();
     expect(pays(sums, { packed: true }).rest).toBeUndefined();
+  });
+});
+
+describe('월급인 분', () => {
+  const at = (month, who, marks) => count(month, { salary: true, ...who }, marks);
+  const more = ({ over, more }) => [over / 60, more / 60];
+
+  it('월급에 들어 있는 한 달 시간', () => {
+    const rows = [
+      [FULL, 209, 209], // (40 + 8) × 365 ÷ 84 = 208.6
+      [TTS, 78, 78], // (15 + 3) × 365 ÷ 84 = 78.2
+      [hours(0, 4, 0, 4, 0, 4, 0), 52, 52], // 15시간이 안 되면 주휴 시간이 없다
+      [hours(9, 9, 9, 9, 9, 0, 0), 230, 241], // 5명 이상이면 넘은 다섯 시간을 1.5배로 센다
+      [hours(8, 8, 8, 8, 8, 8, 0), 243, 261],
+      [hours(10, 0, 10, 0, 10, 0, 0), 156, 169], // 한 주 40시간이 안 되어도 하루 8시간을 넘은 것은 1.5배다
+      [hours(0, 0, 0, 0, 0, 0, 0), 209, 209], // 요일을 정하지 않았다
+    ];
+    rows.forEach(([list, small, big]) => expect([fullHours({ hours: list }), fullHours({ hours: list, five: true })], String(list)).toEqual([small, big]));
+  });
+
+  it('정한 대로 나온 달에는 더 셀 것이 없다', () => {
+    for (const five of [false, true]) {
+      for (let m = 1; m <= 12; m++) {
+        [FULL, TTS, hours(9, 9, 9, 9, 9, 0, 0), hours(8, 8, 8, 8, 8, 8, 0)].forEach((list) => {
+          const sums = at(`2027-${String(m).padStart(2, '0')}`, { hours: list, five });
+          expect([...more(sums), sums.red1, sums.red2], `${m}월 ${list} ${five}`).toEqual([0, 0, 0, 0]);
+        });
+      }
+    }
+  });
+
+  it('더 일한 시간은 5명 이상이면 연장, 5명이 안 되면 얹지 않는 추가 근무다', () => {
+    const marks = { '2027-01-12': work(10), '2027-01-23': work(3) }; // 화요일에 두 시간 더, 토요일에 세 시간
+    expect(more(at('2027-01', { hours: FULL, five: true }, marks))).toEqual([5, 0]); // 하루 8시간과 한 주 40시간을 넘었다
+    expect(more(at('2027-01', { hours: FULL }, marks))).toEqual([0, 5]);
+    expect(more(at('2027-01', { hours: TTS, five: true }, { '2027-01-12': work(7), '2027-01-13': work(3) }))).toEqual([5, 0]); // 짧게 정했으면 정한 시간부터다
+  });
+
+  it('같은 주에 빠진 시간만큼은 바꾸어 나온 것으로 본다', () => {
+    const three = five => more(at('2027-01', { hours: TTS, five }, { '2027-01-12': off, '2027-01-13': work(6) })); // 화요일 다섯 시간 대신 수요일 여섯 시간
+    expect([three(false), three(true)]).toEqual([[0, 1], [1, 0]]); // 그 주에 정한 열다섯 시간을 한 시간 넘었다. 5명 이상이면 연장이다
+    expect(more(at('2027-01', { hours: TTS }, { '2027-01-12': gone, '2027-01-19': work(8) }))).toEqual([0, 3]); // 지난주에 빠진 것은 이번 주와 바꾸지 않는다
+    expect(more(at('2027-01', { hours: TTS }, { '2027-01-12': paid, '2027-01-13': work(5) }))).toEqual([0, 5]); // 연차는 빠진 것이 아니다
+    expect(more(at('2027-02', { hours: FULL, five: true }, { '2027-02-13': work(5) }))).toEqual([0, 5]); // 설날로 이틀 쉰 주의 토요일. 40시간은 안 넘었어도 월급 밖의 일이다
+    expect(more(at('2027-01', { hours: FULL, five: true }, { '2027-01-12': off, '2027-01-13': work(12) }))).toEqual([4, 0]); // 하루 8시간을 넘은 것은 바꾸어 나왔어도 연장이다
+  });
+
+  it('달을 걸친 주에 더 일한 것은 일한 달에 넣는다. 뒷달에 적은 것이 앞달을 바꾸지 않는다', () => {
+    const both = (marks, who) => ['2026-12', '2027-01'].map(month => more(at(month, who, marks)));
+    const extra = { '2026-12-28': work(5) }; // 화, 목, 토에 나오는 분이 12월 28일 월요일에도 나왔다
+    expect(both(extra, { hours: TTS })).toEqual([[0, 5], [0, 0]]);
+    expect(both(extra, { hours: TTS, five: true })).toEqual([[5, 0], [0, 0]]); // 토요일이 1월 2일이어도 12월에 연장으로 센다
+    expect(both({ ...extra, '2027-01-02': off }, { hours: TTS })).toEqual([[0, 5], [0, 0]]); // 1월에 빠진 것을 12월 급여에서 빼지 않는다
+    expect(both({ ...extra, '2027-01-02': work(7) }, { hours: TTS, five: true })).toEqual([[5, 0], [2, 0]]);
+    expect(both({ '2026-12-29': off, '2027-01-03': work(5) }, { hours: TTS })).toEqual([[0, 0], [0, 0]]); // 화요일에 쉬고 일요일에 나왔다
+    expect(both({ '2026-12-29': off, '2027-01-03': work(6) }, { hours: TTS })).toEqual([[0, 0], [0, 1]]);
+    expect(both({ '2027-01-03': work(5) }, { hours: TTS })).toEqual([[0, 0], [0, 5]]);
+  });
+
+  it('나오지 않는 날이던 공휴일에 일해도, 정한 날의 시간이 연장이 되지는 않는다', () => {
+    const sums = at('2027-02', { hours: TTS, five: true }, { '2027-02-08': work(5) }); // 설 연휴 월요일
+    expect([...more(sums), sums.red1]).toEqual([0, 0, 300]);
+  });
+
+  it('쉬는 날로 정한 휴일에 나와서 일하면 따로 센다', () => {
+    const may = five => at('2027-05', { hours: TTS, five }, { '2027-05-01': work(5), '2027-05-02': work(10) }); // 토요일 노동절, 그리고 일요일
+    expect([may(true).red1, may(true).red2, ...more(may(true))]).toEqual([780, 120, 0, 0]);
+    expect([may(false).red1, may(false).red2, ...more(may(false))]).toEqual([300, 0, 0, 10]); // 5명이 안 되면 노동절만 휴일이다
+  });
+
+  it('더 일한 시간에는 월급과 식대를 한 달 시간으로 나눈 값을 곱한다', () => {
+    expect(hourly({ wage: 2500000, meal: 200000, full: 209 })).toBe(12919); // 12,918.66원
+    const sums = at('2027-05', { hours: FULL, five: true }, { '2027-05-01': work(3), '2027-05-05': work(9), '2027-05-10': work(10) });
+    expect([...more(sums), sums.red1, sums.red2]).toEqual([2, 0, 660, 60]); // 5월 1일은 토요일이라 나오는 날이 아니었다
+    const how = { wage: 2500000, meal: 200000, full: 209, five: true, night: 90, there: 31, end: 31 };
+    expect(earnMonthly(sums, how)).toEqual([
+      { key: 'base', name: '월급', won: 2500000, way: '' },
+      { key: 'over', name: '연장수당', won: 38757, way: '2시간 × 12,919원 × 1.5' },
+      { key: 'night', name: '야간수당', won: 9690, way: '1시간 30분 × 12,919원 × 0.5' }, // 9,689.25원
+      { key: 'red', name: '휴일수당', won: 239002, way: '11시간 × 12,919원 × 1.5 + 1시간 × 12,919원 × 2' }, // 213,163.5 + 25,838
+    ]);
+    const small = at('2027-05', { hours: FULL }, { '2027-05-01': work(3), '2027-05-10': work(10) });
+    expect(earnMonthly(small, { ...how, five: false, there: 14 }).map(x => [x.name, x.won, x.way])).toEqual([
+      ['월급', 1129033, '2,500,000원 × 14일 ÷ 31일'], // 1,129,032.26원
+      ['추가근무수당', 25838, '2시간 × 12,919원'],
+      ['휴일수당', 38757, '3시간 × 12,919원'],
+    ]);
   });
 });
 

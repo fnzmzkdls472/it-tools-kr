@@ -1,0 +1,237 @@
+// @vitest-environment node
+// 휴대폰 급여대장의 한 달 셈과 자료. 여기 적은 금액은 손으로 셈한 것이다. 날마다의 시간을 세는 규칙은 wage/month.test.mjs 가 본다
+import { describe, expect, it } from 'vitest';
+import { incomeTax } from '../../wage/rates.js';
+import { letterOf, linesOf, slipOf } from '../../wage/words.js';
+import { at, clean, crowd, empty, entryOf, isIn, monthFor, monthOf, newPerson, newTerms, paydayOf, raise, reckon, setEntry, since, usualCut, working } from './model.js';
+
+const hours = (...list) => list.map(x => x * 60);
+const TTS = hours(0, 5, 0, 5, 0, 5, 0); // 화 목 토 다섯 시간
+const FULL = hours(8, 8, 8, 8, 8, 0, 0);
+const person = (name, terms = {}, more = {}) => newPerson({ id: name, name, terms: [{ ...newTerms('2026-12'), hours: TTS, pay: 10700, ...terms }], ...more });
+const shop = (people, more = {}) => ({ ...empty(), shop: '별빛국밥', people, ...more });
+const five = [{ from: '2026-12', five: true, split: 6 }];
+const month = (entry, one = person('정바다'), more = {}, when = '2027-01') => reckon(shop([one], { months: { [when]: { payday: '', who: { [one.id]: entry } } }, ...more }), one, when);
+
+describe('시급인 분의 한 달', () => {
+  it('안내 글의 본보기와 같다', () => {
+    const now = month({});
+    expect(now).toMatchObject({ gross: 856000, taxed: 856000, told: 836893, net: 771380, payday: '2027-02-10', part: undefined, late: false });
+    expect(now.out).toEqual({ pension: 41800, health: 30080, care: 4180, job: 8560, tax: 0, local: 0, sum: 84620, boss: 86760 });
+  });
+
+  it('12월은 2026년의 시급과 요율이다', () => {
+    const one = person('정바다', { pay: 10320 });
+    const now = month({}, one, {}, '2026-12'); // 열네 번 70시간, 일요일 네 번 12시간
+    expect(now).toMatchObject({ gross: 846240, told: 807172, net: 767480 });
+    expect(now.out).toEqual({ pension: 38330, health: 29010, care: 3810, job: 7610, tax: 0, local: 0, sum: 78760, boss: 80880 });
+  });
+
+  it('달력에 고친 것, 더 주거나 뺄 돈, 직접 적은 신고한 급여', () => {
+    const entry = { more: [{ what: '명절 떡값', won: 50000 }], less: [{ what: '', won: 100000 }] };
+    const now = month(entry, person('정바다', { told: 1000000 }, { marks: { '2027-01-12': { kind: 'gone' } } }));
+    expect(now.gross).toBe(12 * 5 * 10700 + 4 * 3 * 10700 + 50000); // 결근한 주의 주휴수당은 없다
+    expect(now.out).toMatchObject({ pension: 50000, health: 35950, care: 4990, job: 8200 });
+    expect(now.net).toBe(820400 - 99140 - 100000);
+  });
+
+  it('1일 뒤에 처음 나온 달에는 국민연금과 건강보험을 떼지 않는다', () => {
+    const one = person('정바다', {}, { first: '2027-01-12' });
+    expect(month({}, one)).toMatchObject({ late: true, gross: 54 * 10700, net: 577800 - 5770 }); // 아홉 번 45시간, 일요일 세 번
+    expect(month({}, person('정바다', {}, { first: '2027-01-01' })).late).toBe(false);
+    expect(month({}, one, {}, '2027-02').out.pension).toBe(41800);
+  });
+
+  it('밤에 일한 시간은 5명 이상일 때만, 그달에 일한 시간까지만 센다', () => {
+    expect(month({ night: 120 }).items.map(x => x.key)).toEqual(['base', 'rest']);
+    expect(month({ night: 120 }, undefined, { rules: five }).items.pop()).toMatchObject({ key: 'night', won: 10700 });
+    expect(month({ night: 6000 }, undefined, { rules: five }).night).toBe(65 * 60);
+  });
+
+  it('달을 걸치는 주에 고친 날은 두 달의 셈에 모두 쓰인다', () => {
+    const one = person('정바다', {}, { marks: { '2026-12-31': { kind: 'gone' } } }); // 12월 28일부터 1월 3일까지의 주. 그 주의 주휴수당은 1월에 든다
+    const [december, january] = ['2026-12', '2027-01'].map(when => month({}, one, {}, when));
+    expect(december.pay).toBe(13 * 5 * 10700 + 4 * 3 * 10700);
+    expect(january.pay).toBe(856000 - 3 * 10700);
+  });
+
+  it('고지서 금액으로 고치면 합계와 사장님 몫도 따라간다', () => {
+    const now = month({ fix: { health: 31000, tax: 0 } });
+    expect(now.out).toMatchObject({ health: 31000, care: 4180, sum: 85540, boss: 87680 });
+    expect(now.net).toBe(770460);
+    expect(month({ fix: { pension: 0 } }).out).toMatchObject({ pension: 0, sum: 42820, boss: 44960 });
+    expect(linesOf(now).find(([name]) => name === '건강보험')).toEqual(['건강보험', '고지서 금액으로 고친 것', -31000]);
+    expect(month({ fix: { health: 31000, job: 9000 } }, person('정바다', { cut: 'job' })).out).toMatchObject({ health: 0, job: 9000, sum: 9000 }); // 건강보험을 떼지 않기로 바꿨다
+  });
+});
+
+describe('프리랜서', () => {
+  const one = person('최나무', { cut: 'free' });
+  it('세율은 일한 달이 아니라 돈을 주는 날로 갈린다', () => {
+    const [ten, end] = [{ next: true, day: 10 }, { next: false, day: 31 }].map(payday => month({}, one, { payday }, '2026-12'));
+    expect([ten.payday, ten.rate, ten.out.tax, ten.out.local]).toEqual(['2027-01-10', 2, Math.floor(ten.gross * 0.002) * 10, Math.floor(ten.out.tax / 100) * 10]);
+    expect([end.payday, end.rate, end.out.tax]).toEqual(['2026-12-31', 3, Math.floor(end.gross * 0.003) * 10]);
+    expect(end.out.boss).toBe(0);
+  });
+});
+
+describe('월급인 분의 한 달', () => {
+  const pay = { way: 'month', pay: 2500000, meal: 200000, hours: FULL };
+  const one = person('김보기', pay);
+
+  it('정한 대로 나오면 월급과 식대만이고, 보험료는 월급으로 셈한다', () => {
+    const now = month({}, one, { rules: five });
+    expect(now).toMatchObject({ gross: 2700000, taxed: 2500000, told: 2500000, full: 209, packed: true });
+    const tax = incomeTax(2500000);
+    expect(now.out).toMatchObject({ pension: 125000, health: 89870, care: 12490, job: 25000, tax, local: Math.floor(tax / 100) * 10 });
+    expect(now.net).toBe(2700000 - 252360 - now.out.tax - now.out.local);
+    expect(slipOf(now, { name: '김보기', shop: '별빛국밥', payday: now.payday })).toMatchObject({ facts: [['성명', '김보기'], ['월급', '2,500,000원']], earn: [['월급', 2500000], ['식대', 200000]], ways: [], note: '', work: ['근무일수 20일', '일한 시간 160시간'] }); // 1월 1일은 쉬었다
+  });
+
+  it('더 일한 시간, 달의 일부만 다닌 달', () => {
+    const now = month({}, { ...one, first: '2027-01-18', marks: { '2027-01-20': { kind: 'work', minutes: 600 } } }, { rules: five });
+    expect(now.part).toEqual([14, 31]);
+    expect(now.items.map(x => [x.name, x.won])).toEqual([['월급', 1129033], ['연장수당', 38757]]);
+    expect(now).toMatchObject({ meal: 90323, one: 12919, late: true });
+    const slip = slipOf(now, { name: '김보기', shop: '', payday: '' });
+    expect(slip.ways).toEqual([['월급', '2,500,000원 × 14일 ÷ 31일', 1129033], ['연장수당', '2시간 × 12,919원 × 1.5', 38757], ['식대', '200,000원 × 14일 ÷ 31일', 90323]]);
+    expect(slip.note).toBe('한 시간 몫(통상시급) 12,919원은 월급과 식대를 더해 한 달 209시간으로 나눈 것입니다.');
+    expect(linesOf(now).slice(0, 3).map(x => x.slice(0, 2))).toEqual([['월급', '2,500,000원 × 14일 ÷ 31일'], ['연장수당', '2시간 × 12,919원 × 1.5'], ['식대', '200,000원 × 14일 ÷ 31일. 보험료와 세금을 떼지 않습니다']]);
+  });
+
+  it('결근해도 월급은 저절로 줄지 않는다', () => {
+    expect(month({}, { ...one, marks: { '2027-01-20': { kind: 'gone' } } }).items).toEqual(month({}, one).items);
+  });
+});
+
+describe('금액을 직접 적는 분', () => {
+  it('적은 금액이 급여다. 달력은 쓰지 않는다', () => {
+    const one = person('이하늘', { way: 'sum' }, { marks: { '2027-01-05': { kind: 'work', minutes: 600 } } });
+    const now = month({ sum: 1200000 }, one);
+    expect(now).toMatchObject({ gross: 1200000, told: 1200000, sums: { days: 0, work: 0 } });
+    expect(linesOf(now)[0]).toEqual(['급여', '', 1200000]);
+    expect(slipOf(now, { name: '이하늘', shop: '', payday: '' })).toMatchObject({ facts: [['성명', '이하늘']], earn: [['급여', 1200000]], ways: [], work: [] });
+    expect(month({}, one)).toMatchObject({ gross: 0, net: 0 });
+  });
+});
+
+describe('몇 월부터의 약속', () => {
+  it('새 약속은 그달부터 쓰고 지난달은 그대로다', () => {
+    const old = [{ ...newTerms('2026-12'), pay: 10320 }];
+    const next = since(old, '2027-01', { pay: 10700 });
+    expect(next.map(x => [x.from, x.pay])).toEqual([['2026-12', 10320], ['2027-01', 10700]]);
+    expect([at(next, '2026-12').pay, at(next, '2027-01').pay, at(next, '2027-06').pay]).toEqual([10320, 10700, 10700]);
+    expect(since(next, '2027-01', { pay: 10800 }).map(x => x.pay)).toEqual([10320, 10800]); // 그달에 시작한 것은 그대로 고친다
+    expect(since(next, '2027-03', { pay: 11000 }, true).map(x => x.pay)).toEqual([10320, 11000]); // 전부터 잘못 적었으면 쓰던 것을 고친다
+    expect(since(next, '2026-12', { pay: 10000 }).map(x => [x.from, x.pay])).toEqual([['2026-12', 10000], ['2027-01', 10700]]);
+    expect(old[0].pay).toBe(10320);
+  });
+
+  it('급여 주는 날. 31일은 말일이고, 그달만 다르게 정할 수 있다', () => {
+    const on = (payday, months = {}) => paydayOf({ payday, months }, '2027-01');
+    expect([on({ next: true, day: 10 }), on({ next: true, day: 31 }), on({ next: false, day: 31 }), on({ next: false, day: 25 })]).toEqual(['2027-02-10', '2027-02-28', '2027-01-31', '2027-01-25']);
+    expect(on({ next: true, day: 10 }, { '2027-01': { payday: '2027-02-05', who: {} } })).toBe('2027-02-05');
+  });
+});
+
+describe('그달에 다닌 분들', () => {
+  const [sea, sky, tree] = [person('정바다'), person('이하늘', {}, { first: '2027-01-12', last: '2027-03-05' }), person('최나무', { from: '2027-02', cut: 'free' })];
+
+  it('처음 나온 날과 마지막 날 사이의 달에만 나온다', () => {
+    const months = ['2026-12', '2027-01', '2027-03', '2027-04'];
+    expect(months.map(x => isIn(sky, x))).toEqual([false, true, true, false]);
+    expect(months.map(x => isIn(tree, x))).toEqual([false, false, true, true]); // 날을 적지 않았으면 적어 넣은 달부터다
+    expect(working(shop([sea, sky, tree]), '2027-01').map(x => x.name)).toEqual(['정바다', '이하늘']);
+  });
+
+  it('열었을 때 볼 달. 15일까지는 지난달이다', () => {
+    const data = shop([sea]);
+    expect(['2027-01-05', '2027-01-15', '2027-01-16', '2026-12-05', '2026-11-20', '2028-01-05', '2028-06-20'].map(day => monthFor(data, day)))
+      .toEqual(['2026-12', '2026-12', '2027-01', '2026-12', '2026-12', '2027-12', '2027-12']);
+    expect(monthFor(shop([tree]), '2027-02-03')).toBe('2027-02'); // 지난달에 다닌 분이 없다
+  });
+
+  it('한 달에 몇 분까지 되는지는 가장 많은 달로 본다', () => {
+    expect([crowd(shop([sea, sky]), tree), crowd(shop([sea, sky, tree]), sea), crowd(shop([sky]), person('박구름', {}, { first: '2027-04-01' }))]).toEqual([3, 3, 1]);
+  });
+
+  it('합계, 원천세를 신고할 때 쓰는 소득마다의 합계, 아직 보내지 않은 돈', () => {
+    const data = shop([sea, { ...tree, terms: [{ ...tree.terms[0], from: '2026-12' }] }]);
+    setEntry(data, '정바다', '2027-01', { paid: { at: '2027-02-10', won: 771380 } });
+    const all = monthOf(data, '2027-01');
+    expect(all).toMatchObject({ gross: 1712000, net: 771380 + 837170, cuts: 84620 + 18830, boss: 86760, own: 84620, left: { many: 1, won: 837170 } });
+    expect(all.kinds).toEqual([{ name: '근로소득', many: 1, gross: 856000, meal: 0, tax: 0, local: 0 }, { name: '사업소득(프리랜서)', many: 1, gross: 856000, meal: 0, tax: 17120, local: 1710 }]);
+    setEntry(data, '정바다', '2027-01', { more: [{ what: '', won: 10000 }] }); // 보낸 뒤에 급여가 늘었다
+    setEntry(data, '최나무', '2027-01', { paid: { at: '2027-02-10', won: 837171 } });
+    expect(monthOf(data, '2027-01').rows.map(x => x.rest)).toEqual([10000 - 100, -1]);
+    expect(monthOf(data, '2027-01').left).toEqual({ many: 1, won: 9900 });
+    expect(monthOf(shop([]), '2027-01')).toMatchObject({ rows: [], gross: 0, kinds: [], left: { many: 0, won: 0 } });
+  });
+});
+
+describe('최저임금보다 적은 분', () => {
+  const need = (terms, when = '2027-01', more = {}) => raise(month({}, person('정바다', terms), more, when));
+  it('올려 줄 시급이나 월급을 알려 준다', () => {
+    expect([need({ pay: 10320 }), need({ pay: 10700 }), need({ pay: 10320 }, '2026-12')]).toEqual([10700, 0, 0]);
+    expect([need({ pay: 12000, packed: true }), need({ pay: 12840, packed: true })]).toEqual([12840, 0]);
+    const full = { way: 'month', hours: FULL };
+    expect([need({ ...full, pay: 2156880 }), need({ ...full, pay: 2156880 }, '2026-12'), need({ ...full, pay: 2036300, meal: 200000 }), need({ ...full, pay: 2036299, meal: 200000 })]).toEqual([2236300, 0, 0, 2036300]);
+    expect(need({ way: 'sum', pay: 0 })).toBe(0);
+  });
+
+  it('무엇을 뗄지 미리 골라 둔다. 한 달 60시간이 기준이다', () => {
+    expect([[0, 4, 0, 4, 0, 5, 0], [0, 4, 0, 5, 0, 5, 0], [8, 8, 8, 8, 8, 0, 0], [0, 0, 0, 0, 0, 0, 0]].map(x => usualCut(hours(...x)))).toEqual(['job', 'all', 'all', 'all']);
+  });
+});
+
+describe('적고 지우기, 읽어 오기', () => {
+  it('아무것도 적지 않은 것과 같아지면 자리를 지운다', () => {
+    const data = shop([person('정바다'), person('이하늘')]);
+    setEntry(data, '정바다', '2027-01', { night: 60, fix: { tax: 0 } });
+    setEntry(data, '이하늘', '2027-01', { less: [{ what: '가불', won: 1000 }] });
+    expect(data.months['2027-01']).toEqual({ payday: '', who: { 정바다: { night: 60, fix: { tax: 0 } }, 이하늘: { less: [{ what: '가불', won: 1000 }] } } });
+    setEntry(data, '정바다', '2027-01', { night: 0, fix: {} });
+    expect(Object.keys(data.months['2027-01'].who)).toEqual(['이하늘']);
+    expect(entryOf(data, '정바다', '2027-01')).toEqual({ night: 0, sum: 0, more: [], less: [], fix: {}, sent: null, paid: null });
+  });
+
+  it('적은 것을 저장했다가 읽으면 그대로다', () => {
+    const data = shop([person('정바다', { off: ['health'], told: 900000, kids: 2, family: 4, meal: 100000, packed: true }, { first: '2026-12-01', last: '2027-05-31', bank: '가나은행 000-0000', marks: { '2027-01-05': { kind: 'work', minutes: 270 }, '2027-01-07': { kind: 'off' } }, gives: { '2027-01-10': false } })], { foot: false, open: '2027-01-03', payday: { next: false, day: 31 }, rules: [...five, { from: '2027-03', five: false, split: 5 }] });
+    data.people[0].terms = since(data.people[0].terms, '2027-02', { pay: 11000 });
+    data.months['2027-01'] = { payday: '2027-02-05', who: {} };
+    setEntry(data, '정바다', '2027-01', { night: 30, more: [{ what: '상여', won: 5 }], less: [{ what: '', won: 7 }], fix: { tax: 0, health: 31000 }, sent: { at: '2027-02-04', won: 1, saved: true }, paid: { at: '2027-02-05', won: -3 } });
+    expect(clean(JSON.parse(JSON.stringify(data)))).toEqual(data);
+    expect(clean({})).toEqual(empty());
+    expect(clean({ ...data, foot: 0 }).foot).toBe(true);
+  });
+
+  it('못 읽는 것은 빼고, 모르는 값은 처음 값으로 채운다', () => {
+    const data = clean({
+      shop: 3,
+      open: 'yes',
+      payday: { next: 'x', day: 99 },
+      rules: [{ from: '2027-13' }, null, { from: '2027-02', five: 1 }],
+      people: [
+        null,
+        { name: '이름만' },
+        { id: 'b', name: '박구름', first: '2027-02-30', marks: { '2027-01-05': { kind: 'work' }, '2027-01-06': { kind: 'gone', minutes: 5 }, 'x': { kind: 'off' } }, gives: { '2027-01-10': 1 }, terms: [{ from: '2027-02', way: 'week', pay: -3, hours: [60, 5000, 'x'], cut: 'some', off: ['tax', 'job'], family: 40, kids: 0.2 }, { from: '2027-01', pay: 10700 }, { from: '2027-02', pay: 11000 }] },
+      ],
+      months: { '2027-1': {}, '2027-01': { payday: 'x', who: { b: { night: 99999, more: [{ won: 0 }, { won: 30 }], fix: { care: -1, boss: 3 }, sent: { at: 'x' } }, c: { night: 5 } } } },
+    });
+    expect(data).toMatchObject({ shop: '', open: '', payday: { next: true, day: 31 }, rules: [{ from: '2027-02', five: false, split: 6 }] });
+    expect(data.people).toHaveLength(1);
+    expect(data.people[0]).toMatchObject({ first: '', last: '', bank: '', marks: { '2027-01-06': { kind: 'gone' } }, gives: {} });
+    expect(data.people[0].terms.map(x => [x.from, x.pay, x.way, x.cut])).toEqual([['2027-01', 10700, 'hour', 'all'], ['2027-02', 11000, 'hour', 'all']]);
+    expect(data.months).toEqual({ '2027-01': { payday: '', who: { b: { more: [{ what: '', won: 30 }] } } } });
+    expect(clean({ people: [{ id: 'b', name: '박구름', terms: [{ hours: [60, 5000, 'x'], off: ['tax', 'job'], family: 40, kids: 0.2 }] }] }).people[0].terms[0]).toMatchObject({ from: '2026-12', hours: [60, 0, 0, 0, 0, 0, 0], off: ['job'], family: 11, kids: 0 });
+  });
+});
+
+it('명세서와 보낼 글에는 이달에만 있는 돈의 이름이 그대로 나온다', () => {
+  const now = month({ more: [{ what: '명절 떡값', won: 50000 }, { what: '', won: 1000 }], less: [{ what: '', won: 100000 }] });
+  const slip = slipOf(now, { name: '정바다', shop: '별빛국밥', payday: now.payday, foot: '/phone/payroll' });
+  expect(slip.earn.slice(-2)).toEqual([['명절 떡값', 50000], ['그 밖의 급여', 1000]]);
+  expect(slip.cut[slip.cut.length - 1]).toEqual(['미리 준 돈', 100000]);
+  expect([slip.gross - slip.cuts, slip.net, slip.foot]).toEqual([now.net, now.net, '/phone/payroll']);
+  expect(letterOf(slip)).toContain('명절 떡값 50,000원');
+});

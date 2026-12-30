@@ -1,12 +1,13 @@
 // 알바 급여 계산 쪽의 움직임. 적은 것은 이 창에만 남겨 둔다(새로 고쳐도 남고, 창을 닫으면 사라진다). 어디에도 보내지 않는다
-import { korean, moveDay, moveMonth, weekday } from '../phone/core/day.js';
+import { moveDay, moveMonth } from '../phone/core/day.js';
 import { comma } from '../phone/core/money.js';
 import { canShare, copy, save, send } from '../phone/core/send.js';
-import { button, h } from '../phone/core/ui.js';
+import { h } from '../phone/core/ui.js';
 import { fileOf, oneOf, picturesOf } from '../payslip/make.js';
-import { average, count, earn, leastWage, readTime, short, timeText } from '../wage/month.js';
+import { calendar, timeField } from '../wage/calendar.js';
+import { average, count, earn, leastWage, readTime, timeText } from '../wage/month.js';
 import { cuts } from '../wage/rates.js';
-import { FREE_MEAL, dayName, letterOf, linesOf, lowWage, monthOf, nameOf, slipOf, whyRest, won } from '../wage/words.js';
+import { FREE_MEAL, letterOf, linesOf, lowWage, monthOf, nameOf, slipOf, won } from '../wage/words.js';
 import { $, closeOnEnter, emptyDay, keepChoices, moneyField, today } from './shared.js';
 
 const [FIRST, LAST] = ['2026-12', '2027-12']; // 요율과 공휴일이 들어 있는 달
@@ -14,7 +15,6 @@ const KEY = 'too-liz.wage';
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
 const CUTS = ['all', 'job', 'free', 'none'];
 const INSURED = 3600; // 한 달 60시간. 국민연금과 건강보험에 드는 기준이다
-const [STEP, LONG] = [30, 1440]; // 단추 한 번에 30분, 하루는 24시간까지
 const total = list => list.reduce((a, b) => a + b, 0);
 
 // 1월까지는 새 시급을 보러 온 분이 많아 1월을 연다. 그다음부터는 15일까지 지난달, 그 뒤로는 이번 달
@@ -46,21 +46,6 @@ const showPayday = emptyDay($('payday'), $('payday-text'), () => {
   run();
 });
 
-// 시간 칸. 누르면 통째로 골라져서 바로 새로 적을 수 있고, 나갈 때 '4:30' 을 '4.5' 로 고쳐 적는다
-function timeField(input, most) {
-  input.addEventListener('focus', () => setTimeout(() => {
-    if (document.activeElement === input) {
-      input.setSelectionRange(0, input.value.length);
-    }
-  }));
-  input.addEventListener('blur', () => {
-    const n = readTime(input.value, most);
-    if (n) {
-      input.value = short(n);
-    }
-  });
-  closeOnEnter(input);
-}
 const nightTime = () => readTime($('night').value, 744 * 60);
 texts.slice(0, 8).forEach(x => timeField(x));
 timeField($('night'), 744 * 60);
@@ -102,168 +87,15 @@ function reckon(but) {
 }
 
 // ---- 달력
-let cells = new Map(); // 날짜마다의 단추. 주휴 칸은 'w' 와 그 일요일이다
-let lines = [];
-let drawn = ''; // 지금 그려 둔 달
-let opened = ''; // 눌러서 연 칸
-
-function drawMonth({ weeks }) {
-  cells = new Map();
-  const cell = (key) => {
-    cells.set(key, h('button', { 'type': 'button', 'aria-expanded': 'false', 'onclick': () => open(opened === key ? '' : key) }, h('i'), h('b')));
-    return h('td', cells.get(key));
-  };
-  lines = weeks.map(({ days, sunday }) => h('tr', ...days.map(x => cell(x.day)), cell(`w${sunday}`)));
-  $('weeks').replaceChildren(...lines);
-}
-
-function look(key, day, text, label, looks) {
-  const one = cells.get(key);
-  one.firstChild.textContent = day;
-  one.lastChild.textContent = text;
-  one.setAttribute('aria-label', label);
-  one.className = Object.keys(looks).filter(x => looks[x]).join(' ');
-}
-
-const WORDS = { gone: '결근', off: '쉼', paid: '유급' };
-function fillMonth({ sums: { weeks }, packed }) {
-  weeks.forEach((week) => {
-    week.days.forEach((x) => {
-      const word = WORDS[x.kind] ?? (x.red && !x.kind ? WORDS.paid : '');
-      look(x.day, String(Number(x.day.slice(8))), word || (x.work ? short(x.work) : ''), `${dayName(x.day)}${x.name && ` ${x.name}`}, ${word || (x.work ? timeText(x.work) : '안 나옴')}`, {
-        red: x.name || weekday(x.day) === '일',
-        far: !x.mine || !x.here,
-        word,
-        miss: x.kind === 'gone',
-        fixed: x.day in state.marks || [state.first, state.last].includes(x.day),
-      });
-    });
-    const month = nameOf(week.sunday);
-    const [text, label] = packed ? ['포함', '시급에 들어 있음'] : !week.mine ? [month, `${month} 급여에 넣음`] : week.rest ? [short(week.rest), timeText(week.rest)] : ['-', '붙지 않음'];
-    look(`w${week.sunday}`, '', text, `${korean(week.monday)}부터 한 주의 주휴수당, ${label}`, {
-      sun: true,
-      no: packed || !week.mine || !week.rest,
-      word: packed || !week.mine,
-      far: !week.mine,
-      fixed: week.set !== undefined,
-    });
-  });
-}
-
-// ---- 칸을 누르면 그 줄 아래에 열리는 자리. 한 번 만들어 두고 옮겨 쓴다
-const title = h('span');
-const inside = h('div');
-const change = h('p.say', { role: 'status' });
-const pane = h('tr', h('td', { colSpan: 8 }, h('div.pane', h('div.top-line', title, button('button.shut', '닫기', () => open(''))), inside, change)));
-
-function open(key) {
-  const before = cells.get(opened);
-  before?.setAttribute('aria-expanded', 'false');
-  opened = key;
-  if (!key) {
-    const back = pane.contains(document.activeElement);
-    pane.remove();
-    back && before?.focus({ preventScroll: true });
-    return;
-  }
-  cells.get(key).setAttribute('aria-expanded', 'true');
-  lines.find(x => x.contains(cells.get(key))).after(pane);
-  fillPane();
-  pane.firstChild.firstChild.scrollIntoView?.({ block: 'nearest' });
-}
-
-const pick = (name, list, value, onpick) => h('fieldset.kind', h('legend.quiet', name), h('div', ...list.map(([key, text]) => h('label', h('input', { type: 'radio', name: 'pane', checked: key === value, onchange: () => onpick(key) }), h('span', text)))));
-const tick = (text, checked, ontick) => h('label.yes', h('input', { type: 'checkbox', checked, onchange: event => ontick(event.target.checked) }), h('span', text));
-const without = (list, key) => Object.fromEntries(Object.entries(list).filter(([x]) => x !== key));
-
-function setMark(day, kind, minutes) {
-  state.marks = without(state.marks, day);
-  if (kind) {
-    state.marks[day] = kind === 'work' ? { kind, minutes } : { kind };
-  }
-  state.often = kind === 'work' ? minutes : state.often;
-  state.touched = true;
-  run();
-}
-
-function dayPane(x) {
-  const mark = state.marks[x.day];
-  const kind = mark?.kind ?? '';
-  const minutes = mark?.minutes ?? (x.agreed || state.often || Math.max(...hours) || 300);
-  title.textContent = `${dayName(x.day)}${x.name && ` ${x.name}`}`;
-  const list = !x.agreed
-    ? [['', '안 나옴'], ['work', '일함']]
-    : x.red
-      ? [['', '쉬고 돈을 줌'], ['work', '일함']]
-      : [['', `정한 대로 ${timeText(x.agreed)}`], ['work', '다른 시간'], ['gone', '결근'], ['off', '가게가 쉼'], ['paid', now.five ? '연차' : '돈 주고 쉼']];
-
-  const input = h('input', { 'type': 'text', 'inputmode': 'decimal', 'enterkeyhint': 'done', 'autocomplete': 'off', 'value': short(minutes), 'aria-label': '이날 일한 시간' });
-  input.addEventListener('input', () => {
-    const n = readTime(input.value);
-    n && setMark(x.day, 'work', n);
-  });
-  timeField(input);
-  const step = (text, n) => button('button', text, () => {
-    const to = Math.min(LONG, Math.max(STEP, (readTime(input.value) || minutes) + n));
-    input.value = short(to);
-    setMark(x.day, 'work', to);
-  });
-  const edge = (key, other, text) => tick(text, state[key] === x.day, (on) => {
-    state[key] = on ? x.day : '';
-    if (state.first && state.last && state.first > state.last) {
-      state[other] = '';
-    }
+const { draw, close, refill } = calendar({
+  body: $('weeks'),
+  read: () => ({ ...state, now }),
+  write(change) {
+    Object.assign(state, change, { touched: true });
     run();
-    fillPane();
-  });
-  inside.replaceChildren(...[
-    x.here && pick('이날 어땠나요?', list, kind, (to) => {
-      setMark(x.day, to, minutes);
-      fillPane();
-    }),
-    x.here && kind === 'work' && h('div.step', step('-30분', -STEP), h('span.cell.unit', input, h('i', '시간')), step('+30분', STEP)),
-    h('div.edges', edge('first', 'last', '처음 나온 날'), edge('last', 'first', '마지막 날')),
-  ].filter(Boolean));
-}
-
-function weekPane(week) {
-  title.textContent = `${korean(week.monday)}~${korean(week.sunday)} 주휴수당`;
-  const value = week.set === undefined ? '' : String(week.set);
-  inside.replaceChildren(...[
-    h('p', whyRest(week, now)),
-    !now.packed && week.why !== 'away' && pick('이 주의 주휴수당', [['', '규칙대로'], ['true', '주기'], ['false', '안 주기']], value, (to) => {
-      state.gives = without(state.gives, week.sunday);
-      if (to) {
-        state.gives[week.sunday] = to === 'true';
-      }
-      run();
-      fillPane();
-    }),
-  ].filter(Boolean));
-}
-
-function fillPane() {
-  const controls = () => [...inside.querySelectorAll('input')];
-  const at = controls().indexOf(document.activeElement);
-  opened[0] === 'w' ? weekPane(now.sums.weeks.find(x => x.sunday === opened.slice(1))) : dayPane(now.sums.weeks.flatMap(x => x.days).find(x => x.day === opened));
-  controls()[at]?.focus({ preventScroll: true });
-  sayChange();
-}
-
-// 고친 것 하나 때문에 급여가 얼마나 달라졌는지
-function sayChange() {
-  const sunday = opened[0] === 'w' && opened.slice(1);
-  const before = sunday
-    ? sunday in state.gives && { gives: without(state.gives, sunday) }
-    : opened in state.marks
-      ? { marks: without(state.marks, opened) }
-      : state.first === opened ? { first: '' } : state.last === opened && { last: '' };
-  const gap = before ? now.pay - reckon(before).pay : 0;
-  const words = gap ? `${nameOf(state.month)} 급여가 ${won(Math.abs(gap))} ${gap > 0 ? '늘었습니다' : '줄었습니다'}.` : '';
-  if (change.textContent !== words) {
-    change.textContent = words;
-  }
-}
+  },
+  payIf: change => reckon(change).pay,
+});
 
 // ---- 급여명세서. 그림과 파일을 미리 만들어 둔다. 누른 그 자리에서 보내야 공유창이 열린다
 let files; // { pdf, png, text }
@@ -426,12 +258,7 @@ function run() {
   $('after').textContent = `${nameOf(after)} ›`;
   $('before').disabled = before < FIRST;
   $('after').disabled = after > LAST;
-  if (drawn !== month) {
-    open('');
-    drawMonth(sums);
-    drawn = month;
-  }
-  fillMonth(now);
+  draw();
 
   const stop = wrong || typed.wage.bad;
   ['out', 'made'].forEach(id => ($(id).hidden = stop));
@@ -452,7 +279,6 @@ function run() {
     $('payday').value = `${after}-10`;
   }
   showPayday();
-  opened && sayChange();
   repaint();
   keep();
   remember();
@@ -520,14 +346,14 @@ $('family').addEventListener('change', () => ($('kids').value = Math.min($('kids
 $('kids').addEventListener('change', () => ($('family').value = Math.max($('family').value, Number($('kids').value) + 1)));
 ['early', 'few', 'five', 'packed', 'by6', 'by5', 'no-pension', 'no-health', 'no-job', 'family', 'kids'].forEach(id => $(id).addEventListener('change', () => {
   run();
-  opened && fillPane();
+  refill();
 }));
 
 // 다음 사람 것을 셈한다. 그 사람에게만 있던 것을 비우고, 잘못 눌렀으면 되돌린다
 let before = '';
 $('anew').addEventListener('click', () => {
   before = JSON.stringify(pack());
-  open('');
+  close();
   quietly(() => {
     Object.assign(state, { marks: {}, gives: {}, first: '', last: '', cut: '', often: 0 });
     ['night', 'told', 'meal', 'plus', 'minus', 'name'].forEach(id => fill($(id), ''));
