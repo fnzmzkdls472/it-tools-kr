@@ -1,6 +1,7 @@
 // 판매 글을 올릴 컴퓨터에서 한 번 돌린다. 이 파일이 있는 폴더에 kmong.mjs 를, 그 아래 files 에 판매 글과 그림과 파는 파일을 받아 둔다.
 //   node setup.mjs <커밋> <파일을 푸는 열쇠>
 // 저장소는 누구나 볼 수 있어서 파는 파일은 잠가 두었다(pages/shelf/seal.js 와 같은 방법).
+// 2026-12-30 크몽에 낸 뒤 잠근 파일은 지웠다. 다시 쓰려면 <커밋>에 e2e9353f6971cd15bfeb08590b2093a28b4fd2c1 을 적는다.
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
