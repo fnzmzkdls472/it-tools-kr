@@ -144,7 +144,7 @@ export function slip(p, one, { top, height } = SHEET) {
   !together && one.ways.length > 0 && text('계산방법은 다음 쪽에 있습니다.', LEFT, y + 1, WIDE, 5, { size: 9, color: SUB, pad: 0.6 });
   const end = top + height - 5;
   one.example && text('이름과 금액은 모두 예시입니다.', LEFT, end, WIDE, 5, { size: 8.5, bold: true, color: SUB, align: 'center' });
-  one.foot && y <= end && text('too-liz.com에서 만든 서류입니다', LEFT, end, 70, 5, { size: 7.5, pad: 0.6, color: PALE, link: 'https://too-liz.com/excel/payslips' });
+  one.foot && y <= end && text('too-liz.com에서 만든 서류입니다', LEFT, end, 70, 5, { size: 7.5, pad: 0.6, color: PALE, link: `https://too-liz.com${one.foot === true ? '/excel/payslips' : one.foot}` });
 }
 
 function ways(p, one, top, row, tight) {

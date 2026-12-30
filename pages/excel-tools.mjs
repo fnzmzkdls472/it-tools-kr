@@ -25,6 +25,8 @@ export const PAY = [
   ['/guide/how-to-write-payslips', '임금명세서 쓰는 법과 빈 양식'],
 ];
 
+export const WAGE = ['/calc/part-time-pay', '요일과 시간으로 알바 급여 계산하기'];
+
 // 파는 급여 엑셀(config.mjs 의 SHELF). 파는 동안만 급여 도구 곁에 나온다. 무료인 것들 사이에 있으니 값을 함께 적는다
 export const SOLD = SHELF ? [[SHELF.path, `출퇴근만 적으면 되는 급여 엑셀 (${SHELF.price.toLocaleString('ko-KR')}원)`]] : [];
 // 같은 일을 손으로 하는 무료 엑셀(files.mjs 의 key)을 보는 분께 드리는 한 줄
@@ -43,6 +45,6 @@ export const sellTools = wide => links(SELL_LINKS, wide);
 // 회비나 수강료를 받는 곳이 달마다 쓰는 것
 export const dueTools = wide => links(DUES, wide);
 // 직원에게 월급을 주는 곳이 달마다 쓰는 것
-export const payTools = wide => links([...PAY.slice(0, 3), ...SOLD], wide); // 안내 글은 첫 화면 아래의 '서류 쓰는 법' 에 있다
+export const payTools = wide => links([WAGE, PAY[0], PAY[1], ...SOLD], wide); // 급여대장 엑셀은 첫 화면의 엑셀 목록에, 안내 글은 그 아래의 '서류 쓰는 법' 에 있다
 // own: 지금 보고 있는 쪽의 주소(저를 가리키지 않는다)
 export const excelTools = own => links([...FIX_LINKS, DUES[0], PAY[0], PAY[1], ...SELL_LINKS].filter(([path]) => path !== own));

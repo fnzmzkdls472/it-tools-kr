@@ -43,7 +43,7 @@ export function excel(f) {
 <div class="head">
 <h1>${esc(f.name)} 엑셀</h1>
 <p class="lead">${esc(f.lead)}</p>
-${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href="${phone.path}">휴대폰에서 바로 만들 수 있습니다.</a></p>` : ''}
+${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href="${phone.path}">휴대폰에서 바로 만들 수 있습니다.</a></p>` : f.handy ? `<p class="tip on-phone">${f.handy}</p>` : ''}
 <div class="get" id="get">
 <a class="btn" href="${asset(`files/${blank}`)}" download="${esc(f.name)} 빈 파일.xlsx">빈 파일 받기 (${size(blank)})</a>
 <a class="btn line" href="${asset(`files/${sample}`)}" download="${esc(f.name)} 예시.xlsx">예시가 든 파일 받기 (${size(sample)})</a>

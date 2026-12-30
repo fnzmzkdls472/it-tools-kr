@@ -1,0 +1,104 @@
+/* 알바 급여 계산 쪽에만 쓰는 모양. 나머지는 calc.css, vat.css, refund.css 에 있다 */
+.tool .wage{overflow:visible} /* 넘치는 것을 감추면 답이 화면 아래에 붙어 있지 못한다 */
+.wage .ask{padding-bottom:18px}
+.wage .line .unit{display:flex;align-items:center}
+.wage .line small{display:block;color:var(--sub);font-size:13.5px}
+.wage input::placeholder{color:#6f6126;opacity:1;font-size:18px;font-weight:400}
+.tool .wage .kind legend{font-size:15px}
+.tool .wage .kind legend small{color:var(--sub);font-size:14px}
+.wage .ask .say:not(:empty){padding-top:0}
+.wage .ask .line+.say:not(:empty){padding-top:8px}
+.yes{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15.5px;line-height:1.4;cursor:pointer}
+.yes input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--blue)}
+
+.emptied:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px var(--side);background:var(--wash);font-size:15px;line-height:1.45}
+.emptied button{flex:none;min-height:46px;padding:0 0 0 8px;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;cursor:pointer}
+
+/* 요일. 아래의 시간 칸은 요일마다 시간이 다를 때만 나온다 */
+.wage .week>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wage .week span{padding:4px 0;font-size:16px}
+.wage .week #each{margin-top:8px}
+.wage .week #each .cell{display:block;min-height:0;padding:0;border:0;box-shadow:inset 0 0 0 1px var(--gold)}
+.wage .week #each .cell::after{display:none}
+.wage .week #each input{position:static;opacity:1;height:auto;min-height:44px;padding:2px 0;font-size:17px;text-align:center;cursor:text}
+.wage .week #each .rest{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.wage .week #each .rest input{color:var(--sub)}
+.wage .cut label{flex:1 1 40%}
+
+/* 달력. 한 줄이 한 주이고 맨 오른쪽이 그 주의 주휴수당이다 */
+.turn{display:flex;align-items:center;justify-content:space-between;border-top:2px solid var(--blue)}
+.turn b{font-size:19px;letter-spacing:-.01em}
+.turn button{flex:0 0 27%;min-height:52px;padding:4px var(--side);border:0;background:none;color:var(--blue);font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
+.turn button:last-child{text-align:right}
+.turn button:disabled{visibility:hidden}
+.hint{padding:0 var(--side) 11px;color:var(--sub);font-size:15px;line-height:1.5}
+.cal{width:100%;table-layout:fixed;border-collapse:collapse}
+.cal th{padding:5px 0;border-top:1px solid var(--line);background:var(--wash);color:var(--ink);font-size:14px;font-weight:600}
+.cal th:nth-child(7){color:var(--red)}
+.cal th:last-child{color:var(--blue)}
+.cal td{padding:0;border:1px solid var(--line);border-left:0;text-align:center}
+.cal td:last-child{border-right:0}
+.cal td>button{display:block;width:100%;min-height:54px;padding:3px 0 5px;border:0;border-radius:0;background:none;color:inherit;font:inherit;line-height:1.35;cursor:pointer}
+.cal i{display:block;color:var(--sub);font-size:13px;font-style:normal}
+.cal b{display:block;min-height:1.35em;font-size:17px;letter-spacing:-.03em;white-space:nowrap}
+.cal .red i{color:var(--red)}
+.cal .far{background:var(--desk)}
+.cal .far b{color:var(--sub);font-weight:600}
+.cal .word b{font-size:14px;line-height:1.7}
+.cal .fixed{background:var(--yellow)}
+.cal .miss b{color:var(--red)}
+.cal .sun{background:var(--wash)}
+.cal .sun b{color:var(--blue)}
+.cal .sun.no b{color:var(--sub);font-weight:600}
+.cal [aria-expanded=true]{box-shadow:inset 0 0 0 3px var(--blue)}
+.cal td>button:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+
+/* 날짜를 누르면 그 줄 아래에 열리는 것 */
+.pane{padding:12px var(--side) 14px;background:var(--wash);text-align:left;scroll-margin:70px 0 120px}
+.pane .top-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px;font-weight:700}
+.pane .shut{flex:none;min-height:44px;padding:4px 0 4px 14px;border:0;background:none;color:var(--blue);font:inherit;font-size:15.5px;cursor:pointer}
+.pane p{font-size:15px;line-height:1.55}
+.pane .kind{margin-top:4px}
+.tool .pane .quiet{position:absolute;left:-999px}
+.pane .kind label{flex:1 1 30%;background:var(--paper)}
+.pane .step{display:flex;gap:8px;margin-top:10px}
+.pane .step button{flex:0 0 64px;min-height:50px;padding:0;border:1px solid var(--blue);border-radius:0;background:var(--paper);color:var(--blue);font:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
+.pane .step .unit{flex:1;display:flex;align-items:center;min-width:0}
+.pane .step input[type=text]{min-height:50px;font-size:21px}
+.pane .edges{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:4px}
+.pane .say{margin-top:6px;font-weight:700}
+
+/* 접어 둔 것 */
+.wage>.faq{border-top:1px solid var(--line)}
+.wage .faq .kind,.wage .faq .yes{margin-top:6px}
+.wage .faq .help{padding:0 0 4px;margin-top:8px}
+.wage .faq .say:empty{padding:0}
+.wage .faq .lacks{margin-top:14px}
+.wage .faq details[open]{padding-bottom:16px}
+
+/* 답. 위의 칸과 달력을 고치는 동안에는 화면 아래에 붙어 있다 */
+.wage .answer{position:sticky;bottom:0;z-index:3;padding-bottom:max(11px,env(safe-area-inset-bottom))}
+.calc .answer .under dt,.calc .answer .under dd{font-size:15px;font-weight:600;line-height:1.45}
+
+/* 급여가 나온 셈 */
+.sums{width:100%;margin-top:12px;border-collapse:collapse;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
+.sums td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.sums td+td{padding-left:12px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.sums small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
+.sums .all td{padding:10px;background:var(--wash);font-size:17px;font-weight:800}
+.sums .all td:first-child{color:var(--blue)}
+
+/* 급여명세서 */
+#slip,#not-slip,#again{margin-top:36px}
+#slip .wait,#not-slip .wait{margin-top:12px}
+.put{margin-top:14px}
+.put label{display:block;margin-bottom:6px;font-weight:700;font-size:15px}
+.put>input{width:100%;min-height:52px;padding:6px 14px;border:0;border-radius:0;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);color:inherit;font:inherit;font-size:17px}
+.put>input::placeholder{color:#6f6126;opacity:1}
+.put .date{min-height:52px;box-shadow:inset 0 0 0 1px var(--gold)}
+.put .date::after{display:none}
+#sheet{margin-top:18px}
+#paper img{display:block;width:100%;height:auto;border:1px solid var(--line);background:#fff}
+#paper img+img{margin-top:10px}
+#sheet.old #paper{opacity:.45}
+@media (min-width:900px){.wage .cal td>button{min-height:62px}}

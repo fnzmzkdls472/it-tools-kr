@@ -20,7 +20,7 @@ const does = [
 ];
 
 const not = [
-  '급여를 셈하지는 않습니다. 시간만 더합니다. 주휴수당과 가산수당은 따로 셈하세요.',
+  '급여는 계산하지 않고 시간만 더합니다. 급여는 <a href="/calc/part-time-pay">알바 급여 계산기</a>에서 보세요.',
   '직원이 자기 휴대폰에서 고치거나 신청할 수는 없습니다. 만든 표를 그림으로 보내는 도구입니다.',
   '휴대폰을 바꿀 때 저절로 옮겨지지 않습니다. 파일로 보관해서 새 휴대폰에서 불러와야 합니다.',
 ];
@@ -51,7 +51,7 @@ export function staffSchedule(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-make-staff-schedule', '근무표 만드는 법과 2027년 빈 양식'], ['/excel/schedule', '컴퓨터에서 쓰는 월간 근무표 엑셀'], ['/guide/annual-leave-for-small-companies', '휴가 신청서 양식과 연차 관리'], ['/excel/payroll', '시간을 적으면 명세서까지 나오는 급여대장 엑셀'], ['/phone/closing-report', '가게 문 닫을 때 쓰는 마감 정산표'], ['/phone/checklist', '화장실 청소, 오픈과 마감 점검표'], ['/phone/shop-notice', '문에 붙이는 휴무 안내문'], ['/phone/consent-form', '손님에게 서명받는 동의서'], ['/phone/risk-assessment', '직원을 쓰는 곳이 하는 위험성평가표'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/withholding', '프리랜서 원천징수 계산기']]),
+      beside([['/calc/part-time-pay', '알바 급여 계산기, 주휴수당과 떼는 돈까지'], ['/guide/how-to-make-staff-schedule', '근무표 만드는 법과 2027년 빈 양식'], ['/excel/schedule', '컴퓨터에서 쓰는 월간 근무표 엑셀'], ['/guide/annual-leave-for-small-companies', '휴가 신청서 양식과 연차 관리'], ['/excel/payroll', '시간을 적으면 명세서까지 나오는 급여대장 엑셀'], ['/phone/closing-report', '가게 문 닫을 때 쓰는 마감 정산표'], ['/phone/checklist', '화장실 청소, 오픈과 마감 점검표'], ['/phone/shop-notice', '문에 붙이는 휴무 안내문'], ['/phone/consent-form', '손님에게 서명받는 동의서'], ['/phone/risk-assessment', '직원을 쓰는 곳이 하는 위험성평가표'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/withholding', '프리랜서 원천징수 계산기']]),
     ],
   }, made);
 }

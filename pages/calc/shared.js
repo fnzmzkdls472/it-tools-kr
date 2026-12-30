@@ -105,10 +105,10 @@ export function closeOnEnter(input) {
 
 // 금액 칸. 처음 적혀 있는 금액은 예시다. 누르면 비우고, 아무것도 적지 않고 나가면 되돌린다(첫 화면의 부가세 칸과 같다)
 // 빈칸으로 시작하는 칸도 있다. 그 칸에는 0 을 적을 수 있다
+// 예시는 칸의 처음 값(defaultValue)이다. 쪽에서 바꿀 수도 있다(최저시급이 다른 해로 넘어갈 때)
 // say 는 칸 아래의 한 줄이다. 못 읽었으면 그렇다고 알리고, 글자로 적었으면 얼마로 읽었는지 보여 준다. 늘 다르게 보여 주려면 tell 에 적는다
 // 돌려주는 함수는 { amount: 적은 금액이나 예시, own: 손님이 적은 금액인지, bad: 못 쓰는 금액인지 } 를 준다
 export function moneyField(input, say, limit, change, tell = (n, letters) => letters ? `${won(n)}으로 읽었습니다.` : '') {
-  const example = input.defaultValue;
   let typed = false;
 
   input.addEventListener('focus', () => {
@@ -138,18 +138,18 @@ export function moneyField(input, say, limit, change, tell = (n, letters) => let
   // 답은 적는 동안 이미 나와 있으니 나갈 때 다시 그리지 않는다. 칸 아래의 한 줄이 사라지면 누르려던 단추가 비켜난다
   input.addEventListener('blur', () => {
     const n = readAmount(input.value);
-    const zero = n === 0 && !example && input.value.trim() !== '';
+    const zero = n === 0 && !input.defaultValue && input.value.trim() !== '';
     if (zero || (n > 0 && n < limit)) {
       input.value = comma(n);
     }
     else if (n === 0) {
       typed = false;
-      input.value = example;
+      input.value = input.defaultValue;
     }
   });
   closeOnEnter(input);
   window.addEventListener('pageshow', () => { // 뒤로 가기로 돌아오면 브라우저가 전에 적은 것을 되살려 두기도 한다
-    typed = typed || input.value !== example;
+    typed = typed || input.value !== input.defaultValue;
     change();
   });
 
@@ -157,9 +157,10 @@ export function moneyField(input, say, limit, change, tell = (n, letters) => let
     const n = typed ? readAmount(input.value) : 0;
     const bad = !(n < limit);
     const letters = n > 0 && /[^\d,]/.test(input.value);
+    const example = input.defaultValue;
     say.textContent = Number.isNaN(n)
       ? '금액만 적어 주세요. 예: 500,000'
-      : bad ? `${limit / 1e8}억 원보다 적은 금액을 적어 주세요.` : tell(n, letters);
+      : bad ? `${limit < 1e8 ? `${limit / 1e4}만` : `${limit / 1e8}억`} 원보다 적은 금액을 적어 주세요.` : tell(n, letters);
     say.classList.toggle('bad', bad);
     return { amount: n || readAmount(example), own: !bad && (n > 0 || (!example && input.value.trim() !== '')), bad };
   };
