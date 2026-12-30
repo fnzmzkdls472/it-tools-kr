@@ -34,15 +34,17 @@ if (!page) {
 }
 page.setDefaultTimeout(8000);
 
-async function look(limit = 3800) {
+async function look(limit = 2600) {
   page = find() ?? page;
   const seen = await page.evaluate(() => {
     const shown = e => e.type === 'file' || (e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
     const tidy = t => (t ?? '').replace(/\s+/g, ' ').trim();
     document.querySelectorAll('[data-k]').forEach(e => e.removeAttribute('data-k'));
+    const boxes = [...document.querySelectorAll('[role="dialog"],[aria-modal="true"]')].filter(e => shown(e) && tidy(e.innerText));
     let n = 0;
     const list = [];
-    for (const e of document.querySelectorAll('input,textarea,select,[contenteditable="true"],button,[role="button"],[role="option"],[role="tab"],[role="radio"],[role="checkbox"],[role="combobox"],a[href],label')) {
+    const links = [];
+    for (const e of document.querySelectorAll('input,textarea,select,[contenteditable="true"],button,[role="button"],[role="option"],[role="tab"],[role="radio"],[role="checkbox"],[role="combobox"],[role="menuitem"],a[href],label')) {
       if (!shown(e) || e.closest('footer')) {
         continue;
       }
@@ -53,16 +55,19 @@ async function look(limit = 3800) {
         continue;
       }
       e.setAttribute('data-k', ++n);
-      const secret = e.type === 'password';
       const kind = tag === 'input' ? `input:${e.type}` : e.isContentEditable ? 'editor' : e.getAttribute('role') || tag;
-      const now = 'value' in e && !secret && e.type !== 'file' ? tidy(e.value).slice(0, 40) : '';
-      list.push(`${n} ${kind} ${(near || text).slice(0, 60)}${now && now !== near ? ` = ${now}` : ''}${e.disabled ? ' (막힘)' : ''}${e.checked ? ' (고름)' : ''}`);
+      const now = 'value' in e && e.type !== 'password' && e.type !== 'file' ? tidy(e.value).slice(0, 40) : '';
+      const top = boxes.some(d => d.contains(e)) ? '[창] ' : '';
+      const line = `${n} ${top}${kind} ${(near || text).slice(0, 60)}${now && now !== near ? ` = ${now}` : ''}${e.maxLength > 0 ? ` (${e.maxLength}자)` : ''}${e.disabled ? ' (막힘)' : ''}${e.checked ? ' (고름)' : ''}`;
+      (tag === 'a' ? links : list).push(tag === 'a' ? `${line} -> ${e.getAttribute('href').slice(0, 60)}` : line);
     }
     const body = document.querySelector('main') ?? document.body;
-    return { list, text: tidy(body.innerText.replace(/\n+/g, ' / ')) };
+    return { list, links, box: boxes.map(e => tidy(e.innerText.replace(/\n+/g, ' / '))), text: tidy(body.innerText.replace(/\n+/g, ' / ')) };
   });
-  say(`# ${page.url()}\n${hide(seen.text).slice(0, limit)}\n--- 누르거나 적을 수 있는 것`);
-  say(hide(seen.list.slice(0, 160).join('\n')));
+  say(`# ${page.url()}`);
+  seen.box.forEach(t => say(`[창] ${hide(t).slice(0, limit)}`));
+  say(`${hide(seen.text).slice(0, limit)}\n--- 누르거나 적을 수 있는 것`);
+  say(hide([...seen.list.slice(0, 90), ...seen.links.slice(0, 45)].join('\n')));
 }
 
 async function step(line) {
