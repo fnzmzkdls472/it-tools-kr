@@ -101,6 +101,22 @@ async function step(line) {
     await page.waitForTimeout(Math.min(Number(where), 20000));
     return;
   }
+  // 자주 묻는 질문을 모두 넣는다. 칸이 모자라면 '추가'를 눌러 늘린다.
+  if (act === 'faq') {
+    const pairs = part('자주 묻는 질문').split(/\n\s*\n/).map(b => [b.slice(0, b.indexOf('\n')), b.slice(b.indexOf('\n') + 1)]);
+    for (const [i, [question, answer]] of pairs.entries()) {
+      const ask = page.locator('input[type="text"][maxlength="255"]').nth(i);
+      if (!(await ask.count())) {
+        await page.getByText('추가', { exact: true }).last().click();
+        await page.waitForTimeout(700);
+      }
+      await ask.fill(question);
+      await page.locator(`textarea[name="FAQ.valueData.faqs.${i}.answer"]`).fill(answer);
+      await page.waitForTimeout(200);
+    }
+    say(`질문과 답 ${pairs.length}개를 넣음`);
+    return;
+  }
   // 긴 화면에서 이 글 뒤만 보여 준다.
   if (act === 'from') {
     from = where.replaceAll('_', ' ');
