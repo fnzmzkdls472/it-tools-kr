@@ -50,6 +50,16 @@ const many = clean({
 });
 
 describe('엑셀 급여대장', () => {
+  it('이름이 길면 이름 칸을 넓힌다. 옆 칸에 가려지지 않아야 한다', async () => {
+    const widths = async (name) => {
+      const list = await book(clean({ ...example, people: example.people.map((x, i) => (i ? x : { ...x, name })) }));
+      return list.map(({ doc }) => Number(doc.querySelector('cols col').getAttribute('width')));
+    };
+    expect(await widths('정바다')).toEqual([18, 18]);
+    expect(await widths('나'.repeat(20))).toEqual([41, 41]);
+    expect(await widths('NGUYEN THI THANH HOA')).toEqual([31, 31]);
+  });
+
   it('한 분이 한 줄이고, 없는 항목은 칸을 만들지 않는다', async () => {
     const [{ name, cells, nums }, days] = await book();
     expect([name, days.name]).toEqual(['2027년 1월 급여대장', '날마다 일한 시간']);

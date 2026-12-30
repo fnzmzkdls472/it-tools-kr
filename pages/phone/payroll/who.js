@@ -21,6 +21,7 @@ function extras(id, when, change) {
   const entry = entryOf(store.data, id, when);
   const amount = ({ won }) => readMoney(won) ?? 0;
   const isBad = one => !(Number.isInteger(amount(one)) && amount(one) >= 0 && amount(one) < 1e8);
+  const shown = one => (isBad(one) || !one.won.trim() ? one.won : comma(amount(one)));
   const save = key => change({ [key]: list[key].map(one => ({ what: one.what.trim(), won: isBad(one) ? 0 : amount(one) })).filter(one => one.what || one.won) }); // 잘못 적은 금액은 0 으로 둔다
 
   const adders = Object.keys(list).map(key => [key, button('button', `＋ ${names[key]}`, () => {
@@ -31,7 +32,7 @@ function extras(id, when, change) {
 
   function row(key, one) {
     const what = textInput(one.what, { 'maxLength': MAX.what, 'placeholder': key === 'more' ? '예: 명절 떡값' : '예: 미리 준 돈', 'aria-label': `${names[key]}: 무엇` });
-    const money = textInput(one.won, { 'inputmode': 'numeric', 'placeholder': '금액', 'aria-label': `${names[key]}: 금액` });
+    const money = textInput(shown(one), { 'inputmode': 'numeric', 'placeholder': '금액', 'aria-label': `${names[key]}: 금액` });
     what.addEventListener('input', () => {
       one.what = what.value;
       save(key);
@@ -40,7 +41,7 @@ function extras(id, when, change) {
       money.value = money.value.replace(/,/g, '');
       money.select();
     });
-    money.addEventListener('blur', () => (money.value = isBad(one) || !one.won.trim() ? money.value : comma(amount(one))));
+    money.addEventListener('blur', () => (money.value = shown(one)));
     money.addEventListener('input', () => {
       one.won = money.value;
       note.textContent = isBad(one) ? '금액만 적으세요. 예: 50,000' : '';
@@ -57,7 +58,7 @@ function extras(id, when, change) {
     box.replaceChildren(...Object.keys(list).flatMap(key => list[key].map(one => row(key, one))));
     adders.forEach(([key, el]) => (el.hidden = list[key].length >= MANY.extra));
   }
-  Object.keys(list).forEach(key => (list[key] = entry[key].map(({ what, won }) => ({ what, won: won ? comma(won) : '' }))));
+  Object.keys(list).forEach(key => (list[key] = entry[key].map(({ what, won }) => ({ what, won: won ? String(won) : '' }))));
   draw();
   return [box, note, h('div.known', adders.map(([, el]) => el)), h('p.p-hint', '깨진 그릇값처럼 마음대로 정한 돈은 급여에서 뺄 수 없습니다.')];
 }
@@ -131,7 +132,7 @@ export function who({ id }) {
 
   // ---- 고지서 금액으로 고치기
   const fixes = takesOf(terms.cut).map((key) => {
-    const row = moneyRow(key === 'care' ? '장기요양' : LINES[key], key in entry.fix ? entry.fix[key] : '', (value, typed) => {
+    const row = moneyRow({ care: '장기요양', local: '지방\u200B소득세' }[key] ?? LINES[key], key in entry.fix ? entry.fix[key] : '', (value, typed) => {
       const { [key]: _, ...rest } = entryOf(store.data, id, when).fix;
       change({ fix: typed ? { ...rest, [key]: value } : rest });
     });

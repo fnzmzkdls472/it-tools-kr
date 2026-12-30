@@ -311,6 +311,7 @@ describe('한 분의 달력', () => {
     expect(entry('정바다').more).toEqual([{ what: '명절 떡값', won: 0 }]);
     type('더 줄 돈: 금액', '5만');
     await tap('＋ 뺄 돈');
+    expect(box('더 줄 돈: 금액').value).toBe('50,000');
     type('뺄 돈: 금액', '100,000');
     expect([entry('정바다').less, net()]).toEqual([[{ what: '', won: 100000 }], '720,880원']);
     await tap('더 줄 돈 명절 떡값 빼기');
@@ -322,7 +323,7 @@ describe('한 분의 달력', () => {
   it('고지서 금액으로 고치고, 비우면 셈한 금액으로 돌아간다', async () => {
     await start([one('정바다')]);
     await tap('정바다', '고지서 금액으로 고치기');
-    expect([...document.querySelectorAll('.p-fold .field label')].filter(seen).map(words)).toEqual(['국민연금', '건강보험', '장기요양', '고용보험', '소득세', '지방소득세']);
+    expect([...document.querySelectorAll('.p-fold .field label')].filter(seen).map(words)).toEqual(['국민연금', '건강보험', '장기요양', '고용보험', '소득세', '지방\u200B소득세']);
     expect(box('건강보험').placeholder).toBe('30,080');
     type('건강보험', '31000');
     expect([entry('정바다'), net()]).toEqual([{ fix: { health: 31000 } }, '770,460원']);
@@ -498,7 +499,7 @@ describe('세 명부터', () => {
     await start(two());
     await tap('＋ 직원 적기');
     expect(title()).toBe('세 명부터 쓰려면');
-    expect(text()).toContain('too-liz의 급여 엑셀(25,000원, 한 번만 결제)을 산 분이 씁니다.');
+    expect(text()).toContain('저희가 파는 급여 엑셀(25,000원, 한 번만 결제)을 산 분이 씁니다.');
     expect(document.querySelector('#app a.btn').getAttribute('href')).toBe('/excel/staff-pay');
     type('받은 주소', '모르겠어요');
     await tap('확인하기');

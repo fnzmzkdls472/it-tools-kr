@@ -30,7 +30,7 @@ export function open({ hand }) {
     tell(DONE);
   });
   return screen('세 명부터 쓰려면', '',
-    h('p.say', `두 명까지는 무료입니다. 세 명부터는 too-liz의 급여 엑셀${link ? `(${link.dataset.price}, 한 번만 결제)` : ''}을 산 분이 씁니다. 사면 컴퓨터에서 쓰는 엑셀과 이 휴대폰 급여대장을 모두 쓸 수 있습니다.`),
+    h('p.say', `두 명까지는 무료입니다. 세 명부터는 저희가 파는 급여 엑셀${link ? `(${link.dataset.price}, 한 번만 결제)` : ''}을 산 분이 씁니다. 사면 컴퓨터에서 쓰는 엑셀과 이 휴대폰 급여대장을 모두 쓸 수 있습니다.`),
     h('p.small', '지금까지 적은 것은 그대로 있고, 사지 않아도 계속 쓸 수 있습니다.'),
     link && h('a.btn.line', { href: link.getAttribute('href') }, '급여 엑셀 보기'),
     h('h2', '이미 샀으면'),

@@ -16,6 +16,7 @@ const strong = { bold: true, color: BLUE };
 const add = list => list.reduce((a, b) => a + b, 0);
 const KINDS = { free: '사업소득(프리랜서)' };
 const WORK = { gone: '결근', off: '쉼', paid: '유급' };
+const nameWidth = rows => Math.max(18, ...rows.map(({ person }) => Math.ceil(1 + add(Array.from(person.name, one => (one < '\u1100' ? 1.5 : 2)))))); // 이름이 길면 칸을 넓힌다. 옆 칸에 글이 있어서 넘친 글은 가려진다
 
 export function workbook(data, month, when, now) {
   const { all, rows, earn, cut } = gridOf(data, month);
@@ -68,7 +69,7 @@ export function workbook(data, month, when, now) {
   });
   const wide = bossAt;
   const book = {
-    cols: [18, 17, ...work.map(([, , w]) => w), ...earn.map(() => 12), 13, ...cut.map(() => 12), 13, 13, 13],
+    cols: [nameWidth(rows), 17, ...work.map(([, , w]) => w), ...earn.map(() => 12), 13, ...cut.map(() => 12), 13, 13, 13],
     freeze: 5,
     repeat: [4, 5],
     wide: true,
@@ -104,7 +105,7 @@ export function workbook(data, month, when, now) {
   const days = Array.from({ length: many }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
   const own = rows.filter(({ now }) => now.way !== 'sum');
   const byDay = own.length > 0 && {
-    cols: [18, ...days.map(() => 5.6), 10],
+    cols: [nameWidth(own), ...days.map(() => 5.6), 10],
     freeze: 3,
     wide: true,
     merges: [`A1:${letter(many + 1)}1`],
