@@ -1,0 +1,212 @@
+// @vitest-environment node
+// 신고할 때 적을 숫자와 내는 날. 금액은 손으로 셈한 것이고, 한 달 급여의 셈은 model.test.mjs 가 본다
+import { describe, expect, it } from 'vitest';
+import { due } from '../../calc/withholding-calc.js';
+import { moveDay } from '../core/day.js';
+import { filings, opened, sorted } from './filing.js';
+import { clean, empty, newPerson, newTerms, setEntry } from './model.js';
+
+const hours = (...list) => list.map(x => x * 60);
+const FULL = hours(8, 8, 8, 8, 8, 0, 0);
+const one = (name, terms = {}, more = {}) => newPerson({ id: name, name, terms: [{ ...newTerms('2026-12'), hours: hours(0, 5, 0, 5, 0, 5, 0), pay: 10700, ...terms }], ...more });
+const sum = (name, terms = {}, more = {}) => one(name, { way: 'sum', ...terms }, more); // 달마다 급여를 직접 적는 분
+const shop = (people, more = {}) => ({ ...empty(), people, ...more });
+// 그달의 급여를 적는다: wages(data, '2027-01', { 정바다: 500000 })
+function wages(data, month, list) {
+  Object.entries(list).forEach(([id, won]) => setEntry(data, id, month, { sum: won }));
+  return data;
+}
+const keys = list => list.map(x => x.key);
+const find = (list, key) => list.find(x => x.key === key);
+
+describe('내는 날', () => {
+  it('원천징수 계산기와 같다. 토요일과 일요일과 공휴일이면 다음 날이다', () => {
+    for (let day = '2026-12-01'; day < '2028-01-01'; day = moveDay(day, 1)) {
+      const data = wages(shop([sum('최나무', { cut: 'free' })], { payday: { next: false, day: Number(day.slice(8)) } }), day.slice(0, 7), { 최나무: 1000000 });
+      const [tax, slip] = ['tax', 'free'].map(kind => filings(data, '2028-01-01').find(x => x.kind === kind));
+      expect([day, tax.due, slip.due]).toEqual([day, due(day).tax, due(day).report]);
+    }
+  });
+
+  it('설 연휴에 걸리면 연휴가 끝난 날이다', () => {
+    expect(['2027-02-05', '2027-02-06', '2027-02-08', '2027-02-09'].map(opened)).toEqual(['2027-02-05', '2027-02-10', '2027-02-10', '2027-02-10']);
+  });
+});
+
+describe('원천세와 지방소득세', () => {
+  const data = () => wages(wages(shop([
+    sum('김보기'),
+    sum('이하늘', { cut: 'none' }),
+    sum('최나무', { cut: 'free' }),
+  ]), '2026-12', { 김보기: 3000000, 최나무: 500000 }), '2027-01', { 김보기: 3000000, 이하늘: 300000, 최나무: 500000 });
+
+  it('일한 달마다 따로 내고, 준 달의 다음 달 10일까지다', () => {
+    const list = filings(data(), '2027-02-10');
+    const [december, january] = ['tax:2026-12', 'tax:2027-01'].map(key => find(list, key));
+    expect(december).toMatchObject({ from: '2026-12', to: '2027-01', due: '2027-02-10', ready: true });
+    expect(january).toMatchObject({ from: '2027-01', to: '2027-02', due: '2027-03-10', ready: true });
+  });
+
+  it('근로소득과 사업소득을 나누고, 떼지 않은 분도 센다', () => {
+    const { work, free, won, tax } = find(filings(data(), '2027-02-10'), 'tax:2027-01');
+    expect(work).toEqual({ many: 2, gross: 3300000, meal: 0, tax: 74350, local: 7430, plain: 1 }); // 300만 원, 부양가족 1명의 간이세액
+    expect(free).toEqual({ many: 1, gross: 500000, meal: 0, tax: 10000, local: 1000 });
+    expect([won, tax]).toEqual([3800000, 84350]);
+  });
+
+  it('총지급액에는 식대도 들어간다', () => {
+    const now = shop([one('김보기', { way: 'month', pay: 2500000, meal: 200000, hours: FULL })]);
+    expect(find(filings(now, '2027-02-10'), 'tax:2027-01').work).toMatchObject({ gross: 2700000, meal: 200000 });
+  });
+
+  it('소득세가 0원이면 원천세만 신고한다', () => {
+    const now = shop([one('정바다')]);
+    expect(keys(filings(now, '2027-02-03'))).toEqual(['slip:2026-12', 'tax:2026-12', 'tax:2027-01', 'slip:2027-02', 'tax:2027-02', 'slip:2027-03']);
+    expect(find(filings(now, '2027-02-03'), 'tax:2027-01')).toMatchObject({ won: 856000, tax: 0 });
+    expect(find(filings(data(), '2027-02-03'), 'local:2027-01')).toMatchObject({ won: 84350, tax: 8430, due: '2027-03-10' });
+  });
+
+  it('급여를 주지 않은 달에는 신고할 것이 없다', () => {
+    expect(filings(shop([sum('김보기')]), '2027-02-10')).toEqual([]);
+  });
+
+  it('같은 달에 주는 가게는 그달에 준 것이다. 주는 날이 지나면 금액이 정해진 것으로 본다', () => {
+    const now = { ...data(), payday: { next: false, day: 25 } };
+    expect(find(filings(now, '2027-01-24'), 'tax:2027-01')).toMatchObject({ to: '2027-01', due: '2027-02-10', ready: false });
+    expect(find(filings(now, '2027-01-25'), 'tax:2027-01').ready).toBe(true);
+    expect(find(filings(now, '2027-01-25'), 'tax:2026-12')).toMatchObject({ to: '2026-12', due: '2027-01-11' });
+  });
+
+  it('다음 달에 주는 가게는 그달이 끝나면 금액이 정해진 것으로 본다', () => {
+    expect(find(filings(data(), '2027-01-31'), 'tax:2027-01').ready).toBe(false);
+    expect(find(filings(data(), '2027-02-01'), 'tax:2027-01').ready).toBe(true);
+  });
+});
+
+describe('반년마다 내는 가게', () => {
+  // 12월 급여를 1월 10일에, 5월 급여를 6월 10일에 준다
+  function year() {
+    const data = shop([sum('김보기'), sum('이하늘', {}, { last: '2027-02-28' }), sum('최나무', { cut: 'free' }), sum('박구름', { cut: 'free' })], { half: true });
+    ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06'].forEach((month, i) => wages(data, month, { 김보기: 3000000, 이하늘: i < 3 ? 1000000 : 0, 최나무: 200000, 박구름: i === 1 ? 100000 : 0 }));
+    return data;
+  }
+
+  it('준 날로 여섯 달을 묶는다. 근로소득은 마지막 달의 사람 수, 사업소득은 한 분을 한 번만 센다', () => {
+    const list = filings(year(), '2027-07-01').filter(x => x.kind === 'tax' || x.kind === 'local');
+    expect(keys(list)).toEqual(['tax:2027h1', 'local:2027h1', 'tax:2027h2', 'local:2027h2']);
+    const [first] = list;
+    expect(first).toMatchObject({ from: '2027-01', to: '2027-06', due: '2027-07-12', ready: true, months: ['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05'] });
+    expect(first.work).toMatchObject({ many: 1, gross: 21000000, tax: 74350 * 6 });
+    expect(first.free).toMatchObject({ many: 2, gross: 1300000, tax: 26000 }); // 200,000원에서 4,000원씩 여섯 번, 100,000원에서 2,000원 한 번
+    expect(list[2]).toMatchObject({ from: '2027-07', to: '2027-12', due: '2028-01-10', ready: false });
+  });
+
+  it('반년이 끝나기 전에는 금액이 정해지지 않았다', () => {
+    expect(find(filings(year(), '2027-06-30'), 'tax:2027h1').ready).toBe(false);
+  });
+
+  it('간이지급명세서는 그대로 달마다 낸다', () => {
+    expect(filings(year(), '2027-07-01').filter(x => x.kind === 'slip').length).toBe(7);
+  });
+});
+
+describe('간이지급명세서', () => {
+  it('12월에 일한 몫을 1월에 주면 직원은 12월, 프리랜서는 1월에 준 것이다', () => {
+    const list = filings(wages(shop([sum('김보기'), sum('최나무', { cut: 'free' })]), '2026-12', { 김보기: 3000000, 최나무: 500000 }), '2027-01-20');
+    expect(find(list, 'slip:2026-12')).toMatchObject({ due: '2027-02-01', old: true, to: '2026-12' });
+    expect(find(list, 'free:2027-01')).toMatchObject({ due: '2027-03-02', old: false, to: '2027-01' });
+    expect(find(list, 'free:2027-01').lines[0]).toMatchObject({ won: 500000, rate: 2, tax: 10000, local: 1000 });
+  });
+
+  it('이듬해 말에도 같다. 2027년 12월 몫은 2028년 1월 말일까지다', () => {
+    const list = filings(wages(shop([sum('김보기')]), '2027-12', { 김보기: 3000000 }), '2028-01-05');
+    expect(find(list, 'slip:2027-12')).toMatchObject({ due: '2028-01-31', old: false, to: '2027-12' });
+    expect(find(list, 'tax:2027-12')).toMatchObject({ due: '2028-02-10', to: '2028-01' });
+  });
+
+  it('급여에서 식대를 빼고, 근무 기간은 그달에 다닌 날이다', () => {
+    const list = filings(shop([
+      one('김보기', { way: 'month', pay: 2500000, meal: 200000, hours: FULL }),
+      one('정바다', {}, { first: '2027-01-12', last: '2027-01-28' }),
+    ]), '2027-02-10');
+    const { lines, won, many } = find(list, 'slip:2027-02');
+    expect(lines.map(({ person: { name }, from, to }) => [name, from, to])).toEqual([['김보기', '2027-01-01', '2027-01-31'], ['정바다', '2027-01-12', '2027-01-28']]);
+    expect(lines[0].won).toBe(2500000);
+    expect(won).toBe(2500000 + lines[1].won);
+    expect(many).toBe(2);
+  });
+
+  it('두 달치를 한 달에 주면 한 장에 달마다 한 줄씩 적는다. 원천세는 따로 낸다', () => {
+    const data = wages(wages(shop([sum('김보기')], { payday: { next: false, day: 31 } }), '2027-02', { 김보기: 2000000 }), '2027-03', { 김보기: 2100000 });
+    data.months['2027-02'].payday = '2027-03-05';
+    const list = filings(data, '2027-04-01');
+    expect(keys(list)).toEqual(['tax:2027-02', 'tax:2027-03', 'local:2027-02', 'local:2027-03', 'slip:2027-03']);
+    expect(find(list, 'slip:2027-03').lines.map(x => [x.month, x.won])).toEqual([['2027-02', 2000000], ['2027-03', 2100000]]);
+    expect(find(list, 'slip:2027-03')).toMatchObject({ many: 1, won: 4100000 });
+  });
+});
+
+describe('4대보험', () => {
+  const list = (people, day = '2027-02-03') => filings(shop(people), day).filter(x => ['came', 'gone'].includes(x.kind));
+
+  it('새로 온 분은 건강보험이 14일, 나머지는 다음 달 15일이다', () => {
+    const [now] = list([one('정바다', {}, { first: '2027-01-12' })]);
+    expect(now).toMatchObject({ key: 'came:정바다', due: '2027-01-26', rest: '2027-02-15', into: ['pension', 'health', 'job'], hours: 900, won: 836893, ready: true });
+  });
+
+  it('짧게 나오는 분은 고용보험과 산재보험만이다. 뺀 보험은 넣지 않는다', () => {
+    const [a, b] = list([one('정바다', { cut: 'job' }, { first: '2027-01-12' }), one('이하늘', { off: ['pension'] }, { first: '2027-01-25' })]);
+    expect([b.key, b.due, b.into]).toEqual(['came:정바다', '2027-02-15', ['job']]);
+    expect([a.key, a.due, a.into]).toEqual(['came:이하늘', '2027-02-10', ['health', 'job']]); // 2월 8일은 설 연휴다
+  });
+
+  it('전부터 다닌 분, 떼지 않는 분, 프리랜서는 나오지 않는다', () => {
+    expect(list([one('김보기', {}, { first: '2025-03-01' }), one('이하늘', { cut: 'none' }, { first: '2027-01-12' }), one('최나무', { cut: 'free' }, { first: '2027-01-12', last: '2027-01-30' })])).toEqual([]);
+  });
+
+  it('그만둔 분은 마지막 날의 다음 날이 상실일이고, 그해 급여를 더한다', () => {
+    const [now] = list([one('김보기', { way: 'month', pay: 2500000, meal: 200000, hours: FULL }, { first: '2025-03-01', last: '2027-02-28' })], '2027-03-05');
+    expect(now).toMatchObject({ key: 'gone:김보기', lost: '2027-03-01', due: '2027-03-15', rest: '2027-03-15', months: ['2027-01', '2027-02'], won: 5000000, whole: true, ready: true });
+  });
+
+  it('마지막 날이 지나야 금액이 정해진다. 그해의 앞달이 급여대장에 없으면 알린다', () => {
+    const late = one('정바다', { from: '2027-04' }, { last: '2027-05-31' });
+    expect(list([late], '2027-05-31')[0]).toMatchObject({ ready: false, whole: false, months: ['2027-04', '2027-05'] });
+    expect(list([one('정바다', { from: '2027-04' }, { first: '2027-04-05', last: '2027-05-31' })], '2027-06-01').find(x => x.kind === 'gone')).toMatchObject({ ready: true, whole: true });
+    expect(list([one('정바다', {}, { last: '2026-12-31' })])[0]).toMatchObject({ whole: false, months: ['2026-12'], lost: '2027-01-01' }); // 11월까지의 것은 모른다
+  });
+});
+
+describe('신고한 것으로 적기', () => {
+  const data = reported => wages(shop([sum('김보기')], { reported }), '2026-12', { 김보기: 3000000 });
+  const done = { at: '2027-02-05', won: 3000000, tax: 74350 };
+
+  it('적은 뒤에 급여를 고치면 알린다', () => {
+    const now = data({ 'tax:2026-12': done });
+    expect(find(filings(now, '2027-02-05'), 'tax:2026-12')).toMatchObject({ done, moved: false });
+    expect(find(filings(wages(now, '2026-12', { 김보기: 3100000 }), '2027-02-05'), 'tax:2026-12').moved).toBe(true);
+  });
+
+  it('할 것, 오래 지난 것, 아직인 것, 한 것으로 나눈다', () => {
+    const now = wages(data({ 'local:2026-12': { at: '2027-02-05', won: 1, tax: 1 }, 'tax:2026-12': done }), '2027-01', { 김보기: 3000000 });
+    now.people = [...now.people, one('정바다', { from: '2027-02' }, { first: '2027-02-04' })];
+    const parts = day => Object.fromEntries(Object.entries(sorted(filings(now, day), day)).map(([name, list]) => [name, keys(list)]));
+    expect(parts('2027-02-05')).toEqual({
+      moved: ['local:2026-12'],
+      todo: ['slip:2026-12', 'came:정바다', 'tax:2027-01', 'local:2027-01', 'slip:2027-02'], // 날짜가 지난 지 한 달이 안 된 것까지
+      late: [],
+      soon: ['tax:2027-02', 'slip:2027-03'],
+      done: ['tax:2026-12'],
+    });
+    expect(parts('2027-03-05').late).toEqual(['slip:2026-12']);
+  });
+
+  it('저장된 것을 읽을 때 맞는 것만 남긴다', () => {
+    expect(clean({ half: true, reported: { 'tax:2026-12': done, 'other:1': done, 'slip:': done, 'free:2027-01': { at: '언제', won: 1, tax: 1 }, 'gone:가': { at: '2027-02-05', won: 230000000, tax: -1 } } })).toMatchObject({
+      half: true,
+      reported: { 'tax:2026-12': done, 'gone:가': { at: '2027-02-05', won: 230000000, tax: 0 } },
+    });
+    expect(Object.keys(clean({ reported: { 'other:1': done } }).reported)).toEqual([]);
+    expect(clean({})).toMatchObject({ half: false, reported: {} });
+  });
+});

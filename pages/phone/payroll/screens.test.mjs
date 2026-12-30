@@ -3,7 +3,7 @@ import { Blob, File } from 'node:buffer';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sheets } from '../core/read-xlsx.mjs';
-import { replace, setShared } from '../core/ui.js';
+import { refresh, replace, setShared } from '../core/ui.js';
 import { HAND, paperOf } from '../../clock/hand.js';
 import { bring } from './come.js';
 import { clock } from './clock.js';
@@ -1116,6 +1116,166 @@ describe('출퇴근 기록에서 시간 가져오기', () => {
     await settle();
     expect(words(document.querySelector('.pane'))).toContain('일한 시간');
     expect(document.querySelector('.pane :checked').closest('label').textContent).toContain('일한 시간');
+  });
+});
+
+describe('신고할 때 적을 것', () => {
+  const pay = { months: { '2027-01': { payday: '', who: { 이하늘: { sum: 3000000 }, 최나무: { sum: 500000 } } } } };
+  const shop = () => [one('이하늘', { way: 'sum' }), one('정바다', {}, { first: '2027-01-25' }), one('최나무', { way: 'sum', cut: 'free' })];
+  // 화면에 나온 신고들: 날짜마다 [이름, 무엇에 대한 것, 낼 돈]. 접어 둔 것은 빼고 센다
+  const jobs = (root = '#app > * > .block.list, #app > .block.list') => [...document.querySelectorAll(root)].flatMap(list => [...list.children]).map(el => (el.matches('.p-when')
+    ? words(el.querySelector('span'))
+    : [words(el.querySelector('b')), words(el.querySelector('.mine')), words(el.querySelector('.sums') ?? el.querySelector('.none') ?? document.createElement('i'))]));
+  const rows = () => [...document.querySelectorAll('.p-part, .p-num')].map(el => (el.matches('.p-part') ? words(el) : [words(el.querySelector('span')), words(el.querySelector('b'))]));
+  const open = async (more = {}, list = shop()) => {
+    await start(list, { ...pay, ...more });
+    await tap('신고할 때 적을 것');
+  };
+
+  it('내는 날이 빠른 것부터 나온다. 목록의 단추에는 다음에 할 것이 적혀 있다', async () => {
+    await start(shop(), pay);
+    expect(words(buttons().find(x => words(x).startsWith('신고할 때 적을 것')))).toContain('2월 10일까지 4대보험');
+    await tap('신고할 때 적을 것');
+    expect(title()).toBe('신고할 때 적을 것');
+    expect(jobs()).toEqual([
+      '2월 10일 수요일까지',
+      ['4대보험 취득 신고', '정바다, 1월 25일에 처음 나옴', ''],
+      '3월 10일 수요일까지',
+      ['원천세 신고', '1월 급여 3명', '84,350원'],
+      ['지방소득세 신고', '1월 급여 3명', '8,430원'],
+      '3월 31일 수요일까지',
+      ['간이지급명세서 (근로소득)', '1월 급여 2명', ''],
+      ['간이지급명세서 (사업소득)', '1월 급여 1명', ''],
+    ]);
+    expect(buttons().map(words)).toContain('아직 금액이 바뀔 수 있는 것 2'); // 정바다의 2월 급여
+    await start();
+    expect(text()).not.toContain('신고할 때 적을 것');
+  });
+
+  it('원천세: 신고서에 적을 차례대로 나오고, 누르면 숫자만 복사된다', async () => {
+    await open();
+    await tap('원천세 신고');
+    expect(rows()).toEqual([
+      ['귀속연월', '2027년 1월 (일한 달)'],
+      ['지급연월', '2027년 2월 (준 달)'],
+      '근로소득, 간이세액 (A01)',
+      ['인원', '2명'],
+      ['총지급액', '3,192,600원'], // 3,000,000 + 15시간과 주휴 3시간
+      ['소득세', '74,350원'],
+      '사업소득, 매월징수 (A25)',
+      ['인원', '1명'],
+      ['총지급액', '500,000원'],
+      ['소득세', '10,000원'],
+    ]);
+    expect(net()).toBe('84,350원');
+    await tap('총지급액 3,192,600원 복사');
+    expect([sent.copied, said()]).toEqual(['3192600', '3,192,600원을 복사했습니다.']);
+    await tap('모두 글로 복사하기');
+    expect(sent.copied.split('\n').slice(0, 6)).toEqual(['원천세 신고 (홈택스, 3월 10일까지)', '귀속연월: 2027년 1월 (일한 달)', '지급연월: 2027년 2월 (준 달)', '[근로소득, 간이세액 (A01)]', '인원: 2명', '총지급액: 3,192,600원']);
+    expect(document.querySelector('#app a.btn').href).toBe('https://hometax.go.kr/');
+    await goBack();
+    await tap('지방소득세 신고');
+    expect(rows().slice(2)).toEqual(['근로소득', ['인원', '2명'], ['과세표준 (소득세)', '74,350원'], ['지방소득세', '7,430원'], '사업소득', ['인원', '1명'], ['과세표준 (소득세)', '10,000원'], ['지방소득세', '1,000원']]);
+    expect(net()).toBe('8,430원');
+  });
+
+  it('신고한 것으로 적으면 목록으로 돌아가고, 되돌릴 수 있다', async () => {
+    await open();
+    await tap('원천세 신고', '신고했음');
+    expect([title(), said()]).toEqual(['신고할 때 적을 것', '원천세 신고, 오늘 한 것으로 적었습니다.']);
+    expect(store.data.reported).toEqual({ 'tax:2027-01': { at: '2027-02-03', won: 3692600, tax: 84350 } });
+    expect(jobs()).not.toContainEqual(['원천세 신고', '1월 급여 3명', '84,350원']);
+    expect(jobs('.p-fold .block.list')).toContainEqual(['원천세 신고', '1월 급여 3명', '84,350원']);
+    await tap('되돌리기');
+    expect([store.data.reported, jobs().flat().includes('원천세 신고')]).toEqual([{}, true]);
+    await tap('원천세 신고', '신고했음', '신고한 것 1', '원천세 신고홈택스1월'); // 2월 것은 아직 금액이 바뀔 수 있는 것에 있다
+    expect(text()).toContain('2월 3일에 신고한 것으로 적었습니다.');
+    await tap('안 한 것으로');
+    expect([store.data.reported, buttons().map(words).includes('신고했음')]).toEqual([{}, true]);
+  });
+
+  it('신고한 뒤에 급여를 고치면 알린다', async () => {
+    await open({ reported: { 'tax:2027-01': { at: '2027-02-03', won: 3592600, tax: 82350 }, 'slip:2027-02': { at: '2027-02-03', won: 3192600, tax: 0 } } });
+    expect(text()).toContain('신고한 뒤에 급여를 고쳐서 금액이 달라졌습니다.');
+    expect(jobs().slice(0, 2)).toEqual(['3월 10일 수요일까지', ['원천세 신고', '1월 급여 3명', '84,350원']]);
+    await tap('원천세 신고');
+    expect(text()).toContain('2월 3일에 신고한 것으로 적은 뒤에 금액이 바뀌었습니다. 그때는 총지급액 3,592,600원, 소득세 82,350원이었습니다.');
+    await goBack();
+    await goBack();
+    expect(text()).toContain('신고한 뒤에 금액이 바뀐 것이 있습니다');
+    await tap('신고할 때 적을 것', '원천세 신고', '바뀐 금액으로 신고했음');
+    expect(store.data.reported['tax:2027-01']).toEqual({ at: '2027-02-03', won: 3692600, tax: 84350 });
+    expect(text()).not.toContain('금액이 달라졌습니다');
+  });
+
+  it('반년마다 내는 것으로 고르면 여섯 달을 묶는다', async () => {
+    await open();
+    await tap('원천세를 반년마다 냅니다');
+    expect([store.data.half, jobs().flat().includes('원천세 신고')]).toEqual([true, false]);
+    expect(said()).toBe('반년치를 묶어 1월 10일과 7월 10일에 내는 것으로 바꿨습니다.');
+    await tap('아직 금액이 바뀔 수 있는 것', '원천세 신고');
+    expect(rows().slice(0, 2)).toEqual([['귀속연월', '2027년 1월 (반년의 첫 달)'], ['지급연월', '2027년 6월 (반년의 마지막 달)']]);
+    expect(text()).toContain('아직 반년이 끝나지 않았습니다.');
+    expect(buttons().map(words)).not.toContain('신고했음');
+    await goBack();
+    await tap('원천세를 반년마다 냅니다');
+    expect([store.data.half, jobs().flat().includes('원천세 신고')]).toEqual([false, true]);
+  });
+
+  it('간이지급명세서는 한 분씩 나온다', async () => {
+    await open();
+    await tap('간이지급명세서 (근로소득)');
+    expect(rows()).toEqual([
+      ['지급연월', '2027년 2월'],
+      ['사람 수', '2명'],
+      ['급여 합계', '3,192,600원'],
+      '이하늘',
+      ['근무기간', '1월 1일 ~ 1월 31일'],
+      ['급여 등', '3,000,000원'],
+      '정바다',
+      ['근무기간', '1월 25일 ~ 1월 31일'],
+      ['급여 등', '192,600원'],
+    ]);
+    await goBack();
+    await tap('간이지급명세서 (사업소득)');
+    expect(rows().slice(2)).toEqual([['귀속연월', '2027년 1월 (일한 달)'], ['지급액', '500,000원'], ['세율', '2%'], ['소득세', '10,000원'], ['지방소득세', '1,000원']]);
+  });
+
+  it('4대보험: 처음 나온 날과 마지막 날로 나온다. 급여를 적지 않았으면 그렇게 적는다', async () => {
+    await open({}, [...shop(), one('박구름', { way: 'sum' }, { first: '2027-01-04' }), one('강새봄', { cut: 'job' }, { last: '2027-01-31' })]);
+    await tap('정바다, 1월 25일');
+    expect(rows()).toEqual(['정바다', ['자격취득일', '2027년 1월 25일'], ['월 소득액', '836,893원'], ['1주 소정근로시간', '15시간'], ['드는 보험', '국민연금, 건강보험, 고용보험, 산재보험']]);
+    await tap('자격취득일');
+    expect(sent.copied).toBe('20270125');
+    await goBack();
+    await tap('박구름, 1월 4일');
+    expect(rows()).toEqual(['박구름', ['자격취득일', '2027년 1월 4일'], ['월 소득액', '급여를 적으면 나옵니다'], ['드는 보험', '국민연금, 건강보험, 고용보험, 산재보험']]);
+    expect(text()).toContain('내는 날이 지났습니다. 아직 내지 않았으면 지금 내세요.');
+    await goBack();
+    await tap('강새봄, 1월 31일');
+    expect(rows()).toEqual(['강새봄', ['자격상실일', '2027년 2월 1일'], ['2027년 보수총액', '856,000원'], ['근무개월수', '1개월'], ['들었던 보험', '고용보험, 산재보험']]);
+  });
+
+  it('날짜가 오래 지난 것은 한 번에 신고한 것으로 적는다', async () => {
+    vi.setSystemTime(new Date('2027-06-03T10:00:00'));
+    await open({}, [one('이하늘', { way: 'sum' })]);
+    expect(text()).toContain('지금 신고할 것이 없습니다.');
+    await tap('날짜가 오래 지난 것 3', '간이지급명세서');
+    expect(text()).toContain('2027년 8월 2일까지 내면 가산세가 붙지 않습니다');
+    await goBack();
+    await tap('모두 신고한 것으로 적기');
+    expect([Object.keys(store.data.reported), said()]).toEqual([['tax:2027-01', 'local:2027-01', 'slip:2027-02'], '3가지를 신고한 것으로 적었습니다.']);
+    vi.setSystemTime(new Date('2027-02-03T10:00:00'));
+  });
+
+  it('없어진 신고의 주소를 열면 그렇다고 알린다', async () => {
+    await open();
+    await tap('원천세 신고');
+    store.change(now => (now.payday = { next: true, day: 10 }) && (now.people = []), 0);
+    refresh();
+    await settle();
+    expect(document.querySelector('.p-num')).toBe(null);
+    expect(title()).not.toBe('원천세 신고');
   });
 });
 

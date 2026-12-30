@@ -7,6 +7,7 @@ import { clock } from './clock.js';
 import { hasRoom } from './gate.js';
 import { isIn, monthOf, newPerson, newTerms, raise, since } from './model.js';
 import { plan } from './plan.js';
+import { reportWord } from './report.js';
 import { alarm, called, comeBack, doneText, link, mine, monthNav, moveOut, nameOf, tell, won } from './parts.js';
 import { dropBlank, edit, month, setMonth, store } from './state.js';
 
@@ -95,6 +96,7 @@ export function board() {
       link('출퇴근 기록에서 시간 가져오기', clock.word(when), () => clock.open()),
       link('근무표에서 시간 가져오기', plan.word(when), () => plan.open()),
       rows.length > 0 && link('명세서 모두 한 파일로', '인쇄해서 나눠 드릴 때', () => go('all', {})),
+      data.people.length > 0 && link('신고할 때 적을 것', reportWord(), () => go('reports')),
       link('가게와 급여 주는 날', data.shop ? '' : '가게 이름, 직원이 5명 이상인지', () => go('shop')),
       link('적은 것 보관하기', '파일로 저장하기, 다시 불러오기, 되돌리기', () => go('keep')),
       link('쓰는 순서와 자주 묻는 것', '', () => jump(document.querySelector('.about'))),

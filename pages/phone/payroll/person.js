@@ -140,7 +140,7 @@ export function person({ id, fresh = false }) {
 
   // ---- 처음 나온 날과 마지막 날
   const edge = (key, label) => {
-    const row = dayField(label, one[key], { hint: { first: '달 중간에 들어온 분만 적으세요.', last: '그만둔 분만 적으세요. 다음 달부터 목록에서 빠집니다.' }[key] });
+    const row = dayField(label, one[key], { hint: { first: '새로 온 분만 적으세요. 4대보험을 언제까지 신고하는지도 나옵니다.', last: '그만둔 분만 적으세요. 다음 달부터 목록에서 빠집니다.' }[key] });
     const save = (value) => {
       keep({ [key]: value });
       show();

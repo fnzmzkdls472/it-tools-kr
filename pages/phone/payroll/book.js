@@ -29,6 +29,7 @@ export function book() {
     h('h2', '세무사나 회사에 보낼 때'),
     h('p.small', '엑셀에는 날마다 일한 시간도 들어 있습니다. 주민등록번호는 적지 않았으니 물으면 따로 알려 주세요.'),
     excel(name, () => workbook(data, when, made)),
+    h('p.small', '직접 신고하면 홈택스에 적을 숫자를 따로 보여 드립니다. ', button('button', '신고할 때 적을 것', () => go('reports'))),
     h('div.notice', h('p', h('b', '직원에게는 보내지 마세요. '), '모든 분의 급여가 들어 있습니다. 급여대장은 3년 동안 보관해야 합니다.')),
     sending(picture, name, [
       ['button.btn', 'PDF로 보내기', send, 'pdf'],

@@ -30,7 +30,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 //   근무표에서 옮긴 것에는 plan 이, 출퇴근 기록에서 옮긴 것에는 clock 과 밤에 일한 분 night 가 붙어 있다. 기록에서 옮긴 것은 정한 요일이 아닌 날에 나오지 않은 것(off)까지 적혀 있다
 //   own: { '2027-01-05': true } 고친 것을 지워 정한 대로 돌려놓은 날. 다시 가져와도 그대로 둔다
 // months: { '2027-01': { payday 그달만 다르게 정한 급여 주는 날, who: { 직원 id: BLANK 와 다른 것만 } } }
-export const empty = () => ({ shop: '', foot: true, open: '', payday: { next: true, day: 10 }, rules: [{ from: FIRST, five: false, split: 6 }], aside: [], people: [], months: {} });
+// half: 원천세를 반년마다 내는지. reported: 신고한 것으로 적은 { 할 일의 key(filing.js): { at 날, won 과 tax 그때 신고한 금액 } }
+export const empty = () => ({ shop: '', foot: true, open: '', payday: { next: true, day: 10 }, rules: [{ from: FIRST, five: false, split: 6 }], aside: [], people: [], months: {}, half: false, reported: {} });
 
 // 한 분과 정한 것. pay 는 시급이나 월급, hours 는 월요일부터 일요일까지 정한 시간(분), packed 는 시급에 주휴수당이 들어 있는지
 // cut 은 무엇을 떼는지, off 는 들지 않은 보험, told 는 공단에 신고한 한 달 급여(0 이면 셈한 평균), meal 은 달마다 주는 식대
@@ -225,6 +226,7 @@ export function setEntry(data, id, month, change) {
 export function clean(raw) {
   const text = (x, most) => (typeof x === 'string' ? x.slice(0, most) : '');
   const amount = (x, most = BIG) => (Number.isFinite(x) && x > 0 && x < most ? Math.round(x) : 0);
+  const sum = x => amount(x, Number.MAX_SAFE_INTEGER); // 여러 분을 더한 금액
   const list = x => (Array.isArray(x) ? x.filter(y => y && typeof y === 'object') : []);
   const pairs = x => Object.entries(Object(x));
   const isMonth = x => /^2\d{3}-(?:0[1-9]|1[0-2])$/.test(x);
@@ -291,5 +293,7 @@ export function clean(raw) {
       payday: day(one.payday),
       who: Object.fromEntries(pairs(one.who).filter(([id, x]) => known.has(id) && x && typeof x === 'object').map(([id, x]) => [id, entry(x)])),
     }])),
+    half: raw.half === true,
+    reported: Object.fromEntries(pairs(raw.reported).filter(([key, one]) => /^(?:tax|local|slip|free|came|gone):./.test(key) && isDay(Object(one).at)).map(([key, { at, won, tax }]) => [key, { at, won: sum(won), tax: sum(tax) }])),
   };
 }

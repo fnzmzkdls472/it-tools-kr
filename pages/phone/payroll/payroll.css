@@ -82,6 +82,21 @@
 .small+div>.p-plan:first-child{margin-top:12px}
 .p-net b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 
+/* 신고할 때 적을 것. 줄을 누르면 숫자만 복사된다 */
+.screen .p-when{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:0;padding:9px 12px;background:var(--wash);color:var(--blue);font-size:17px;line-height:1.4;letter-spacing:0}
+.p-when small{font-size:15px;font-weight:400}
+.p-late small{color:var(--red);font-weight:700}
+.line+.p-when{border-top:1px solid var(--line)}
+.buyer b{display:block;font-weight:700}
+.screen .p-part{margin:0;padding:9px 12px;background:var(--wash);color:var(--blue);font-size:16px;line-height:1.4;letter-spacing:0;overflow-wrap:anywhere}
+.screen .p-num{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 10px;width:100%;min-height:52px;padding:7px 12px;border-bottom:1px solid var(--line);font-size:16px;line-height:1.4}
+.p-num:last-child{border-bottom:0}
+.p-num span{margin-right:auto}
+.p-num b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.p-num i{flex:none;color:var(--blue);font-style:normal;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+.p-tel{white-space:nowrap}
+.p-list{margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.6}
+
 /* 그림의 높이는 서류마다 다르다 */
 .sheet img{aspect-ratio:auto}
 .sheet p{aspect-ratio:1}

@@ -1,0 +1,201 @@
+// 신고할 때 적을 숫자와 내는 날. 급여대장에 적은 것을 더해서 만들고, 화면은 모른다. 신고를 대신 하지는 않는다
+// 내는 날: 원천세 소득세법 제128조, 간이지급명세서 제164조의3, 지방소득세 지방세법 제103조의13, 건강보험 국민건강보험법 제8조와 제9조,
+//   국민연금 국민연금법 시행규칙 제6조, 고용보험과 산재보험 보험료징수법 제16조의10. 쉬는 날이면 그다음 날이다(국세기본법 제5조, 민법 제161조)
+// 적을 금액: 원천징수이행상황신고서와 간이지급명세서의 작성방법(소득세법 시행규칙 별지 제21호서식, 제24호의4서식)
+import { moveDay, moveMonth, weekday } from '../core/day.js';
+import { isRed } from '../core/holidays.js';
+import { at, isIn, lastDay, monthOf, reckon } from './model.js';
+import { FIRST, LAST } from './range.js';
+
+const total = (list, pick) => list.reduce((sum, x) => sum + pick(x), 0);
+const later = (a, b) => (a > b ? a : b);
+const monthIn = day => day.slice(0, 7);
+const yearIn = day => day.slice(0, 4);
+
+// ---- 내는 날
+export const opened = day => (weekday(day) === '토' || isRed(day) ? opened(moveDay(day, 1)) : day);
+const tenth = month => opened(`${moveMonth(month, 1)}-10`); // 그달에 준 돈의 원천세
+const end = month => opened(lastDay(moveMonth(month, 1))); // 그달에 준 돈의 간이지급명세서
+const middle = month => opened(`${moveMonth(month, 1)}-15`); // 그달에 들어오거나 그만둔 분의 고용보험, 산재보험, 국민연금
+const fortnight = day => opened(moveDay(day, 14)); // 건강보험
+
+// 원천세를 반년마다 내는 가게. '2027h1' 은 2027년 1월부터 6월까지 준 것이다
+const halfOf = day => `${yearIn(day)}h${day.slice(5, 7) < '07' ? 1 : 2}`;
+const halfMonths = half => (half.endsWith('1') ? ['01', '06'] : ['07', '12']).map(month => `${half.slice(0, 4)}-${month}`);
+
+// 직원의 급여를 언제 준 것으로 적는지. 그해에 일한 몫을 이듬해에 주면 12월에 준 것으로 본다(소득세법 제164조의3 제1항, 제135조)
+// 프리랜서는 실제로 준 달이다. 보험 모집처럼 연말정산을 하는 일은 여기서 다루지 않는다
+const countedIn = (month, payday) => (yearIn(payday) > yearIn(month) ? `${yearIn(month)}-12` : monthIn(payday));
+
+// ---- 급여가 있는 달들. ready 는 급여 주는 날이 되었거나 그달이 끝나서 금액이 정해졌는지
+function paidMonths(data, day) {
+  const list = [];
+  for (let month = FIRST; month <= LAST && month <= monthIn(day); month = moveMonth(month, 1)) {
+    const { rows, payday } = monthOf(data, month);
+    const some = rows.filter(({ now }) => now.gross > 0);
+    if (some.length) {
+      list.push({ month, payday, rows: some, ready: day >= payday || day > lastDay(month) });
+    }
+  }
+  return list;
+}
+
+function grouped(list, keyOf) {
+  const groups = new Map();
+  list.forEach(one => groups.set(keyOf(one), [...groups.get(keyOf(one)) ?? [], one]));
+  return [...groups];
+}
+
+const isFree = ({ now }) => now.kind === 'free';
+function sumsOf(rows, many) {
+  return {
+    many,
+    gross: total(rows, x => x.now.gross),
+    meal: total(rows, x => x.now.gross - x.now.taxed),
+    tax: total(rows, x => x.now.out.tax),
+    local: total(rows, x => x.now.out.local),
+  };
+}
+
+// ---- 원천세와 지방소득세. 일한 달이 다르면 신고서도 따로 낸다. 반년마다 내면 준 날로 묶는다
+// work 는 근로소득(A01), free 는 사업소득(A25). 인원은 반년치면 A01 은 마지막 달의 사람 수, A25 는 같은 분을 한 번만 센 수다
+function taxes(months, half, day) {
+  const groups = half ? grouped(months, x => halfOf(x.payday)) : months.map(x => [x.month, [x]]);
+  return groups.flatMap(([name, list]) => {
+    const pick = (test) => {
+      const some = list.map(x => x.rows.filter(test)).filter(rows => rows.length);
+      return some.length > 0 && { some, rows: some.flat() };
+    };
+    const [staff, free] = [pick(x => !isFree(x)), pick(isFree)];
+    const [from, to] = half ? halfMonths(name) : [name, monthIn(list[0].payday)];
+    const job = {
+      due: half ? tenth(to) : tenth(monthIn(list[0].payday)),
+      ready: half ? day > lastDay(to) : list[0].ready,
+      from, // 귀속연월
+      to, // 지급연월
+      half,
+      months: list.map(x => x.month),
+      payday: list[0].payday,
+      rows: list.flatMap(x => x.rows),
+      work: staff && { ...sumsOf(staff.rows, staff.some[staff.some.length - 1].length), plain: new Set(staff.rows.filter(x => x.now.kind === 'none').map(x => x.person)).size },
+      free: free && sumsOf(free.rows, new Set(free.rows.map(x => x.person)).size),
+    };
+    const parts = [job.work, job.free].filter(Boolean);
+    const [gross, tax, local] = ['gross', 'tax', 'local'].map(key => total(parts, x => x[key]));
+    return [
+      { ...job, kind: 'tax', key: `tax:${name}`, won: gross, tax },
+      ...tax > 0 ? [{ ...job, kind: 'local', key: `local:${name}`, won: tax, tax: local }] : [], // 뗀 소득세가 0원이면 지방소득세로 낼 것이 없다
+    ];
+  });
+}
+
+// ---- 간이지급명세서. 준 달마다 한 번이고, 한 분이 두 달치를 받았으면 달마다 한 줄씩 적는다
+function slips(months, test, monthOfPay, kind, line) {
+  return grouped(months.filter(x => x.rows.some(test)), monthOfPay).map(([to, list]) => {
+    const lines = list.flatMap(({ month, rows }) => rows.filter(test).map(row => ({ person: row.person, month, now: row.now, ...line(row, month) })));
+    return {
+      kind,
+      key: `${kind}:${to}`,
+      due: end(to),
+      ready: list.every(x => x.ready),
+      to,
+      old: kind === 'slip' && to < '2027-01', // 2026년에 준 급여는 반년치를 한 번에 낸다
+      months: list.map(x => x.month),
+      payday: list[0].payday,
+      lines,
+      many: new Set(lines.map(x => x.person)).size,
+      won: total(lines, x => x.won),
+      tax: total(lines, x => x.tax ?? 0),
+    };
+  });
+}
+const staffLine = ({ person: { first, last }, now }, month) => ({ won: now.taxed, from: later(first, `${month}-01`), to: last && last < lastDay(month) ? last : lastDay(month) });
+const freeLine = ({ now }) => ({ won: now.gross, rate: now.rate, tax: now.out.tax, local: now.out.local });
+
+// ---- 4대보험. 새로 온 분과 그만둔 분. 산재보험에는 모두 든다
+// 떼지 않는 분과 프리랜서는 어디에 드는지 알 수 없어서 넣지 않는다
+const insured = ({ cut, off }) => (cut === 'all' ? ['pension', 'health', 'job'] : cut === 'job' ? ['job'] : []).filter(key => !off.includes(key));
+const covers = ({ cut }) => cut === 'all' || cut === 'job';
+
+function came(data, day) {
+  return data.people.filter(({ first, terms }) => first >= `${FIRST}-01` && monthIn(first) <= LAST && covers(at(terms, monthIn(first)))).map((person) => {
+    const month = monthIn(person.first);
+    const terms = at(person.terms, month);
+    const into = insured(terms);
+    return {
+      kind: 'came',
+      key: `came:${person.id}`,
+      due: into.includes('health') ? fortnight(person.first) : middle(month),
+      rest: middle(month),
+      ready: person.first <= day,
+      person,
+      into,
+      hours: terms.way === 'sum' ? 0 : total(terms.hours, x => x),
+      won: reckon(data, person, month).told,
+      tax: 0,
+    };
+  });
+}
+
+function gone(data, day) {
+  return data.people.filter(({ last, terms }) => last >= `${FIRST}-01` && monthIn(last) <= LAST && covers(at(terms, monthIn(last)))).map((person) => {
+    const { first, last, terms } = person;
+    const start = later(`${yearIn(last)}-01`, FIRST);
+    const months = [];
+    let won = 0;
+    for (let month = start; month <= monthIn(last); month = moveMonth(month, 1)) {
+      const now = isIn(person, month) && reckon(data, person, month);
+      if (now && now.gross > 0) {
+        months.push(month);
+        won += now.taxed;
+      }
+    }
+    const into = insured(at(terms, monthIn(last)));
+    const lost = moveDay(last, 1);
+    return {
+      kind: 'gone',
+      key: `gone:${person.id}`,
+      due: into.includes('health') ? fortnight(lost) : middle(monthIn(last)),
+      rest: middle(monthIn(last)),
+      ready: last < day,
+      person,
+      into,
+      lost,
+      months,
+      whole: first >= `${start}-01` || (start.endsWith('-01') && terms[0].from <= start), // 그해에 준 것이 모두 여기에 있는지
+      won,
+      tax: 0,
+    };
+  });
+}
+
+// ---- 할 일을 모두 모은다. 내는 날이 빠른 것부터
+// { key, kind, due 내는 날, ready 금액이 정해졌는지, won 과 tax 신고하는 금액, done 신고한 것으로 적은 { at, won, tax }, moved 그 뒤에 금액이 바뀌었는지, 그 밖에 종류마다 다른 것 }
+const ORDER = ['tax', 'local', 'slip', 'free', 'came', 'gone'];
+
+export function filings(data, day) {
+  const months = paidMonths(data, day);
+  return [
+    ...taxes(months, data.half, day),
+    ...slips(months, x => !isFree(x), ({ month, payday }) => countedIn(month, payday), 'slip', staffLine),
+    ...slips(months, isFree, ({ payday }) => monthIn(payday), 'free', freeLine),
+    ...came(data, day),
+    ...gone(data, day),
+  ].map((job) => {
+    const done = data.reported[job.key];
+    return { ...job, done, moved: Boolean(done) && (done.won !== job.won || done.tax !== job.tax) };
+  }).sort((a, b) => (a.due === b.due ? ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) : a.due < b.due ? -1 : 1));
+}
+
+// 화면에 나눠 놓을 묶음. todo 는 지금 할 것(지난 지 한 달이 안 된 것까지), late 는 날짜가 오래 지난 것, soon 은 아직 금액이 정해지지 않은 것
+export function sorted(list, day) {
+  const left = list.filter(x => !x.done);
+  const old = moveDay(day, -31);
+  return {
+    moved: list.filter(x => x.moved),
+    todo: left.filter(x => x.ready && x.due >= old),
+    late: left.filter(x => x.ready && x.due < old),
+    soon: left.filter(x => !x.ready),
+    done: list.filter(x => x.done && !x.moved),
+  };
+}
