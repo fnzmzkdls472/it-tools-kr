@@ -100,7 +100,12 @@ async function step(line) {
     await page.waitForTimeout(400);
     return;
   }
-  const spot = /^\d+$/.test(where) ? page.locator(`[data-k="${where}"]`) : page.getByText(where.replaceAll('_', ' '), { exact: true }).last();
+  // 화면이 새로 그려지면 번호가 풀린다. file:2 는 둘째 파일 칸, area:1 은 적을 수 있는 첫 글 상자, text:1 은 첫 한 줄 칸.
+  const kinds = { file: 'input[type="file"]', area: 'textarea:enabled:visible', text: 'input[type="text"]:enabled:visible' };
+  const [, kind, nth] = /^(file|area|text):(\d+)$/.exec(where) ?? [];
+  const spot = kind
+    ? page.locator(kinds[kind]).nth(Number(nth) - 1)
+    : /^\d+$/.test(where) ? page.locator(`[data-k="${where}"]`) : page.getByText(where.replaceAll('_', ' '), { exact: true }).last();
   if (act === 'click') {
     const name = (await spot.innerText().catch(() => '')) || (await spot.getAttribute('aria-label')) || '';
     if (LAST.test(name) && !submit) {
