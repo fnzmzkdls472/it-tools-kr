@@ -39,7 +39,7 @@ export function restPart(ctx) {
   ];
   const told = guess && !touched && guess.some.rest === rules.rest;
   return [
-    h('h3', '쉬는 시간은 어떻게 뺄까요?'),
+    h('h3', { id: 'rest', tabIndex: -1 }, '쉬는 시간은 어떻게 뺄까요?'),
     h('p.v-text', told
       ? `파일이 셈해 둔 근무시간과 ${guess.fit === guess.all ? `${comma(guess.all)}일 모두` : `${comma(guess.all)}일 가운데 ${comma(guess.fit)}일이`} 같아지는 방법을 골라 두었습니다.`
       : own ? '파일에 쉰 시간이 적힌 날은 적힌 대로 뺍니다. 적히지 않은 날만 고르시면 됩니다.' : '기록에 쉰 시간이 없습니다. 고르시기 전에는 빼지 않습니다.'),

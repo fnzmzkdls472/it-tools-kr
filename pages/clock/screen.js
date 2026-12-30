@@ -1,5 +1,5 @@
 // 출퇴근 기록을 넣고, 이렇게 읽었다고 보이고, 규칙을 고르게 하고, 사람마다 센 시간을 주는 화면.
-// 이름과 시각은 어디에도 남기지 않는다. 브라우저에 남기는 것은 세는 규칙뿐이다
+// 이름과 시각은 어디에도 남기지 않는다. 브라우저에 남기는 것은 세는 규칙뿐이다. 급여대장으로 넘길 때만 이름과 날마다의 시간을 이 창에 적어 둔다(pay.js)
 import { HANDED } from '../ask/rules.js';
 import { dropping } from '../check/drop.js';
 import { rowsOf } from '../deposit/paste.js';
@@ -13,6 +13,7 @@ import { basisPart, offPart, restPart } from './choose.js';
 import { RULES } from './count.js';
 import { guessRest, reckon } from './desk.js';
 import { editsPart, givePart } from './give.js';
+import { dropHand, payPart } from './pay.js';
 import { readAll } from './read/read.js';
 import { forget, load, save } from './store.js';
 import { fixPart, jumpPart, peoplePart, topPart, troublePart } from './view.js';
@@ -88,6 +89,8 @@ export function start(code) {
       rules,
       has,
       copy,
+      sample: Boolean(state.files[0]?.sample),
+      free: result.dataset.free,
       now: reckon({ book, rules, edits, pick }),
       set(patch) {
         rules = { ...rules, ...patch };
@@ -163,7 +166,7 @@ export function start(code) {
         // 저장이 막힌 브라우저에서는 신청 칸이 빈 채로 열린다
       }
     });
-    return [h('div.go.s-end', button('button.btn.line', '화면 비우기', reset, { 'data-key': 'clear' })), h('p.v-small', '이름과 시각은 어디에도 남기지 않습니다. 이 화면을 닫으면 사라집니다. 고르신 규칙만 이 브라우저에 남아 다음 달에 다시 쓰입니다. ', button('button.s-link', '남긴 규칙 지우기', () => {
+    return [h('div.go.s-end', button('button.btn.line', '화면 비우기', reset, { 'data-key': 'clear' })), h('p.v-small', '급여대장으로 넘기신 것 말고는 이름도 시각도 남기지 않습니다. 이 화면을 닫으면 사라집니다. 고르신 규칙만 이 브라우저에 남아 다음 달에 다시 쓰입니다. ', button('button.s-link', '남긴 규칙 지우기', () => {
       forget();
       rules = { ...RULES };
       change({ touched: false });
@@ -183,8 +186,9 @@ export function start(code) {
     const top = active?.getBoundingClientRect().top;
     const ctx = context();
     const { now, book } = ctx;
+    const pay = now.people.length ? payPart(ctx) : [];
     const parts = now.people.length
-      ? [...topPart(ctx), jumpPart(ctx), ...asksPart(ctx, false), fixPart(ctx), ...restPart(ctx), ...offPart(ctx), ...basisPart(ctx), ...troublePart(ctx), ...peoplePart(ctx), editsPart(ctx), ...givePart(ctx), ...notesPart(ctx)]
+      ? [...topPart(ctx), jumpPart(ctx, pay.length > 0), ...asksPart(ctx, false), fixPart(ctx), ...restPart(ctx), ...offPart(ctx), ...basisPart(ctx), ...troublePart(ctx), ...peoplePart(ctx), editsPart(ctx), ...givePart(ctx), ...pay, ...notesPart(ctx)]
       : [...lostPart(book), ...asksPart(ctx, false), fixPart(ctx), ...notesPart(ctx)];
     result.replaceChildren(h('div.wrap', ...[...parts, ...filePart(), ...footPart(ctx)].filter(Boolean)));
     result.hidden = false;
@@ -236,6 +240,7 @@ export function start(code) {
     state = fresh();
     wrong = '';
     drop.classList.remove('busy');
+    dropHand();
   }
   function reset() {
     clear();

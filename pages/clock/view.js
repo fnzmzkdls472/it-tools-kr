@@ -28,13 +28,16 @@ export function topPart({ book, now }) {
   ];
 }
 // 아래의 어디로 갈지. 물음이 길어도 결과를 바로 볼 수 있게 한다
-export function jumpPart({ now }) {
-  const go = (words, id) => button('button.s-link', words, () => {
+// 같은 쪽의 다른 자리로 가는 단추
+export function go(words, id, key = `to${id}`) {
+  return button('button.s-link', words, () => {
     const to = document.getElementById(id);
     to.focus({ preventScroll: true });
     to.scrollIntoView?.({ block: 'start' });
-  }, { 'data-key': `to${id}` });
-  return h('div.n-jumps', now.troubles.length > 0 && go(`확인할 곳 ${comma(now.troubles.length)}군데`, 'look'), go('사람마다 센 시간', 'people'), go('가져가기', 'give'));
+  }, { 'data-key': key });
+}
+export function jumpPart({ now }, hasPay) {
+  return h('div.n-jumps', now.troubles.length > 0 && go(`확인할 곳 ${comma(now.troubles.length)}군데`, 'look'), go('사람마다 센 시간', 'people'), go('가져가기', 'give'), hasPay && go('급여 계산', 'pay'));
 }
 // 다르게 읽었을 때 고치는 자리. 평소에는 접어 둔다
 export function fixPart(ctx) {

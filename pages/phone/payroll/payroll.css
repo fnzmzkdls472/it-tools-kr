@@ -74,6 +74,7 @@
 /* 근무표에서 가져오기: 한 분에 한 칸 */
 .p-plan{margin-bottom:16px}
 .p-plan .p-who{padding:10px 12px;background:var(--wash)}
+.p-plan .p-who .mine{min-width:0;overflow-wrap:anywhere}
 .p-plan .p-who b{color:var(--blue);font-size:17px}
 .p-get{padding:10px 12px}
 .p-get:empty{display:none}

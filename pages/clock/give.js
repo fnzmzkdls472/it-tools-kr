@@ -6,7 +6,15 @@ import { inOrder } from './desk.js';
 import { file, ledgerText, peopleText } from './make.js';
 import { comma, dated, long, short } from './words.js';
 
-const HAND = '여기서는 저절로 복사되지 않습니다. 아래 글을 길게 눌러 모두 고른 다음 복사하세요.';
+// 복사하고, 되었는지 그 아래에 알린다. 저절로 복사되지 않는 브라우저에서는 글을 보여 준다
+export function copier(ctx, label) {
+  const area = h('textarea.copy', { 'readOnly': true, 'hidden': true, 'rows': 5, 'aria-label': label });
+  const said = h('p.v-say', { role: 'status' });
+  const copying = async (text, words) => {
+    said.textContent = await ctx.copy(text, area) ? words : '여기서는 저절로 복사되지 않습니다. 아래 글을 길게 눌러 모두 고른 다음 복사하세요.';
+  };
+  return { copying, said, area };
+}
 
 export function givePart(ctx) {
   const { now, book, rules, has, hourly, names, unfold } = ctx;
@@ -24,11 +32,7 @@ export function givePart(ctx) {
     const one = fileOf({ name: `${month} 근무시간.xlsx`, parts: made.parts });
     spot.replaceChildren(h('p.v-small.s-made', one.name), ...take(one, !matchMedia('(hover: none)').matches).filter(Boolean));
   };
-  const area = h('textarea.copy', { 'readOnly': true, 'hidden': true, 'rows': 5, 'aria-label': '복사할 표' });
-  const said = h('p.v-say', { role: 'status' });
-  const copying = async (text, words) => {
-    said.textContent = await ctx.copy(text, area) ? words : HAND;
-  };
+  const { copying, said, area } = copier(ctx, '복사할 표');
   const order = names.trim() ? inOrder(people, names) : { lines: people.map(person => ({ name: person.label, person })), left: [], lost: [] };
   const heavy = people.filter(x => x.sum.offMore > 0);
   return [

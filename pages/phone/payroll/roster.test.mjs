@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { moveDay } from '../core/day.js';
 import { clean as cleanPlan, empty as emptyPlan, monthDays, total } from '../schedule/model.js';
 import { at, clean, empty, entryOf, isIn, lastDay, newPerson, newTerms, reckon, setEntry } from './model.js';
-import { KEY, NEW, compare, dutiesOf, fit, hire, monthsOf, nightOf, pair, planOf, putAll } from './roster.js';
+import { KEY, dutiesOf, monthsOf, nightOf, planOf, sourceOf } from './roster.js';
+import { NEW, compare, fit, hire, pair, putAll } from './take.js';
 
 const MONTH = '2027-01'; // 1월 1일은 금요일. 1월에 걸친 주는 12월 28일, 1월 4일, 11일, 18일, 25일에 시작한다
 const WEEKS = ['2026-12-28', '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'];
@@ -27,11 +28,11 @@ function schedule(cells, more = {}) {
 const hours = (...list) => list.map(x => x * 60);
 const one = (name, terms = {}, more = {}) => newPerson({ id: name, name, terms: [{ ...newTerms(MONTH), hours: hours(0, 5, 0, 5, 0, 5, 0), ...terms }], ...more });
 const book = (list = [], more = {}) => ({ ...empty(), people: list, ...more });
-const look = (data, plan, options) => compare(data, plan, MONTH, options);
+const look = (data, plan, options) => compare(data, sourceOf(plan), MONTH, options);
 // 고른 대로 넣은 자료. 저장했다가 다시 읽은 것과 같은지도 본다
 function bring(data, plan, options) {
   const next = structuredClone(data);
-  putAll(next, compare(next, plan, MONTH, options).rows, MONTH);
+  putAll(next, look(next, plan, options), MONTH);
   expect(clean(JSON.parse(JSON.stringify(next)))).toEqual(next);
   return next;
 }
@@ -100,12 +101,30 @@ describe('근무표 읽기', () => {
     const alone = schedule({ 박구름: ['', '', '- - open - - - -'] }); // 근무표를 그 주부터 쓰기 시작한 것일 수 있다
     expect(dutiesOf(alone, MONTH).duties.map(x => x.since)).toEqual(['']);
   });
+
+  it('앞에 쉰다고 적어 두었거나 늘 나오는 요일이 하루만 빠졌으면 처음 나온 분인지 고르게만 한다', () => {
+    const known = one => dutiesOf(schedule({ 이하늘: 'open open open open open - -', 박구름: one }), MONTH).duties.map(x => [x.since, x.sure])[1];
+    const later = Array(3).fill('open open open open open - -');
+    expect(known(['', '- - - open open - -', ...later])).toEqual(['2027-01-07', true]);
+    expect(known(['', '- - off open open - -', ...later])).toEqual(['2027-01-07', false]); // 6일에 쉰다고 적었다
+    expect(known(['- - off - - - -', '- - - open open - -', ...later])).toEqual(['2027-01-07', false]);
+    const short = schedule({ 이하늘: ['- - - - - open -', 'open open open open open - -'], 박구름: ['', '- open open open open - -', ...later] }); // 근무표를 2일부터 썼다
+    expect(dutiesOf(short, MONTH).duties.map(x => [x.since, x.sure])).toEqual([['', false], ['2027-01-05', false]]);
+  });
+
+  it('근무표를 쓰기 시작하기 전의 앞달 날은 모르는 날이다', () => {
+    const plan = schedule({ 이하늘: ['- - - - open - -', 'open open open open open - -'] });
+    const { duties: [duty], gaps } = dutiesOf(plan, MONTH);
+    expect([gaps.slice(0, 5), duty.days.has('2026-12-31'), duty.days.get('2027-01-01')]).toEqual([['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-11'], false, { minutes: 300, night: 0 }]);
+    const written = schedule({ 이하늘: ['- - open - open - -', 'open open open open open - -'] }); // 30일부터 썼으면 31일의 빈칸은 쉬는 날이다
+    expect(dutiesOf(written, MONTH).gaps.slice(0, 2)).toEqual(['2026-12-28', '2026-12-29']);
+  });
 });
 
 describe('이름 짝짓기', () => {
   const plan = schedule({ 민수: 'open - - - - - -', 이하늘: 'open - - - - - -' });
   const { duties } = dutiesOf(plan, MONTH);
-  const pairs = data => [...pair(data, plan, duties, MONTH).values()];
+  const pairs = data => [...pair(data, sourceOf(plan), duties, MONTH).values()];
 
   it('이름이 같은 분, 성을 빼고 적은 분의 차례로 찾는다', () => {
     expect(pairs(book([one('이 하늘'), one('김민수')]))).toEqual(['김민수', '이 하늘']);
@@ -119,8 +138,8 @@ describe('이름 짝짓기', () => {
     expect(pairs(book([one('수')]))).toEqual(['', '']); // 한 글자로는 모른다
     const two = schedule({ 민수: 'open - - - - - -', 김민수: 'open - - - - - -' });
     const both = dutiesOf(two, MONTH).duties;
-    expect([...pair(book([one('이민수')]), two, both, MONTH).values()]).toEqual(['이민수', '']); // 김민수는 따로 있다
-    expect([...pair(book([one('민수')]), two, both, MONTH).values()]).toEqual(['민수', '']);
+    expect([...pair(book([one('이민수')]), sourceOf(two), both, MONTH).values()]).toEqual(['이민수', '']); // 김민수는 따로 있다
+    expect([...pair(book([one('민수')]), sourceOf(two), both, MONTH).values()]).toEqual(['민수', '']);
   });
 
   it('이달에 다니는 분이 먼저이고, 전에 짝지은 분은 이름이 달라도 그분이다', () => {
@@ -157,11 +176,11 @@ describe('한 분의 달력 맞추기', () => {
 
   it('근무표를 고치고 다시 가져오면 바뀐 날만 달라지고, 도로 맞으면 지운다', () => {
     const first = bring(book([one('이하늘')]), schedule({ 이하늘: [at5, 'open - - open - open -', at5, at5, at5] }));
-    const next = compare(first, schedule({ 이하늘: [at5, '- - open open - open -', at5, at5, at5] }), MONTH).rows[0];
+    const next = look(first, schedule({ 이하늘: [at5, '- - open open - open -', at5, at5, at5] })).rows[0];
     expect([next.changed, next.differs, Object.keys(next.person.marks)]).toEqual([2, true, ['2027-01-05', '2027-01-06']]);
-    const back = compare(first, schedule({ 이하늘: at5 }), MONTH).rows[0];
+    const back = look(first, schedule({ 이하늘: at5 })).rows[0];
     expect([back.changed, back.person.marks, back.now.net]).toEqual([2, {}, reckon(book([one('이하늘')]), one('이하늘'), MONTH).net]);
-    const again = compare(first, schedule({ 이하늘: [at5, 'open - - open - open -', at5, at5, at5] }), MONTH).rows[0];
+    const again = look(first, schedule({ 이하늘: [at5, 'open - - open - open -', at5, at5, at5] })).rows[0];
     expect([again.changed, again.differs]).toEqual([0, false]);
   });
 
@@ -181,10 +200,10 @@ describe('한 분의 달력 맞추기', () => {
     expect(got.kept).toEqual(['05', '07', '14', '20'].map(d => ({ day: `2027-01-${d}`, mark: marks[`2027-01-${d}`] })));
     expect([got.changed, got.moved]).toEqual([0, false]);
 
-    const over = fit(book([person]), person, MONTH, duty(plan), true); // 손으로 고친 날도 근무표대로
+    const over = fit(book([person]), person, MONTH, duty(plan), { over: true }); // 손으로 고친 날도 근무표대로
     expect(over.kept).toEqual([]);
     expect(over.person.marks).toEqual({ '2027-01-14': { kind: 'off', plan: true }, '2027-01-19': { kind: 'off' } });
-    expect(over.changed).toBe(5);
+    expect(over.changed).toBe(4); // 12일은 손으로 적은 것이 정한 시간과 같아서 달력에 보이는 것은 그대로다
   });
 
   it('옮긴 것을 손으로 지워 정한 대로 돌려놓은 날도 그대로 둔다', () => {
@@ -192,7 +211,7 @@ describe('한 분의 달력 맞추기', () => {
     const person = one('이하늘', {}, { own: { '2027-01-05': true, '2027-01-07': true } });
     const got = fit(book([person]), person, MONTH, duty(plan));
     expect([got.kept, got.person.marks, got.person.own]).toEqual([[{ day: '2027-01-05', mark: undefined }], {}, person.own]);
-    const over = fit(book([person]), person, MONTH, duty(plan), true);
+    const over = fit(book([person]), person, MONTH, duty(plan), { over: true });
     expect([over.person.marks, over.person.own]).toEqual([{ '2027-01-05': { kind: 'off', plan: true } }, {}]);
   });
 
@@ -203,7 +222,7 @@ describe('한 분의 달력 맞추기', () => {
     expect([got.usual, got.lacks, got.person.marks]).toEqual([['2027-01-05'], ['2027-01-04'], {}]);
     const typed = one('이하늘', {}, { marks: { '2027-01-04': { kind: 'work', minutes: 360 } } }); // 시간을 손으로 적어 두었다
     expect(fit(book([typed]), typed, MONTH, duty(plan))).toMatchObject({ lacks: [], kept: [], person: { marks: typed.marks } });
-    expect(fit(book([typed]), typed, MONTH, duty(plan), true)).toMatchObject({ lacks: [], kept: [], person: { marks: typed.marks } }); // 모르는 시간으로는 바꾸지 않는다
+    expect(fit(book([typed]), typed, MONTH, duty(plan), { over: true })).toMatchObject({ lacks: [], kept: [], person: { marks: typed.marks } }); // 모르는 시간으로는 바꾸지 않는다
   });
 
   it('처음 나온 날 앞이나 마지막 날 뒤의 근무는 넣지 않고 알린다', () => {
@@ -258,9 +277,9 @@ describe('새로 적기', () => {
     const { rows, blank } = look(book(), plan);
     expect([blank, rows.map(x => x.gap)]).toEqual([['2026-12-28', '2027-01-11'], [true, false]]); // 박구름은 요일이 일정하지 않아서 어느 쪽이든 같다
     expect(rows[0].person.terms[0].hours).toEqual(hours(0, 5, 0, 5, 0, 5, 0));
-    expect(Object.keys(rows[0].person.marks)).toEqual(['2026-12-29', '2026-12-31', '2027-01-02', '2027-01-12', '2027-01-14', '2027-01-16']);
+    expect(Object.keys(rows[0].person.marks)).toEqual(['2027-01-02', '2027-01-12', '2027-01-14', '2027-01-16']); // 앞달의 모르는 날은 정한 대로 둔다
     expect([rows[0].now.sums.work, rows[0].duty.sum]).toEqual([2700, 2700]);
-    expect(rows[0].now.sums.rests).toEqual([180, 180, 180]);
+    expect([rows[0].early, rows[0].now.sums.rests]).toEqual([true, [180, 180, 180, 180]]); // 첫 주에 앞달에는 나왔고 2일만 쉬었다
 
     const usual = look(book(), plan, { usual: true }).rows;
     expect([usual[0].person.marks, usual[0].now.sums.work, usual[1].now.sums.work]).toEqual([{}, 2700 + 4 * 300, 900]);
@@ -269,6 +288,19 @@ describe('새로 적기', () => {
     const full = schedule({ 이하늘: ['- - - - - open -', '- open - open - open -', '- open - - - open -', '- open - open - open -', '- open - open - open -'] });
     const data = bring(bring(book(), plan), full);
     expect(workOf(data, '이하늘')).toBe(total(full, ...monthDays(MONTH))[0].minutes);
+  });
+
+  it('근무표를 1월부터 썼으면 첫 주의 앞달 날은 정한 대로 나온 것으로 보고 주휴수당을 넣는다', () => {
+    const week = 'open open open open open - -';
+    const closed = schedule({ 이하늘: ['- - - - - - -', week, week, week, week], 박구름: ['- - - - open open -', week, week, week, week] }); // 새해 첫날에 이하늘은 쉬고 박구름은 나왔다
+    const { rows, early } = look(book(), closed);
+    expect(early).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31']);
+    expect(rows.map(x => [x.first, x.early, x.now.late, x.now.sums.rests, x.now.sums.work])).toEqual([['', true, false, Array(5).fill(300), 6000], ['', true, false, Array(5).fill(300), 6600]]);
+    const later = schedule({ 이하늘: ['', '- open - open - - -', '- open - open - - -', '- open - open - - -', '- open - open - - -'] }); // 4일부터 썼다. 화요일과 목요일에만 나오는 분에게는 빈 주를 묻지 않는다
+    expect(look(book(), later).rows.map(x => [x.gap, x.early, x.now.sums.weeks[0].why, Object.keys(x.person.marks)])).toEqual([[false, true, 'short', []]]);
+    const old = look(book([one('이하늘')]), later); // 적혀 있던 분에게는 알릴 것이 없다
+    expect([old.rows[0].early, old.rows[0].gap]).toEqual([false, false]);
+    expect(look(book(), later, { ways: { 'p-이하늘': 'month' }, pays: { 'p-이하늘': 900000 } }).rows[0]).toMatchObject({ early: false, now: { way: 'month', wage: 900000 } }); // 월급에는 주휴수당이 들어 있다
   });
 
   it('떼는 돈은 한 달 60시간이 되는지로 골라 둔다', () => {

@@ -78,19 +78,19 @@ export function calendar({ body, read, write, payIf }) {
     one.firstChild.textContent = day;
     one.lastChild.textContent = text;
     one.setAttribute('aria-label', label);
-    one.className = Object.keys(looks).filter(x => looks[x]).join(' ');
+    one.className = Object.entries({ ...looks, long: text.length > 4 }).filter(([, on]) => on).map(([name]) => name).join(' '); // '10:48' 은 칸에 꽉 차서 작게 적는다
   }
 
   function fill({ marks, first, last, now: { sums: { weeks }, packed, way } }) {
     weeks.forEach((week) => {
       week.days.forEach((x) => {
-        const word = WORDS[x.kind] ?? (x.red && !x.kind ? WORDS.paid : '');
+        const word = x.kind === 'off' && !x.agreed ? '' : WORDS[x.kind] ?? (x.red && !x.kind ? WORDS.paid : ''); // 출퇴근 기록에서 옮긴 것에는 나오기로 하지 않은 날에 안 나온 것도 적혀 있다
         look(x.day, String(Number(x.day.slice(8))), word || (x.work ? short(x.work) : ''), `${dayName(x.day)}${x.name && ` ${x.name}`}, ${word || (x.work ? timeText(x.work) : '안 나옴')}`, {
           red: x.name || weekday(x.day) === '일',
           far: !x.mine || !x.here,
           word,
           miss: x.kind === 'gone',
-          fixed: (x.day in marks && !marks[x.day].plan) || [first, last].includes(x.day), // 근무표에서 옮긴 것은 손으로 고친 것이 아니다
+          fixed: (x.day in marks && !marks[x.day].plan && !marks[x.day].clock) || [first, last].includes(x.day), // 근무표나 출퇴근 기록에서 옮긴 것은 손으로 고친 것이 아니다
         });
       });
       const month = nameOf(week.sunday);
@@ -117,14 +117,14 @@ export function calendar({ body, read, write, payIf }) {
   function dayPane(x) {
     const { marks, often, now, ...edges } = read();
     const mark = marks[x.day];
-    const kind = mark?.kind ?? '';
+    const kind = !x.agreed && mark?.kind === 'off' ? '' : mark?.kind ?? '';
     const minutes = mark?.minutes ?? (x.agreed || often || Math.max(...now.who.hours) || 300);
     title.textContent = `${dayName(x.day)}${x.name && ` ${x.name}`}`;
     const list = !x.agreed
       ? [['', '안 나옴'], ['work', '일함']]
       : x.red
         ? [['', '쉬고 돈을 줌'], ['work', '일함']]
-        : [['', `정한 대로 ${timeText(x.agreed)}`], ['work', '다른 시간'], ['gone', '결근'], ['off', mark?.plan && kind === 'off' ? '근무표에 없음' : '가게가 쉼'], ['paid', now.five ? '연차' : '돈 주고 쉼']];
+        : [['', `정한 대로 ${timeText(x.agreed)}`], ['work', mark?.clock ? '일한 시간' : '다른 시간'], ['gone', '결근'], ['off', kind !== 'off' ? '가게가 쉼' : mark.plan ? '근무표에 없음' : mark.clock ? '쉬기로 함' : '가게가 쉼'], ['paid', now.five ? '연차' : '돈 주고 쉼']];
 
     const input = h('input', { 'type': 'text', 'inputmode': 'decimal', 'enterkeyhint': 'done', 'autocomplete': 'off', 'value': short(minutes), 'aria-label': '이날 일한 시간' });
     input.addEventListener('input', () => {

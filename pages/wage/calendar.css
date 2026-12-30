@@ -13,6 +13,7 @@
 .cal .far{background:var(--desk)}
 .cal .far b{color:var(--sub);font-weight:600}
 .cal .word b{font-size:14px;line-height:1.7}
+.cal .long b{font-size:14px;line-height:1.7;letter-spacing:-.05em}
 .cal .fixed{background:var(--yellow)}
 .cal .miss b{color:var(--red)}
 .cal .sun{background:var(--wash)}

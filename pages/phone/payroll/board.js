@@ -3,9 +3,10 @@ import { korean } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { button, go, h, jump, refresh } from '../core/ui.js';
 import { timeText } from '../../wage/month.js';
+import { clock } from './clock.js';
 import { hasRoom } from './gate.js';
 import { isIn, monthOf, newPerson, newTerms, raise, since } from './model.js';
-import { openPlan, planWord } from './plan.js';
+import { plan } from './plan.js';
 import { alarm, called, comeBack, doneText, link, mine, monthNav, moveOut, nameOf, tell, won } from './parts.js';
 import { dropBlank, edit, month, setMonth, store } from './state.js';
 
@@ -91,7 +92,8 @@ export function board() {
       ? `${korean(filed)}에 보관한 뒤 ${comma(changes)}번 더 적었습니다. 새로 보관해 두세요.`
       : '적은 것은 이 휴대폰에만 있습니다. 잃어버리지 않게 보관해 두세요.'), button('button.btn.line', '적은 것 보관하기', () => go('keep'))),
     h('div.more',
-      link('근무표에서 시간 가져오기', planWord(when), () => openPlan()),
+      link('출퇴근 기록에서 시간 가져오기', clock.word(when), () => clock.open()),
+      link('근무표에서 시간 가져오기', plan.word(when), () => plan.open()),
       rows.length > 0 && link('명세서 모두 한 파일로', '인쇄해서 나눠 드릴 때', () => go('all', {})),
       link('가게와 급여 주는 날', data.shop ? '' : '가게 이름, 직원이 5명 이상인지', () => go('shop')),
       link('적은 것 보관하기', '파일로 저장하기, 다시 불러오기, 되돌리기', () => go('keep')),

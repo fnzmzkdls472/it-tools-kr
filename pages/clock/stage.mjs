@@ -6,6 +6,7 @@ import { HANDED } from '../ask/rules.js';
 import { make, open } from '../check/make.mjs';
 import { excelHours } from '../excel-hours.mjs';
 import { RULES } from './count.js';
+import { HAND } from './hand.js';
 
 vi.setConfig({ testTimeout: 20000 }); // 쪽을 통째로 띄우는 시험이라, 컴퓨터가 바쁘면 다섯 초를 넘는다
 
@@ -144,7 +145,7 @@ export function after() {
   expect(left.filter(x => x !== KEY)).toEqual([]);
   left.length && expect(Object.keys(JSON.parse(localStorage.getItem(KEY))).sort()).toEqual(Object.keys(RULES).sort());
   expect(document.cookie).toBe('');
-  expect(Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i))).toEqual(page.handed ? [HANDED] : []);
+  expect(Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i))).toEqual(page.handed ? [HANDED] : page.paid ? [HAND] : []);
   page.window.close();
 }
 

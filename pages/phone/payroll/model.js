@@ -4,11 +4,10 @@ import { newId } from '../core/id.js';
 import { average, count, earn, earnMonthly, fullHours, hourly, leastWage, restOf } from '../../wage/month.js';
 import { cuts } from '../../wage/rates.js';
 import { FREE_MEAL } from '../../wage/words.js';
+import { FIRST, LAST, MANY } from './range.js';
 
-export { newId };
+export { FIRST, LAST, MANY, newId };
 
-export const [FIRST, LAST] = ['2026-12', '2027-12']; // 요율과 공휴일이 들어 있는 달
-export const MANY = { people: 20, free: 2, extra: 4 }; // 한 달에 모두 몇 분까지, 그 가운데 값을 치르지 않아도 되는 분, 이달에만 있는 돈은 몇 가지까지
 export const MAX = { name: 20, shop: 30, bank: 60, what: 20 };
 const BIG = 1e8; // 한 칸의 돈은 1억 원보다 작아야 한다
 const LONG = 744 * 60; // 한 달은 744시간까지
@@ -25,19 +24,20 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // shop 가게 이름, foot 그림 맨 아래의 작은 글씨, payday { next 다음 달에 주는지, day 며칠(31은 말일) }, open 셋째 분부터 쓰게 연 날
 // rules: 몇 월부터의 가게 규칙 { from, five 5명 이상인지, split 엿새 나오는 분의 주휴를 몇으로 나눌지 }
-// aside: 근무표에 있지만 급여대장에는 가져오지 않기로 한 분들의 번호(roster.js)
-// people: { id, name, first 처음 나온 날, last 마지막 날, bank 은행과 계좌, plan 근무표에서 짝지은 분의 번호, marks 와 gives 달력에 고친 것(month.js 의 count), terms 몇 월부터의 약속들(newTerms 의 모양) }
-//   달력에 고친 것은 달마다 나누지 않고 한곳에 둔다. 달을 걸치는 주는 두 달의 셈에 모두 쓰인다. 근무표에서 옮긴 것에는 plan 이 붙어 있다
-//   own: { '2027-01-05': true } 고친 것을 지워 정한 대로 돌려놓은 날. 근무표에서 다시 가져와도 그대로 둔다
+// aside: 근무표나 출퇴근 기록에 있지만 급여대장에는 가져오지 않기로 한 분들의 번호(take.js)
+// people: { id, name, first 처음 나온 날, last 마지막 날, bank 은행과 계좌, plan 과 clock 근무표와 출퇴근 기록에서 짝지은 분의 번호, marks 와 gives 달력에 고친 것(month.js 의 count), terms 몇 월부터의 약속들(newTerms 의 모양) }
+//   달력에 고친 것은 달마다 나누지 않고 한곳에 둔다. 달을 걸치는 주는 두 달의 셈에 모두 쓰인다
+//   근무표에서 옮긴 것에는 plan 이, 출퇴근 기록에서 옮긴 것에는 clock 과 밤에 일한 분 night 가 붙어 있다. 기록에서 옮긴 것은 정한 요일이 아닌 날에 나오지 않은 것(off)까지 적혀 있다
+//   own: { '2027-01-05': true } 고친 것을 지워 정한 대로 돌려놓은 날. 다시 가져와도 그대로 둔다
 // months: { '2027-01': { payday 그달만 다르게 정한 급여 주는 날, who: { 직원 id: BLANK 와 다른 것만 } } }
 export const empty = () => ({ shop: '', foot: true, open: '', payday: { next: true, day: 10 }, rules: [{ from: FIRST, five: false, split: 6 }], aside: [], people: [], months: {} });
 
 // 한 분과 정한 것. pay 는 시급이나 월급, hours 는 월요일부터 일요일까지 정한 시간(분), packed 는 시급에 주휴수당이 들어 있는지
 // cut 은 무엇을 떼는지, off 는 들지 않은 보험, told 는 공단에 신고한 한 달 급여(0 이면 셈한 평균), meal 은 달마다 주는 식대
-export const newPerson = values => ({ id: newId(), name: '', first: '', last: '', bank: '', plan: '', marks: {}, gives: {}, own: {}, terms: [], ...values });
+export const newPerson = values => ({ id: newId(), name: '', first: '', last: '', bank: '', plan: '', clock: '', marks: {}, gives: {}, own: {}, terms: [], ...values });
 export const newTerms = month => ({ from: month, way: 'hour', pay: leastWage(month), hours: [0, 0, 0, 0, 0, 0, 0], packed: false, cut: 'all', off: [], told: 0, family: 1, kids: 0, meal: 0 });
 
-// 한 분의 한 달에만 있는 것. night 는 밤에 일한 분, planned 는 그 가운데 근무표에서 옮긴 것(night 와 다르면 손으로 고친 것이다), sum 은 금액을 직접 적는 분의 급여
+// 한 분의 한 달에만 있는 것. night 는 밤에 일한 분, planned 는 근무표나 출퇴근 기록에서 옮긴 것(night 와 다르면 손으로 고친 것이다), sum 은 금액을 직접 적는 분의 급여
 // more 와 less 는 이달에만 더 주거나 뺄 돈 [{ what, won }], fix 는 고지서 금액으로 고친 것 { pension: 금액 }
 // sent 는 명세서를, paid 는 돈을 보낸 { at 날, won 그때의 실수령액 }. 명세서를 보내지 않고 휴대폰에 저장만 했으면 saved 가 붙는다
 const BLANK = { night: 0, planned: 0, sum: 0, more: [], less: [], fix: {}, sent: null, paid: null };
@@ -244,8 +244,8 @@ export function clean(raw) {
     meal: amount(x.meal),
   });
   const mark = (x) => {
-    const { kind, minutes, plan } = Object(x);
-    const more = plan === true && { plan };
+    const { kind, minutes, night, plan, clock } = Object(x);
+    const more = plan === true ? { plan } : clock === true && { clock, ...(kind === 'work' && amount(night, 1441) > 0 && { night: amount(night, 1441) }) };
     return kind === 'work' ? amount(minutes, 1441) > 0 && { kind, minutes: amount(minutes, 1441), ...more } : ['gone', 'off', 'paid'].includes(kind) && { kind, ...more };
   };
   const done = x => (isDay(Object(x).at) ? { at: x.at, won: Number.isFinite(x.won) ? Math.round(x.won) : 0, ...(x.saved === true && { saved: true }) } : null);
@@ -271,6 +271,7 @@ export function clean(raw) {
     last: day(x.last),
     bank: text(x.bank, MAX.bank),
     plan: text(x.plan, 40),
+    clock: text(x.clock, 40),
     marks: Object.fromEntries(pairs(x.marks).map(([key, one]) => [key, mark(one)]).filter(([key, one]) => isDay(key) && one)),
     gives: Object.fromEntries(pairs(x.gives).filter(([key, one]) => isDay(key) && typeof one === 'boolean')),
     own: Object.fromEntries(pairs(x.own).filter(([key, one]) => isDay(key) && one === true)),

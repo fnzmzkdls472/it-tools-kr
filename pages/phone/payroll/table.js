@@ -122,7 +122,7 @@ export function workbook(data, month, when, now) {
             [person.name, { ...words, bold: true }],
             ...days.map((day) => {
               const x = found.get(day);
-              const word = WORK[x.kind] ?? (x.red && !x.kind ? WORK.paid : '');
+              const word = x.kind === 'off' && !x.agreed ? '' : WORK[x.kind] ?? (x.red && !x.kind ? WORK.paid : ''); // 나오기로 하지 않은 날에 안 나온 것은 빈칸이다
               return word ? [word, { ...cell, size: 9, align: 'center', color: x.kind === 'gone' ? RED : BLUE }] : [x.work / 1440, { ...time, size: 9 }];
             }),
             [{ f: `SUM(B${y}:${letter(many)}${y})`, v: now.sums.work / 1440 }, { ...time, ...strong }],

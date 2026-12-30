@@ -113,8 +113,8 @@ export function who({ id }) {
     },
     write({ often: next = often, ...values }) {
       often = next;
-      const { plan, marks, own } = personOf(id);
-      if (plan && values.marks) { // 고친 것을 지워 정한 대로 돌려놓은 날은, 근무표에서 다시 가져와도 그대로 두게 적어 둔다
+      const { plan, clock, marks, own } = personOf(id);
+      if ((plan || clock) && values.marks) { // 고친 것을 지워 정한 대로 돌려놓은 날은, 근무표나 출퇴근 기록에서 다시 가져와도 그대로 두게 적어 둔다
         values.own = { ...own, ...Object.fromEntries(Object.keys(marks).filter(day => !values.marks[day]).map(day => [day, true])) };
       }
       editPerson(id, 'first' in values || 'last' in values ? edges(personOf(id), values) : values, 1);

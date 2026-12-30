@@ -3,7 +3,9 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { HANDED } from '../ask/rules.js';
 import { make } from '../check/make.mjs';
+import { recordOf } from '../phone/payroll/record.js';
 import { readFile } from '../ship/read.js';
+import { HAND } from './hand.js';
 import { after, before, book, load, settle } from './stage.mjs';
 
 beforeAll(before);
@@ -38,6 +40,7 @@ describe('본보기', () => {
     p.result.querySelector('.fixit a.btn').addEventListener('click', event => event.preventDefault());
     p.result.querySelector('.fixit a.btn').click(); // 본보기에서 본 것은 신청 칸에 옮기지 않는다
     expect([p.asked.length, p.window.sessionStorage.length]).toEqual([1, 0]);
+    expect([p.keys().includes('topay'), p.keys().includes('pay'), p.text().includes('본보기는 넘기지 않습니다.')]).toEqual([true, false, true]);
   });
 });
 
@@ -156,6 +159,86 @@ describe('손님의 기록', () => {
     const text = p.window.sessionStorage.getItem(HANDED);
     expect(text).toContain('한 달에 2명');
     expect(text).not.toMatch(/김보기|이하늘|09:00|출퇴근\.xlsx/);
+  });
+});
+
+describe('급여대장으로 넘기기', () => {
+  // 단추를 누르고, 이 창에 적힌 것을 읽는다. 다른 쪽을 여는 것은 여기서 하지 않는다
+  const press = async (p) => {
+    p.by('pay').addEventListener('click', event => event.preventDefault());
+    await p.press('pay');
+    p.paid = true;
+    return recordOf(p.window.sessionStorage.getItem(HAND) ?? '');
+  };
+  const minutes = ({ people }) => people.map(({ name, days }) => [name, ...[...days.values()].map(x => x.minutes)]);
+
+  it('이름과 날마다 일한 시간만 이 창에 적고 그달의 급여대장을 연다', async () => {
+    const p = load();
+    await p.pick(FILE);
+    expect(p.text()).toContain('시급을 적으시면 실수령액과 임금명세서까지 나옵니다. 한 달에 두 명까지 무료입니다.');
+    expect(p.text()).toContain('출근이나 퇴근이 없는 날이 1일 있습니다. 먼저 확인할 곳에서 적으시면 그 시간으로 넘어갑니다.');
+    expect(p.text()).toContain('쉬는 시간이 있었으면 먼저 빼는 방법을 골라 주세요.');
+    await p.press('payrest');
+    expect(p.document.activeElement.textContent).toBe('쉬는 시간은 어떻게 뺄까요?');
+    const made = await press(p);
+    expect(p.by('pay').getAttribute('href')).toBe('/phone/payroll#hours-2026-12');
+    expect([made.from, made.until, made.rest, minutes(made)]).toEqual(['2026-12-07', '2026-12-10', false, [['김보기', 540, 690, 610, Number.NaN], ['이하늘', 300, 300, 0, 0]]]);
+    expect(p.window.sessionStorage.getItem(HAND)).not.toMatch(/09:00|18:00|출퇴근|xlsx/);
+  });
+
+  it('규칙을 바꾸거나 하루를 고치면 고친 시간을 넘긴다', async () => {
+    const p = load();
+    await p.pick(FILE);
+    await p.press('reststay');
+    const id = p.keys().find(x => x.startsWith('tout')).slice(4);
+    await p.write({ [`tout${id}`]: '18:30' });
+    expect([p.keys().includes('paylook'), p.keys().includes('payrest')]).toEqual([false, false]); // 다 적고 쉰 시간도 골랐다
+    const made = await press(p);
+    expect([made.rest, minutes(made)]).toEqual([true, [['김보기', 480, 630, 550, 510], ['이하늘', 270, 270, 0, 0]]]);
+    expect([...made.people[0].days.values()].map(x => x.night)).toEqual([0, 0, 250, 0]); // 밤 10시부터 새벽 2시 10분까지. 언제 쉬었는지 모르면 밤이 아닌 때에서 먼저 뺀다
+  });
+
+  it('다른 기기의 급여대장에 붙여 넣을 글을 복사한다', async () => {
+    const p = load();
+    await p.pick(FILE);
+    await p.press('copyhand');
+    expect(p.copied).toHaveLength(1);
+    expect(p.copied[0]).toMatch(/^출퇴근 기록에서 센 시간입니다\. 휴대폰 급여대장\(too-liz\.com\/phone\/payroll\)의 '출퇴근 기록에서 시간 가져오기'에 고치지 말고 그대로 붙여 넣으세요\.\n\{/);
+    expect(minutes(recordOf(p.copied[0]))).toEqual([['김보기', 540, 690, 610, Number.NaN], ['이하늘', 300, 300, 0, 0]]);
+    expect(p.text()).toContain('복사했습니다. 그 기기의 급여대장에 붙여 넣으세요.');
+    expect(p.window.sessionStorage.length).toBe(0);
+  });
+
+  it('저장이 막힌 브라우저면 넘어가지 않고, 글로 옮기는 길을 펴 준다', async () => {
+    const p = load();
+    await p.pick(FILE);
+    p.window.Storage.prototype.setItem = () => {
+      throw new Error('no');
+    };
+    const click = new p.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    p.by('pay').dispatchEvent(click);
+    expect([click.defaultPrevented, p.by('copyhand').closest('details').open]).toEqual([true, true]);
+    expect(p.text()).toContain('이 브라우저에서는 바로 넘기지 못합니다.');
+  });
+
+  it('새 파일을 넣거나 화면을 비우면 적어 둔 것을 지운다', async () => {
+    const p = load();
+    await p.pick(FILE);
+    await press(p);
+    p.paid = false;
+    await p.press('clear');
+    expect(p.window.sessionStorage.length).toBe(0);
+    await p.pick(FILE);
+    await press(p);
+    await p.pick(['12월.xlsx', book([ROWS[0], ['김보기', '2026-12-07', '09:00', '18:00']])]);
+    p.paid = false;
+    expect(p.window.sessionStorage.length).toBe(0);
+  });
+
+  it('급여대장에 적을 수 없는 달이면 까닭을 적는다', async () => {
+    const p = load();
+    await p.pick(['11월.xlsx', book([ROWS[0], ['김보기', '2026-11-05', '09:00', '18:00'], ['김보기', '2026-11-06', '09:00', '18:00']])]);
+    expect([p.keys().includes('pay'), p.text().includes('휴대폰 급여대장에는 2026년 12월부터 2027년 12월까지의 기록을 넣을 수 있습니다.')]).toEqual([false, true]);
   });
 });
 
