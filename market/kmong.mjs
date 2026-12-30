@@ -33,6 +33,7 @@ if (!page) {
   throw new Error('크몽 창이 없음');
 }
 page.setDefaultTimeout(8000);
+let from = '';
 
 async function look(limit = 2600) {
   page = find() ?? page;
@@ -52,6 +53,9 @@ async function look(limit = 2600) {
       const near = tidy(e.labels?.[0]?.textContent || e.getAttribute('aria-label') || e.placeholder || e.name || '');
       const text = tidy(e.innerText);
       if (tag === 'label' && !text) {
+        continue;
+      }
+      if (tag === 'button' && (text === '삭제' || (e.disabled && !text))) {
         continue;
       }
       e.setAttribute('data-k', ++n);
@@ -74,8 +78,10 @@ async function look(limit = 2600) {
   say(`# ${page.url()}`);
   seen.notes.forEach(t => say(`[알림] ${hide(t).slice(0, 300)}`));
   seen.box.forEach(t => say(`[창] ${hide(t).slice(0, limit)}`));
-  say(`${hide(seen.text).slice(0, limit)}\n--- 누르거나 적을 수 있는 것`);
-  say(hide([...seen.list.slice(0, 90), ...seen.links.slice(0, 45)].join('\n')));
+  const start = from ? Math.max(seen.text.lastIndexOf(from), 0) : 0;
+  const first = from ? Math.max(seen.list.findLastIndex(t => t.includes(from)), 0) : 0;
+  say(`${hide(seen.text.slice(start)).slice(0, limit)}\n--- 누르거나 적을 수 있는 것`);
+  say(hide([...seen.list.slice(first, first + 120), ...(from ? [] : seen.links.slice(0, 45))].join('\n')));
 }
 
 async function step(line) {
@@ -93,6 +99,11 @@ async function step(line) {
   }
   if (act === 'wait') {
     await page.waitForTimeout(Math.min(Number(where), 20000));
+    return;
+  }
+  // 긴 화면에서 이 글 뒤만 보여 준다.
+  if (act === 'from') {
+    from = where.replaceAll('_', ' ');
     return;
   }
   if (act === 'key') {
