@@ -1,5 +1,5 @@
 // 급여대장 화면들이 함께 쓰는 부품
-import { korean, moveMonth } from '../core/day.js';
+import { korean, moveMonth, weekday } from '../core/day.js';
 import { frame } from '../core/local.js';
 import { comma, read } from '../core/money.js';
 import { button, choice, field, h, numberInput, refresh } from '../core/ui.js';
@@ -10,6 +10,8 @@ import { store } from './state.js';
 
 export { autoSaved, beforeWriting, copyButton, doing, link, mine } from '../core/local.js';
 export { monthText, nameOf, won };
+// 합계 줄의 큰 금액. 글자를 키워서 한 줄에 안 들어가면 숫자 가운데가 아니라 쉼표 뒤에서 나뉜다
+export const bigWon = n => won(n).split(',').flatMap((piece, i) => (i ? [',', h('wbr'), piece] : [piece]));
 export const { alarm, worried, tell, screen, gone, moveOut, comeBack } = frame({
   store,
   used: () => store.data.people.length > 0,
@@ -23,6 +25,8 @@ export function redraw() {
 }
 
 export const called = ({ name }) => name || '이름 없음';
+export const until = day => `${korean(day)} ${weekday(day)}요일까지`;
+export const tel = number => h('a.p-tel', { href: `tel:${number}` }, number); // 누르면 전화가 걸린다
 export const DAYS = [...'월화수목금토일'];
 
 // '화·목·토 5시간', '월~금 8시간, 토 4시간'. 이어진 요일이 셋 넘으면 줄여 적는다
@@ -42,16 +46,16 @@ export function monthNav(when, move, small) {
 }
 
 // 금액 한 칸. 적는 대로 save(금액, 적었는지) 를 부른다. 빈칸은 0 이다. 못 읽으면 알리고 저장하지 않는다
-export function moneyRow(label, value, save, { hint = '', ...props } = {}) {
+export function moneyRow(label, value, save, { hint = '', most = 1e8, ...props } = {}) {
   const row = field(label, numberInput(value === undefined || value === '' ? '' : comma(value), { inputmode: 'numeric', ...props }), { side: h('span.p-unit', '원'), hint });
   row.input.addEventListener('input', ({ isComposing }) => {
     const n = read(row.input.value);
-    if (n === null || (Number.isInteger(n) && n >= 0 && n < 1e8)) {
+    if (n === null || (Number.isInteger(n) && n >= 0 && n < most)) {
       row.say(hint);
       save(n ?? 0, n !== null);
     }
     else if (!isComposing) { // 한글을 한 글자씩 만드는 동안에는 아직 틀렸다고 하지 않는다
-      row.say(n >= 1e8 ? '1억 원보다 적은 금액을 적으세요.' : '금액만 적으세요. 예: 100,000', true);
+      row.say(n >= most ? `${most / 1e8}억 원보다 적은 금액을 적으세요.` : '금액만 적으세요. 예: 100,000', true);
     }
   });
   return row;

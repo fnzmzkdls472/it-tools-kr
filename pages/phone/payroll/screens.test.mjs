@@ -1,7 +1,7 @@
 // 사장님이 누르는 대로 눌러 본다. 그림과 모양은 브라우저에서 따로 본다
 import { Blob, File } from 'node:buffer';
 import { TextDecoder, TextEncoder } from 'node:util';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sheets } from '../core/read-xlsx.mjs';
 import { refresh, replace, setShared } from '../core/ui.js';
 import { HAND, paperOf } from '../../clock/hand.js';
@@ -1289,6 +1289,240 @@ describe('신고할 때 적을 것', () => {
     await settle();
     expect(document.querySelector('.p-num')).toBe(null);
     expect(title()).not.toBe('원천세 신고');
+  });
+});
+
+describe('그만둘 때 할 일', () => {
+  const FULL = hours(8, 8, 8, 8, 8, 0, 0);
+  // 퇴직금 9,038,108원, 통장으로 보내면 세금 96,910원과 9,690원 (leaving.test.mjs 와 같은 분)
+  const sky = (more = {}, terms = {}) => one('이하늘', { from: '2026-12', way: 'month', pay: 2500000, meal: 200000, hours: FULL, ...terms }, { first: '2024-03-04', last: '2027-01-31', bank: '가나은행 1-1 이하늘', ...more });
+  const saved = () => people()[0].quit;
+  // 숨긴 것은 빼고 본다
+  const look = () => {
+    const now = app().cloneNode(true);
+    now.querySelectorAll('[hidden]').forEach(x => x.remove());
+    return clear(now.textContent);
+  };
+  const pay = () => clear([...document.querySelectorAll('.total dd')].filter(seen).map(words).join());
+  const board = name => buttons().map(words).find(x => x.startsWith(`${name} 그만둘 때 할 일`));
+  const jobs = () => [...document.querySelectorAll('h2 + .more button')].map(x => [words(x.querySelector('b')), words(x.querySelector('small'))]);
+  const open = async (person = sky(), more = {}) => {
+    await start([person], more);
+    await tap(`${person.name} 그만둘 때 할 일`);
+  };
+  const on = day => vi.setSystemTime(new Date(`${day}T10:00:00`));
+  afterEach(() => on('2027-02-03'));
+
+  it('마지막 날을 적은 분에게 나온다. 목록에는 한 달 앞부터 보인다', async () => {
+    await start([sky(), one('정바다', {}, { last: '2027-03-07' }), one('강새봄', {}, { last: '2027-03-06' }), one('박구름')]);
+    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일퇴직금 9,038,108원, 마지막 급여. 2월 14일까지 보냅니다');
+    expect([board('정바다'), board('강새봄'), board('박구름')]).toEqual([undefined, '강새봄 그만둘 때 할 일퇴직금, 마지막 급여. 3월 20일까지 보냅니다', undefined]);
+    await tap('이하늘 그만둘 때 할 일');
+    expect([title(), pay()]).toEqual(['이하늘 그만둘 때 할 일', '9,038,108원']);
+    expect(look()).toContain('2027년 2월 14일까지 보냅니다');
+    await start([sky()]);
+    await tap('이하늘월급');
+    expect(look()).toContain('1월 31일까지 나옵니다.');
+    await tap('퇴직금과 그만둘 때 할 일');
+    expect(title()).toBe('이하늘 그만둘 때 할 일');
+    await tap('고치기');
+    await tap('마지막 날 지우기');
+    expect(buttons().map(words)).not.toContain('퇴직금과 그만둘 때 할 일');
+    type('마지막 날', '2027-02-10');
+    await tap('퇴직금과 그만둘 때 할 일');
+    expect(look()).toContain('2027년 2월 24일까지 보냅니다');
+    expect(look()).toContain('아직 마지막 날이 지나지 않았습니다. 금액이 더 바뀔 수 있습니다.');
+  });
+
+  it('300만 원이 넘으면 IRP 계좌로 보내는 것을 골라 둔다. 보냄을 누르면 남기고, 되돌릴 수 있다', async () => {
+    await open();
+    expect(look()).toContain('세금을 떼지 않고 그대로 보냅니다.');
+    expect(buttons().map(words)).not.toContain('계좌 복사');
+    type('IRP 계좌', ' 다라증권 7-7 ');
+    expect(saved()).toEqual({ bank: '다라증권 7-7' });
+    await tap('계좌 복사');
+    expect([sent.copied, said()]).toEqual(['다라증권 7-7', '계좌를 복사했습니다.']);
+    await tap('금액 복사');
+    expect([sent.copied, said()]).toEqual(['9038108', '9,038,108원을 복사했습니다.']);
+    box('IRP 계좌').focus(); // 아이폰에서는 단추를 눌러도 커서가 적던 칸에 남는다
+    await tap('보냄');
+    expect(saved().sent).toEqual({ at: '2027-02-03', won: 9038108, irp: true, tax: 0, local: 0 });
+    expect(said()).toBe('퇴직금을 보낸 것으로 적었습니다.');
+    expect(look()).toContain('2월 3일에 IRP 계좌로 보냄');
+    expect(document.activeElement.matches('input')).toBe(false); // 자판이 올라오지 않는다
+    expect(look()).toContain('3월 31일까지 퇴직소득 원천징수영수증을 직원에게 줍니다. 은행이나 증권사에도 지급명세서를 바로 보냅니다');
+    await tap('되돌리기');
+    expect([saved(), buttons().map(words).includes('보냄')]).toEqual([{ bank: '다라증권 7-7' }, true]);
+  });
+
+  it('통장으로 보내면 세금을 떼고, 원천세 신고에 퇴직소득이 함께 나온다', async () => {
+    await open();
+    await tap('보통 통장');
+    expect(look()).toContain('300만 원이 넘는 퇴직금은 55세가 지나서 그만두는 분처럼 정해진 때에만 통장으로 보냅니다. 소득세 96,910원과 지방소득세 9,690원을 떼고 보냅니다.');
+    expect(words(document.querySelector('.p-who'))).toBe('보낼 돈8,931,508원');
+    await tap('금액 복사');
+    expect(sent.copied).toBe('8931508');
+    await tap('계좌 복사');
+    expect(sent.copied).toBe('가나은행 1-1 이하늘');
+    expect(jobs().map(x => x[0])).toEqual(['1월 급여', '4대보험 상실 신고']);
+    await tap('보냄');
+    expect(saved()).toEqual({ to: 'bank', sent: { at: '2027-02-03', won: 9038108, irp: false, tax: 96910, local: 9690 } });
+    expect(look()).toContain('2월 3일에 통장으로 보냄, 뗀 세금 106,600원');
+    expect(jobs()[2]).toEqual(['원천세 신고', '3월 10일 수요일까지. 퇴직소득 (A22)에 적을 숫자가 나옵니다']);
+    await tap('원천세 신고');
+    expect(title()).toBe('원천세 신고');
+    expect(look()).toContain('귀속연월2027년 1월 (일한 달)지급연월2027년 2월 (준 달)근로소득, 간이세액 (A01)');
+    expect(look()).toContain('퇴직소득, 그 외 (A22)인원1명복사총지급액9,038,108원복사소득세96,910원복사낼 소득세132,510원');
+    await goBack();
+    await goBack();
+    await tap('신고할 때 적을 것');
+    expect(look()).toContain('1월 급여 1명, 이하늘 퇴직금');
+  });
+
+  it('급여와 다른 달에 보낸 퇴직금은 원천세 신고가 따로 나온다', async () => {
+    await open(sky({ quit: { sent: { at: '2027-01-31', won: 9038108, irp: true, tax: 0, local: 0 } } }));
+    await tap('원천세 신고');
+    expect(look()).toContain('원천세 신고2월 10일 수요일까지, 홈택스귀속연월2027년 1월 (그만둔 달)지급연월2027년 1월 (준 달)퇴직소득, 그 외 (A22)인원1명복사총지급액9,038,108원복사소득세0원복사낼 소득세0원');
+  });
+
+  it('보낸 뒤에는 날과 금액과 곳을 고친다. 세금도 다시 계산한다', async () => {
+    await open(sky({ quit: { sent: { at: '2027-02-03', won: 9038108, irp: true, tax: 0, local: 0 } } }));
+    expect(look()).not.toContain('이자');
+    type('보낸 날', '2027-02-20');
+    expect(look()).toContain('14일이 지나서 보냈으면 2월 15일부터 보낸 날까지 연 20% 이자도 줍니다(근로기준법 제37조).');
+    type('보낸 퇴직금', '900만');
+    expect(look()).toContain('지금 계산한 퇴직금은 9,038,108원입니다. 38,108원이 모자랍니다.');
+    await tap('보통 통장');
+    expect(saved().sent).toMatchObject({ at: '2027-02-20', won: 9000000, irp: false });
+    expect(saved().sent.tax).toBeGreaterThan(90000);
+    type('보낸 퇴직금', '9100000');
+    expect(look()).toContain('61,892원을 더 보냈습니다.');
+    await tap('안 보낸 것으로');
+    expect([saved().sent, buttons().map(words).includes('보냄')]).toEqual([null, true]);
+  });
+
+  it('보낼 날이 지났으면 알린다. 다 보내면 목록에서 빠진다', async () => {
+    on('2027-02-15');
+    await start([sky()]);
+    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일퇴직금 9,038,108원, 마지막 급여. 2월 14일이 지났습니다');
+    await tap('이하늘 그만둘 때 할 일');
+    expect([...document.querySelectorAll('#app .notice')].filter(seen).map(words).join()).toBe('보낼 날이 지났습니다. 지금 보내세요. 2월 15일부터 연 20% 이자가 붙습니다(근로기준법 제37조).');
+    await tap('보냄');
+    await goBack();
+    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일마지막 급여. 2월 14일이 지났습니다');
+    const paid = { months: { '2027-01': { payday: '', who: { 이하늘: { paid: { at: '2027-02-10', won: 99999999 } } } } } };
+    await start([sky({ quit: { sent: { at: '2027-02-10', won: 1, irp: true, tax: 0, local: 0 } } })], paid);
+    expect(board('이하늘')).toBe(undefined);
+    on('2027-04-02'); // 두 달이 지났다
+    await start([sky()]);
+    expect(board('이하늘')).toBe(undefined);
+  });
+
+  it('모르는 것은 그 자리에서 묻는다: 처음 나온 날, 한 주 시간', async () => {
+    await open(sky({ first: '' }));
+    expect([pay(), look().includes('처음 나온 날을 고르면 퇴직금이 나옵니다.')]).toEqual(['', true]);
+    type('처음 나온 날', '2024-03-04');
+    expect([pay(), people()[0].first, box('처음 나온 날') !== null]).toEqual(['9,038,108원', '2024-03-04', true]); // 고친 다음에도 칸이 사라지지 않는다
+    const loose = one('강새봄', { hours: hours(0, 0, 0, 0, 0, 0, 0) }, { first: '2025-01-01', last: '2027-01-31', marks: { '2027-01-05': { kind: 'work', minutes: 1240 } } });
+    await open(loose);
+    expect(look()).toContain('급여대장에 적은 시간으로는 한 주 평균 4시간 45분입니다.');
+    type('한 주 시간', '스물');
+    expect(look()).toContain('시간만 적으세요. 예: 18.5');
+    type('한 주 시간', '20');
+    expect([saved().week, pay()]).toEqual([1200, '2,677,053원']); // 42,800 × 30 × 761 ÷ 365
+    type('한 주 시간', '14');
+    expect([pay(), look().includes('한 주에 15시간보다 적게 일하기로 해서')]).toEqual(['', true]);
+  });
+
+  it('퇴직금이 없거나 셈하지 못하는 분은 까닭이 나오고, 따로 준 금액을 적을 수 있다', async () => {
+    const words = { 이르다: ['2026-06-01', {}, '1년이 안 되어서 법으로 정한 퇴직금이 없습니다. 2027년 5월 31일까지 일하면 생깁니다.'], 합계: ['2024-01-01', { way: 'sum' }, '급여를 금액으로 직접 적는 분은 퇴직금 계산기에서'], 자유: ['2024-01-01', { cut: 'free' }, '프리랜서로 적은 분이라 계산하지 않았습니다.'], 급여: ['2024-01-01', { pay: 0 }, '시급이나 월급을 먼저 적으세요.'] };
+    for (const [name, [first, terms, said]] of Object.entries(words)) {
+      await start([sky({ name, first }, terms)]);
+      await tap(name);
+      await tap('퇴직금과 그만둘 때 할 일');
+      expect([name, pay(), look().includes(said), buttons().some(x => x.textContent === '보낸 금액 적기')]).toEqual([name, '', true, true]);
+    }
+    await open(sky({ first: '2024-01-01' }, { way: 'sum' }));
+    await tap('보낸 금액 적기');
+    expect([saved().sent, look().includes('보낸 금액을 적으세요')]).toEqual([{ at: '2027-02-03', won: 0, irp: false, tax: 0, local: 0 }, true]);
+    type('보낸 퇴직금', '10000000');
+    expect(saved().sent).toMatchObject({ won: 10000000, irp: false });
+    expect(saved().sent.tax).toBeGreaterThan(0);
+    expect([pay(), jobs().map(x => x[0]).includes('원천세 신고')]).toEqual(['10,000,000원', true]);
+  });
+
+  it('상여금, 연차수당, 급여대장에 없는 급여, 더 준 돈을 넣는다', async () => {
+    await open(sky(), { months: { '2027-01': { payday: '', who: { 이하늘: { more: [{ what: '배달 수당', won: 6000000 }, { what: '설 선물', won: 50000 }] } } } } });
+    expect(look()).toContain('11월 급여는 급여대장에 없어서 정한 대로 주었다고 보았습니다.');
+    expect(look()).toContain('1월 배달 수당 6,000,000원, 1월 설 선물 50,000원은 넣지 않았습니다.');
+    await tap('상여금, 연차수당', '1월 배달 수당');
+    expect(saved().also).toEqual(['2027-01|배달 수당|6000000']);
+    expect(pay()).toBe('13,402,978원'); // (2,700,000 × 3 + 6,000,000) ÷ 92 × 30 × 1,064 ÷ 365
+    expect(look()).toContain('1월 설 선물 50,000원은 넣지 않았습니다.');
+    await tap('1월 배달 수당');
+    expect([saved().also, pay()]).toEqual([[], '9,038,108원']);
+    type('11월 급여', '');
+    type('11월 급여', '2,900,000');
+    expect(saved().paid).toEqual({ '2026-11-01': 2900000 });
+    expect(look()).not.toContain('정한 대로 주었다고 보았습니다.');
+    type('11월 급여', '');
+    expect(saved().paid).toEqual({});
+    type('지난 1년 상여금', '240만');
+    type('지난 1년 연차수당', '600000');
+    expect(pay()).toBe('9,707,597원');
+    await tap('실적에 따라 달라지는 상여금입니다');
+    expect([saved().loose, pay()]).toEqual([true, '9,038,108원']);
+    expect(buttons().map(words)).not.toContain('2012년까지 직원이 5명이 안 됐습니다'); // 2013년 뒤에 들어온 분
+  });
+
+  it('직원과 세무사에게 보낼 글을 복사한다', async () => {
+    await open();
+    await tap('직원에게 보낼 글');
+    expect(sent.copied).toContain('9,038,108원');
+    expect(sent.copied).toContain('IRP');
+    await tap('세무사에게 보낼 글');
+    expect(sent.copied.split('\n')).toEqual([
+      '이하늘 퇴직금',
+      '처음 나온 날: 2024년 3월 4일',
+      '마지막으로 일한 날: 2027년 1월 31일',
+      '퇴직금: 9,038,108원',
+      '보낼 날: 2027년 2월 14일까지',
+      '보낼 곳: IRP 계좌, 세금을 떼지 않음',
+      '',
+      '마지막 석 달 급여 (세금을 떼기 전)',
+      '11월: 2,700,000원',
+      '12월: 2,700,000원',
+      '1월: 2,700,000원',
+    ]);
+    await tap('보통 통장', '보냄', '세무사에게 보낼 글');
+    expect(sent.copied.split('\n').slice(4, 6)).toEqual(['보낸 날: 2027년 2월 3일', '보낸 곳: 통장, 소득세 96,910원, 지방소득세 9,690원']);
+    await tap('직원에게 보낼 글');
+    expect(sent.copied).toContain('보낸 금액: 8,931,508원, 2027년 2월 3일에 통장으로 보냄');
+  });
+
+  it('함께 할 일: 마지막 급여는 14일 안에, 5명 이상이면 연차도. 누르면 그 화면이 열린다', async () => {
+    await open(sky({ last: '2027-01-20' }), { rules: [{ from: '2026-12', five: true, split: 6 }] });
+    expect(jobs()).toEqual([
+      ['1월 급여', expect.stringMatching(/^[\d,]+원\. 급여 주는 날은 2월 10일이지만 2월 3일 수요일까지 보냅니다$/)],
+      ['남은 연차를 돈으로 주기', '못 쓴 연차도 2월 3일 수요일까지 줍니다. 연차 계산기에서 금액을 봅니다'],
+      ['4대보험 상실 신고', '2월 4일 목요일까지'],
+    ]);
+    await tap('1월 급여');
+    expect(title()).toBe('이하늘 1월 급여');
+    await goBack();
+    await tap('4대보험 상실 신고');
+    expect(title()).toBe('4대보험 상실 신고');
+    await goBack();
+    expect(title()).toBe('이하늘 그만둘 때 할 일');
+  });
+
+  it('마지막 날이 없는 분의 주소를 열면 그렇다고 알린다', async () => {
+    await open();
+    store.change(now => (now.people = now.people.map(x => ({ ...x, last: '' }))), 0);
+    refresh();
+    await settle();
+    expect(document.querySelector('.total')).toBe(null);
+    expect(title()).not.toBe('이하늘 그만둘 때 할 일');
   });
 });
 

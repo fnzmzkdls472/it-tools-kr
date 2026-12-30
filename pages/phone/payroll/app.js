@@ -15,6 +15,7 @@ import { worried } from './parts.js';
 import { pay } from './pay.js';
 import { person } from './person.js';
 import { plan } from './plan.js';
+import { quit } from './quit.js';
 import { report, reports } from './report.js';
 import { shop } from './shop.js';
 import { slip, zoom } from './slip.js';
@@ -26,7 +27,7 @@ const key = keyIn(`/get/${from}`); // 산 분이 받은 주소에서 왔다
 start({
   root: document.getElementById('app'),
   first: 'home',
-  screens: { home, person, who, plan: plan.view, hours: clock.view, sheet: slip, zoom, all, pay, book, reports, report, shop, keep, open },
+  screens: { home, person, who, quit, plan: plan.view, hours: clock.view, sheet: slip, zoom, all, pay, book, reports, report, shop, keep, open },
   paths: { sheet: '/sheet' }, // 명세서를 만든 횟수를 세려고 이 화면만 주소를 바꾼다. 누구의 것인지는 담지 않는다
 });
 store.watch(refresh, worried);

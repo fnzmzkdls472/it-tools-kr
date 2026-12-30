@@ -1,14 +1,15 @@
 // 그달에 다닌 분들과 실수령액. 한 분을 누르면 그분의 달력이 나온다
-import { korean } from '../core/day.js';
+import { korean, moveDay, today } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { button, go, h, jump, refresh } from '../core/ui.js';
 import { timeText } from '../../wage/month.js';
 import { clock } from './clock.js';
 import { hasRoom } from './gate.js';
+import { dueOf, lastPays, leaving } from './leaving.js';
 import { isIn, monthOf, newPerson, newTerms, raise, since } from './model.js';
 import { plan } from './plan.js';
 import { reportWord } from './report.js';
-import { alarm, called, comeBack, doneText, link, mine, monthNav, moveOut, nameOf, tell, won } from './parts.js';
+import { alarm, bigWon, called, comeBack, doneText, link, mine, monthNav, moveOut, nameOf, tell, won } from './parts.js';
 import { dropBlank, edit, month, setMonth, store } from './state.js';
 
 export function add() {
@@ -68,6 +69,20 @@ function lower(rows, when) {
     }));
 }
 
+// 그만두는 분에게 아직 안 보낸 것. 마지막 날의 한 달 앞부터 보이고, 다 보냈거나 두 달이 지나면 빠진다
+function leavers(data) {
+  const now = today();
+  return data.people.filter(({ last }) => last && last <= moveDay(now, 31) && moveDay(last, 60) >= now).map((one) => {
+    const { why, pay, saved: { sent } } = leaving(data, one);
+    const left = [
+      !sent?.won && (why ? !['early', 'short', 'free'].includes(why) && '퇴직금' : `퇴직금 ${won(pay)}`),
+      lastPays(data, one).some(x => x.rest > 0) && '마지막 급여',
+    ].filter(Boolean);
+    const due = dueOf(one);
+    return left.length > 0 && link([mine(called(one)), ' 그만둘 때 할 일'], `${left.join(', ')}. ${korean(due)}${due < now ? '이 지났습니다' : '까지 보냅니다'}`, () => go('quit', { id: one.id }));
+  });
+}
+
 export function board() {
   const { data, changes, filed } = store;
   const when = month();
@@ -84,7 +99,7 @@ export function board() {
     lower(rows, when),
     h('div.block.list',
       monthNav(when, move, `급여 주는 날 ${korean(payday)}`),
-      rows.length > 0 && h('dl.total', h('dt', '실수령액 합계'), h('dd', won(net))),
+      rows.length > 0 && h('dl.total', h('dt', '실수령액 합계'), h('dd', bigWon(net))),
       rows.length > 0 && h('p.p-sofar', h('span', `떼기 전 ${won(gross)}`), boss > 0 && h('span', `사장님이 낼 보험료 ${won(boss)}`)),
       rows.length ? rows.map(line) : h('p.none', `${nameOf(when)}에 다닌 분이 없습니다. 아래의 단추를 눌러 적으세요.`),
       button('button.add', '＋ 직원 적기', add)),
@@ -93,6 +108,7 @@ export function board() {
       ? `${korean(filed)}에 보관한 뒤 ${comma(changes)}번 더 적었습니다. 새로 보관해 두세요.`
       : '적은 것은 이 휴대폰에만 있습니다. 잃어버리지 않게 보관해 두세요.'), button('button.btn.line', '적은 것 보관하기', () => go('keep'))),
     h('div.more',
+      leavers(data),
       link('출퇴근 기록에서 시간 가져오기', clock.word(when), () => clock.open()),
       link('근무표에서 시간 가져오기', plan.word(when), () => plan.open()),
       rows.length > 0 && link('명세서 모두 한 파일로', '인쇄해서 나눠 드릴 때', () => go('all', {})),

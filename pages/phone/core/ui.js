@@ -51,7 +51,8 @@ const mark = (name, on) => document.documentElement.classList.toggle(name, on);
 const measure = () => document.documentElement.style.setProperty('--bar', `${root.querySelector('.bar')?.offsetHeight ?? 0}px`);
 
 function remember() {
-  spots[history.state.depth] = { y: scrollY, at: controls().indexOf(document.activeElement) };
+  const on = document.activeElement;
+  spots[history.state.depth] = { y: scrollY, at: controls().indexOf(on), kind: on.type };
 }
 
 function show(forward) {
@@ -65,10 +66,11 @@ function show(forward) {
   mark('inner', screen !== first);
   mark('docked', Boolean(view.querySelector('.dock'))); // 아래에 늘 보이는 단추가 있다
   measure();
-  const { y = 0, at = -1 } = (!forward && spots[depth]) || {};
+  const { y = 0, at = -1, kind } = (!forward && spots[depth]) || {};
   scrollTo(0, y);
   // 앞으로 갈 때는 적을 칸(data-focus)에, 뒤로 올 때는 눌렀던 단추에 커서를 둔다. 누른 그 자리에서 해야 아이폰에서 자판이 올라온다
-  const target = forward ? view.querySelector('[data-focus]') : controls()[at];
+  // 그사이에 화면이 달라져서 그 차례에 적는 칸이 있으면 두지 않는다. 단추를 눌렀는데 자판이 올라온다
+  const target = forward ? view.querySelector('[data-focus]') : [controls()[at]].find(x => x?.type === kind);
   (target ?? view.querySelector('h1, h2'))?.focus({ preventScroll: true });
   if (forward) {
     target?.scrollIntoView?.({ block: 'center' });

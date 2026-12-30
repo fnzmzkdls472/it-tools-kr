@@ -83,6 +83,67 @@ describe('원천세와 지방소득세', () => {
   });
 });
 
+describe('보낸 퇴직금', () => {
+  const sent = (at, won, more = {}) => ({ quit: { sent: { at, won, irp: false, tax: 0, local: 0, ...more } } });
+  const left = (at, won, more) => sum('김보기', {}, { first: '2024-01-02', last: '2027-01-20', ...sent(at, won, more) });
+  const data = (person, more) => wages(shop([person, sum('이하늘')], more), '2027-01', { 김보기: 2000000, 이하늘: 3000000 });
+
+  it('그만둔 달과 준 달이 급여와 같으면 급여의 원천세에 함께 적는다', () => {
+    const [tax, local] = ['tax:2027-01', 'local:2027-01'].map(key => find(filings(data(left('2027-02-03', 6000000, { tax: 40000, local: 4000 })), '2027-02-10'), key));
+    expect(tax).toMatchObject({ from: '2027-01', to: '2027-02', due: '2027-03-10', won: 11000000, quit: { many: 1, gross: 6000000, tax: 40000, local: 4000 }, work: { many: 2, gross: 5000000 } });
+    expect([tax.tax - 40000, local.won, local.tax - 4000]).toEqual([tax.work.tax, tax.tax, tax.work.local]);
+    expect(tax.quits.map(x => [x.person.name, x.at])).toEqual([['김보기', '2027-02-03']]);
+  });
+
+  it('IRP 계좌로 보내 세금이 0원이어도 인원과 금액은 적는다', () => {
+    const list = filings(data(left('2027-02-03', 6000000, { irp: true })), '2027-02-10');
+    expect(find(list, 'tax:2027-01').quit).toEqual({ many: 1, gross: 6000000, tax: 0, local: 0 });
+    expect(find(list, 'local:2027-01').won).toBe(find(list, 'tax:2027-01').work.tax);
+  });
+
+  it('급여와 다른 달에 보냈으면 신고서를 따로 낸다. 귀속은 그만둔 달이다', () => {
+    const list = filings(data(left('2027-01-25', 6000000, { tax: 40000, local: 4000 })), '2027-02-10');
+    expect(find(list, 'tax:2027-01')).toMatchObject({ to: '2027-02', quit: false, won: 5000000 });
+    expect(find(list, 'tax:2027-01+2027-01')).toMatchObject({ from: '2027-01', to: '2027-01', due: '2027-02-10', ready: true, won: 6000000, tax: 40000, work: false, free: false, rows: [], months: [] });
+    expect(find(list, 'local:2027-01+2027-01')).toMatchObject({ won: 40000, tax: 4000 });
+  });
+
+  it('같은 달에 두 분에게 보냈으면 한 번에 낸다', () => {
+    const now = data(left('2027-01-25', 6000000));
+    now.people.push(sum('박구름', {}, { first: '2020-01-02', last: '2027-01-10', ...sent('2027-01-28', 9000000) }));
+    expect(find(filings(now, '2027-02-10'), 'tax:2027-01+2027-01').quit).toMatchObject({ many: 2, gross: 15000000 });
+  });
+
+  it('보내지 않았거나 금액을 적지 않은 것, 급여대장보다 앞의 것은 넣지 않는다', () => {
+    const quits = person => filings(data(person), '2027-02-10').flatMap(x => x.quits ?? []);
+    expect([left('', 0), left('2027-02-03', 0), left('2026-11-30', 6000000), { ...left('2027-02-03', 6000000), last: '' }].map(person => quits(person).length)).toEqual([0, 0, 0, 0]);
+    expect(quits(sum('김보기', {}, { last: '2027-01-20' }))).toEqual([]);
+  });
+
+  it('급여를 적지 않은 가게도 퇴직금만으로 신고할 것이 나온다. 앞날로 적은 것은 아직이다', () => {
+    const now = shop([left('2027-02-20', 6000000)]);
+    const at = day => find(filings(now, day), 'tax:2027-01+2027-02');
+    expect([at('2027-02-10').ready, at('2027-02-20').ready, at('2027-02-20').due]).toEqual([false, true, '2027-03-10']);
+  });
+
+  it('반년마다 내면 보낸 날이 든 반년에 함께 넣는다', () => {
+    const list = filings(data(left('2027-01-25', 6000000, { tax: 40000, local: 4000 }), { half: true }), '2027-07-03');
+    expect(find(list, 'tax:2027h1')).toMatchObject({ due: '2027-07-12', won: 11000000, quit: { many: 1, gross: 6000000 }, ready: true });
+    expect(keys(list).filter(key => key.startsWith('tax'))).toEqual(['tax:2027h1']);
+    const only = filings(shop([left('2027-08-02', 6000000)], { half: true }), '2027-08-10');
+    expect(find(only, 'tax:2027h2')).toMatchObject({ due: '2028-01-10', ready: false, work: false });
+  });
+
+  it('신고한 것으로 적은 뒤에 퇴직금을 보내면 금액이 달라졌다고 알린다', () => {
+    const now = data(left('', 0));
+    const before = find(filings(now, '2027-02-10'), 'tax:2027-01');
+    now.reported = { 'tax:2027-01': { at: '2027-02-10', won: before.won, tax: before.tax } };
+    expect(find(filings(now, '2027-02-10'), 'tax:2027-01').moved).toBe(false);
+    now.people[0] = left('2027-02-03', 6000000, { irp: true });
+    expect(find(filings(now, '2027-02-10'), 'tax:2027-01').moved).toBe(true);
+  });
+});
+
 describe('반년마다 내는 가게', () => {
   // 12월 급여를 1월 10일에, 5월 급여를 6월 10일에 준다
   function year() {

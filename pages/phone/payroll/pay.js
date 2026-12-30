@@ -3,7 +3,7 @@ import { full, korean, today } from '../core/day.js';
 import { copy } from '../core/send.js';
 import { button, go, h, refresh, toast } from '../core/ui.js';
 import { monthOf, setEntry } from './model.js';
-import { called, copyButton, mine, monthText, nameOf, screen, tell, won } from './parts.js';
+import { bigWon, called, copyButton, mine, monthText, nameOf, screen, tell, won } from './parts.js';
 import { edit, month, store } from './state.js';
 
 // 목록을 글로 적은 것. 컴퓨터 뱅킹을 쓰거나 다른 사람에게 맡길 때 쓴다
@@ -44,7 +44,7 @@ export function pay() {
   return screen(`${nameOf(when)} 이체할 돈`, '',
     h('p.say', `급여 주는 날은 ${full(payday)}입니다. 이 화면에서 돈이 나가지는 않습니다. 복사해서 은행 앱에 붙여 넣으세요.`),
     todo.length > 0
-      ? h('div.block', h('dl.total', h('dt', `${left.many}명에게 보낼 돈`), h('dd', won(left.won))), todo.map(line))
+      ? h('div.block', h('dl.total', h('dt', `${left.many}명에게 보낼 돈`), h('dd', bigWon(left.won))), todo.map(line))
       : h('p.block.none', done.length ? '모두 보냈습니다.' : `${nameOf(when)}에 보낼 돈이 없습니다.`),
     area,
     todo.length > 1 && [

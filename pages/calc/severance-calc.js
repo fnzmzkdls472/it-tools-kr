@@ -30,17 +30,19 @@ export function quarter(last) {
   return list;
 }
 
-// 한 주에 일하기로 한 시간. one 은 하루치로 볼 시간(주휴로 셀 시간과 같다), month 는 월급에 들어 있는 한 달 시간, usual 은 그 가운데 40시간까지의 것이다
-// 5명 이상인 가게에서 40시간을 넘겨 정했으면 넘은 시간은 1.5배로 센다
-function agreed({ week, six = false, five = false }) {
-  const [total, many] = [Math.round(week * 60), six ? 6 : 5];
-  const spread = all => Array.from({ length: 7 }, (_, i) => (i < many ? all / many : 0));
-  const most = Math.min(WEEK, many * Math.min(DAY, total / many));
+const add = list => list.reduce((a, b) => a + b, 0);
+const spread = (all, many) => Array.from({ length: 7 }, (_, i) => (i < many ? all / many : 0)); // 요일마다의 시간을 모르면 고르게 나눈다
+
+// 일하기로 한 시간. one 은 하루치로 볼 시간(주휴로 셀 시간과 같다), month 는 월급에 들어 있는 한 달 시간, usual 은 그 가운데 40시간까지의 것이다
+// 5명 이상인 가게에서 하루 8시간이나 한 주 40시간을 넘겨 정했으면 넘은 시간은 1.5배로 센다
+function agreed(hours, five, split) {
+  const [total, many] = [Math.round(add(hours)), hours.filter(Boolean).length];
+  const most = Math.min(WEEK, add(hours.map(x => Math.min(DAY, x))));
   return {
     total,
-    one: restOf(total, many),
-    month: fullHours({ hours: spread(total), five }),
-    usual: fullHours({ hours: spread(Math.min(WEEK, total)) }),
+    one: restOf(total, many, split),
+    month: fullHours({ hours, five }),
+    usual: fullHours({ hours: spread(Math.min(WEEK, total), many) }),
     extra: five ? (total - most) / 2 : 0,
   };
 }
@@ -67,22 +69,24 @@ export function yearsOf(first, last) {
 // who = {
 //   first 처음 나온 날, last 마지막으로 일한 날,
 //   way 'month' 월급 또는 'hour' 시급, wage 그 금액, week 한 주에 일하기로 한 시간, six 엿새 넘게 나오는지, five 직원이 5명 이상인지, packed 시급에 주휴수당이 들어 있는지,
+//   hours 월요일부터 일요일까지 정한 시간(분). 이것을 알면 week 와 six 는 보지 않는다. split 은 엿새 나오는 분의 하루치를 몇으로 나눌지(wage/month.js 의 restOf), fixed 는 시급 말고 달마다 똑같이 주는 돈(식대),
 //   paid 석 달치 급여로 적은 것 { '2026-12-01': 금액 }(열쇠는 quarter 의 from), bonus 지난 1년의 상여금, loose 실적에 따라 달라지는 상여금인지, leave 지난 1년에 준 연차수당,
 //   small 2012년까지 직원이 5명이 안 됐는지
 // }
-export function severance({ first, last, way, wage, week, six, five, packed = false, paid = {}, bonus = 0, loose = false, leave = 0, small = false }) {
+export function severance({ first, last, way, wage, week, six, hours = spread(Math.round(week * 60), six ? 6 : 5), split = 6, five = false, packed = false, fixed = 0, paid = {}, bonus = 0, loose = false, leave = 0, small = false }) {
   const out = moveDay(last, 1); // 퇴직한 날은 마지막으로 일한 날의 다음 날이고, 다닌 날에는 넣지 않는다
-  const { total, one, month, usual: normal, extra } = agreed({ week, six, five });
+  const { total, one, month, usual: normal, extra } = agreed(hours, five, split);
 
   // 통상임금. 한 시간의 것에 하루치 시간을 곱한다. 정해 놓고 주는 상여금은 열두 달로 나눠 넣는다
-  const own = way === 'month' ? wage / month : packed ? wage * total / (total + one) : wage;
+  const base = way === 'month' ? wage / month : packed ? wage * total / (total + one) : wage;
+  const own = base + fixed / normal;
   const hour = own + (loose ? 0 : bonus / 12 / normal);
   const usual = hour * one / 60;
 
   // 평균임금. 적지 않은 달은 정한 대로 주었다고 본다
-  const daily = own * (total + one + extra) / 60 / 7; // 시급인 분의 한 주치를 날마다 고르게 나눈 것
+  const daily = base * (total + one + extra) / 60 / 7; // 시급인 분의 한 주치를 날마다 고르게 나눈 것
   const list = quarter(last).map((x) => {
-    const plain = up(way === 'month' ? wage * x.days / x.of : daily * x.days);
+    const plain = up((way === 'month' ? wage * x.days / x.of : daily * x.days) + fixed * x.days / x.of);
     return { ...x, plain, own: x.from in paid, won: paid[x.from] ?? plain };
   });
   const sum = list.reduce((n, x) => n + x.won, 0) + (bonus + leave) * 3 / 12;
@@ -107,8 +111,10 @@ export function severance({ first, last, way, wage, week, six, five, packed = fa
     best,
     own, // 상여금을 넣기 앞의 한 시간 값
     hour,
+    total, // 한 주에 일하기로 한 시간(분)
     one, // 하루치로 본 시간(분)
     month, // 월급에 들어 있는 한 달 시간
+    normal, // 그 가운데 한 주 40시간까지의 것. 상여금과 식대를 나누는 시간이다
     pay,
     until: moveDay(last, 14), // 퇴직한 날부터 14일. 고용노동부는 퇴직한 날을 첫날로 센다
     years,

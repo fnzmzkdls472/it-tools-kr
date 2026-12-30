@@ -1,7 +1,7 @@
-// 신고할 때 적을 숫자와 내는 날. 급여대장에 적은 것을 더해서 만들고, 화면은 모른다. 신고를 대신 하지는 않는다
+// 신고할 때 적을 숫자와 내는 날. 급여대장에 적은 것과 보낸 것으로 적은 퇴직금을 더해서 만들고, 화면은 모른다. 신고를 대신 하지는 않는다
 // 내는 날: 원천세 소득세법 제128조, 간이지급명세서 제164조의3, 지방소득세 지방세법 제103조의13, 건강보험 국민건강보험법 제8조와 제9조,
 //   국민연금 국민연금법 시행규칙 제6조, 고용보험과 산재보험 보험료징수법 제16조의10. 쉬는 날이면 그다음 날이다(국세기본법 제5조, 민법 제161조)
-// 적을 금액: 원천징수이행상황신고서와 간이지급명세서의 작성방법(소득세법 시행규칙 별지 제21호서식, 제24호의4서식)
+// 적을 금액: 원천징수이행상황신고서와 간이지급명세서의 작성방법(소득세법 시행규칙 별지 제21호서식, 제24호의4서식). 퇴직금의 귀속연월은 그만둔 달이다(소득세법 시행령 제50조 제2항)
 import { moveDay, moveMonth, weekday } from '../core/day.js';
 import { isRed } from '../core/holidays.js';
 import { at, isIn, lastDay, monthOf, reckon } from './model.js';
@@ -57,30 +57,50 @@ function sumsOf(rows, many) {
   };
 }
 
-// ---- 원천세와 지방소득세. 일한 달이 다르면 신고서도 따로 낸다. 반년마다 내면 준 날로 묶는다
-// work 는 근로소득(A01), free 는 사업소득(A25). 인원은 반년치면 A01 은 마지막 달의 사람 수, A25 는 같은 분을 한 번만 센 수다
-function taxes(months, half, day) {
-  const groups = half ? grouped(months, x => halfOf(x.payday)) : months.map(x => [x.month, [x]]);
-  return groups.flatMap(([name, list]) => {
+// ---- 원천세와 지방소득세. 귀속연월과 지급연월이 모두 같은 것끼리 한 번에 낸다. 반년마다 내면 준 날로 묶는다
+// 묶음은 { name, from 귀속연월, to 지급연월, list 급여가 있는 달들, quits 보낸 퇴직금들 }
+function bundles(months, quits, half) {
+  if (half) {
+    const names = new Set([...months.map(x => x.payday), ...quits.map(x => x.at)].map(halfOf));
+    return [...names].map((name) => {
+      const [from, to] = halfMonths(name);
+      return { name, from, to, list: months.filter(x => halfOf(x.payday) === name), quits: quits.filter(x => halfOf(x.at) === name) };
+    });
+  }
+  const groups = months.map(x => ({ name: x.month, from: x.month, to: monthIn(x.payday), list: [x], quits: [] }));
+  quits.forEach((one) => {
+    const [from, to] = [monthIn(one.person.last), monthIn(one.at)];
+    const found = groups.find(x => x.from === from && x.to === to);
+    found ? found.quits.push(one) : groups.push({ name: `${from}+${to}`, from, to, list: [], quits: [one] });
+  });
+  return groups;
+}
+
+// work 는 근로소득(A01), quit 는 퇴직소득(A22), free 는 사업소득(A25). 인원은 반년치면 A01 은 마지막 달의 사람 수, 나머지는 같은 분을 한 번만 센 수다
+function taxes(data, months, day) {
+  const { half, people } = data;
+  const quits = people.filter(({ last, quit: { sent } = {} }) => last && sent && sent.won > 0 && sent.at >= `${FIRST}-01`).map(person => ({ person, ...person.quit.sent }));
+  return bundles(months, quits, half).flatMap(({ name, from, to, list, quits }) => {
     const pick = (test) => {
       const some = list.map(x => x.rows.filter(test)).filter(rows => rows.length);
       return some.length > 0 && { some, rows: some.flat() };
     };
     const [staff, free] = [pick(x => !isFree(x)), pick(isFree)];
-    const [from, to] = half ? halfMonths(name) : [name, monthIn(list[0].payday)];
     const job = {
-      due: half ? tenth(to) : tenth(monthIn(list[0].payday)),
-      ready: half ? day > lastDay(to) : list[0].ready,
-      from, // 귀속연월
-      to, // 지급연월
+      due: tenth(to),
+      ready: half ? day > lastDay(to) : list.length ? list[0].ready : quits.every(x => x.at <= day),
+      from,
+      to,
       half,
       months: list.map(x => x.month),
-      payday: list[0].payday,
+      payday: list[0]?.payday,
       rows: list.flatMap(x => x.rows),
+      quits,
       work: staff && { ...sumsOf(staff.rows, staff.some[staff.some.length - 1].length), plain: new Set(staff.rows.filter(x => x.now.kind === 'none').map(x => x.person)).size },
+      quit: quits.length > 0 && { many: quits.length, gross: total(quits, x => x.won), tax: total(quits, x => x.tax), local: total(quits, x => x.local) },
       free: free && sumsOf(free.rows, new Set(free.rows.map(x => x.person)).size),
     };
-    const parts = [job.work, job.free].filter(Boolean);
+    const parts = [job.work, job.quit, job.free].filter(Boolean);
     const [gross, tax, local] = ['gross', 'tax', 'local'].map(key => total(parts, x => x[key]));
     return [
       { ...job, kind: 'tax', key: `tax:${name}`, won: gross, tax },
@@ -176,7 +196,7 @@ const ORDER = ['tax', 'local', 'slip', 'free', 'came', 'gone'];
 export function filings(data, day) {
   const months = paidMonths(data, day);
   return [
-    ...taxes(months, data.half, day),
+    ...taxes(data, months, day),
     ...slips(months, x => !isFree(x), ({ month, payday }) => countedIn(month, payday), 'slip', staffLine),
     ...slips(months, isFree, ({ payday }) => monthIn(payday), 'free', freeLine),
     ...came(data, day),

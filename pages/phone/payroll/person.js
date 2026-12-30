@@ -1,5 +1,5 @@
 // 한 분과 정한 것: 시급이나 월급, 나오는 요일, 떼는 돈, 계좌. 적는 대로 저장된다
-import { back, button, choice, dayField, field, finish, forget, h, longInput, textInput } from '../core/ui.js';
+import { back, button, choice, dayField, field, finish, forget, go, h, longInput, textInput } from '../core/ui.js';
 import { timeField } from '../../wage/calendar.js';
 import { readTime, short, timeText } from '../../wage/month.js';
 import { cutSay } from '../../wage/words.js';
@@ -153,6 +153,7 @@ export function person({ id, fresh = false }) {
     return { row, wipe };
   };
   const [from, to] = [edge('first', '처음 나온 날'), edge('last', '마지막 날')];
+  const left = button('button.btn.line', '퇴직금과 그만둘 때 할 일', () => go('quit', { id }));
 
   function show() {
     const terms = now();
@@ -174,7 +175,7 @@ export function person({ id, fresh = false }) {
     told.say(`공단에 신고한 한 달 급여입니다. 비워 두면 ${terms.way === 'hour' && total(terms.hours) ? `한 달 평균인 ${won(all.usual)}` : terms.way === 'month' ? '월급' : '그달 급여'}으로 계산합니다.`);
     family.hidden = kids.hidden = terms.cut === 'free' || terms.cut === 'none';
     from.wipe.hidden = !a;
-    to.wipe.hidden = !b;
+    to.wipe.hidden = left.hidden = !b;
   }
 
   const view = screen(fresh ? '직원 적기' : ['약속 고치기', ' ', h('small.mine', called(one))], '',
@@ -185,7 +186,7 @@ export function person({ id, fresh = false }) {
     h('div.block', cuts),
     h('details.p-fold', { open: Boolean(some) }, h('summary', '식대, 가족 수, 신고한 급여'), h('div.block', meal, family, kids, told, offs)),
     h('div.block', field('은행과 계좌', longInput(one.bank, { maxLength: MAX.bank, placeholder: '예: 가나은행 000-0000-0000 이하늘', oninput: ({ target }) => editPerson(id, { bank: target.value.trim() }) }), { hint: '이체할 때 눌러서 복사합니다. 비워 두어도 됩니다.' })),
-    h('details.p-fold', { open: Boolean(one.first || one.last) }, h('summary', '처음 나온 날, 마지막 날'), h('div.block', from.row, from.wipe, to.row, to.wipe)),
+    h('details.p-fold', { open: Boolean(one.first || one.last) }, h('summary', '처음 나온 날, 마지막 날'), h('div.block', from.row, from.wipe, to.row, to.wipe), left),
     !fresh && button('button.btn.del', '이분을 지우기', () => remove(personOf(id))),
     !fresh && h('p.small', '그만둔 분은 지우지 말고 마지막 날을 적어 두세요. 급여대장은 3년 동안 두어야 합니다.'),
     h('div.dock', button('button.btn', fresh ? '다음: 달력 보기' : '달력으로', () => {

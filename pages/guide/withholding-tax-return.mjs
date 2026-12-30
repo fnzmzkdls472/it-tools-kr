@@ -81,7 +81,7 @@ ${table(['소득', '과세표준(소득세)', '지방소득세'], [['근로소�
     {
       id: 'tool',
       h2: '칸에 적을 숫자를 뽑아 주는 급여대장',
-      html: `<p><a href="/phone/payroll">휴대폰 급여대장</a>에 급여를 적어 두면 '신고할 때 적을 것'에 위의 숫자가 나옵니다. 내는 날이 빠른 것부터 보이고, 숫자를 누르면 그 숫자만 복사됩니다. 간이지급명세서와 4대보험 취득·상실 신고에 적을 것도 나옵니다. 신고가 저절로 되지는 않으니 홈택스에서 직접 하세요.</p>
+      html: `<p><a href="/phone/payroll">휴대폰 급여대장</a>에 급여를 적어 두면 '신고할 때 적을 것'에 위의 숫자가 나옵니다. 내는 날이 빠른 것부터 보이고, 숫자를 누르면 그 숫자만 복사됩니다. 간이지급명세서와 4대보험 취득·상실 신고에 적을 것도 나옵니다. 그만둔 분의 퇴직금은 보낸 날을 적으면 퇴직소득(A22)에 들어갑니다. 신고가 저절로 되지는 않으니 홈택스에서 직접 하세요.</p>
 <p>직원과 프리랜서를 더해 ${LIMIT}</p>
 <figure class="seen"><img src="img/report-list.webp" width="390" height="680" alt="신고할 때 적을 것 화면. ${korean(taxDue(paidIn))}까지 원천세와 지방소득세, ${korean(slipDue(paidIn))}까지 간이지급명세서가 내는 날 차례로 보인다" loading="lazy"><img src="img/report-tax.webp" width="390" height="680" alt="원천세 신고 화면. 근로소득 간이세액 A01에 인원 ${staff.many}명, 총지급액 ${won(staff.gross)}, 소득세 ${won(staff.tax)}이, 사업소득 매월징수 A25에 인원 ${free.many}명, 총지급액 ${won(free.gross)}, 소득세 ${won(free.tax)}이 나온다" loading="lazy"><figcaption>위의 지어낸 가게를 급여대장에 적은 화면입니다.</figcaption></figure>`,
     },

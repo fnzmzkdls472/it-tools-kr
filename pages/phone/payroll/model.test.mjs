@@ -234,6 +234,36 @@ describe('적고 지우기, 읽어 오기', () => {
     expect(clean({ ...data, foot: 0 }).foot).toBe(true);
   });
 
+  it('그만둘 때의 것은 적은 것만 남기고, 전에 저장한 분에게는 빈자리를 만든다', () => {
+    const quit = {
+      paid: { '2026-11-01': 0, '2026-12-01': 2500000 },
+      also: ['2027-01|배달 수당|300000'],
+      bonus: 1000000,
+      leave: 300000,
+      loose: true,
+      small: true,
+      week: 1200,
+      to: 'bank',
+      bank: '가나은행 000-0000',
+      sent: { at: '2027-02-03', won: 2990000, irp: true, tax: 0, local: 0 },
+    };
+    const kept = quit => clean({ people: [{ ...person('정바다'), quit }] }).people[0].quit;
+    expect(kept(JSON.parse(JSON.stringify(quit)))).toEqual(quit);
+    expect([kept(undefined), kept(null), kept('x'), kept({ paid: {}, also: [], bonus: 0, loose: false, to: '', bank: '', sent: null })]).toEqual([{}, {}, {}, {}]);
+    expect(kept({
+      paid: { '2026-11': 5, '2026-11-01': -1, '2026-12-01': 1.6, '2027-02-30': 7 },
+      also: ['아무 글', 3, '2027-01|', `2027-01|${'가'.repeat(60)}|1`],
+      bonus: -5,
+      leave: 'x',
+      week: 99999,
+      to: 'cash',
+      bank: 7,
+      sent: { at: '2027-02-30', won: 5 },
+    })).toEqual({ paid: { '2026-12-01': 2 }, also: ['2027-01|'] });
+    expect(kept({ sent: { at: '2027-02-03', won: 'x', irp: 1, tax: -3 } })).toEqual({ sent: { at: '2027-02-03', won: 0, irp: false, tax: 0, local: 0 } });
+    expect(newPerson({}).quit).toEqual({});
+  });
+
   it('못 읽는 것은 빼고, 모르는 값은 처음 값으로 채운다', () => {
     const data = clean({
       shop: 3,

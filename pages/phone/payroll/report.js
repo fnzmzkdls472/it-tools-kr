@@ -1,11 +1,11 @@
 // 신고할 때 적을 것: 내는 날이 빠른 것부터 보여 주고, 하나를 누르면 신고서에 적을 차례대로 숫자가 나온다. 여기서 신고가 되지는 않는다
-import { dayWord, full, korean, moveDay, today, weekday } from '../core/day.js';
+import { dayWord, full, korean, moveDay, today } from '../core/day.js';
 import { eul } from '../core/josa.js';
 import { copy } from '../core/send.js';
 import { back, button, go, h, refresh, toast } from '../core/ui.js';
 import { short } from '../../wage/month.js';
 import { filings, opened, sorted } from './filing.js';
-import { called, copyButton, gone, link, mine, monthText, nameOf, screen, tell, tick, won } from './parts.js';
+import { bigWon, called, copyButton, gone, link, mine, monthText, nameOf, screen, tel, tell, tick, until, won } from './parts.js';
 import { edit, store } from './state.js';
 
 const HOME = ['홈택스', 'https://hometax.go.kr'];
@@ -21,33 +21,41 @@ const KINDS = {
 const COVER = { pension: '국민연금', health: '건강보험', job: '고용보험' };
 
 const digits = day => day.replace(/-/g, '');
-const until = day => `${korean(day)} ${weekday(day)}요일까지`;
 const monthsText = list => (list.length > 2 ? `${nameOf(list[0])}부터 ${nameOf(list[list.length - 1])}까지` : list.map(nameOf).join('과 '));
 const names = list => [...new Set(list.map(x => called(x.person)))].join(', ');
 const people = rows => new Set(rows.map(x => x.person)).size;
 
 // 무엇에 대한 신고인지: '12월 급여 3명'
-function about({ kind, half, old, from, to, months, rows, lines, person, lost }) {
+function about({ kind, half, old, from, to, months, rows, lines, quits = [], person, lost }) {
   if (person) {
     return `${called(person)}, ${kind === 'came' ? `${korean(person.first)}에 처음 나옴` : `${korean(moveDay(lost, -1))}까지 나옴`}`;
   }
-  const many = `${people(rows ?? lines)}명`;
-  return half ? `${monthText(from)}부터 ${nameOf(to)}까지 준 급여 ${many}` : old ? `2026년 하반기에 준 급여 ${many}` : `${monthsText(months)} 급여 ${many}`;
+  const many = people(rows ?? lines);
+  const pay = many > 0 && (half ? `${monthText(from)}부터 ${nameOf(to)}까지 준 급여 ${many}명` : old ? `2026년 하반기에 준 급여 ${many}명` : `${monthsText(months)} 급여 ${many}명`);
+  return [pay, quits.length > 0 && `${names(quits)} 퇴직금`].filter(Boolean).join(', ');
 }
 
 // ---- 신고서에 적을 차례대로 [{ title, name 사장님이 적은 이름인지, rows: [[칸 이름, 보일 글, 복사할 글]] }]
 const money = (name, n) => [name, won(n), String(n)];
 const count = n => ['인원', `${n}명`, String(n)];
 
+function periodOf({ half, months, from, to }) {
+  return [
+    ['귀속연월', `${monthText(from)} (${half ? '반년의 첫 달' : months.length ? '일한 달' : '그만둔 달'})`],
+    ['지급연월', `${monthText(to)} (${half ? '반년의 마지막 달' : '준 달'})`],
+  ];
+}
+
 const PARTS = {
-  tax: ({ half, from, to, work, free }) => [
-    { rows: [['귀속연월', `${monthText(from)} (${half ? '반년의 첫 달' : '일한 달'})`], ['지급연월', `${monthText(to)} (${half ? '반년의 마지막 달' : '준 달'})`]] },
+  tax: ({ half, months, from, to, work, quit, free }) => [
+    { rows: periodOf({ half, months, from, to }) },
     work && { title: '근로소득, 간이세액 (A01)', rows: [count(work.many), money('총지급액', work.gross), money('소득세', work.tax)] },
+    quit && { title: '퇴직소득, 그 외 (A22)', rows: [count(quit.many), money('총지급액', quit.gross), money('소득세', quit.tax)] },
     free && { title: '사업소득, 매월징수 (A25)', rows: [count(free.many), money('총지급액', free.gross), money('소득세', free.tax)] },
   ],
-  local: ({ half, from, to, work, free }) => [
-    { rows: [['귀속연월', `${monthText(from)} (${half ? '반년의 첫 달' : '일한 달'})`], ['지급연월', `${monthText(to)} (${half ? '반년의 마지막 달' : '준 달'})`]] },
-    ...[['근로소득', work], ['사업소득', free]].map(([title, sums]) => sums && sums.tax > 0 && { title, rows: [count(sums.many), money('과세표준 (소득세)', sums.tax), money('지방소득세', sums.local)] }),
+  local: ({ half, months, from, to, work, quit, free }) => [
+    { rows: periodOf({ half, months, from, to }) },
+    ...[['근로소득', work], ['퇴직소득', quit], ['사업소득', free]].map(([title, sums]) => sums && sums.tax > 0 && { title, rows: [count(sums.many), money('과세표준 (소득세)', sums.tax), money('지방소득세', sums.local)] }),
   ],
   slip: ({ old, to, many, won: all, lines }) => [
     { rows: [old ? ['지급 기간', '2026년 하반기'] : ['지급연월', monthText(to)], ['사람 수', `${many}명`], ['급여 합계', won(all)]] },
@@ -112,12 +120,14 @@ const GUIDE = { tax: 'withholding-tax-return', local: 'withholding-tax-return#lo
 const plainText = many => `아무것도 떼지 않는 것으로 고른 ${many}명도 들어 있습니다. 일용직으로 따로 신고하는 분이면 빼고 적으세요.`;
 
 const NOTES = {
-  tax: ({ half, months, payday, rows, work, tax }) => {
+  tax: ({ half, months, payday, rows, quits, work, tax }) => {
     const left = rows.filter(({ person: { last }, now }) => now.kind !== 'free' && now.kind !== 'none' && last && last.slice(0, 7) === now.month);
     const other = rows.filter(({ entry }) => !half && entry.paid && entry.paid.at.slice(0, 7) !== payday.slice(0, 7));
     return [
       tax === 0 && '낼 세금이 0원이어도 신고는 합니다. 지방소득세는 낼 돈이 없습니다.',
-      half && `${monthsText(months)}의 급여를 더했습니다. 급여대장에 적지 않은 달이 있으면 더해서 적으세요.`,
+      half && months.length > 0 && `${monthsText(months)}의 급여를 더했습니다. 급여대장에 적지 않은 달이 있으면 더해서 적으세요.`,
+      !half && !months.length && '퇴직금은 그만둔 달과 보낸 달이 급여와 다르면 신고서를 따로 냅니다.',
+      quits.some(x => x.irp) && 'IRP 계좌로 보낸 퇴직금은 소득세를 0원으로 적습니다. 사람 수와 금액은 적습니다.',
       work && work.meal > 0 && `총지급액에는 세금을 떼지 않는 식대 ${won(work.meal)}도 들어 있습니다.`,
       work && work.plain > 0 && plainText(work.plain),
       left.length > 0 && `그만둔 분(${names(left)})은 마지막 급여를 줄 때 연말정산도 합니다. 그 금액(중도퇴사 A02)은 여기에 없습니다.`,
@@ -144,7 +154,6 @@ const NOTES = {
     months.length > 0 && `보수총액은 급여대장에 적은 ${monthsText(months)} 급여를 더한 것입니다. 식대는 뺐습니다.${whole ? '' : ' 그 앞에 준 급여가 있으면 더해서 적으세요.'}`,
   ],
 };
-const tel = number => h('a.p-tel', { href: `tel:${number}` }, number); // 누르면 전화가 걸린다
 const askTax = () => ['세금은 국번 없이 ', tel('126'), '에 물어보세요.'];
 const askFour = () => ['국민연금 ', tel('1355'), ', 건강보험 ', tel('1577-1000'), ', 고용보험과 산재보험 ', tel('1588-0075'), '에 물어보세요.'];
 const ASK = { local: () => ['지방소득세는 가게가 있는 시·군·구청에 물어보세요.'], came: askFour, gone: askFour };
@@ -196,7 +205,7 @@ export function report({ key }) {
       h('p', h('b', `${korean(done.at)}에 신고한 것으로 적은 뒤에 금액이 바뀌었습니다. `), `그때는 ${sums.map((x, i) => `${x} ${won([done.won, done.tax][i])}`).join(', ')}이었습니다. 이미 신고했으면 고쳐서 다시 내야 할 수 있습니다.`)),
     h('div.block',
       partsOf(job).map(({ title, name: own, rows }) => [title && h('h2.p-part', own ? mine(title) : title), rows.map(row)]).flat(2),
-      pay && h('dl.total', h('dt', pay[0]), h('dd', won(pay[1])))),
+      pay && h('dl.total', h('dt', pay[0]), h('dd', bigWon(pay[1])))),
     area,
     notes.map(text => h('p.small', text)),
     h('p.small', PATH[kind], GUIDE[kind] && [' ', h('a', { href: `/guide/${GUIDE[kind]}` }, '적는 법 자세히 보기')]),
@@ -260,10 +269,10 @@ export function reports() {
     h('p.small', '직원이 20명을 넘지 않는 가게가 세무서에 신청해 승인받았을 때만 고르세요.'),
     h('div.more',
       link('가게와 급여 주는 날', `지금은 ${next ? '다음 달' : '같은 달'} ${day === 31 ? '마지막 날' : `${day}일`}입니다. 준 달에 따라 신고하는 달이 달라집니다`, () => go('shop'))),
-    h('p.small', '새로 온 분은 처음 나온 날을, 그만둔 분은 마지막 날을 적으면 4대보험 신고도 나옵니다. 직원의 \'약속 고치기\'에서 적습니다.'),
+    h('p.small', '새로 온 분은 처음 나온 날을, 그만둔 분은 마지막 날을 적으면 4대보험 신고도 나옵니다. 직원의 \'약속 고치기\'에서 적습니다. 퇴직금은 보낸 날을 적으면 원천세에 들어갑니다.'),
     h('details.p-fold', h('summary', '여기에 없는 신고'), h('ul.p-list',
       h('li', '연말정산: 2월분 급여를 줄 때와 직원이 그만둘 때'),
-      h('li', '근로소득 지급명세서: 해마다 3월 10일까지'),
+      h('li', '근로소득과 퇴직소득 지급명세서: 해마다 3월 10일까지'),
       h('li', '일용직: 일용근로소득 지급명세서와 근로내용 확인신고'),
       h('li', '사업장 신고: 직원을 처음 두었을 때'))),
     h('p.small', '내는 날이 토요일, 일요일, 공휴일이면 다음 날로 적었습니다. 세무 상담이 아닙니다. ', askTax()));

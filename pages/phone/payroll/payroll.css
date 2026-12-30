@@ -54,12 +54,14 @@
 .p-move ::placeholder{color:#6f6126;font-weight:400;opacity:1}
 .screen .p-drop{color:var(--red);font-size:15px;text-align:center}
 
-/* 급여가 나온 셈 */
-.p-sums{width:100%;margin-bottom:12px;border-collapse:collapse;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
-.p-sums td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
-.p-sums td+td{padding-left:12px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+/* 급여가 나온 셈. 글자를 키워서 이름과 금액이 한 줄에 다 들어가지 않으면 금액이 아랫줄로 내려간다 */
+.p-sums{display:block;margin-bottom:12px;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
+.p-sums tr{display:flex;flex-wrap:wrap;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.p-sums td{display:block;flex:1 1 8em;min-width:0;overflow-wrap:anywhere}
+.p-sums td+td{flex:none;margin-left:auto;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
 .p-sums small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
-.p-sums .all td{padding:10px;background:var(--wash);font-size:17px;font-weight:800}
+.p-sums .all{padding:10px;background:var(--wash);font-size:17px}
+.p-sums .all td{font-weight:800}
 .p-sums .all td:first-child{color:var(--blue)}
 
 /* 이체할 돈 */
