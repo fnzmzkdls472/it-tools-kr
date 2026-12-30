@@ -116,8 +116,8 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
   '/korean-salary-calculator': [
     { href: '/calc/part-time-pay', text: '알바 급여 계산기: 요일과 시간을 적으면 주휴수당과 떼는 돈까지' },
     { href: '/phone/payroll', text: '휴대폰 급여대장: 직원 급여를 달마다 계산하고 명세서 보내기' },
-    { href: '/excel/payslips', text: '급여대장 엑셀로 직원마다 임금명세서 만들기' },
     { href: '/excel/staff-pay', text: '출퇴근만 적으면 급여명세서까지 나오는 직원·알바 급여 엑셀 2027 (25,000원)' },
+    { href: '/excel/payslips', text: '급여대장 엑셀로 직원마다 임금명세서 만들기' },
     { href: '/calc/withholding', text: '프리랜서 3.3%, 2.2% 계산기' },
     { href: '/guide/part-time-monthly-pay', text: '알바 월급 표 2027: 주 15시간부터 40시간까지, 4대보험을 뗀 금액' },
     { href: '/guide/weekly-holiday-pay', text: '주휴수당 표 2027: 한 주 시간마다 얼마인지, 결근하면 어떻게 되는지' },
