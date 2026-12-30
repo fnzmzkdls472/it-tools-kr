@@ -9,8 +9,8 @@ import { exact, letterOf, linesOf } from '../../calc/severance-words.js';
 import { timeField } from '../../wage/calendar.js';
 import { readTime, short, timeText } from '../../wage/month.js';
 import { filings } from './filing.js';
-import { dueOf, lastPays, leaving, quitOf } from './leaving.js';
-import { MAX, edges, lastDay } from './model.js';
+import { dueOf, lastPays, leaving, quitOf, unsettled } from './leaving.js';
+import { MAX, edges, lastDay, reckon, settlement } from './model.js';
 import { bigWon, called, copyButton, doing, gone, link, mine, moneyRow, nameOf, redraw, screen, tel, tell, tick, until, won } from './parts.js';
 import { edit, editPerson, personOf, setMonth, store } from './state.js';
 
@@ -36,6 +36,16 @@ const WHY = {
 // 통장으로 바로 보내면 떼는 세금. IRP 계좌로 보내면 떼지 않는다
 const taxOf = (pay, years, irp) => (irp ? { tax: 0, local: 0 } : retireTax(pay, years));
 const isIrp = ({ saved, pay }) => (saved.to || (pay > PLAIN ? 'irp' : 'bank')) === 'irp';
+
+// 연말정산으로 가는 줄에 적을 말
+function settleText(person) {
+  const month = person.last.slice(0, 7);
+  const { settle } = reckon(store.data, person, month);
+  const { why, tax, local } = settlement(store.data, person);
+  const sum = settle ? settle.sum : tax + local;
+  const what = sum ? `${sum > 0 ? '더 뗄' : '돌려줄'} 세금 ${won(Math.abs(sum))}` : '돌려주거나 더 뗄 세금 없음';
+  return settle ? `${nameOf(month)} 급여에 넣음. ${what}` : why ? '올해 뗀 세금을 다시 계산합니다' : `${what}. 아직 넣지 않았습니다`;
+}
 
 // 세무사에게 보낼 글
 function report(person, r) {
@@ -181,7 +191,9 @@ export function quit({ id }) {
     const due = until(dueOf(r));
     const all = filings(store.data, now);
     const [lost, tax] = [all.find(x => x.key === `gone:${id}`), all.find(x => x.kind === 'tax' && x.quits.some(({ person }) => person.id === id))];
+    const person = personOf(id);
     jobs.replaceChildren(...[
+      (unsettled(store.data, person) || reckon(store.data, person, person.last.slice(0, 7)).settle) && link('연말정산', settleText(person), () => go('settle', { id })),
       ...lastPays(store.data, personOf(id)).map(x => link(`${nameOf(x.month)} 급여`, x.paid
         ? `${korean(x.paid.at)}에 이체함${x.rest > 0 ? `, 더 보낼 돈 ${won(x.rest)}` : ''}`
         : `${won(x.net)}. ${x.late ? `급여 주는 날은 ${korean(x.payday)}이지만 ${due} 보냅니다` : `급여 주는 날 ${korean(x.payday)}`}`, () => {
@@ -269,7 +281,6 @@ export function quit({ id }) {
       done?.won > 0 && `${korean(lastDay(month))}까지 퇴직소득 원천징수영수증을 직원에게 줍니다.`,
       done?.won > 0 && done.irp && '은행이나 증권사에도 지급명세서를 바로 보냅니다(소득세법 시행령 제202조의3).',
       ok && !done && '퇴직금을 보낸 날을 적으면 원천세 신고에 적을 숫자도 나옵니다.',
-      r.why !== 'free' && '마지막 급여를 줄 때 하는 연말정산은 여기에 없습니다.',
     ].filter(Boolean).join(' ');
     after.hidden = !after.textContent;
   }

@@ -7,6 +7,7 @@ import { readTime, short, timeText } from '../../wage/month.js';
 import { linesOf } from '../../wage/words.js';
 import { LINES, MANY, MAX, at, edges, entryOf, isIn, join, reckon, takesOf } from './model.js';
 import { DAYS, bigWon, called, doing, doneText, gone, link, moneyRow, monthNav, nameOf, redraw, screen, termsText, won } from './parts.js';
+import { settleTip } from './settle.js';
 import { paperName } from './slip.js';
 import { editPerson, month, personOf, setMonth, store, write } from './state.js';
 
@@ -153,11 +154,18 @@ export function who({ id }) {
       h('span', `떼기 전 ${won(gross)}`),
       out.boss > 0 && h('span', `사장님이 낼 보험료 ${won(out.boss)}`),
     ].filter(Boolean));
+    const tip = settleTip(personOf(id), when);
     notes.replaceChildren(...[
       sent && h('p.small', `${doneText('명세서', sent)}. ${sent.won === now.net ? '' : `그 뒤에 금액이 달라졌습니다(그때 ${won(sent.won)}). 다시 보내세요.`}`),
       paid && h('p.small', `${korean(paid.at)}에 이체함. ${paid.won === now.net ? '' : `그 뒤에 금액이 달라졌습니다(그때 ${won(paid.won)}).`}`),
       now.net < 0 && h('p.notice', '뺄 돈이 급여보다 많습니다.'),
-      personOf(id).last.startsWith(when) && h('p.small', `${korean(personOf(id).last)}까지 나옵니다. `, button('button', '퇴직금과 그만둘 때 할 일', () => go('quit', { id }))),
+      ...personOf(id).last.startsWith(when)
+        ? [
+            h('p.small', `${korean(personOf(id).last)}까지 나옵니다. `, button('button', '퇴직금과 그만둘 때 할 일', () => go('quit', { id }))),
+            now.settle && h('p.small', now.settle.sum ? `연말정산으로 ${now.settle.sum > 0 ? '더 뗄' : '돌려줄'} 세금 ${won(Math.abs(now.settle.sum))}을 넣었습니다. ` : '연말정산을 했습니다. 돌려주거나 더 뗄 세금은 없습니다. ', button('button', '연말정산 보기', () => go('settle', { id }))),
+          ]
+        : [],
+      tip && h('div.notice.tip', h('p', tip)),
     ].filter(Boolean));
     days && days.draw();
     night.hidden = !now.five || terms.way === 'sum';

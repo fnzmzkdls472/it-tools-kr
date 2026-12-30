@@ -15,9 +15,13 @@ const add = list => list.reduce((a, b) => a + b, 0);
 // 이달에만 더 주거나 뺄 돈. 금액 하나이거나, 이름을 적은 것들 [{ what, won }] 이다
 const named = (x, what) => (Array.isArray(x) ? x : [{ what, won: x }]).filter(one => one.won > 0).map(one => ({ ...one, what: one.what || what }));
 
+// 마지막 급여에 넣은 연말정산. 뗀 돈으로 적으니 돌려주는 것은 0보다 작다
+const again = ({ tax, local }) => [['연말정산 소득세', tax], ['연말정산 지방소득세', local]].filter(([, n]) => n);
+
 // 급여가 나온 셈. [이름, 어떻게 나왔는지, 금액, 합계인지]
 // way: 'hour' 시급, 'month' 월급, 'sum' 금액을 직접 적음. part: 달의 일부만 다녔으면 [다닌 날, 그달의 날]. fix: 고지서 금액으로 고친 것 { pension: 금액 }
-export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, taxed, told, out, fix = {}, kind, rate, late, family, net }) {
+// settle: 그만두는 달의 급여에 넣은 연말정산 { tax, local, sum } (돌려주는 것은 0보다 작다). 휴대폰 급여대장에만 있다
+export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, taxed, told, out, fix = {}, settle, kind, rate, late, family, net }) {
   const rates = YEARS[year];
   const cut = (key, name, how) => out[key] > 0 && [name, key in fix ? '고지서 금액으로 고친 것' : how, -out[key]];
   const tax = kind === 'free'
@@ -37,6 +41,8 @@ export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly,
     late && kind === 'all' && !out.pension && !out.health && ['국민연금, 건강보험', '1일이 지나서 처음 나온 달에는 떼지 않습니다', 0],
     cut('job', '고용보험', `${meal ? '식대를 뺀 ' : ''}이달 급여의 ${percent(rates.job)}`),
     ...tax,
+    ...settle ? again(settle).map(([name, n]) => [name, n > 0 ? '그동안 뗀 세금이 낼 세금보다 적어서 더 뗍니다' : '그동안 뗀 세금이 낼 세금보다 많아서 돌려줍니다', -n]) : [],
+    settle && !settle.tax && !settle.local && ['연말정산', '더 떼거나 돌려줄 세금이 없습니다', 0],
     ...named(minus, '미리 준 돈').map(x => [x.what, '', -x.won]),
     [`${nameOf(month)} 실수령액`, '', net, true],
   ].filter(Boolean);
@@ -92,7 +98,7 @@ export function lowWage({ wage, year, packed, who: { hours, split } }) {
 
 // 급여명세서 한 장에 적을 것(payslip/draw.js 의 모양). who: { name, shop, payday }, foot: 맨 아래 작은 글씨를 누르면 열릴 곳. false 면 넣지 않는다
 // 월급이면 one 은 한 시간 몫(통상시급), full 은 월급에 들어 있는 한 달 시간이다
-export function slipOf({ month, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, out, net, night, wage, packed, one, full }, { name, shop, payday, foot = '/calc/part-time-pay', example = false }) {
+export function slipOf({ month, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, out, settle, net, night, wage, packed, one, full }, { name, shop, payday, foot = '/calc/part-time-pay', example = false }) {
   const takes = named(minus, '미리 준 돈');
   const extra = items.some(x => x.key !== 'base');
   return {
@@ -102,13 +108,16 @@ export function slipOf({ month, way = 'hour', items, sums, meal, monthly, part, 
     firm: shop,
     facts: [['성명', name], way !== 'sum' && [way === 'month' ? '월급' : '시급', won(wage)]].filter(Boolean),
     earn: [...items.map(x => [x.name, x.won]), ['식대', meal], ...named(plus, '그 밖의 급여').map(x => [x.what, x.won])].filter(([, n]) => n),
-    cut: [['국민연금', out.pension], ['건강보험', out.health], ['장기요양보험', out.care], ['고용보험', out.job], ['소득세', out.tax], ['지방소득세', out.local], ...takes.map(x => [x.what, x.won])].filter(([, n]) => n),
+    cut: [['국민연금', out.pension], ['건강보험', out.health], ['장기요양보험', out.care], ['고용보험', out.job], ['소득세', out.tax], ['지방소득세', out.local], ...settle ? again(settle) : [], ...takes.map(x => [x.what, x.won])].filter(([, n]) => n),
     gross,
-    cuts: out.sum + add(takes.map(x => x.won)),
+    cuts: out.sum + (settle?.sum ?? 0) + add(takes.map(x => x.won)),
     net,
     work: [['근무일수', sums.days && `${sums.days}일`], ...[['일한 시간', sums.work], ['연장', sums.over], ['더 일한 시간', sums.more], ['야간', night], ['휴일', sums.red1 + sums.red2]].map(([x, n]) => [x, n && timeText(n)])].filter(([, n]) => n).map(x => x.join(' ')),
     ways: [...items.filter(x => x.won && x.way).map(x => [x.name, x.way, x.won]), ...(meal && part ? [['식대', `${won(monthly)} × ${part[0]}일 ÷ ${part[1]}일`, meal]] : [])],
-    note: way === 'month' ? (extra ? `한 시간 몫(통상시급) ${won(one)}은 ${monthly ? '월급과 식대를 더해' : '월급을'} 한 달 ${full}시간으로 나눈 것입니다.` : '') : packed ? '시급에 주휴수당이 들어 있습니다.' : '',
+    note: [
+      way === 'month' ? extra && `한 시간 몫(통상시급) ${won(one)}은 ${monthly ? '월급과 식대를 더해' : '월급을'} 한 달 ${full}시간으로 나눈 것입니다.` : packed && '시급에 주휴수당이 들어 있습니다.',
+      settle?.sum && `그동안 뗀 세금이 낼 세금보다 ${settle.sum < 0 ? `많아서 ${won(-settle.sum)}을 돌려줍니다` : `적어서 ${won(settle.sum)}을 더 뗍니다`}(연말정산).`,
+    ].filter(Boolean).join(' '),
     foot,
     example,
   };

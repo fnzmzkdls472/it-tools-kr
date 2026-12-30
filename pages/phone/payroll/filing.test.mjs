@@ -144,6 +144,79 @@ describe('보낸 퇴직금', () => {
   });
 });
 
+describe('그만둔 분의 연말정산', () => {
+  // 이하늘은 6월에 그만두면서 181,600원과 18,160원을 돌려받는다(model.test.mjs). 한여름은 계속 다닌다. 두 분 모두 달마다 35,600원과 3,560원을 뗀다
+  const sky = (settle = true, more = {}) => one('이하늘', { way: 'month', pay: 2500000, meal: 200000, hours: FULL }, { first: '2024-03-04', last: '2027-06-30', quit: { settle }, ...more });
+  const summer = one('한여름', { way: 'month', pay: 2500000, hours: FULL }, { first: '2024-03-04' });
+  const list = (settle, more = {}, day = '2027-12-05') => filings(shop([sky(settle, more.sky), summer], more), day);
+  const flow = (some, key) => find(some, key).flow;
+
+  it('A02에 사람 수와 그해에 준 급여, 돌려준 세금을 적는다. 마지막 급여는 A01에 그대로 있다', () => {
+    const june = find(list(), 'tax:2027-06');
+    expect(june.work).toMatchObject({ many: 2, gross: 5200000, tax: 71200, local: 7120 });
+    expect(june.leave).toEqual({ many: 1, gross: 16200000, tax: -181600, local: -18160 });
+    expect(june.leavers.map(x => x.person.id)).toEqual(['이하늘']);
+    expect([june.won, june.tax]).toEqual([21400000, -110400]);
+    expect([find(list(false), 'tax:2027-06').leave, find(list(), 'tax:2027-05').leave]).toEqual([false, false]);
+  });
+
+  it('돌려준 소득세가 낼 것보다 많으면 다음 달에 낼 것에서 뺀다. 다 뺄 때까지 이어진다', () => {
+    const now = list();
+    expect(flow(now, 'tax:2027-05')).toEqual({ before: 0, again: false, back: 0, due: 35600 * 2, used: 0, over: 0, asked: false });
+    expect(flow(now, 'tax:2027-06')).toEqual({ before: 0, again: false, back: 110400, due: 0, used: 0, over: 110400, asked: false });
+    expect(['07', '08', '09', '10', '11'].map((x) => {
+      const { flow: { before, used, over }, tax } = find(now, `tax:2027-${x}`);
+      return [before, used, over, tax];
+    })).toEqual([[110400, 35600, 74800, -74800], [74800, 35600, 39200, -39200], [39200, 35600, 3600, -3600], [3600, 3600, 0, 32000], [0, 0, 0, 35600]]);
+  });
+
+  it('지방소득세는 뗀 것을 모두 적고, 돌려준 것은 따로 뺀다', () => {
+    const now = list();
+    expect(find(now, 'local:2027-06')).toMatchObject({ won: 71200, tax: -11040, flow: { before: 0, back: 18160, due: 7120, used: 7120, over: 11040 } });
+    expect(['07', '08', '09', '10', '11'].map(x => find(now, `local:2027-${x}`).tax)).toEqual([-7480, -3920, -360, 3200, 3560]);
+  });
+
+  it('환급을 신청하면 다음 달로 넘기지 않는다. 소득세와 지방소득세는 따로 고른다', () => {
+    const now = list(true, { asked: { 'tax:2027-06': true } });
+    expect(flow(now, 'tax:2027-06')).toMatchObject({ over: 110400, asked: true });
+    expect(find(now, 'tax:2027-07')).toMatchObject({ tax: 35600, flow: { before: 110400, again: true, used: 0, over: 0, asked: false } });
+    expect(flow(now, 'tax:2027-08')).toMatchObject({ before: 0, again: false });
+    expect(find(now, 'local:2027-07').tax).toBe(-7480);
+    expect(flow(list(true, { asked: { 'tax:2027-05': true } }), 'tax:2027-05').asked).toBe(false); // 남은 것이 없으면 신청할 것도 없다
+  });
+
+  it('더 뗀 세금은 함께 낸다. 더 떼거나 돌려줄 것이 없어도 A02에 적는다', () => {
+    const more = list({ tax: 32000, local: 3200 });
+    expect([find(more, 'tax:2027-06').tax, find(more, 'local:2027-06').tax]).toEqual([103200, 10320]);
+    expect(find(list({ tax: 0, local: 0 }), 'tax:2027-06')).toMatchObject({ tax: 71200, leave: { many: 1, gross: 16200000, tax: 0, local: 0 } });
+  });
+
+  it('함께 보낸 퇴직금의 세금에서도 뺀다', () => {
+    const now = list(true, { sky: { quit: { settle: true, sent: { at: '2027-07-10', won: 9038108, irp: false, tax: 96910, local: 9690 } } } });
+    expect(flow(now, 'tax:2027-06')).toMatchObject({ back: 110400, due: 96910, used: 96910, over: 13490 });
+    expect(flow(now, 'local:2027-06')).toMatchObject({ back: 18160, due: 16810, used: 16810, over: 1350 });
+  });
+
+  it('반년마다 내면 반년치에서 뺀다', () => {
+    const now = list(true, { half: true }, '2028-01-05'); // 6월 급여는 7월에 주어서 하반기에 든다
+    expect(find(now, 'tax:2027h1').leave).toBe(false);
+    expect(find(now, 'tax:2027h2')).toMatchObject({ tax: 67600, work: { tax: 249200 }, leave: { many: 1, gross: 16200000, tax: -181600 }, flow: { back: 0, due: 67600, over: 0 } });
+    expect(find(now, 'local:2027h2')).toMatchObject({ tax: 6760, flow: { due: 24920, back: 18160, used: 18160, over: 0 } });
+  });
+
+  it('신고한 뒤에 넣거나 빼면 금액이 달라졌다고 알린다', () => {
+    const reported = { 'tax:2027-06': { at: '2027-07-05', won: 21400000, tax: -110400 } };
+    expect(['tax:2027-06'].flatMap(key => [find(list(true, { reported }), key).moved, find(list(false, { reported }), key).moved])).toEqual([false, true]);
+  });
+
+  it('마지막 달에 받은 급여가 없어도 연말정산을 넣었으면 신고할 것이 나온다', () => {
+    const now = shop([sum('최나무', {}, { first: '2024-03-04', last: '2027-02-01', quit: { settle: true } })]);
+    const data = wages(now, '2027-01', { 최나무: 3000000 });
+    expect(find(filings(data, '2027-03-05'), 'tax:2027-02')).toMatchObject({ work: false, leave: { many: 1, gross: 3000000, tax: -74350 }, tax: -74350, flow: { back: 74350 } });
+    expect(find(filings(data, '2027-03-05'), 'tax:2027-02').rows).toEqual([]);
+  });
+});
+
 describe('반년마다 내는 가게', () => {
   // 12월 급여를 1월 10일에, 5월 급여를 6월 10일에 준다
   function year() {
@@ -265,7 +338,7 @@ describe('신고한 것으로 적기', () => {
   it('저장된 것을 읽을 때 맞는 것만 남긴다', () => {
     expect(clean({ half: true, reported: { 'tax:2026-12': done, 'other:1': done, 'slip:': done, 'free:2027-01': { at: '언제', won: 1, tax: 1 }, 'gone:가': { at: '2027-02-05', won: 230000000, tax: -1 } } })).toMatchObject({
       half: true,
-      reported: { 'tax:2026-12': done, 'gone:가': { at: '2027-02-05', won: 230000000, tax: 0 } },
+      reported: { 'tax:2026-12': done, 'gone:가': { at: '2027-02-05', won: 230000000, tax: -1 } },
     });
     expect(Object.keys(clean({ reported: { 'other:1': done } }).reported)).toEqual([]);
     expect(clean({})).toMatchObject({ half: false, reported: {} });

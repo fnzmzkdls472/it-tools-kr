@@ -2,7 +2,7 @@
 // 급여대장에 적은 것으로 셈한 퇴직금. 금액은 급여 엑셀의 확인용 계산과 규정만 보고 따로 쓴 계산을 이어서 낸 것이다
 import { describe, expect, it } from 'vitest';
 import { quarter } from '../../calc/severance-calc.js';
-import { dueOf, lastPays, leaving, paidIn, quitOf } from './leaving.js';
+import { dueOf, lastPays, leaving, paidIn, quitOf, unsettled } from './leaving.js';
 import { empty, newPerson, newTerms, setEntry } from './model.js';
 
 const hours = (...list) => list.map(x => x * 60);
@@ -169,7 +169,15 @@ describe('마지막 급여', () => {
   });
 });
 
+it('연말정산을 넣어야 하는데 아직 넣지 않은 분을 찾는다', () => {
+  const left = person => unsettled(shop(person), person);
+  expect([left(full()), left(full({ quit: { settle: true } })), left(full({ quit: { settle: { tax: 0, local: 0 } } }))]).toEqual([true, false, false]);
+  const late = quit => one('최나무', { from: '2027-02' }, { last: '2027-03-31', quit }); // 1월 급여를 적어야 셈할 수 있는 분
+  expect([left(late({})), left(late({ settle: true })), left(late({ settle: true, before: { won: 0 } }))]).toEqual([true, true, false]);
+  expect(['free', 'none'].map(cut => left(one('강새봄', { cut }, { last: '2027-03-31' })))).toEqual([false, false]);
+});
+
 it('적어 두지 않은 것은 처음 값이다', () => {
-  expect(quitOf({})).toEqual({ paid: {}, also: [], bonus: 0, leave: 0, loose: false, small: false, week: 0, to: '', bank: '', sent: null });
+  expect(quitOf({})).toEqual({ paid: {}, also: [], bonus: 0, leave: 0, loose: false, small: false, week: 0, to: '', bank: '', sent: null, settle: false, before: {} });
   expect(quitOf({ quit: { bonus: 5 } }).bonus).toBe(5);
 });

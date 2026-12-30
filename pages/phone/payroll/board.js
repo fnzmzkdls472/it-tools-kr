@@ -5,7 +5,7 @@ import { button, go, h, jump, refresh } from '../core/ui.js';
 import { timeText } from '../../wage/month.js';
 import { clock } from './clock.js';
 import { hasRoom } from './gate.js';
-import { dueOf, lastPays, leaving } from './leaving.js';
+import { dueOf, lastPays, leaving, unsettled } from './leaving.js';
 import { isIn, monthOf, newPerson, newTerms, raise, since } from './model.js';
 import { plan } from './plan.js';
 import { reportWord } from './report.js';
@@ -79,7 +79,11 @@ function leavers(data) {
       lastPays(data, one).some(x => x.rest > 0) && '마지막 급여',
     ].filter(Boolean);
     const due = dueOf(one);
-    return left.length > 0 && link([mine(called(one)), ' 그만둘 때 할 일'], `${left.join(', ')}. ${korean(due)}${due < now ? '이 지났습니다' : '까지 보냅니다'}`, () => go('quit', { id: one.id }));
+    const text = [
+      left.length > 0 && `${left.join(', ')}. ${korean(due)}${due < now ? '이 지났습니다' : '까지 보냅니다'}`,
+      unsettled(data, one) && '연말정산을 아직 넣지 않았습니다',
+    ].filter(Boolean).join('. ');
+    return text && link([mine(called(one)), ' 그만둘 때 할 일'], text, () => go('quit', { id: one.id }));
   });
 }
 

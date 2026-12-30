@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { incomeTax } from '../../wage/rates.js';
 import { letterOf, linesOf, slipOf } from '../../wage/words.js';
-import { at, clean, crowd, edges, empty, entryOf, isBlank, isIn, join, monthFor, monthOf, newPerson, newTerms, paydayOf, raise, reckon, setEntry, since, usualCut, working } from './model.js';
+import { at, clean, crowd, edges, empty, entryOf, isBlank, isIn, join, monthFor, monthOf, newPerson, newTerms, paydayOf, raise, reckon, setEntry, settlement, since, usualCut, working, yearOf } from './model.js';
 
 const hours = (...list) => list.map(x => x * 60);
 const TTS = hours(0, 5, 0, 5, 0, 5, 0); // 화 목 토 다섯 시간
@@ -207,6 +207,93 @@ describe('최저임금보다 적은 분', () => {
   });
 });
 
+describe('그만두는 달의 연말정산', () => {
+  // 월급 250만 원이면 부양가족 1명의 간이세액이 35,600원과 3,560원이다. 여섯 달에 1,500만 원이고 한 해의 세금은 32,000원과 3,200원(calc/settle-calc.test.mjs)
+  const sky = (quit = {}, more = {}) => person('이하늘', { way: 'month', pay: 2500000, meal: 200000, hours: FULL }, { first: '2024-03-04', last: '2027-06-30', quit, ...more });
+  const last = (one, more) => reckon(shop([one], more), one, '2027-06');
+  const all = (one, more) => settlement(shop([one], more), one);
+  const months = (one, more) => yearOf(shop([one], more), one).list.map(x => x.month);
+
+  it('그해 1월부터 준 급여로 세금을 다시 셈해서 그동안 뗀 것과 견준다', () => {
+    expect(all(sky())).toMatchObject({ why: '', lack: null, gross: 16200000, taken: { tax: 213600, local: 21360 }, year: { pay: 15000000, due: 32000 }, tax: -181600, local: -18160 });
+    expect(months(sky())).toEqual(['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06']);
+  });
+
+  it('넣기로 했을 때만 마지막 급여에 들어간다. 다른 달과 다르게 해 보는 셈에는 넣지 않는다', () => {
+    const one = sky({ settle: true });
+    const [before, after] = [last(sky()), last(one)];
+    expect(before.settle).toBe(null);
+    expect(after.settle).toEqual({ tax: -181600, local: -18160, sum: -199760, gross: 16200000, own: false, lack: false });
+    expect([after.net - before.net, after.out]).toEqual([199760, before.out]);
+    expect([reckon(shop([one]), one, '2027-05').settle, reckon(shop([one]), one, '2027-06', { marks: {} }).settle]).toEqual([null, null]);
+  });
+
+  it('급여나 뗀 세금을 고치면 따라 바뀐다. 적은 금액은 그대로다', () => {
+    const fixed = { months: { '2027-03': { payday: '', who: { 이하늘: { fix: { tax: 0, local: 0 } } } } } }; // 3월에 세금을 떼지 않았다
+    expect(last(sky({ settle: true }), fixed).settle).toMatchObject({ tax: -146000, local: -14600 });
+    const typed = last(sky({ settle: { tax: 5000, local: 500 } }), fixed);
+    expect(typed.settle).toEqual({ tax: 5000, local: 500, sum: 5500, gross: 16200000, own: true, lack: false });
+    expect(typed.net).toBe(last(sky(), fixed).net - 5500);
+  });
+
+  it('급여대장에 없는 달이 있으면 그달에 준 것과 뗀 세금을 적어야 셈한다', () => {
+    // 300만 원의 간이세액은 74,350원과 7,430원. 6월은 열흘이라 100만 원이고 세금이 없다. 1,600만 원의 한 해 세금은 (1,600만 - 765만 - 150만) × 6% = 411,000 - 226,050 - 130,000 = 54,950원
+    const tree = (before, more) => person('최나무', { from: '2027-04', way: 'month', pay: 3000000, hours: FULL }, { last: '2027-06-10', quit: { settle: true, before }, ...more });
+    expect(all(tree({}))).toMatchObject({ why: 'lack', lack: ['2027-01', '2027-03'] });
+    expect(all(tree({ tax: 223050 })).why).toBe('lack');
+    expect(last(tree({})).settle).toBe(null);
+    const typed = tree({ won: 9000000, tax: 223050 }); // 지방소득세를 적지 않으면 소득세의 10%로 본다
+    expect(all(typed)).toMatchObject({ why: '', gross: 16000000, taken: { tax: 371750, local: 37160 }, year: { pay: 16000000, due: 54950 }, tax: -316800, local: -31660 });
+    expect(last(typed).settle).toMatchObject({ sum: -348460, lack: true });
+    expect(all(tree({ won: 9000000, tax: 223050, local: 0 })).taken.local).toBe(14860);
+    expect(all(tree({ won: 0 }))).toMatchObject({ why: '', gross: 7000000, taken: { tax: 148700 } });
+    // 처음 나온 날을 1월로 고르면 급여대장이 그때부터 셈하니, 따로 적은 것은 쓰지 않는다
+    const moved = { ...typed, ...edges(typed, { first: '2027-01-04' }) };
+    expect([all(moved).lack, months(moved).length, all(moved).gross < 16000000]).toEqual([null, 6, true]);
+  });
+
+  it('셈하지 못하면 까닭을 알리고 넣지 않는다', () => {
+    const why = (terms, more = {}, quit = { settle: true }) => {
+      const one = person('이하늘', { way: 'month', pay: 2500000, hours: FULL, ...terms }, { last: '2027-06-30', first: '2024-03-04', quit, ...more });
+      return [all(one).why, reckon(shop([one]), one, one.last.slice(0, 7)).settle];
+    };
+    const typed = { settle: { tax: 1, local: 0 } };
+    expect([why({ cut: 'free' }), why({ cut: 'free' }, {}, typed)]).toEqual([['free', null], ['free', null]]);
+    expect([why({ cut: 'none' }), why({ cut: 'none' }, {}, typed)]).toEqual([['none', null], ['none', null]]);
+    expect(why({}, { last: '2026-11-30', first: '2024-03-04' })).toEqual(['away', null]);
+    expect([why({ way: 'sum' })[0], why({ way: 'sum' }, {}, typed)[1]]).toEqual(['pay', expect.objectContaining({ tax: 1, own: true })]);
+  });
+
+  it('프리랜서로 받은 달은 빼고, 그만둔 해의 것만 센다', () => {
+    const one = person('이하늘', { cut: 'free' }, { last: '2027-06-30' });
+    const both = { ...one, terms: [...one.terms, { ...one.terms[0], from: '2027-05', cut: 'all' }] };
+    expect(months(both)).toEqual(['2027-05', '2027-06']);
+    const december = (first, last) => yearOf(shop([]), person('이하늘', {}, { first, last }));
+    expect([december('2024-03-04', '2026-12-31').list.map(x => x.month), december('2024-03-04', '2026-12-31').lack]).toEqual([['2026-12'], ['2026-01', '2026-11']]);
+    expect([december('2026-12-07', '2026-12-31').lack, december('', '2027-02-28').lack]).toEqual([null, null]);
+  });
+
+  it('급여가 나온 셈, 명세서, 직원에게 보낼 글에도 나온다', () => {
+    const [back, more, zero] = [sky({ settle: true }), sky({ settle: { tax: 32000, local: 3200 } }), sky({ settle: { tax: 0, local: 0 } })].map(one => last(one));
+    const rows = now => linesOf(now).filter(([name]) => name.startsWith('연말정산'));
+    expect(rows(back)).toEqual([['연말정산 소득세', '그동안 뗀 세금이 낼 세금보다 많아서 돌려줍니다', 181600], ['연말정산 지방소득세', '그동안 뗀 세금이 낼 세금보다 많아서 돌려줍니다', 18160]]);
+    expect(rows(more).map(x => x[2])).toEqual([-32000, -3200]);
+    expect(rows(zero)).toEqual([['연말정산', '더 떼거나 돌려줄 세금이 없습니다', 0]]);
+    [back, more, zero].forEach((now) => {
+      const list = linesOf(now).filter(x => !x[3]);
+      expect(list.reduce((sum, x) => sum + x[2], 0)).toBe(now.net);
+      const paper = slipOf(now, { name: '이하늘', shop: '별빛국밥', payday: now.payday });
+      expect(paper.cut.reduce((sum, x) => sum + x[1], 0)).toBe(paper.cuts);
+      expect(paper.gross - paper.cuts).toBe(paper.net);
+    });
+    const paper = now => slipOf(now, { name: '이하늘', shop: '별빛국밥', payday: now.payday });
+    expect(paper(back).cut.slice(-2)).toEqual([['연말정산 소득세', -181600], ['연말정산 지방소득세', -18160]]);
+    expect(paper(back).note).toBe('그동안 뗀 세금이 낼 세금보다 많아서 199,760원을 돌려줍니다(연말정산).');
+    expect(paper(more).note).toBe('그동안 뗀 세금이 낼 세금보다 적어서 35,200원을 더 뗍니다(연말정산).');
+    expect([paper(zero).note, paper(zero).cut.length]).toEqual(['', 6]);
+  });
+});
+
 describe('적고 지우기, 읽어 오기', () => {
   it('이름도 계좌도 약속도 적지 않은 것은 빈 것이다. 불러올 때 뺀다', () => {
     const fresh = newPerson({ terms: [newTerms('2027-01')] });
@@ -262,6 +349,16 @@ describe('적고 지우기, 읽어 오기', () => {
     })).toEqual({ paid: { '2026-12-01': 2 }, also: ['2027-01|'] });
     expect(kept({ sent: { at: '2027-02-03', won: 'x', irp: 1, tax: -3 } })).toEqual({ sent: { at: '2027-02-03', won: 0, irp: false, tax: 0, local: 0 } });
     expect(newPerson({}).quit).toEqual({});
+  });
+
+  it('연말정산으로 적은 것은 0보다 작아도 남기고, 반쪽이거나 모르는 것은 버린다', () => {
+    const quit = x => clean({ people: [{ ...person('이하늘'), quit: x }] }).people[0].quit;
+    expect(quit({ settle: true, before: { won: 9000000, tax: 0 } })).toEqual({ settle: true, before: { won: 9000000, tax: 0 } });
+    expect(quit({ settle: { tax: -181600, local: -18160 } })).toEqual({ settle: { tax: -181600, local: -18160 } });
+    expect(quit({ settle: { tax: 0, local: 0 } })).toEqual({ settle: { tax: 0, local: 0 } });
+    expect([quit({ settle: { tax: 1 } }), quit({ settle: 'yes', before: { won: -1, tax: '3', other: 5 } }), quit({ settle: false, before: {} })]).toEqual([{}, {}, {}]);
+    expect(clean({ asked: { 'tax:2027-06': true, 'local:2027-06': 1, 'slip:2027-06': true } }).asked).toEqual({ 'tax:2027-06': true });
+    expect(clean({ reported: { 'tax:2027-06': { at: '2027-07-05', won: 21400000, tax: -110400 } } }).reported).toEqual({ 'tax:2027-06': { at: '2027-07-05', won: 21400000, tax: -110400 } });
   });
 
   it('못 읽는 것은 빼고, 모르는 값은 처음 값으로 채운다', () => {

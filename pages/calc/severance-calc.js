@@ -122,11 +122,11 @@ export function severance({ first, last, way, wage, week, six, hours = spread(Ma
   };
 }
 
-// ---- 퇴직소득세. [얼마를 넘으면, 거기까지의 금액, 넘는 만큼에 곱할 비율(%)]
-const RATES = [[1e9, 384060000, 45], [5e8, 174060000, 42], [3e8, 94060000, 40], [1.5e8, 37060000, 38], [88e6, 15360000, 35], [50e6, 6240000, 24], [14e6, 840000, 15], [0, 0, 6]];
+// ---- 퇴직소득세. [얼마를 넘으면, 거기까지의 금액, 넘는 만큼에 곱할 비율(%)]. RATES 는 소득세의 기본세율이라 연말정산(settle-calc.js)도 쓴다
+export const RATES = [[1e9, 384060000, 45], [5e8, 174060000, 42], [3e8, 94060000, 40], [1.5e8, 37060000, 38], [88e6, 15360000, 35], [50e6, 6240000, 24], [14e6, 840000, 15], [0, 0, 6]];
 const EASED = [[3e8, 151700000, 35], [1e8, 61700000, 45], [70e6, 45200000, 55], [8e6, 8000000, 60], [0, 0, 100]];
 const WORKED = [[20, 40000000, 3e8], [10, 15000000, 25e7], [5, 5000000, 2e8], [0, 0, 1e8]]; // 다닌 햇수로 빼 주는 돈
-function climb(n, list) {
+export function climb(n, list) {
   const [from, base, percent] = list.find(([x]) => n > x) ?? list[list.length - 1];
   return Math.floor(base + (n - from) * percent / 100 + 1e-6);
 }

@@ -24,6 +24,8 @@ export function gridOf(data, month) {
       meal: now.meal,
       plus: total(now.plus.map(x => x.won)),
       ...Object.fromEntries(Object.keys(LINES).map(key => [key, now.out[key]])),
+      again: now.settle?.tax,
+      againLocal: now.settle?.local,
       minus: total(now.minus.map(x => x.won)),
     },
   }));
@@ -33,8 +35,15 @@ export function gridOf(data, month) {
     all,
     rows,
     earn: some([['base', plain ? '기본급' : '기본급 (월급)'], ['rest', '주휴수당'], ['paid', '유급휴일 연차'], ['over', '연장수당'], ['more', '추가근무 수당'], ['night', '야간수당'], ['red', '휴일수당'], ['meal', '식대'], ['plus', PLUS]]),
-    cut: some([...Object.entries(LINES), ['minus', MINUS]]),
+    cut: some([...Object.entries(LINES), ['again', '연말정산 소득세'], ['againLocal', '연말정산 지방소득세'], ['minus', MINUS]]),
   };
+}
+
+// 소득 종류마다 더한 표에는 달마다 떼는 세금만 있다. 그만둔 분의 연말정산을 넣었으면 그 말을 적는다
+export function againText(rows) {
+  const some = rows.filter(({ now }) => now.settle?.sum).map(({ person, now }) => ({ name: person.name || '이름 없음', sum: now.settle.sum }));
+  const who = some.length > 2 ? `${some[0].name} 외 ${some.length - 1}명, 모두 ${won(total(some.map(x => x.sum)))}` : some.map(x => `${x.name} ${won(x.sum)}`).join(', ');
+  return who && `소득 종류마다 더한 소득세와 지방소득세에는 연말정산으로 돌려주거나 더 뗀 세금(${who})을 넣지 않았습니다.`;
 }
 
 // 이름 아래의 작은 글: 일한 날과 시간
@@ -55,9 +64,10 @@ export function ledger(p, data, month, when) {
     { name: '실지급액', of: x => x.now.net, bold: true, color: BLUE },
   ].map(col => ({ ...col, sum: total(rows.map(col.of)) }));
 
-  // 칸의 너비는 가장 긴 금액에 맞춘다. 다 들어가지 않으면 표의 금액을 모두 똑같이 줄인다
+  // 칸의 너비는 가장 긴 금액에 맞춘다. 다 들어가지 않으면 표의 금액을 모두 똑같이 줄이고, 머리의 글씨도 함께 줄인다
   const room = BROAD - NAME;
-  const need = size => cols.map(({ name, of, sum }) => Math.max(...name.split(' ').map(word => p.measure(word, 8.5, true) + 2), ...[sum, ...rows.map(of)].map(n => p.measure(signed(n), size, true) + 3)));
+  const headSize = size => Math.min(8.5, Math.max(6, size - 1));
+  const need = size => cols.map(({ name, of, sum }) => Math.max(...name.split(' ').map(word => p.measure(word, headSize(size), true) + 2), ...[sum, ...rows.map(of)].map(n => p.measure(signed(n), size, true) + 3)));
   let size = 10;
   while (size > 6 && total(need(size)) > room) {
     size -= 0.25;
@@ -76,7 +86,7 @@ export function ledger(p, data, month, when) {
     height: TITLES,
     frame: 'pay',
     draw(brush, y) {
-      const style = { size: 8.5, min: 6, bold: true, color: BLUE, align: 'center', pad: 0.6, lines: 2, lead: 1.15 };
+      const style = { size: 8.5, min: 5, bold: true, color: BLUE, align: 'center', pad: 0.6, lines: 2, lead: 1.15 };
       brush.box(SIDE, y, BROAD, TITLES, { fill: WASH });
       brush.text('이름', SIDE, y, NAME, TITLES, style);
       [['지급', 0, mid], ['공제', mid, end]].forEach(([name, from, to]) => {
@@ -86,7 +96,7 @@ export function ledger(p, data, month, when) {
       });
       cols.forEach(({ name, x, w }, i) => {
         const top = i === end ? 0 : GROUP;
-        brush.text(name, x, y + top, w, TITLES - top, style);
+        brush.text(name, x, y + top, w, TITLES - top, { ...style, size: headSize(size) });
         brush.line(x, y + (i === mid || !i || i === end ? 0 : GROUP), x, y + TITLES, LINE);
       });
       brush.line(SIDE, y + TITLES, SIDE + BROAD, y + TITLES, BLUE, 0.3);
@@ -114,8 +124,9 @@ export function ledger(p, data, month, when) {
   const cells = (list, look) => row(p, SIDE, table.map(([w], i) => [w, list[i], look(i)]), { frame: 'kinds', join: true, least: 7 });
   const others = [
     `4대보험: 직원 몫 ${won(all.own)}, 사장님 몫 ${won(all.boss)}(산재보험료는 넣지 않았습니다)`,
+    againText(rows),
     '이 표는 적은 대로 계산한 것입니다. 공단 고지서나 홈택스의 금액과 다르면 그쪽이 맞습니다.',
-  ];
+  ].filter(Boolean);
   const blocks = [
     head,
     ...rows.map((x, i) => line({ name: x.person.name || '이름 없음', small: workText(x.now), of: col => col.of(x), height: 10.4, fill: i % 2 ? '#F8FAFD' : '', join: i === rows.length - 1 })), // 합계만 다음 쪽으로 넘어가지 않게
@@ -124,7 +135,7 @@ export function ledger(p, data, month, when) {
     cells(table.map(([, name]) => name), () => ({ ...HEAD, size: 8.5 })),
     ...all.kinds.map(x => cells([x.name, `${x.many}명`, ...[x.gross, x.meal, x.tax, x.local].map(comma)], i => ({ size: 9.5, align: i ? 'right' : 'left' }))),
     gap(1.5),
-    { height: 10.5, draw: (brush, y) => others.forEach((text, i) => brush.text(text, SIDE, y + i * 5, BROAD, 5, { size: 8.5, color: SUB, pad: 0 })) },
+    { height: others.length * 5 + 0.5, draw: (brush, y) => others.forEach((text, i) => brush.text(text, SIDE, y + i * 5, BROAD, 5, { size: 8.5, color: SUB, pad: 0 })) },
   ];
   blocks[0].join = true;
   const title = `${monthText(month)} 급여대장`;

@@ -90,6 +90,19 @@ describe('엑셀 급여대장', () => {
     expect([days.cells.B3, days.cells.B5]).toEqual(['1\n금', '유급']); // 5명 이상이면 새해 첫날은 쉬고 돈을 준다
   });
 
+  it('연말정산을 넣은 분이 있으면 칸이 생기고, 소득 종류마다 더한 표에는 넣지 않았다고 적는다', async () => {
+    const sky = settle => clean({ ...many, people: many.people.map(x => (x.id === 'b' ? { ...x, first: '2024-03-04', last: '2027-01-31', quit: { settle } } : x)) });
+    const [{ cells }] = await book(sky(true));
+    const column = name => Object.keys(cells).find(key => cells[key] === name)?.replace(/\d+/, '');
+    expect(wrong(cells)).toEqual([]);
+    expect(['연말정산 소득세', '연말정산 지방소득세'].map(x => cells[`${column(x)}7`])).toEqual([-37310, -3730]); // 식대 가운데 5만 원에는 세금이 붙는다. 한 달치 급여라 뗀 세금을 모두 돌려준다
+    expect(cells[`${column('실지급액')}7`].v).toBe(monthOf(many, WHEN).rows[1].now.net + 41040);
+    const words = '소득 종류마다 더한 소득세와 지방소득세에는 연말정산으로 돌려주거나 더 뗀 세금(이하늘 -41,040원)을 넣지 않았습니다.';
+    expect(Object.values(cells)).toContain(words);
+    const [{ cells: plain }] = await book(sky({ tax: 0, local: 0 }));
+    expect(Object.values(plain).filter(x => /연말정산/.test(x))).toEqual([]);
+  });
+
   it('모두 떼는 돈이 없고 금액만 적는 가게는 시트가 하나다', async () => {
     const data = clean({ people: [newPerson({ id: 'd', name: '최나무', terms: [{ ...newTerms('2026-12'), way: 'sum', pay: 0, cut: 'none' }] })], months: { '2027-01': { who: { d: { sum: 500000 } } } } });
     const list = await book(data);

@@ -3,7 +3,7 @@ import { Blob, File } from 'node:buffer';
 import { TextDecoder, TextEncoder } from 'node:util';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sheets } from '../core/read-xlsx.mjs';
-import { refresh, replace, setShared } from '../core/ui.js';
+import { go, refresh, replace, setShared } from '../core/ui.js';
 import { HAND, paperOf } from '../../clock/hand.js';
 import { bring } from './come.js';
 import { clock } from './clock.js';
@@ -1315,8 +1315,8 @@ describe('그만둘 때 할 일', () => {
 
   it('마지막 날을 적은 분에게 나온다. 목록에는 한 달 앞부터 보인다', async () => {
     await start([sky(), one('정바다', {}, { last: '2027-03-07' }), one('강새봄', {}, { last: '2027-03-06' }), one('박구름')]);
-    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일퇴직금 9,038,108원, 마지막 급여. 2월 14일까지 보냅니다');
-    expect([board('정바다'), board('강새봄'), board('박구름')]).toEqual([undefined, '강새봄 그만둘 때 할 일퇴직금, 마지막 급여. 3월 20일까지 보냅니다', undefined]);
+    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일퇴직금 9,038,108원, 마지막 급여. 2월 14일까지 보냅니다. 연말정산을 아직 넣지 않았습니다');
+    expect([board('정바다'), board('강새봄'), board('박구름')]).toEqual([undefined, '강새봄 그만둘 때 할 일퇴직금, 마지막 급여. 3월 20일까지 보냅니다. 연말정산을 아직 넣지 않았습니다', undefined]);
     await tap('이하늘 그만둘 때 할 일');
     expect([title(), pay()]).toEqual(['이하늘 그만둘 때 할 일', '9,038,108원']);
     expect(look()).toContain('2027년 2월 14일까지 보냅니다');
@@ -1364,11 +1364,11 @@ describe('그만둘 때 할 일', () => {
     expect(sent.copied).toBe('8931508');
     await tap('계좌 복사');
     expect(sent.copied).toBe('가나은행 1-1 이하늘');
-    expect(jobs().map(x => x[0])).toEqual(['1월 급여', '4대보험 상실 신고']);
+    expect(jobs().map(x => x[0])).toEqual(['연말정산', '1월 급여', '4대보험 상실 신고']);
     await tap('보냄');
     expect(saved()).toEqual({ to: 'bank', sent: { at: '2027-02-03', won: 9038108, irp: false, tax: 96910, local: 9690 } });
     expect(look()).toContain('2월 3일에 통장으로 보냄, 뗀 세금 106,600원');
-    expect(jobs()[2]).toEqual(['원천세 신고', '3월 10일 수요일까지. 퇴직소득 (A22)에 적을 숫자가 나옵니다']);
+    expect(jobs()[3]).toEqual(['원천세 신고', '3월 10일 수요일까지. 퇴직소득 (A22)에 적을 숫자가 나옵니다']);
     await tap('원천세 신고');
     expect(title()).toBe('원천세 신고');
     expect(look()).toContain('귀속연월2027년 1월 (일한 달)지급연월2027년 2월 (준 달)근로소득, 간이세액 (A01)');
@@ -1404,14 +1404,17 @@ describe('그만둘 때 할 일', () => {
   it('보낼 날이 지났으면 알린다. 다 보내면 목록에서 빠진다', async () => {
     on('2027-02-15');
     await start([sky()]);
-    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일퇴직금 9,038,108원, 마지막 급여. 2월 14일이 지났습니다');
+    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일퇴직금 9,038,108원, 마지막 급여. 2월 14일이 지났습니다. 연말정산을 아직 넣지 않았습니다');
     await tap('이하늘 그만둘 때 할 일');
     expect([...document.querySelectorAll('#app .notice')].filter(seen).map(words).join()).toBe('보낼 날이 지났습니다. 지금 보내세요. 2월 15일부터 연 20% 이자가 붙습니다(근로기준법 제37조).');
     await tap('보냄');
     await goBack();
-    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일마지막 급여. 2월 14일이 지났습니다');
+    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일마지막 급여. 2월 14일이 지났습니다. 연말정산을 아직 넣지 않았습니다');
     const paid = { months: { '2027-01': { payday: '', who: { 이하늘: { paid: { at: '2027-02-10', won: 99999999 } } } } } };
-    await start([sky({ quit: { sent: { at: '2027-02-10', won: 1, irp: true, tax: 0, local: 0 } } })], paid);
+    const sent = { at: '2027-02-10', won: 1, irp: true, tax: 0, local: 0 };
+    await start([sky({ quit: { sent } })], paid);
+    expect(board('이하늘')).toBe('이하늘 그만둘 때 할 일연말정산을 아직 넣지 않았습니다');
+    await start([sky({ quit: { sent, settle: true } })], paid);
     expect(board('이하늘')).toBe(undefined);
     on('2027-04-02'); // 두 달이 지났다
     await start([sky()]);
@@ -1503,6 +1506,7 @@ describe('그만둘 때 할 일', () => {
   it('함께 할 일: 마지막 급여는 14일 안에, 5명 이상이면 연차도. 누르면 그 화면이 열린다', async () => {
     await open(sky({ last: '2027-01-20' }), { rules: [{ from: '2026-12', five: true, split: 6 }] });
     expect(jobs()).toEqual([
+      ['연말정산', '돌려줄 세금 12,300원. 아직 넣지 않았습니다'],
       ['1월 급여', expect.stringMatching(/^[\d,]+원\. 급여 주는 날은 2월 10일이지만 2월 3일 수요일까지 보냅니다$/)],
       ['남은 연차를 돈으로 주기', '못 쓴 연차도 2월 3일 수요일까지 줍니다. 연차 계산기에서 금액을 봅니다'],
       ['4대보험 상실 신고', '2월 4일 목요일까지'],
@@ -1517,12 +1521,267 @@ describe('그만둘 때 할 일', () => {
   });
 
   it('마지막 날이 없는 분의 주소를 열면 그렇다고 알린다', async () => {
-    await open();
-    store.change(now => (now.people = now.people.map(x => ({ ...x, last: '' }))), 0);
-    refresh();
-    await settle();
-    expect(document.querySelector('.total')).toBe(null);
-    expect(title()).not.toBe('이하늘 그만둘 때 할 일');
+    for (const steps of [[], ['연말정산']]) {
+      await open();
+      await tap(...steps);
+      store.change(now => (now.people = now.people.map(x => ({ ...x, last: '' }))), 0);
+      refresh();
+      await settle();
+      expect(document.querySelector('.total')).toBe(null);
+      expect(title()).not.toContain('이하늘');
+    }
+  });
+
+  describe('그만두는 달의 연말정산', () => {
+    const LAW = '직원이 공제신고서를 내지 않으면 본인 공제와 표준세액공제만 넣습니다(소득세법 제137조).';
+    const again = async (person, more) => {
+      await open(person, more);
+      await tap('연말정산');
+    };
+    // 6월까지 다닌 분. 돌려줄 세금은 181,600원과 18,160원(model.test.mjs)
+    const june = (more = {}, terms = {}) => sky({ last: '2027-06-30', ...more }, terms);
+    const steps = () => [...document.querySelectorAll('.p-sums tr')].map(x => [...x.querySelectorAll('td')].map(words));
+
+    it('한 번 누르면 마지막 급여에 들어가고, 실수령액과 명세서와 원천세 신고가 함께 바뀐다', async () => {
+      await open();
+      expect(jobs()[0]).toEqual(['연말정산', '돌려줄 세금 39,160원. 아직 넣지 않았습니다']);
+      await tap('연말정산');
+      expect([title(), pay()]).toEqual(['이하늘 그만두는 달의 연말정산', '39,160원']);
+      expect(look()).toContain('돌려줄 세금39,160원소득세 35,600원지방소득세 3,560원');
+      expect(look()).toContain('2027년 소득세가 0원이라 뗀 세금을 모두 돌려줍니다.');
+      expect(look()).toContain('지난해 급여의 연말정산은 이것과 따로 2월 말일까지 합니다.');
+      expect(look()).not.toContain(LAW);
+      expect(jobs()).toEqual([['1월 급여', '실수령액 2,408,480원']]);
+      await tap('1월 급여에 넣기');
+      expect([saved(), said()]).toEqual([{ settle: true }, '1월 급여에 넣었습니다.']);
+      expect(look()).toContain('1월 급여에 넣었습니다. 실수령액은 2,447,640원입니다. 빼기');
+      expect(jobs()).toEqual([['1월 급여', '실수령액 2,447,640원'], ['원천세 신고', '3월 10일 수요일까지. 중도퇴사 (A02)에 적을 숫자가 나옵니다']]);
+      await tap('원천세 신고');
+      expect(look()).toContain('근로소득, 간이세액 (A01)인원1명복사총지급액2,700,000원복사소득세35,600원복사근로소득, 중도퇴사 (A02)인원1명복사총지급액2,700,000원복사소득세-35,600원복사낼 소득세0원');
+      expect(look()).toContain('중도퇴사는 그만둔 분(이하늘)의 연말정산입니다. 총지급액은 그해 1월부터 준 급여를 식대까지 모두 더한 것입니다. 소득세는 돌려준 세금이라 앞에 빼기 표시를 붙입니다.');
+      expect(document.querySelector('a[href^="/guide/"]').getAttribute('href')).toBe('/guide/withholding-tax-return#leaver');
+      await goBack();
+      await tap('1월 급여');
+      expect([title(), net()]).toEqual(['이하늘 1월 급여', '2,447,640원']);
+      expect(look()).toContain('연말정산으로 돌려줄 세금 39,160원을 넣었습니다. 연말정산 보기');
+      await tap('연말정산 보기', '빼기');
+      expect([saved().settle, said(), pay()]).toEqual([false, '1월 급여에서 연말정산을 뺐습니다.', '39,160원']);
+      await tap('되돌리기');
+      expect([saved().settle, look().includes('2,447,640원')]).toEqual([true, true]);
+      await goBack();
+      await goBack();
+      await goBack();
+      expect(jobs()[0]).toEqual(['연말정산', '1월 급여에 넣음. 돌려줄 세금 39,160원']);
+    });
+
+    it('마지막 급여를 주는 화면마다 아직 넣지 않았다고 알리고, 넣으면 사라진다', async () => {
+      const tip = '마지막 급여를 줄 때는 연말정산도 합니다. 돌려줄 세금이 39,160원입니다. 보고 넣기';
+      const seenIn = async (...way) => {
+        await start([sky(), one('정바다')]);
+        await tap(...way);
+        const found = look().includes(tip);
+        await tap('이하늘 님의 연말정산 보고 넣기');
+        return [found, title()];
+      };
+      for (const way of [['이하늘월급'], ['이하늘월급', '명세서 보기'], ['이체할 돈']]) {
+        expect([way, ...await seenIn(...way)]).toEqual([way, true, '이하늘 그만두는 달의 연말정산']);
+        await tap('1월 급여에 넣기');
+        await goBack();
+        expect([way, look().includes('마지막 급여를 줄 때는')]).toEqual([way, false]);
+      }
+      await start([sky({}, { cut: 'free' })]);
+      await tap('이체할 돈');
+      expect(look()).not.toContain('연말정산');
+    });
+
+    it('셈한 차례와 달마다 준 급여를 보여 준다. 달을 누르면 그달을 고칠 수 있고, 고치면 따라 바뀐다', async () => {
+      on('2027-07-05');
+      await again(june());
+      expect([pay(), look().includes(LAW), look().includes('2월 말일까지')]).toEqual(['199,760원', true, false]);
+      expect(steps()).toEqual([
+        ['2027년 급여1월부터 6월까지 준 것. 식대처럼 세금이 안 붙는 돈은 뺐습니다', '15,000,000원'],
+        ['근로소득공제소득세법 제47조', '-7,500,000원'],
+        ['본인 공제몇 달만 다녔어도 그대로 뺍니다', '-1,500,000원'],
+        ['세금을 매길 돈과세표준', '6,000,000원'],
+        ['세율을 곱한 세금과세표준의 6%', '360,000원'],
+        ['근로소득세액공제소득세법 제59조', '-198,000원'],
+        ['표준세액공제13만 원까지', '-130,000원'],
+        ['2027년 소득세결정세액', '32,000원'],
+        ['그동안 뗀 소득세', '-213,600원'],
+        ['돌려줄 소득세', '181,600원'],
+        ['2027년 지방소득세소득세의 10%', '3,200원'],
+        ['그동안 뗀 지방소득세', '-21,360원'],
+        ['돌려줄 지방소득세', '18,160원'],
+      ]);
+      const months = () => [...document.querySelectorAll('.p-fold .list .line')].map(x => [words(x.querySelector('b')), words(x.querySelector('small')), words(x.querySelector('.sums'))]);
+      expect(months()).toHaveLength(6);
+      expect(months()[2]).toEqual(['3월', '소득세 35,600원, 지방소득세 3,560원', '2,700,000원']);
+      await tap('6월 급여에 넣기', '3월소득세');
+      expect(title()).toBe('이하늘 3월 급여');
+      store.change(now => (now.months = { '2027-03': { payday: '', who: { 이하늘: { fix: { tax: 0, local: 0 } } } } }), 0);
+      await goBack();
+      expect([pay(), months()[2][1], look().includes('6월 급여에 넣었습니다.')]).toEqual(['160,600원', '소득세 0원, 지방소득세 0원', true]);
+    });
+
+    it('급여대장에 없는 달이 있으면 처음 나온 날을 고르거나, 준 급여와 뗀 세금을 적는다', async () => {
+      on('2027-07-05');
+      const tree = more => june({ name: '최나무', first: '', last: '2027-06-10', ...more }, { from: '2027-04', pay: 3000000, meal: 0 });
+      await again(tree());
+      expect([pay(), look().includes('6월 급여에 넣기'), look().includes('직원에게 보낼 글')]).toEqual(['', false, false]);
+      expect(look()).toContain('2027년 급여가 급여대장에 모두 있지 않습니다. 2027년에 처음 나온 분이면 처음 나온 날을 고르세요. 전부터 다닌 분이면 1월부터 3월까지 준 급여와 뗀 세금을 적으세요.');
+      type('1월부터 3월까지 준 급여', '900만');
+      expect([pay(), look().includes('1월부터 3월까지 뗀 소득세를 적지 않아서 0원으로 계산했습니다.')]).toEqual(['103,110원', true]);
+      type('거기서 뗀 소득세', '223050');
+      expect([saved().before, pay(), box('거기서 뗀 지방소득세').placeholder]).toEqual([{ won: 9000000, tax: 223050 }, '348,460원', '22,300']);
+      expect(look()).not.toContain('적지 않아서');
+      await tap('6월 급여에 넣기');
+      expect(look()).toContain('6월 급여에 넣었습니다.');
+      type('1월부터 3월까지 준 급여', '');
+      expect([saved().before, pay(), look().includes('6월 급여에 넣었습니다.')]).toEqual([{ tax: 223050 }, '', false]);
+      await again(tree());
+      type('처음 나온 날', '2027-01-04');
+      expect([people()[0].first, people()[0].terms[0].from, pay()]).toEqual(['2027-01-04', '2027-01', '327,070원']);
+      expect(box('1월부터 3월까지 준 급여')).toBe(null); // 이제 급여대장이 세니 적을 것이 없다
+      expect(box('처음 나온 날') !== null).toBe(true);
+    });
+
+    it('홈택스나 세무사가 계산한 금액을 적으면 그 금액이 들어간다. 되돌릴 수 있다', async () => {
+      on('2027-07-05');
+      await again(june());
+      await tap('홈택스나 세무사가 계산한 금액이 있으면');
+      type('소득세', '30,000');
+      expect([saved().settle, pay()]).toEqual([{ tax: -30000, local: -3000 }, '33,000원']);
+      expect(look()).toContain('6월 급여에 넣었습니다. 실수령액은 2,441,480원입니다.');
+      expect(look()).toContain('적은 금액을 넣었습니다. 급여대장이 계산하면 돌려줄 세금이 199,760원입니다.');
+      expect([look().includes(LAW), look().includes('급여대장은 이렇게 계산했습니다')]).toEqual([false, true]);
+      type('지방\u200B소득세', '2990');
+      expect(saved().settle).toEqual({ tax: -30000, local: -2990 });
+      await tap('더 뗄 세금');
+      expect([saved().settle, look().includes('더 뗄 세금32,990원소득세 30,000원지방소득세 2,990원'), look().includes('더 뗀 세금은 원천세를 낼 때 함께 냅니다.')]).toEqual([{ tax: 30000, local: 2990 }, true, true]);
+      await tap('돌려줄 세금');
+      type('소득세', '300000');
+      expect(look()).toContain('그동안 뗀 소득세는 213,600원입니다. 돌려줄 소득세가 그보다 많으니 금액을 다시 보세요.');
+      await tap('급여대장이 계산한 금액으로 되돌리기');
+      expect([saved().settle, pay(), said()]).toEqual([true, '199,760원', '급여대장이 계산한 금액으로 바꿨습니다.']);
+      expect(buttons().map(words)).not.toContain('급여대장이 계산한 금액으로 되돌리기');
+      await tap('홈택스나 세무사가 계산한 금액이 있으면');
+      type('소득세', '5000');
+      type('소득세', '');
+      expect([saved().settle, look().includes('6월 급여에 넣기')]).toEqual([false, true]); // 지우면 넣지 않은 것이 된다
+    });
+
+    it('돌려주거나 더 뗄 세금이 없어도 신고에는 0원으로 넣는다', async () => {
+      await again(sky({}, { pay: 1000000 })); // 월급이 적어서 뗀 세금이 없다
+      expect([pay(), look().includes('돌려주거나 더 뗄 세금은 없지만, 연말정산을 한 것은 원천세 신고에 적습니다.'), look().includes('모두 돌려줍니다')]).toEqual(['0원', true, false]);
+      await tap('원천세 신고에 넣기');
+      expect([saved().settle, said()]).toEqual([true, '원천세 신고에 0원으로 넣었습니다.']);
+      await tap('원천세 신고');
+      expect(look()).toContain('근로소득, 중도퇴사 (A02)인원1명복사총지급액1,200,000원복사소득세0원복사');
+      await goBack();
+      await tap('1월 급여');
+      expect(look()).toContain('연말정산을 했습니다. 돌려주거나 더 뗄 세금은 없습니다.');
+    });
+
+    it('이미 이체했거나 명세서를 보냈으면 얼마를 더 보낼지 알린다', async () => {
+      const done = won => ({ months: { '2027-01': { payday: '', who: { 이하늘: { paid: { at: '2027-02-02', won }, sent: { at: '2027-02-02', won } } } } } });
+      await again(sky({ quit: { settle: true } }), done(2408480));
+      expect(look()).toContain('1월 급여는 2월 2일에 2,408,480원을 이체한 것으로 적혀 있습니다. 39,160원을 더 보내세요.');
+      expect(look()).toContain('명세서를 보낸 뒤에 금액이 달라졌습니다(그때 2,408,480원). 다시 보내세요.');
+      expect(look()).toContain('직원에게는 3월 31일까지 근로소득 원천징수영수증을 줍니다(소득세법 제143조).');
+      await again(sky({ quit: { settle: true } }), done(2447640));
+      expect([look().includes('더 보내세요'), look().includes('다시 보내세요')]).toEqual([false, false]);
+    });
+
+    it('계산하지 않는 분은 까닭이 나온다', async () => {
+      const why = async (terms, more) => {
+        await start([sky(more, terms)]);
+        await tap('이하늘');
+        store.change(now => (now.people[0] = { ...now.people[0], quit: { settle: true } }), 0);
+        go('settle', { id: '이하늘' });
+        await settle();
+        return [pay(), words(document.querySelector('.p-none')), look().includes('보낼 글'), look().includes('홈택스나 세무사가')];
+      };
+      expect(await why({ cut: 'free' })).toEqual(['', '프리랜서로 적은 분은 연말정산을 하지 않습니다. 본인이 다음 해 5월에 종합소득세를 신고합니다.', false, false]);
+      expect(await why({ cut: 'none' })).toEqual(['', '아무것도 떼지 않는 것으로 고른 분이라 계산하지 않았습니다. 일용직은 연말정산을 하지 않습니다.', false, false]);
+      expect(await why({ way: 'sum' })).toEqual(['', '2027년에 준 급여가 없습니다. 급여를 먼저 적으세요.', false, true]);
+    });
+
+    it('직원과 세무사에게 보낼 글을 복사한다', async () => {
+      on('2027-07-05');
+      await again(june());
+      await tap('직원에게 보낼 글');
+      expect(sent.copied.split('\n')).toEqual([
+        '이하늘 님, 2027년 세금을 다시 계산했습니다(그만두는 달의 연말정산).',
+        '',
+        '2027년 급여: 15,000,000원 (식대처럼 세금이 안 붙는 돈은 뺌)',
+        '2027년 소득세: 32,000원',
+        '그동안 뗀 소득세: 213,600원',
+        '돌려드리는 세금: 199,760원 (소득세 181,600원, 지방소득세 18,160원)',
+        '',
+        '6월 급여에 더해 드립니다.',
+        '본인 공제와 표준세액공제만 넣은 금액입니다. 가족, 보험료, 의료비, 카드값 같은 공제는 2028년 5월에 종합소득세를 신고하면서 받으실 수 있습니다.',
+        '2027년에 다른 곳에 취직하시면 근로소득 원천징수영수증을 그곳에 내세요.',
+      ]);
+      await tap('세무사에게 보낼 글');
+      const lines = sent.copied.split('\n');
+      expect(lines.slice(0, 7)).toEqual(['이하늘 중도퇴사 연말정산', '처음 나온 날: 2024년 3월 4일', '마지막으로 일한 날: 2027년 6월 30일', '돌려줄 소득세: 181,600원', '돌려줄 지방소득세: 18,160원', '2027년 소득세(결정세액): 32,000원. 본인 공제와 표준세액공제만 넣은 금액입니다.', '']);
+      expect([lines[7], lines.length, lines[13]]).toEqual(['1월: 급여 2,700,000원 (비과세 200,000원), 소득세 35,600원, 지방소득세 3,560원', 14, '모두: 급여 16,200,000원, 소득세 213,600원, 지방소득세 21,360원']);
+      await tap('홈택스나 세무사가 계산한 금액이 있으면', '더 뗄 세금');
+      type('소득세', '4000');
+      await tap('직원에게 보낼 글');
+      expect(sent.copied.split('\n').slice(2, 5)).toEqual(['더 떼는 세금: 4,400원 (소득세 4,000원, 지방소득세 400원)', '', '6월 급여에서 뺍니다.']);
+      await tap('세무사에게 보낼 글');
+      expect(sent.copied).toContain('홈택스나 세무사가 계산한 금액을 적은 것입니다.');
+    });
+
+    it('돌려준 세금이 남으면 다음 신고로 넘기거나, 환급을 신청하는 것으로 고른다', async () => {
+      on('2027-07-05');
+      const summer = one('한여름', { from: '2026-12', way: 'month', pay: 2500000, hours: FULL }, { first: '2024-03-04' });
+      await start([june({ quit: { settle: true } }), summer]);
+      const report = async (name) => {
+        go('report', { key: name });
+        await settle();
+      };
+      await report('tax:2027-06');
+      expect(look()).toContain('환급세액 조정일반환급 (15)110,400원복사당월 조정환급세액계 (19)0원복사차월이월 환급세액 (20)110,400원복사낼 소득세0원');
+      expect(look()).toContain('돌려준 세금이 낼 세금보다 많아서 110,400원이 남았습니다. 다음 달에 신고할 때 전월 미환급세액 칸에 적고 그때 낼 세금에서 뺍니다.');
+      await report('tax:2027-07');
+      expect(look()).toContain('환급세액 조정전월 미환급세액 (12)110,400원복사당월 조정환급세액계 (19)35,600원복사차월이월 환급세액 (20)74,800원복사');
+      await report('tax:2027-06');
+      await tap('남은 돈을 돌려받겠다고 신청합니다');
+      expect([store.data.asked, look().includes('환급신청액 (21)110,400원'), look().includes('\'환급신청\'도 고르고')]).toEqual([{ 'tax:2027-06': true }, true, true]);
+      await report('tax:2027-07');
+      expect(look()).toContain('전월 미환급세액 (12)110,400원복사기환급 신청세액 (13)110,400원복사당월 조정환급세액계 (19)0원복사차월이월 환급세액 (20)0원복사낼 소득세35,600원');
+      await report('tax:2027-06');
+      await tap('남은 돈을 돌려받겠다고 신청합니다');
+      expect(store.data.asked).toEqual({});
+      await report('local:2027-06');
+      expect(look()).toContain('근로소득인원2명복사과세표준 (소득세)71,200원복사지방소득세7,120원복사돌려준 지방소득세이번에 돌려준 금액18,160원복사이번에 빼는 금액 (가감세액)7,120원복사다음으로 넘어가는 금액11,040원복사낼 지방소득세0원');
+      expect(look()).toContain('돌려준 세금은 신고서의 가감세액(조정액) 칸에 적어서 뺍니다.');
+      await report('local:2027-07');
+      expect(look()).toContain('돌려준 지방소득세지난번에 남은 금액11,040원복사이번에 빼는 금액 (가감세액)3,560원복사다음으로 넘어가는 금액7,480원복사낼 지방소득세0원');
+    });
+
+    it('아직 넣지 않은 분이 있으면 원천세 신고에서 알리고, 이름을 누르면 그 화면이 열린다', async () => {
+      await start([sky()]);
+      await tap('신고할 때 적을 것', '원천세 신고홈택스1월');
+      expect(look()).toContain('그만둔 분은 마지막 급여를 줄 때 연말정산도 합니다. 아직 넣지 않았습니다: 이하늘. 넣으면 중도퇴사 (A02)에 적을 숫자가 나옵니다.');
+      await tap('이하늘');
+      expect(title()).toBe('이하늘 그만두는 달의 연말정산');
+      await tap('1월 급여에 넣기');
+      await goBack();
+      expect(look()).not.toContain('아직 넣지 않았습니다');
+      await goBack();
+      expect(look()).toContain('1월 급여 1명, 이하늘 연말정산');
+    });
+
+    it('신고한 뒤에 넣으면 금액이 바뀌었다고 알린다. 그때 남았던 환급세액도 그렇게 적는다', async () => {
+      const summer = one('한여름', { from: '2026-12', way: 'month', pay: 2500000, hours: FULL }, { first: '2024-03-04' });
+      on('2027-07-05');
+      await start([june({ quit: { settle: { tax: -200000, local: -20000 } } }), summer], { reported: { 'tax:2027-06': { at: '2027-07-05', won: 21400000, tax: -110400 } } });
+      await tap('신고할 때 적을 것', '원천세 신고');
+      expect(look()).toContain('그때는 총지급액 21,400,000원, 남은 환급세액 110,400원이었습니다.');
+    });
   });
 });
 

@@ -4,6 +4,7 @@ import { newId } from '../core/id.js';
 import { average, count, earn, earnMonthly, fullHours, hourly, leastWage, restOf } from '../../wage/month.js';
 import { cuts } from '../../wage/rates.js';
 import { FREE_MEAL } from '../../wage/words.js';
+import { differ, tens, yearTax } from '../../calc/settle-calc.js';
 import { FIRST, LAST, MANY } from './range.js';
 
 export { FIRST, LAST, MANY, newId };
@@ -25,13 +26,14 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // shop 가게 이름, foot 그림 맨 아래의 작은 글씨, payday { next 다음 달에 주는지, day 며칠(31은 말일) }, open 셋째 분부터 쓰게 연 날
 // rules: 몇 월부터의 가게 규칙 { from, five 5명 이상인지, split 엿새 나오는 분의 주휴를 몇으로 나눌지 }
 // aside: 근무표나 출퇴근 기록에 있지만 급여대장에는 가져오지 않기로 한 분들의 번호(take.js)
-// people: { id, name, first 처음 나온 날, last 마지막 날, bank 은행과 계좌, plan 과 clock 근무표와 출퇴근 기록에서 짝지은 분의 번호, marks 와 gives 달력에 고친 것(month.js 의 count), terms 몇 월부터의 약속들(newTerms 의 모양), quit 그만두는 분의 퇴직금에 쓸 것(leaving.js 의 NOTHING 과 다른 것만) }
+// people: { id, name, first 처음 나온 날, last 마지막 날, bank 은행과 계좌, plan 과 clock 근무표와 출퇴근 기록에서 짝지은 분의 번호, marks 와 gives 달력에 고친 것(month.js 의 count), terms 몇 월부터의 약속들(newTerms 의 모양), quit 그만두는 분의 퇴직금과 연말정산에 쓸 것(leaving.js 의 NOTHING 과 다른 것만) }
 //   달력에 고친 것은 달마다 나누지 않고 한곳에 둔다. 달을 걸치는 주는 두 달의 셈에 모두 쓰인다
 //   근무표에서 옮긴 것에는 plan 이, 출퇴근 기록에서 옮긴 것에는 clock 과 밤에 일한 분 night 가 붙어 있다. 기록에서 옮긴 것은 정한 요일이 아닌 날에 나오지 않은 것(off)까지 적혀 있다
 //   own: { '2027-01-05': true } 고친 것을 지워 정한 대로 돌려놓은 날. 다시 가져와도 그대로 둔다
 // months: { '2027-01': { payday 그달만 다르게 정한 급여 주는 날, who: { 직원 id: BLANK 와 다른 것만 } } }
 // half: 원천세를 반년마다 내는지. reported: 신고한 것으로 적은 { 할 일의 key(filing.js): { at 날, won 과 tax 그때 신고한 금액 } }
-export const empty = () => ({ shop: '', foot: true, open: '', payday: { next: true, day: 10 }, rules: [{ from: FIRST, five: false, split: 6 }], aside: [], people: [], months: {}, half: false, reported: {} });
+// asked: 남은 환급세액을 다음으로 넘기지 않고 돌려받겠다고 신청한 { 할 일의 key: true }
+export const empty = () => ({ shop: '', foot: true, open: '', payday: { next: true, day: 10 }, rules: [{ from: FIRST, five: false, split: 6 }], aside: [], people: [], months: {}, half: false, reported: {}, asked: {} });
 
 // 한 분과 정한 것. pay 는 시급이나 월급, hours 는 월요일부터 일요일까지 정한 시간(분), packed 는 시급에 주휴수당이 들어 있는지
 // cut 은 무엇을 떼는지, off 는 들지 않은 보험, told 는 공단에 신고한 한 달 급여(0 이면 셈한 평균), meal 은 달마다 주는 식대
@@ -88,7 +90,8 @@ export function paydayOf({ payday: { next, day }, months }, month) {
   return months[month]?.payday || (want > end ? end : want);
 }
 
-// ---- 한 분의 한 달. but 에는 다르게 해 볼 것(달력에 고친 것, 처음 나온 날, 고지서 금액)을 적는다. 돌려주는 모양은 wage/words.js 와 wage/calendar.js 가 받는 것이다
+// ---- 한 분의 한 달. but 에는 다르게 해 볼 것(달력에 고친 것, 처음 나온 날, 고지서 금액)을 적는다. 그때는 연말정산을 넣지 않는다
+// 돌려주는 모양은 wage/words.js 와 wage/calendar.js 가 받는 것이다
 export function reckon(data, person, month, but = {}) {
   const { first, last, marks, gives } = { ...person, ...but };
   const { way, pay: wage, hours, packed: inside, cut: kind, off, told: said, family, kids, meal: monthly } = at(person.terms, month);
@@ -124,6 +127,7 @@ export function reckon(data, person, month, but = {}) {
   const gap = key => (key in fix ? fix[key] - out[key] : 0);
   const [boss, all] = [['pension', 'health', 'care'], Object.keys(LINES)].map(keys => total(keys.map(gap)));
   Object.assign(out, fix, { sum: out.sum + all, boss: out.boss + boss });
+  const settle = Object.keys(but).length ? null : settled(data, person, month);
   return {
     month,
     year,
@@ -151,11 +155,68 @@ export function reckon(data, person, month, but = {}) {
     family,
     out,
     fix,
+    settle,
     payday,
     full,
     one: hourly({ wage, meal: monthly, full }),
-    net: gross - out.sum - total(minus.map(x => x.won)),
+    net: gross - out.sum - (settle?.sum ?? 0) - total(minus.map(x => x.won)),
   };
+}
+
+// ---- 그만둔 해의 1월부터 마지막 달까지 직원으로 급여를 받은 달들 [{ month, now }]. 프리랜서로 받은 달은 뺀다
+// lack 은 그해의 급여 가운데 급여대장에 없는 달들 [처음, 끝]. 모두 있으면 null
+export function yearOf(data, person) {
+  const { first, last, terms: [{ from: since }] } = person;
+  const start = `${last.slice(0, 4)}-01`;
+  const list = [];
+  for (let month = start < FIRST ? FIRST : start; month <= last.slice(0, 7); month = moveMonth(month, 1)) {
+    const now = isIn(person, month) && reckon(data, person, month, { settle: false });
+    if (now && now.gross > 0 && now.kind !== 'free') {
+      list.push({ month, now });
+    }
+  }
+  const [from, to] = [[start, first.slice(0, 7)].sort()[1], [since, FIRST].sort()[1]]; // 그해에 처음 나온 달, 급여대장에 처음 적은 달
+  return { list, lack: from < to ? [from, moveMonth(to, -1)] : null };
+}
+
+// ---- 그만두는 달의 연말정산. 그해의 급여로 한 해의 세금을 다시 셈해서 그동안 뗀 것과 견준다(calc/settle-calc.js)
+// why 는 셈하지 못하는 까닭이고 '' 이면 셈했다. 'away' 급여대장에 없는 달에 그만둠, 'free' 프리랜서, 'none' 아무것도 떼지 않는 분, 'lack' 급여대장에 없는 급여를 적지 않음, 'pay' 받은 급여가 없음
+// tax 와 local 은 더 뗄 세금이고 0보다 작으면 돌려줄 세금이다. gross 는 그해에 준 것 모두(식대까지), taken 은 그동안 뗀 것, year 는 yearTax() 가 준 것, list 와 lack 은 yearOf() 가 준 것
+export function settlement(data, person) {
+  const month = person.last.slice(0, 7);
+  if (month < FIRST || month > LAST || !isIn(person, month)) {
+    return { why: 'away' };
+  }
+  const { list, lack } = yearOf(data, person);
+  const { cut } = at(person.terms, month);
+  const { won, tax = 0, local = tens(tax / 10) } = (lack && person.quit?.before) || {}; // 급여대장에 없는 급여와 거기서 뗀 세금
+  const sum = (pick, more = 0) => total(list.map(({ now }) => pick(now))) + more;
+  const pay = sum(now => now.taxed, won);
+  const taken = { tax: sum(now => now.out.tax, tax), local: sum(now => now.out.local, local) };
+  const year = yearTax(pay);
+  return {
+    why: ['free', 'none'].includes(cut) ? cut : lack && won === undefined ? 'lack' : pay ? '' : 'pay',
+    list,
+    lack,
+    gross: sum(now => now.gross, won),
+    taken,
+    year,
+    ...differ(year.due, taken),
+  };
+}
+// 마지막 급여에 넣기로 한 것 { tax, local, sum, gross, own 셈한 금액이 아니라 적은 금액인지, lack 급여대장에 없는 급여가 있는지 }. 넣지 않았거나 셈하지 못하면 null
+function settled(data, person, month) {
+  const way = person.quit?.settle;
+  if (!way || !person.last.startsWith(month)) {
+    return null;
+  }
+  const { why, gross, lack, ...found } = settlement(data, person);
+  const own = way !== true;
+  if (own ? ['away', 'free', 'none'].includes(why) : why) {
+    return null;
+  }
+  const { tax, local } = own ? way : found;
+  return { tax, local, sum: tax + local, gross, own, lack: Boolean(lack) };
 }
 
 // 그달에 다닌 분들의 셈과 합계. rest 는 더 보낼 돈이다. 보낸 뒤에 급여가 줄었으면 0보다 작다
@@ -226,7 +287,7 @@ export function setEntry(data, id, month, change) {
 export function clean(raw) {
   const text = (x, most) => (typeof x === 'string' ? x.slice(0, most) : '');
   const amount = (x, most = BIG) => (Number.isFinite(x) && x > 0 && x < most ? Math.round(x) : 0);
-  const sum = x => amount(x, Number.MAX_SAFE_INTEGER); // 여러 분을 더한 금액
+  const sum = x => (Number.isSafeInteger(x) ? x : 0); // 여러 분을 더한 금액. 돌려받을 세금은 0보다 작다
   const list = x => (Array.isArray(x) ? x.filter(y => y && typeof y === 'object') : []);
   const pairs = x => Object.entries(Object(x));
   const isMonth = x => /^2\d{3}-(?:0[1-9]|1[0-2])$/.test(x);
@@ -265,9 +326,11 @@ export function clean(raw) {
     };
     return Object.fromEntries(Object.entries(all).filter(([key, one]) => !same(one, BLANK[key])));
   };
-  const quit = ({ paid, also, bonus, leave, loose, small, week, to, bank, sent }) => {
+  const quit = ({ paid, also, bonus, leave, loose, small, week, to, bank, sent, settle, before }) => {
     const big = x => amount(x, 1e10);
     const { at: when, won, irp, tax, local } = Object(sent);
+    const found = (x, keys, least) => Object.fromEntries(keys.map(key => [key, Object(x)[key]]).filter(([, one]) => Number.isFinite(one) && one >= least && one < 1e9).map(([key, one]) => [key, Math.round(one)]));
+    const own = found(settle, ['tax', 'local'], -1e9);
     const all = {
       paid: Object.fromEntries(pairs(paid).filter(([key, one]) => isDay(key) && Number.isFinite(one) && one >= 0 && one < BIG).map(([key, one]) => [key, Math.round(one)])),
       also: (Array.isArray(also) ? also : []).filter(x => typeof x === 'string' && /^2\d{3}-\d\d\|/.test(x) && x.length <= MAX.what + 24).slice(-4 * MANY.extra),
@@ -279,6 +342,8 @@ export function clean(raw) {
       to: ['irp', 'bank'].includes(to) ? to : '',
       bank: text(bank, MAX.bank),
       sent: isDay(when) && { at: when, won: big(won), irp: irp === true, tax: big(tax), local: big(local) },
+      settle: settle === true || ('tax' in own && 'local' in own && own),
+      before: found(before, ['won', 'tax', 'local'], 0),
     };
     return Object.fromEntries(Object.entries(all).filter(([, one]) => (typeof one === 'object' ? Object.keys(one).length > 0 : one)));
   };
@@ -312,6 +377,7 @@ export function clean(raw) {
       who: Object.fromEntries(pairs(one.who).filter(([id, x]) => known.has(id) && x && typeof x === 'object').map(([id, x]) => [id, entry(x)])),
     }])),
     half: raw.half === true,
-    reported: Object.fromEntries(pairs(raw.reported).filter(([key, one]) => /^(?:tax|local|slip|free|came|gone):./.test(key) && isDay(Object(one).at)).map(([key, { at, won, tax }]) => [key, { at, won: sum(won), tax: sum(tax) }])),
+    reported: Object.fromEntries(pairs(raw.reported).filter(([key, one]) => /^(?:tax|local|slip|free|came|gone):./.test(key) && isDay(Object(one).at)).map(([key, { at, won, tax }]) => [key, { at, won: Math.max(0, sum(won)), tax: sum(tax) }])),
+    asked: Object.fromEntries(pairs(raw.asked).filter(([key, one]) => /^(?:tax|local):./.test(key) && one === true)),
   };
 }

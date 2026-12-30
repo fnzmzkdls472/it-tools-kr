@@ -2,9 +2,10 @@
 // 내는 날: 원천세 소득세법 제128조, 간이지급명세서 제164조의3, 지방소득세 지방세법 제103조의13, 건강보험 국민건강보험법 제8조와 제9조,
 //   국민연금 국민연금법 시행규칙 제6조, 고용보험과 산재보험 보험료징수법 제16조의10. 쉬는 날이면 그다음 날이다(국세기본법 제5조, 민법 제161조)
 // 적을 금액: 원천징수이행상황신고서와 간이지급명세서의 작성방법(소득세법 시행규칙 별지 제21호서식, 제24호의4서식). 퇴직금의 귀속연월은 그만둔 달이다(소득세법 시행령 제50조 제2항)
+// 돌려준 세금: 낼 세금에서 빼고, 남으면 그다음에 낼 것에서 빼거나 환급을 신청한다(소득세법 시행령 제201조, 지방세법 시행규칙 제48조의2)
 import { moveDay, moveMonth, weekday } from '../core/day.js';
 import { isRed } from '../core/holidays.js';
-import { at, isIn, lastDay, monthOf, reckon } from './model.js';
+import { at, lastDay, monthOf, reckon, yearOf } from './model.js';
 import { FIRST, LAST } from './range.js';
 
 const total = (list, pick) => list.reduce((sum, x) => sum + pick(x), 0);
@@ -27,14 +28,15 @@ const halfMonths = half => (half.endsWith('1') ? ['01', '06'] : ['07', '12']).ma
 // 프리랜서는 실제로 준 달이다. 보험 모집처럼 연말정산을 하는 일은 여기서 다루지 않는다
 const countedIn = (month, payday) => (yearIn(payday) > yearIn(month) ? `${yearIn(month)}-12` : monthIn(payday));
 
-// ---- 급여가 있는 달들. ready 는 급여 주는 날이 되었거나 그달이 끝나서 금액이 정해졌는지
+// ---- 급여가 있는 달들. ready 는 급여 주는 날이 되었거나 그달이 끝나서 금액이 정해졌는지, again 은 그달 급여에 연말정산을 넣은 분들
 function paidMonths(data, day) {
   const list = [];
   for (let month = FIRST; month <= LAST && month <= monthIn(day); month = moveMonth(month, 1)) {
     const { rows, payday } = monthOf(data, month);
     const some = rows.filter(({ now }) => now.gross > 0);
-    if (some.length) {
-      list.push({ month, payday, rows: some, ready: day >= payday || day > lastDay(month) });
+    const again = rows.filter(({ now }) => now.settle);
+    if (some.length || again.length) {
+      list.push({ month, payday, rows: some, again, ready: day >= payday || day > lastDay(month) });
     }
   }
   return list;
@@ -76,17 +78,42 @@ function bundles(months, quits, half) {
   return groups;
 }
 
-// work 는 근로소득(A01), quit 는 퇴직소득(A22), free 는 사업소득(A25). 인원은 반년치면 A01 은 마지막 달의 사람 수, 나머지는 같은 분을 한 번만 센 수다
+// 돌려준 세금을 어떻게 빼는지 묶음마다 차례로 셈해서 { 묶음의 name: 그 묶음의 것 } 으로 준다. of 는 'tax' 나 'local'
+// 소득세는 달마다 뗀 것(A01)과 연말정산(A02)을 더해서 0보다 작으면 돌려받을 것이 된다(A10). 지방소득세는 뗀 것을 모두 적고, 연말정산으로 돌려준 것은 따로 뺀다(가감세액)
+// 급여가 없는 묶음은 넘겨받지 않는다
+// before 앞에서 넘어온 것, again 그것을 앞에서 이미 환급 신청했는지, back 이번에 돌려받게 된 것, due 낼 것, used 이번에 뺀 것, over 남은 것, asked 남은 것을 환급 신청하는지
+function flows(jobs, of, asked) {
+  let last = { over: 0, asked: false };
+  return Object.fromEntries([...jobs].sort((a, b) => (`${a.to}${a.from}` < `${b.to}${b.from}` ? -1 : 1)).map(({ name, months, work, leave, quit, free }) => {
+    const sum = list => total(list.filter(Boolean), x => x[of]);
+    const net = sum(of === 'tax' ? [work, leave] : [leave]);
+    const due = Math.max(0, net) + sum(of === 'tax' ? [quit, free] : [work, quit, free]);
+    if (!months.length) {
+      return [name, { before: 0, again: false, back: 0, due, used: 0, over: 0, asked: false }];
+    }
+    const [before, back] = [last.over, Math.max(0, -net)];
+    const pool = (last.asked ? 0 : before) + back;
+    const used = Math.min(pool, due);
+    const now = { before, again: last.asked, back, due, used, over: pool - used, asked: pool > used && asked[`${of}:${name}`] === true };
+    last = now;
+    return [name, now];
+  }));
+}
+
+// work 는 근로소득(A01), leave 는 그만둔 분의 연말정산(A02), quit 는 퇴직소득(A22), free 는 사업소득(A25). 인원은 반년치면 A01 은 마지막 달의 사람 수, 나머지는 같은 분을 한 번만 센 수다
+// tax 는 낼 돈이고, 0보다 작으면 다 빼지 못해서 남은 돈이다
 function taxes(data, months, day) {
-  const { half, people } = data;
+  const { half, people, asked = {} } = data;
   const quits = people.filter(({ last, quit: { sent } = {} }) => last && sent && sent.won > 0 && sent.at >= `${FIRST}-01`).map(person => ({ person, ...person.quit.sent }));
-  return bundles(months, quits, half).flatMap(({ name, from, to, list, quits }) => {
+  const jobs = bundles(months, quits, half).map(({ name, from, to, list, quits }) => {
     const pick = (test) => {
       const some = list.map(x => x.rows.filter(test)).filter(rows => rows.length);
       return some.length > 0 && { some, rows: some.flat() };
     };
     const [staff, free] = [pick(x => !isFree(x)), pick(isFree)];
-    const job = {
+    const leavers = list.flatMap(x => x.again);
+    return {
+      name,
       due: tenth(to),
       ready: half ? day > lastDay(to) : list.length ? list[0].ready : quits.every(x => x.at <= day),
       from,
@@ -96,15 +123,20 @@ function taxes(data, months, day) {
       payday: list[0]?.payday,
       rows: list.flatMap(x => x.rows),
       quits,
+      leavers,
       work: staff && { ...sumsOf(staff.rows, staff.some[staff.some.length - 1].length), plain: new Set(staff.rows.filter(x => x.now.kind === 'none').map(x => x.person)).size },
+      leave: leavers.length > 0 && { many: leavers.length, gross: total(leavers, x => x.now.settle.gross), tax: total(leavers, x => x.now.settle.tax), local: total(leavers, x => x.now.settle.local) },
       quit: quits.length > 0 && { many: quits.length, gross: total(quits, x => x.won), tax: total(quits, x => x.tax), local: total(quits, x => x.local) },
       free: free && sumsOf(free.rows, new Set(free.rows.map(x => x.person)).size),
     };
+  });
+  const [tax, local] = ['tax', 'local'].map(of => flows(jobs, of, asked));
+  return jobs.flatMap(({ name, ...job }) => {
     const parts = [job.work, job.quit, job.free].filter(Boolean);
-    const [gross, tax, local] = ['gross', 'tax', 'local'].map(key => total(parts, x => x[key]));
+    const make = (kind, { [name]: flow }, won) => ({ ...job, kind, key: `${kind}:${name}`, won, tax: flow.over ? -flow.over : flow.due - flow.used, flow });
     return [
-      { ...job, kind: 'tax', key: `tax:${name}`, won: gross, tax },
-      ...tax > 0 ? [{ ...job, kind: 'local', key: `local:${name}`, won: tax, tax: local }] : [], // 뗀 소득세가 0원이면 지방소득세로 낼 것이 없다
+      make('tax', tax, total([...parts, job.leave].filter(Boolean), x => x.gross)),
+      ...local[name].due || local[name].back ? [make('local', local, total(parts, x => x.tax))] : [], // 뗀 것도 돌려준 것도 없으면 지방소득세는 신고할 것이 없다
     ];
   });
 }
@@ -159,17 +191,8 @@ function came(data, day) {
 
 function gone(data, day) {
   return data.people.filter(({ last, terms }) => last >= `${FIRST}-01` && monthIn(last) <= LAST && covers(at(terms, monthIn(last)))).map((person) => {
-    const { first, last, terms } = person;
-    const start = later(`${yearIn(last)}-01`, FIRST);
-    const months = [];
-    let won = 0;
-    for (let month = start; month <= monthIn(last); month = moveMonth(month, 1)) {
-      const now = isIn(person, month) && reckon(data, person, month);
-      if (now && now.gross > 0) {
-        months.push(month);
-        won += now.taxed;
-      }
-    }
+    const { last, terms } = person;
+    const { list, lack } = yearOf(data, person);
     const into = insured(at(terms, monthIn(last)));
     const lost = moveDay(last, 1);
     return {
@@ -181,9 +204,9 @@ function gone(data, day) {
       person,
       into,
       lost,
-      months,
-      whole: first >= `${start}-01` || (start.endsWith('-01') && terms[0].from <= start), // 그해에 준 것이 모두 여기에 있는지
-      won,
+      months: list.map(x => x.month),
+      whole: !lack, // 그해에 준 것이 모두 여기에 있는지
+      won: total(list, x => x.now.taxed),
       tax: 0,
     };
   });

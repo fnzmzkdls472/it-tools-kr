@@ -1,7 +1,7 @@
 // 그만두는 분의 퇴직금. 급여대장에 적은 것을 퇴직금 계산기의 계산(calc/severance-calc.js)에 넣는다. 화면은 모른다
 import { moveDay, moveMonth } from '../core/day.js';
 import { LEAST, isOld, quarter, severance, yearsOf } from '../../calc/severance-calc.js';
-import { at, entryOf, isIn, paydayOf, reckon } from './model.js';
+import { at, entryOf, isIn, paydayOf, reckon, settlement } from './model.js';
 import { LAST } from './range.js';
 
 const total = list => list.reduce((a, b) => a + b, 0);
@@ -13,7 +13,9 @@ const WEEKDAYS = [480, 480, 480, 480, 480, 0, 0]; // 요일을 정하지 않은 
 // paid 는 급여대장에 없는 달의 급여 { '2026-11-01': 금액 }(열쇠는 quarter 의 from), also 는 급여에 넣기로 고른 '더 준 돈'의 열쇠들, bonus 와 leave 는 지난 1년에 준 상여금과 연차수당, loose 는 실적에 따라 달라지는 상여금인지,
 // small 은 2012년까지 직원이 5명이 안 됐는지, week 는 요일을 정하지 않은 분이 한 주에 일하는 시간(분)
 // to 는 어디로 보낼지('irp' 나 'bank'), bank 는 IRP 계좌, sent 는 퇴직금을 보낸 { at 날, won 세금을 떼기 전 금액, irp IRP 계좌로 보냈는지, tax 와 local 뗀 세금 }
-export const NOTHING = { paid: {}, also: [], bonus: 0, leave: 0, loose: false, small: false, week: 0, to: '', bank: '', sent: null };
+// settle 은 마지막 급여에 넣은 연말정산: false 안 넣음, true 셈한 대로(급여를 고치면 따라 바뀐다), { tax, local } 적은 금액(돌려줄 것은 0보다 작다)
+// before 는 급여대장에 없는 올해의 급여 { won 세금이 붙는 것, tax 와 local 거기서 뗀 세금 }. 적은 것만 들어 있다
+export const NOTHING = { paid: {}, also: [], bonus: 0, leave: 0, loose: false, small: false, week: 0, to: '', bank: '', sent: null, settle: false, before: {} };
 export const quitOf = person => ({ ...NOTHING, ...person.quit });
 export const dueOf = ({ last }) => moveDay(last, 14); // 퇴직금과 마지막 급여를 주는 날. severance() 의 until 과 같다
 
@@ -123,4 +125,9 @@ export function lastPays(data, person) {
     const [now, { paid }] = [reckon(data, person, x), entryOf(data, person.id, x)];
     return { month: x, payday: now.payday, net: now.net, rest: now.net - (paid?.won ?? 0), paid, late: now.payday > dueOf(person) };
   });
+}
+
+// 마지막 급여에 연말정산을 넣어야 하는데 아직 넣지 않았는지
+export function unsettled(data, person) {
+  return ['', 'lack'].includes(settlement(data, person).why) && !reckon(data, person, monthIn(person.last)).settle;
 }

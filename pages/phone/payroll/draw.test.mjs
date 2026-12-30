@@ -56,6 +56,17 @@ describe('급여대장 그림', () => {
     expect(last.all).toMatch(/나{20}.*합계 20명/); // 합계만 넘어가지 않는다
   });
 
+  it('연말정산을 넣으면 돌려준 세금이 빼기로 나온다. 모두 넣어도 잘리는 글이 없다', async () => {
+    const data = big(MANY.people);
+    data.people.forEach(x => Object.assign(x, { last: '2027-01-31', quit: { settle: { tax: -88888888, local: -8888888 } } }));
+    expect(gridOf(data, WHEN).cut.map(([key]) => key)).toEqual(['pension', 'health', 'care', 'job', 'tax', 'local', 'again', 'againLocal', 'minus']);
+    const pages = await draw(data);
+    expect(pages.flatMap(over)).toEqual([]);
+    const all = pages.map(x => x.all).join(' ');
+    expect(all).toContain('-88,888,888 -8,888,888');
+    expect(all).toContain(`연말정산으로 돌려주거나 더 뗀 세금(${'나'.repeat(20)} 외 19명, 모두 -1,955,555,520원)을 넣지 않았습니다.`);
+  });
+
   it('몇 분이든 잘리는 글이 없고 합계 앞에 적어도 한 분이 있다', async () => {
     for (let n = 1; n <= MANY.people; n++) {
       const pages = await draw(big(n));

@@ -16,6 +16,8 @@ export const STAFF = [
 ];
 export const FREE = [{ name: '최나무', what: '프리랜서', gross: 700000, meal: 0, tax: 14000, local: 1400 }];
 export const sum = (list, key) => list.reduce((all, x) => all + x[key], 0);
+// 이하늘 님이 6월 30일까지 일했을 때의 연말정산(중도퇴사). 1월부터 여섯 달치이고, due 와 dueLocal 은 다시 셈한 한 해의 세금이다
+export const LEFT = { name: '이하늘', first: '2024-03-04', last: '2027-06-30', gross: 18600000, tax: 392160, local: 39180, due: 87080, dueLocal: 8708, back: 305080, backLocal: 30470 };
 
 // 그달에 준 돈을 언제까지 신고하는지. 토요일, 일요일, 공휴일이면 그다음 날이다
 export const taxDue = month => opened(`${moveMonth(month, 1)}-10`);

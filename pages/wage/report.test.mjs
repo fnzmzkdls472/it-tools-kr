@@ -7,9 +7,9 @@ import { GUIDES } from '../guides.mjs';
 import statement from '../guide/monthly-wage-statement.mjs';
 import filing, { LATE } from '../guide/withholding-tax-return.mjs';
 import { filings } from '../phone/payroll/filing.js';
-import { empty } from '../phone/payroll/model.js';
+import { empty, settlement } from '../phone/payroll/model.js';
 import { MANY } from '../phone/payroll/range.js';
-import { DUES, FREE, LIMIT, MONTH, PAYDAY, STAFF, YEAR, cell, dayText, slipDue, sum, taxDue } from './report.mjs';
+import { DUES, FREE, LEFT, LIMIT, MONTH, PAYDAY, STAFF, YEAR, cell, dayText, slipDue, sum, taxDue } from './report.mjs';
 
 const TAX = '/guide/withholding-tax-return';
 const SLIP = '/guide/monthly-wage-statement';
@@ -94,6 +94,28 @@ describe('지어낸 가게의 숫자', () => {
     expect(read(SLIP)).toContain('지급액 700,000원, 세율 2%, 소득세 14,000원, 지방소득세 1,400원');
   });
 
+  it('그만둔 분의 연말정산: 손으로 센 값, 급여대장, 글의 표가 모두 같다', () => {
+    // 세금이 붙는 급여 17,400,000. 근로소득공제 7,500,000 + 2,400,000 × 15% = 7,860,000, 본인 공제 1,500,000 을 빼면 8,040,000.
+    // 6% 는 482,400, 근로소득세액공제 55% 는 265,320, 표준세액공제 130,000 → 87,080
+    const [due, back] = [482400 - 265320 - 130000, 65360 * 6 - 87080];
+    expect(LEFT).toMatchObject({ gross: 3100000 * 6, tax: 65360 * 6, local: 6530 * 6, due, dueLocal: 8708, back, backLocal: Math.floor((6530 * 6 - 8708) / 10) * 10 });
+    const sky = { ...shop.people[0], first: LEFT.first, last: LEFT.last, quit: { settle: true } };
+    const left = { ...shop, people: [{ ...sky, terms: [{ ...sky.terms[0], from: '2026-12' }] }] };
+    const r = settlement(left, left.people[0]);
+    expect([r.why, r.gross, r.taken, r.year.due, r.tax, r.local]).toEqual(['', LEFT.gross, { tax: LEFT.tax, local: LEFT.local }, LEFT.due, -LEFT.back, -LEFT.backLocal]);
+    const { leave, work, flow } = filings(left, '2027-07-15').find(x => x.key === 'tax:2027-06');
+    expect([leave, [work.many, work.gross, work.tax], flow.over]).toEqual([{ many: 1, gross: LEFT.gross, tax: -LEFT.back, local: -LEFT.backLocal }, [1, 3100000, 65360], 239720]);
+    expect(tableAfter(TAX, 'leaver')).toEqual([
+      ['1월부터 6월까지 준 급여', '18,600,000원'],
+      ['다시 셈한 소득세', '87,080원'],
+      ['그동안 뗀 소득세', '392,160원'],
+      ['돌려줄 소득세', '305,080원'],
+      ['돌려줄 지방소득세', '30,470원'],
+    ]);
+    expect(tableAfter(TAX, 'leaver', 1)).toEqual([['근로소득 간이세액 A01', '1', '3,100,000', '65,360'], ['근로소득 중도퇴사 A02', '1', '18,600,000', '△305,080']]);
+    expect(read(TAX)).toContain('65,360원을 떼고 305,080원을 돌려주었으니 낼 소득세는 없고 239,720원이 남습니다.');
+  });
+
   it('늦게 낸 돈과 가산세, 세액공제를 손으로 셈한 값과 같다', () => {
     // 79,360 × 3% = 2,380.8, 하루 0.022% 로 열흘 174.592 → 2,555.392
     expect(LATE).toBe(2550);
@@ -110,7 +132,7 @@ describe('두 글', () => {
     links.filter(x => x.startsWith('/guide/')).forEach(x => expect(of(x.split('#')[0]), x).toBeTruthy());
     expect(links).toContain(path === TAX ? SLIP : TAX);
     expect(links).toContain('/phone/payroll');
-    ['local', 'steps', 'what'].filter(id => (path === TAX ? id !== 'what' : id !== 'local')).forEach(id => expect(pages[path].getElementById(id), id).toBeTruthy()); // 급여대장에서 이 자리로 온다
+    ['local', 'leaver', 'steps', 'what'].filter(id => (path === TAX ? id !== 'what' : !['local', 'leaver'].includes(id))).forEach(id => expect(pages[path].getElementById(id), id).toBeTruthy()); // 급여대장에서 이 자리로 온다
   });
 
   it.each([TAX, SLIP])('%s 의 그림이 모두 있다', (path) => {

@@ -4,6 +4,7 @@ import { copy } from '../core/send.js';
 import { button, go, h, refresh, toast } from '../core/ui.js';
 import { monthOf, setEntry } from './model.js';
 import { bigWon, called, copyButton, mine, monthText, nameOf, screen, tell, won } from './parts.js';
+import { settleTip } from './settle.js';
 import { edit, month, store } from './state.js';
 
 // 목록을 글로 적은 것. 컴퓨터 뱅킹을 쓰거나 다른 사람에게 맡길 때 쓴다
@@ -31,9 +32,11 @@ export function pay() {
   const line = (row) => {
     const { person, rest, entry } = row;
     const name = called(person);
+    const tip = settleTip(person, when);
     return h('div.p-pay',
       h('p.p-who', mine(name), h('b', won(rest))),
       entry.paid && h('p.small', `${nameOf(when)} 급여 ${won(row.now.net)}에서 이미 보낸 ${won(entry.paid.won)}을 뺀 돈입니다.`),
+      tip && h('p.small', tip),
       person.bank ? h('p', mine(person.bank)) : h('p.small', '계좌를 적지 않았습니다. ', button('button', '적기', () => go('person', { id: person.id }), { 'aria-label': `${name} 님의 계좌 적기` })),
       h('div.p-do',
         person.bank && button('button', '계좌 복사', take(person.bank, `${name} 님의 계좌를 복사했습니다.`), { 'aria-label': `${name} 님의 계좌 복사` }),

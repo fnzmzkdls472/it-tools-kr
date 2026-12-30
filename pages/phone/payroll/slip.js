@@ -8,6 +8,7 @@ import { pagesOf } from '../../payslip/draw.js';
 import { letterOf, slipOf } from '../../wage/words.js';
 import { entryOf, isIn, reckon, working } from './model.js';
 import { called, copyButton, doing, doneText, gone, monthText, nameOf, screen, won } from './parts.js';
+import { settleTip } from './settle.js';
 import { month, personOf, store, write } from './state.js';
 
 export const zoom = zoomer(screen);
@@ -47,6 +48,7 @@ export function slip({ id }) {
   }
   const picture = paperView(paper);
   const { sent } = entryOf(data, id, when);
+  const tip = settleTip(one, when);
   const more = h('div', { role: 'status' });
   const after = (only) => {
     const { sent: old } = entryOf(store.data, id, when);
@@ -67,6 +69,7 @@ export function slip({ id }) {
   return screen(title, '',
     !one.name && h('div.notice', h('p', '이름이 없습니다. ', button('button', '적어 넣기', () => go('person', { id })))),
     !data.shop && h('div.notice', h('p', '맨 위에 들어갈 가게 이름이 없습니다. ', button('button', '적어 넣기', () => go('shop')))),
+    tip && h('div.notice.tip', h('p', tip)),
     paper.net < 0 && h('p.notice', '뺄 돈이 급여보다 많습니다. 달력으로 돌아가 뺄 돈을 확인하세요.'),
     sent && sent.won !== paper.net && h('p.notice.tip', `${doneText(paper.called, sent)}. 그 뒤에 금액이 달라졌으니(그때 ${won(sent.won)}) 다시 보내세요.`),
     h('p.small', sent && sent.won === paper.net && `${doneText(paper.called, sent)}. `, '그림을 누르면 크게 보입니다. 보내기 전에 확인하세요.'),

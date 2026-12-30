@@ -4,7 +4,7 @@ import { isRed } from '../core/holidays.js';
 import { letter, sheetNames, xlsx } from '../core/xlsx.js';
 import { monthOf as monthText } from '../../wage/words.js';
 import { lastDay } from './model.js';
-import { gridOf } from './ledger.js';
+import { againText, gridOf } from './ledger.js';
 
 const [BLUE, RED, WASH, LINE, YELLOW] = ['1B4C9E', 'C43328', 'E9F0FB', 'C4D3EA', 'FFF6CC'];
 const cell = { line: LINE };
@@ -96,7 +96,7 @@ export function workbook(data, month, when, now) {
       { h: 20, cells: ['소득 종류', '사람 수', '지급액 계', '소득세', '지방소득세'].map(name => [name, head]) },
       ...kinds,
       { h: 14, cells: [] },
-      { h: 18, cells: [['사장님이 낼 보험료에 산재보험료는 넣지 않았습니다. 공단 고지서나 홈택스의 금액과 다르면 그쪽이 맞습니다.', {}]] },
+      ...[againText(rows), '사장님이 낼 보험료에 산재보험료는 넣지 않았습니다. 공단 고지서나 홈택스의 금액과 다르면 그쪽이 맞습니다.'].filter(Boolean).map(text => ({ h: 18, cells: [[text, {}]] })),
     ],
   };
 
