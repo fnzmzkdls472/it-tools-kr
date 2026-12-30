@@ -6,7 +6,7 @@ import { A4 } from '../phone/core/paper.js';
 const [INK, SUB, LINE, DEEP, WASH, PALE] = ['#1F2933', '#55627A', '#9DB1CF', '#1B4C9E', '#EAF0FA', '#8A96A8'];
 const [LEFT, WIDE] = [15, 180];
 const HALF = WIDE / 2;
-const TITLE = '임 금 명 세 서';
+const TITLE = '임금명세서';
 export const SHEET = { top: 13, height: 270 }; // 종이 한 장을 다 쓸 때
 export const TWICE = [{ top: 7, height: 136 }, { top: 155.5, height: 136 }]; // 한 장에 두 사람을 담을 때
 
@@ -48,7 +48,7 @@ function wrapped(p, text, w, size) {
   return p.fit(text, w, { size, lines: 99, min: size }).lines.length;
 }
 
-// p: 붓(phone/core/paper.js), one: { month, kind, payday, firm, facts: [[이름표, 글]], earn, cut: [[이름, 돈]], gross, cuts, net, work: ['근무일수 22일'], ways: [[이름, 셈, 돈]], note, foot, example }
+// p: 붓(phone/core/paper.js), one: { called 서류 이름(없으면 임금명세서), month, kind, payday, firm, facts: [[이름표, 글]], earn, cut: [[이름, 돈]], gross, cuts, net, work: ['근무일수 22일'], ways: [[이름, 셈, 돈]], note, foot, example }
 export function slip(p, one, { top, height } = SHEET) {
   const { row, tight, together, work, note } = sizes(p, one, height);
   const RIGHT = LEFT + WIDE;
@@ -59,7 +59,7 @@ export function slip(p, one, { top, height } = SHEET) {
   let y = top;
 
   // ---- 제목, 회사, 지급일
-  text(TITLE, LEFT, y, WIDE, 13 - tight * 3, { size: 20 - tight * 3, bold: true, align: 'center' });
+  text([...(one.called ?? TITLE).replace(/ /g, '')].join(' '), LEFT, y, WIDE, 13 - tight * 3, { size: 20 - tight * 3, bold: true, align: 'center' });
   y += 13 - tight * 3;
   text(forMonth(one), LEFT, y, WIDE, 7, { size: 12, align: 'center', color: DEEP, bold: true });
   y += 10 - tight * 2;
@@ -175,7 +175,7 @@ export function pagesOf(p, one) {
     return [() => slip(p, one)];
   }
   return [() => slip(p, one), () => {
-    p.text(`${forMonth(one)} 임금명세서 계산방법`.trim(), LEFT, SHEET.top, WIDE, 10, { size: 14, bold: true, color: INK, pad: 0.6 });
+    p.text(`${forMonth(one)} ${one.called ?? TITLE} 계산방법`.trim(), LEFT, SHEET.top, WIDE, 10, { size: 14, bold: true, color: INK, pad: 0.6 });
     p.text([one.firm, one.facts[0][1]].filter(Boolean).join(' · '), LEFT, SHEET.top + 10, WIDE, 7, { size: 11, color: INK, pad: 0.6 });
     const room = SHEET.height - 32;
     ways(p, one, SHEET.top + 20, [8, 7, 6, 5.2, 4.4, 3.8].find(row => waysHigh(p, one, row) <= room) ?? 3.4, 0);

@@ -66,6 +66,17 @@ export function whyRest({ why, set, rest, mine, sunday }, { way = 'hour', packed
   }[why] ?? `${all ? '정한 날에 모두 나온 주라서' : '15시간 넘게 일한 주라서'} ${timeText(rest)}치 ${won(Math.ceil(rest * wage / 60 - 1e-7))}을 더합니다(${how}).${next}`;
 }
 
+// 무엇을 떼는지에 붙일 말. isShort: 정한 시간이 한 달에 60시간이 안 되는지
+const FEW = '한 달에 60시간이 안 되면 보통 국민연금과 건강보험에는 들지 않습니다.';
+export function cutSay(kind, isShort) {
+  return ({
+    all: isShort ? FEW : '',
+    job: isShort ? FEW : '한 달에 60시간 이상 일하기로 한 분은 국민연금과 건강보험에도 듭니다.',
+    free: '정한 시간에 나와서 시키는 일을 하면 계약서에 프리랜서라고 적었어도 직원으로 볼 수 있습니다.',
+    none: '보험료와 세금을 떼지 않은 금액입니다.',
+  })[kind];
+}
+
 // 최저임금보다 적으면 할 말. 시급에 주휴수당을 넣어 주기로 했으면 그만큼 높아야 한다
 export function lowWage({ wage, year, packed, who: { hours, split } }) {
   const least = YEARS[year].wage;
@@ -104,10 +115,10 @@ export function slipOf({ month, way = 'hour', items, sums, meal, monthly, part, 
 }
 
 // 명세서와 같은 것을 글로 적는다. 카톡이나 문자에 붙여 넣는다
-export function letterOf({ month, payday, firm, facts: [[, name]], earn, cut, gross, cuts, net, work, ways, note }) {
+export function letterOf({ called = '급여명세서', month, payday, firm, facts: [[, name]], earn, cut, gross, cuts, net, work, ways, note }) {
   const how = new Map(ways.map(([x, way]) => [x, ` (${way})`]));
   return [
-    [`${monthOf(month)} 급여명세서`, `${name} 님${firm && ` · ${firm}`}`, payday && `급여 주는 날: ${full(payday)}`],
+    [`${monthOf(month)} ${called}`, `${name} 님${firm && ` · ${firm}`}`, payday && `급여 주는 날: ${full(payday)}`],
     [...earn.map(([x, n]) => `${x} ${won(n)}${how.get(x) ?? ''}`), `지급액 계 ${won(gross)}`],
     [...cut.map(([x, n]) => `${x} ${won(n)}`), `공제액 계 ${won(cuts)}`],
     [`실지급액 ${won(net)}`, work.join(', '), note],

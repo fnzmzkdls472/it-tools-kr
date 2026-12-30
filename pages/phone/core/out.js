@@ -2,6 +2,8 @@
 import { whereSaved } from './local.js';
 import { A4, paper } from './paper.js';
 import { print } from './pdf.js';
+import { send } from './send.js';
+import { TYPE } from './xlsx.js';
 import { back, button, go, h, refresh } from './ui.js';
 
 const ruler = width => paper(document.createElement('canvas').getContext('2d'), Math.round(1654 * width / A4.w), { w: width, h: width }); // 글자 너비를 재는 데만 쓴다
@@ -103,4 +105,17 @@ export function sending(picture, title, ways, { extra = '', done = () => {} } = 
     buttons.forEach(el => (el.disabled = false));
   }, () => {});
   return h('div.dock', say, h('div.acts', buttons[0], extra, buttons.slice(1)));
+}
+
+// 엑셀 파일로 보내는 단추. 공유창에 엑셀을 넣지 못하는 휴대폰에서는 파일로 받는다
+export function excel(name, make) {
+  const say = h('p.small', { role: 'status' });
+  return h('div', button('button.btn.line', '엑셀 파일로 보내기', async () => {
+    const result = await send([new File([make()], `${name}.xlsx`, { type: TYPE })]); // 누른 그 자리에서 만들어야 공유창이 열린다
+    say.textContent = {
+      closed: '',
+      hold: '이 앱 안에서는 파일을 만들 수 없습니다. 크롬이나 사파리 같은 보통 브라우저에서 여세요.',
+      sent: '보낸 곳에 파일이 들어갔는지 확인하세요.',
+    }[result] ?? whereSaved(result);
+  }), say);
 }

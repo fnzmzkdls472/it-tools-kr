@@ -1,11 +1,9 @@
 // 고른 기간의 운행기록부를 보여 주고, PDF 와 그림과 엑셀로 보낸다
 import { full, isDay, moveMonth, parts, today } from '../core/day.js';
-import { whereSaved } from '../core/local.js';
-import { papers, sending, zoomer } from '../core/out.js';
+import { excel, papers, sending, zoomer } from '../core/out.js';
 import { A4 } from '../core/paper.js';
 import { fileName, save, send } from '../core/send.js';
 import { back, button, choice, dayField, go, h, replace } from '../core/ui.js';
-import { TYPE } from '../core/xlsx.js';
 import { look } from './board.js';
 import { log } from './draw.js';
 import { TITLES, carText, holes, message, rowsOf, spanOf, spanText, sumOf, tripsOf } from './model.js';
@@ -49,19 +47,6 @@ function chooser(range, show) {
         button('button', '‹', move(-1), { 'aria-label': `앞의 ${word}` }),
         h('p', h('b', name)),
         button('button', '›', move(1), { 'aria-label': `다음 ${word}` })));
-}
-
-// 엑셀 파일로 보내는 단추. 공유창에 엑셀을 넣지 못하는 휴대폰에서는 파일로 받는다
-function excel(name, make) {
-  const say = h('p.small', { role: 'status' });
-  return h('div', button('button.btn.line', '엑셀 파일로 보내기', async () => {
-    const result = await send([new File([make()], `${name}.xlsx`, { type: TYPE })]); // 누른 그 자리에서 만들어야 공유창이 열린다
-    say.textContent = {
-      closed: '',
-      hold: '이 앱 안에서는 파일을 만들 수 없습니다. 크롬이나 사파리 같은 보통 브라우저에서 여세요.',
-      sent: '보낸 곳에 파일이 들어갔는지 확인하세요.',
-    }[result] ?? whereSaved(result);
-  }), say);
 }
 
 export function sheet({ car: id, range }) {

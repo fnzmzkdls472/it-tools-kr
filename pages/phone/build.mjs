@@ -17,6 +17,7 @@ import { fireCheck } from './fire-check.mjs';
 import { open } from './open.mjs';
 import { orderForm } from './order-form.mjs';
 import { parcelOrders } from './parcel-orders.mjs';
+import { payroll } from './payroll.mjs';
 import { quote } from './quote.mjs';
 import { riskAssessment } from './risk-assessment.mjs';
 import { shopNotice } from './shop-notice.mjs';
@@ -96,6 +97,9 @@ export async function firePage() {
 export async function tuitionPage() {
   return tuitionCertificate({ script: await bundle('tuition/app.js'), css: await bundle('tuition/tuition.css') });
 }
+export async function payrollPage() {
+  return payroll({ script: await bundle('payroll/app.js'), css: await bundle('payroll/payroll.css') });
+}
 // 안전 서류 두 쪽은 도구 하나를 함께 쓴다. 첫 화면만 다르다
 const safety = async () => ({ script: await bundle('safety/app.js'), css: await bundle('safety/safety.css') });
 export async function tbmPage() {
@@ -143,6 +147,7 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
   const fire = await firePage();
   const parcel = await parcelPage();
   const tuition = await tuitionPage();
+  const pay = await payrollPage();
   return [
     ['phone/monthly-statement.html', html],
     ['phone/monthly-statement/sheet.html', html],
@@ -180,6 +185,8 @@ export async function phonePages(selling = Boolean(BUSINESS)) {
     ['phone/parcel-orders/sheet.html', parcel],
     ['phone/tuition-certificate.html', tuition],
     ['phone/tuition-certificate/sheet.html', tuition],
+    ['phone/payroll.html', pay],
+    ['phone/payroll/sheet.html', pay],
     ['forms.html', await blanksPage()],
     ['f.html', await openPage()],
     ...(selling ? [['custom/phone.html', await samplePage()], ['custom/sign.html', await signPage()]] : []),

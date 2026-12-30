@@ -1,0 +1,558 @@
+// 사장님이 누르는 대로 눌러 본다. 그림과 모양은 브라우저에서 따로 본다
+import { Blob, File } from 'node:buffer';
+import { TextDecoder, TextEncoder } from 'node:util';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sheets } from '../core/read-xlsx.mjs';
+import { replace, setShared } from '../core/ui.js';
+import { empty, newPerson, newTerms } from './model.js';
+import { store } from './state.js';
+
+vi.stubGlobal('TextDecoder', TextDecoder);
+vi.stubGlobal('TextEncoder', TextEncoder);
+const KEY = 'A'.repeat(43);
+const sent = vi.hoisted(() => ({ result: 'sent', files: [], copied: '', keys: [], online: true, share: true }));
+vi.mock('../core/send.js', async real => ({
+  ...await real(),
+  canShare: () => sent.share,
+  send: (files) => {
+    sent.files = files;
+    return Promise.resolve(sent.result);
+  },
+  save: (files) => {
+    sent.files = files;
+    return Promise.resolve('saved');
+  },
+  copy: (text) => {
+    sent.copied = text;
+    return Promise.resolve(true);
+  },
+}));
+vi.mock('../../shelf/seal.js', async real => ({
+  ...await real(),
+  load: (key, n) => {
+    sent.keys.push([key, n]);
+    return sent.online && key === 'A'.repeat(43) ? Promise.resolve({}) : Promise.reject(Object.assign(new Error('x'), { code: sent.online ? 'gone' : 'offline' }));
+  },
+}));
+// 그리는 일은 하지 않고 몇 쪽인지만 센다
+vi.mock('../core/pdf.js', async () => {
+  const { Blob } = await import('node:buffer');
+  return {
+    print: (plan, onPage) => {
+      const pages = plan({ measure: (text, size) => String(text).length * size * 0.3, fit: text => ({ size: 9, lines: [text] }) });
+      onPage?.(new Blob(['png']), pages.length, pages.length);
+      return Promise.resolve({ pngs: pages.map(() => new Blob(['png'])), pdf: new Blob([`${pages.length}쪽`]), each: () => pages.map((_, i) => new Blob([`${i + 1}번째`])) });
+    },
+  };
+});
+
+let coming = 0;
+for (const name of ['back', 'go']) {
+  const real = history[name].bind(history);
+  history[name] = (...steps) => {
+    coming++;
+    real(...steps);
+  };
+}
+addEventListener('popstate', () => (coming = 0));
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function settle(times = 100) {
+  await wait(20);
+  if (coming > 0 && times > 0) {
+    await settle(times - 1);
+  }
+}
+const app = () => document.querySelector('#app');
+const clear = text => text.replaceAll('\u00A0', ' ');
+const text = () => clear(app().textContent);
+const title = () => clear(document.querySelector('.bar h1')?.textContent ?? '목록').replace(/\s+/g, ' ');
+const said = () => clear(document.querySelector('.toast p')?.textContent ?? '');
+const seen = el => !el.closest('[hidden]') && !el.disabled;
+const words = el => clear(el.textContent);
+const buttons = () => [...document.querySelectorAll('button, a.btn, .choice label, .pane label, label.yes, .p-week label, summary')].filter(seen);
+// 단추의 글이나 그 앞부분으로 찾아 누른다
+async function tap(...many) {
+  for (const one of many) {
+    const all = buttons();
+    const found = all.find(el => words(el) === one) ?? all.find(el => el.getAttribute('aria-label') === one) ?? all.find(el => words(el).startsWith(one)) ?? all.find(el => words(el).includes(one));
+    if (!found) {
+      throw new Error(`단추가 없습니다: ${one}\n${all.map(words).join(' | ')}`);
+    }
+    found.tagName === 'SUMMARY' ? (found.parentElement.open = !found.parentElement.open) : (found.querySelector('input') ?? found).click();
+    await settle();
+  }
+}
+const box = label => [...document.querySelectorAll('#app .field:not(.choice)')].filter(seen).find(row => clear(row.querySelector('label')?.textContent ?? '').startsWith(label))?.querySelector('input, textarea, select') ?? document.querySelector(`#app [aria-label="${label}"]`);
+function put(input, value) {
+  input.focus();
+  input.value = value;
+  input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  input.blur();
+}
+const type = (label, value) => put(box(label), value);
+async function goBack() {
+  history.back();
+  await settle();
+}
+const net = () => clear(document.querySelector('.total dd')?.textContent ?? '');
+const lines = () => [...document.querySelectorAll('.block.list > .line')].map(x => [clear(x.querySelector('.mine').textContent), clear(x.querySelector('.sums').textContent), ...[...x.querySelectorAll('small')].map(words)]);
+const day = date => document.querySelector(`.cal button[aria-label^="${date}"]`);
+const people = () => store.data.people;
+const entry = (id, when = '2027-01') => store.data.months[when]?.who[id];
+const hours = (...list) => list.map(x => x * 60);
+const one = (name, terms = {}, more = {}) => newPerson({ id: name, name, terms: [{ ...newTerms('2027-01'), hours: hours(0, 5, 0, 5, 0, 5, 0), ...terms }], ...more });
+
+beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2027-02-03T10:00:00'));
+  vi.stubGlobal('scrollTo', () => {});
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.stubGlobal('Blob', Blob);
+  vi.stubGlobal('File', File);
+  URL.createObjectURL = () => 'blob:x';
+  URL.revokeObjectURL = () => {};
+  HTMLCanvasElement.prototype.getContext = () => ({ measureText: () => ({ width: 10 }) });
+  document.body.innerHTML = '<button data-start>바로 시작하기</button><div id="app"></div><div class="about"><a href="/excel/staff-pay" data-price="25,000원">급여 엑셀</a><a href="/custom">값과 순서 보기</a></div>';
+  history.replaceState(null, '', '/phone/payroll');
+  await import('./app.js');
+});
+afterAll(() => vi.useRealTimers());
+// 저장된 것을 바꾸고 첫 화면으로. 오늘은 2027년 2월 3일이라 지난달 급여가 먼저 나온다
+async function start(list = [], more = {}) {
+  Object.assign(sent, { result: 'sent', files: [], copied: '', keys: [], online: true, share: true });
+  setShared({ month: '', on: '' });
+  store.change(now => Object.assign(now, empty(), { people: list }, more), 0);
+  replace('home');
+  await settle();
+}
+beforeEach(() => start());
+
+describe('직원 적기', () => {
+  it('이름과 시급과 요일만 적으면 달력과 실수령액이 나오고, 뒤로 가면 목록이다', async () => {
+    await tap('바로 시작하기');
+    expect(title()).toBe('직원 적기');
+    expect(box('시급').value).toBe('10,700'); // 그달의 최저시급
+    await tap('다음: 달력 보기');
+    expect(text()).toContain('이름을 적으세요.');
+    type('이름', ' 정바다 ');
+    await tap('화', '목', '토');
+    expect(text()).toContain('하루에 몇 시간인지 적으세요.');
+    type('하루 시간', '5');
+    expect(text()).toContain('한 주 15시간입니다.');
+    await tap('다음: 달력 보기');
+    expect([title(), net()]).toEqual(['정바다 2월 급여', '686,640원']);
+    await tap('한 달 전');
+    expect(text()).toContain('1월에는 다니지 않은 것으로 되어 있습니다.');
+    await tap('1월에도 다녔습니다');
+    expect(net()).toBe('771,380원');
+    expect(people()[0].terms.map(x => x.from)).toEqual(['2027-01', '2027-02']);
+    await goBack();
+    expect([title(), lines()]).toEqual(['목록', [['정바다', '771,380', '13일, 65시간']]]);
+    expect(people()[0]).toMatchObject({ name: '정바다', first: '', last: '' });
+  });
+
+  it('아무것도 적지 않고 나오면 남는 것이 없다', async () => {
+    await tap('직원 적기');
+    expect(people()).toHaveLength(1);
+    await goBack();
+    expect([people(), title()]).toEqual([[], '목록']);
+    await start([one('정바다')]);
+    await tap('＋ 직원 적기');
+    expect(people()).toHaveLength(2);
+    await goBack();
+    expect(people().map(x => x.name)).toEqual(['정바다']);
+  });
+
+  it('한 달 60시간이 안 되면 고용보험과 세금만 떼는 것으로 골라 둔다. 직접 고른 뒤에는 바꾸지 않는다', async () => {
+    await tap('직원 적기');
+    type('이름', '박구름');
+    await tap('토', '일');
+    type('하루 시간', '6');
+    expect(people()[0].terms[0]).toMatchObject({ cut: 'job', hours: hours(0, 0, 0, 0, 0, 6, 6) });
+    await tap('4대보험과 세금');
+    type('하루 시간', '5');
+    expect(people()[0].terms[0]).toMatchObject({ cut: 'all', hours: hours(0, 0, 0, 0, 0, 5, 5) });
+  });
+
+  it('요일마다 다른 시간을 적고, 도로 끄면 하루 시간 하나로 돌아온다', async () => {
+    await tap('직원 적기');
+    await tap('월', '화');
+    type('하루 시간', '8');
+    await tap('요일마다 시간이 다릅니다');
+    type('화요일 시간', '4:30');
+    type('토요일 시간', '6');
+    expect(people()[0].terms[0].hours).toEqual([480, 270, 0, 0, 0, 360, 0]);
+    type('월요일 시간', '');
+    expect(people()[0].terms[0].hours).toEqual([0, 270, 0, 0, 0, 360, 0]);
+    type('화요일 시간', '네 시간');
+    expect(text()).toContain('시간만 적으세요. 예: 4.5 또는 4:30');
+    expect(people()[0].terms[0].hours).toEqual([0, 270, 0, 0, 0, 360, 0]);
+    type('화요일 시간', '4');
+    await tap('요일마다 시간이 다릅니다');
+    expect(people()[0].terms[0].hours).toEqual([0, 480, 0, 0, 0, 480, 0]);
+  });
+
+  it('급여 방식을 오가도 앞에 적은 금액이 남아 있다', async () => {
+    await tap('직원 적기');
+    type('시급', '11000');
+    await tap('월급');
+    expect(people()[0].terms[0]).toMatchObject({ way: 'month', pay: 0 });
+    type('월급', '250만');
+    expect(people()[0].terms[0].pay).toBe(2500000);
+    type('월급', '2.5원');
+    expect(text()).toContain('금액만 적으세요.');
+    expect(people()[0].terms[0].pay).toBe(2500000);
+    await tap('시급');
+    expect(people()[0].terms[0]).toMatchObject({ way: 'hour', pay: 11000 });
+    await tap('금액 직접');
+    expect(buttons().map(words)).not.toContain('월'); // 요일은 묻지 않는다
+  });
+});
+
+describe('약속 고치기', () => {
+  const list = () => [one('정바다', { from: '2026-12', pay: 10320 })];
+  it('이달부터 올리면 지난달은 그대로고, 전부터 잘못 적었으면 모두 고친다', async () => {
+    await start(list());
+    await tap('정바다', '약속 고치기');
+    type('시급', '11000');
+    expect(people()[0].terms.map(x => [x.from, x.pay])).toEqual([['2026-12', 10320], ['2027-01', 11000]]);
+    await tap('전부터 잘못 적음');
+    expect(people()[0].terms.map(x => [x.from, x.pay])).toEqual([['2026-12', 11000]]);
+    await tap('1월부터 바뀜');
+    type('시급', '10320');
+    expect(people()[0].terms.map(x => [x.from, x.pay])).toEqual([['2026-12', 10320]]); // 바뀐 것이 없으면 적지 않는다
+    await tap('달력으로');
+    expect(title()).toBe('정바다 1월 급여');
+  });
+
+  it('처음 나온 날을 잘못 골랐다가 고쳐도 남는 것이 없다. 그 뒤에 시급을 고쳐도 앞의 달이 사라지지 않는다', async () => {
+    await start([one('정바다', { from: '2027-02' })]);
+    await tap('정바다', '약속 고치기');
+    type('처음 나온 날', '2026-12-07');
+    expect(people()[0].terms.map(x => x.from)).toEqual(['2026-12', '2027-02']);
+    type('처음 나온 날', '2027-01-11');
+    expect(people()[0]).toMatchObject({ first: '2027-01-11', terms: [{ from: '2027-01' }, { from: '2027-02' }] });
+    type('시급', '11000');
+    expect(people()[0].terms.map(x => [x.from, x.pay])).toEqual([['2027-01', 11000], ['2027-02', 11000]]);
+    await tap('처음 나온 날 지우기');
+    expect(people()[0].first).toBe('');
+  });
+
+  it('그만둔 분은 다음 달부터 목록에 없고, 따로 모아 보여 준다', async () => {
+    await start(list());
+    await tap('정바다', '약속 고치기');
+    type('마지막 날', '2027-01-20');
+    await goBack();
+    expect(text()).toContain('떼기 전');
+    await goBack();
+    expect(lines()[0][2]).toBe('8일, 40시간');
+    await tap('한 달 뒤');
+    expect(text()).toContain('2월에 다닌 분이 없습니다.');
+    await tap('2월에 없는 분 1명', '정바다');
+    expect(text()).toContain('2월에는 다니지 않은 것으로');
+    await tap('2월에도 다녔습니다');
+    expect([people()[0].last, day('2월 4일').textContent]).toEqual(['', '45']);
+  });
+
+  it('지우면 달마다 적은 것도 함께 지우고, 되돌리면 모두 돌아온다', async () => {
+    await start([...list(), one('이하늘')], { months: { '2027-01': { payday: '', who: { 정바다: { night: 60 }, 이하늘: { night: 30 } } } } });
+    await tap('정바다', '약속 고치기', '이분을 지우기');
+    expect([title(), people().map(x => x.name), store.data.months['2027-01'].who]).toEqual(['목록', ['이하늘'], { 이하늘: { night: 30 } }]);
+    expect(said()).toBe('정바다 님을 지웠습니다.');
+    await tap('되돌리기');
+    expect([people().map(x => x.name), entry('정바다')]).toEqual([['정바다', '이하늘'], { night: 60 }]);
+  });
+
+  it('최저임금보다 적은 분들을 한꺼번에 올리고, 되돌릴 수 있다', async () => {
+    await start([...list(), one('이하늘', { from: '2026-12', way: 'month', pay: 2156880, hours: hours(8, 8, 8, 8, 8, 0, 0) }), one('최나무', { from: '2026-12', way: 'sum', pay: 0 })]);
+    expect(text()).toContain('정바다, 이하늘의 급여가 최저임금보다 적습니다.');
+    expect(lines()[0]).toContain('최저임금보다 적습니다');
+    await tap('1월부터 최저임금으로 올리기');
+    expect(people().map(x => x.terms.map(y => [y.from, y.pay]))).toEqual([[['2026-12', 10320], ['2027-01', 10700]], [['2026-12', 2156880], ['2027-01', 2236300]], [['2026-12', 0]]]);
+    expect(text()).not.toContain('최저임금보다 적습니다');
+    await tap('되돌리기');
+    expect(people()[0].terms).toHaveLength(1);
+  });
+});
+
+describe('한 분의 달력', () => {
+  it('결근한 날을 누르면 그만큼 줄고, 정한 대로로 돌리면 돌아온다', async () => {
+    await start([one('정바다')]);
+    await tap('정바다');
+    day('1월 12일').click();
+    await tap('결근');
+    expect([net(), people()[0].marks]).toEqual(['686,640원', { '2027-01-12': { kind: 'gone' } }]);
+    expect(text()).toContain('1월 급여가 85,600원 줄었습니다.');
+    await tap('정한 대로');
+    expect([net(), people()[0].marks]).toEqual(['771,380원', {}]);
+  });
+
+  it('달을 걸치는 주에 고친 날은 다음 달 화면에도 그대로 있다', async () => {
+    await start([one('정바다', { from: '2026-12' })]);
+    setShared({ month: '2026-12', on: '2027-02-03' });
+    await tap('정바다');
+    day('12월 31일').click();
+    await tap('결근', '한 달 뒤');
+    expect(day('12월 31일').textContent).toBe('31결근');
+    expect(net()).not.toBe('771,380원');
+  });
+
+  it('더 줄 돈과 뺄 돈을 적는다. 잘못 적은 금액은 알리고 세지 않는다', async () => {
+    await start([one('정바다')]);
+    await tap('정바다', '＋ 더 줄 돈');
+    type('더 줄 돈: 무엇', '명절 떡값');
+    type('더 줄 돈: 금액', '5만');
+    expect([entry('정바다'), box('더 줄 돈: 금액').value, net()]).toEqual([{ more: [{ what: '명절 떡값', won: 50000 }] }, '50,000', '820,880원']);
+    type('더 줄 돈: 금액', '100000000');
+    expect(text()).toContain('금액만 적으세요. 예: 50,000');
+    expect(entry('정바다').more).toEqual([{ what: '명절 떡값', won: 0 }]);
+    type('더 줄 돈: 금액', '5만');
+    await tap('＋ 뺄 돈');
+    type('뺄 돈: 금액', '100,000');
+    expect([entry('정바다').less, net()]).toEqual([[{ what: '', won: 100000 }], '720,880원']);
+    await tap('더 줄 돈 명절 떡값 빼기');
+    expect([entry('정바다'), net()]).toEqual([{ less: [{ what: '', won: 100000 }] }, '671,380원']);
+    await goBack();
+    expect(lines()).toEqual([['정바다', '671,380', '13일, 65시간']]);
+  });
+
+  it('고지서 금액으로 고치고, 비우면 셈한 금액으로 돌아간다', async () => {
+    await start([one('정바다')]);
+    await tap('정바다', '고지서 금액으로 고치기');
+    expect([...document.querySelectorAll('.p-fold .field label')].filter(seen).map(words)).toEqual(['국민연금', '건강보험', '장기요양', '고용보험', '소득세', '지방소득세']);
+    expect(box('건강보험').placeholder).toBe('30,080');
+    type('건강보험', '31000');
+    expect([entry('정바다'), net()]).toEqual([{ fix: { health: 31000 } }, '770,460원']);
+    type('건강보험', '');
+    expect([entry('정바다'), net()]).toEqual([undefined, '771,380원']);
+  });
+
+  it('밤에 일한 시간은 5명 이상일 때만 묻는다', async () => {
+    await start([one('정바다')]);
+    await tap('정바다');
+    expect(seen(box('밤에 일한 시간') ?? document.createElement('i')) && box('밤에 일한 시간') !== null).toBe(false);
+    await start([one('정바다')], { rules: [{ from: '2026-12', five: true, split: 6 }] });
+    await tap('정바다');
+    type('밤에 일한 시간', '2');
+    expect([entry('정바다'), net()]).toEqual([{ night: 120 }, '781,980원']);
+    type('밤에 일한 시간', '100');
+    expect(text()).toContain('이달에 일한 65시간보다 많아서 그만큼만 셉니다.');
+  });
+
+  it('금액을 직접 적는 분은 달력 대신 금액 칸이 나온다', async () => {
+    await start([one('최나무', { way: 'sum', pay: 0, cut: 'free' })]);
+    expect(lines()).toEqual([['최나무', '0', '1월 급여를 아직 적지 않았습니다']]);
+    await tap('최나무');
+    expect(document.querySelector('.cal')).toBe(null);
+    type('이달 급여', '1200000');
+    expect([entry('최나무'), net()]).toEqual([{ sum: 1200000 }, '1,173,600원']);
+    expect(buttons().map(words)).toContain('지급내역서 보기');
+  });
+});
+
+describe('명세서', () => {
+  it('보내면 보냈다고 적고 다음 분으로 이어 준다. 마지막 분까지 보내면 끝났다고 한다', async () => {
+    await start([one('정바다'), one('이하늘')], { shop: '보기카페' });
+    await tap('정바다', '임금명세서 보기');
+    expect([title(), location.pathname]).toEqual(['정바다 1월 임금명세서', '/phone/payroll/sheet']);
+    await tap('PDF로 보내기');
+    expect(sent.files.map(x => x.name)).toEqual(['2027년 1월 임금명세서 정바다.pdf']);
+    expect(entry('정바다')).toEqual({ sent: { at: '2027-02-03', won: 771380 } });
+    await tap('다음 분: 이하늘');
+    expect(title()).toBe('이하늘 1월 임금명세서');
+    await tap('휴대폰에 저장');
+    expect(entry('이하늘')).toEqual({ sent: { at: '2027-02-03', won: 771380, saved: true } });
+    expect(text()).toContain('명세서를 모두 보냈거나 저장했습니다.');
+    await goBack();
+    expect([title(), location.pathname]).toEqual(['이하늘 1월 급여', '/phone/payroll']);
+    await goBack();
+    expect(lines().map(x => x[3])).toEqual(['2월 3일에 명세서 보냄', '2월 3일에 명세서 저장함']);
+  });
+
+  it('보내기를 그만두면 보냈다고 적지 않는다', async () => {
+    await start([one('정바다')], { shop: '보기카페' });
+    sent.result = 'closed';
+    await tap('정바다', '임금명세서 보기', 'PDF로 보내기');
+    expect(entry('정바다')).toBeUndefined();
+  });
+
+  it('보낸 뒤에 금액이 달라지면 목록과 달력과 명세서에서 알린다', async () => {
+    await start([one('정바다')], { months: { '2027-01': { payday: '', who: { 정바다: { sent: { at: '2027-02-02', won: 700000 } } } } } });
+    expect(lines()[0]).toContain('명세서에는 700,000원이었습니다');
+    await tap('정바다');
+    expect(text()).toContain('2월 2일에 명세서 보냄. 그 뒤에 금액이 달라졌습니다(그때 700,000원). 다시 보내세요.');
+    await tap('임금명세서 보기');
+    expect(text()).toContain('다시 보내세요.');
+    await tap('글로 복사하기');
+    expect(sent.copied).toContain('2027년 1월 임금명세서\n정바다 님');
+    expect(sent.copied).toContain('771,380원');
+  });
+
+  it('급여가 없는 달에는 만들지 않는다', async () => {
+    await start([one('정바다', { hours: hours(0, 0, 0, 0, 0, 0, 0) })]);
+    expect(lines()[0][2]).toBe('일한 날을 아직 적지 않았습니다');
+    await tap('정바다', '임금명세서 보기');
+    expect(text()).toContain('1월에 적은 급여가 없습니다.');
+  });
+
+  it('여러 분을 한 파일로 만들고 모두 준 것으로 표시한다', async () => {
+    await start([one('정바다'), one('이하늘'), one('최나무', { way: 'sum', pay: 0 })], { shop: '보기카페' });
+    await tap('명세서 모두 한 파일로');
+    expect(text()).toContain('2명의 명세서를 2쪽에 담았습니다.'); // 급여를 적지 않은 분은 뺀다
+    await tap('한 장에 두 분');
+    expect(text()).toContain('2명의 명세서를 1쪽에 담았습니다.');
+    await tap('한 파일로 보내기');
+    expect(sent.files.map(x => x.name)).toEqual(['2027년 1월 임금명세서 2명 인쇄용(직원에게 보내지 마세요).pdf']);
+    await tap('2명 모두 준 것으로 표시하기');
+    expect([title(), said()]).toEqual(['목록', '2명에게 명세서를 준 것으로 표시했습니다.']);
+    expect(['정바다', '이하늘', '최나무'].map(x => Boolean(entry(x)?.sent))).toEqual([true, true, false]);
+    await tap('되돌리기');
+    expect(entry('정바다')).toBeUndefined();
+  });
+});
+
+describe('이체할 돈', () => {
+  const list = () => [one('정바다', {}, { bank: '가나은행 000-0000-0000 정바다' }), one('이하늘')];
+  it('계좌와 금액을 하나씩 복사하고, 보낸 분은 목록에서 빠진다', async () => {
+    await start(list());
+    await tap('이체할 돈 2명');
+    expect([title(), net()]).toEqual(['1월 이체할 돈', '1,542,760원']);
+    await tap('정바다 님의 계좌 복사');
+    expect([sent.copied, said()]).toEqual(['가나은행 000-0000-0000 정바다', '정바다 님의 계좌를 복사했습니다.']);
+    await tap('정바다 님의 금액 복사');
+    expect(sent.copied).toBe('771380'); // 은행 앱에 그대로 붙여 넣는다
+    await tap('목록을 글로 복사하기');
+    expect(sent.copied).toBe('2027년 1월 급여 이체 목록\n정바다 771,380원 가나은행 000-0000-0000 정바다\n이하늘 771,380원\n합계 1,542,760원');
+    await tap('정바다 님에게 보냄');
+    expect([net(), entry('정바다')]).toEqual(['771,380원', { paid: { at: '2027-02-03', won: 771380 } }]);
+    await tap('되돌리기');
+    expect(entry('정바다')).toBeUndefined();
+    await tap('2명 모두 보낸 것으로 적기');
+    expect(text()).toContain('모두 보냈습니다.');
+    await tap('이하늘 님에게 안 보낸 것으로');
+    expect([net(), entry('이하늘')]).toEqual(['771,380원', undefined]);
+    await goBack();
+    expect(buttons().map(words)).toContain('이체할 돈 1명');
+  });
+
+  it('보낸 뒤에 급여가 늘면 더 보낼 돈만, 줄면 더 보냈다고 알린다', async () => {
+    await start(list(), { months: { '2027-01': { payday: '', who: { 정바다: { paid: { at: '2027-02-02', won: 700000 } }, 이하늘: { paid: { at: '2027-02-02', won: 800000 } } } } } });
+    expect(lines().map(x => x[x.length - 1])).toEqual(['더 보낼 돈 71,380원', '28,620원을 더 보냈습니다']);
+    await tap('이체할 돈 1명');
+    expect(net()).toBe('71,380원');
+    expect(text()).toContain('1월 급여 771,380원에서 이미 보낸 700,000원을 뺀 돈입니다.');
+    expect(text()).toContain('그 뒤에 급여가 줄어서 28,620원을 더 보낸 것이 됩니다.');
+    await tap('정바다 님에게 보냄');
+    expect(entry('정바다').paid.won).toBe(771380);
+  });
+
+  it('계좌를 적지 않은 분은 바로 적으러 간다', async () => {
+    await start(list());
+    await tap('이체할 돈 2명', '이하늘 님의 계좌 적기');
+    type('은행과 계좌', '다라은행 111');
+    await goBack();
+    expect([title(), text().includes('다라은행 111')]).toEqual(['1월 이체할 돈', true]);
+  });
+});
+
+describe('가게와 급여대장', () => {
+  it('5명 이상인지는 고른 달부터 바뀌고, 급여 주는 날은 그달만 다르게 할 수 있다', async () => {
+    await start([one('정바다', { from: '2026-12' })]);
+    await tap('골라 두기');
+    type('가게 이름', '보기카페');
+    await tap('5명 이상');
+    expect(store.data).toMatchObject({ shop: '보기카페', rules: [{ from: '2026-12', five: false }, { from: '2027-01', five: true }] });
+    await tap('전부터 잘못 적음');
+    expect(store.data.rules).toEqual([{ from: '2026-12', five: true, split: 6 }]);
+    expect(text()).toContain('1월 급여는 2027년 2월 10일에 줍니다.');
+    await tap('같은 달');
+    type('며칠', '31');
+    expect(text()).toContain('1월 급여는 2027년 1월 31일에 줍니다.');
+    type('1월만', '2027-02-05');
+    expect(text()).toContain('1월 급여는 2027년 2월 5일에 줍니다.');
+    await goBack();
+    expect(text()).toContain('급여 주는 날 2월 5일');
+    expect(text()).not.toContain('골라 두기');
+  });
+
+  it('급여대장을 엑셀과 PDF로 보낸다', async () => {
+    await start([one('정바다'), one('이하늘', { way: 'month', pay: 2400000, hours: hours(8, 8, 8, 8, 8, 0, 0), meal: 150000 })], { shop: '보기카페' });
+    await tap('급여대장', '엑셀 파일로 보내기');
+    expect(sent.files.map(x => x.name)).toEqual(['2027년 1월 급여대장 보기카페.xlsx']);
+    const [{ name, cells }] = await sheets(sent.files[0]);
+    expect([name, cells.A6, cells.A7, cells.A8]).toEqual(['2027년 1월 급여대장', '정바다', '이하늘', '합계 2명']);
+    await tap('PDF로 보내기');
+    expect(sent.files.map(x => x.name)).toEqual(['2027년 1월 급여대장 보기카페.pdf']);
+  });
+});
+
+describe('세 명부터', () => {
+  const two = () => [one('정바다'), one('이하늘')];
+  it('두 명까지는 그냥 적고, 세 명부터는 산 주소를 묻는다. 맞는 주소면 열리고 열쇠는 남기지 않는다', async () => {
+    await start([one('정바다')]);
+    await tap('＋ 직원 적기');
+    expect(title()).toBe('직원 적기');
+    await start(two());
+    await tap('＋ 직원 적기');
+    expect(title()).toBe('세 명부터 쓰려면');
+    expect(text()).toContain('too-liz의 급여 엑셀(25,000원, 한 번만 결제)을 산 분이 씁니다.');
+    expect(document.querySelector('#app a.btn').getAttribute('href')).toBe('/excel/staff-pay');
+    type('받은 주소', '모르겠어요');
+    await tap('확인하기');
+    expect([text().includes('처음부터 끝까지 붙여 넣으세요.'), sent.keys]).toEqual([true, []]);
+    type('받은 주소', `https://too-liz.com/get/${'B'.repeat(43)}`);
+    await tap('확인하기');
+    expect(text()).toContain('이 주소로 산 것을 찾지 못했습니다.');
+    sent.online = false;
+    type('받은 주소', `https://too-liz.com/get/${KEY}`);
+    await tap('확인하기');
+    expect(text()).toContain('인터넷이 되는지 보고 다시 눌러 주세요.');
+    expect(store.data.open).toBe('');
+    sent.online = true;
+    type('받은 주소', `주소는 https://too-liz.com/get/${KEY} 입니다`);
+    await tap('확인하기');
+    expect([title(), store.data.open, said()]).toEqual(['목록', '2027-02-03', '급여 엑셀을 사신 것을 확인했습니다. 이제 한 달에 20명까지 적을 수 있습니다.']);
+    expect(sent.keys.pop()).toEqual([KEY, 0]);
+    expect(JSON.stringify({ ...localStorage })).not.toContain(KEY);
+    await tap('＋ 직원 적기');
+    expect([title(), people().length]).toEqual(['직원 적기', 3]);
+  });
+
+  it('그만둔 분은 세지 않는다', async () => {
+    await start([one('정바다'), one('이하늘', {}, { last: '2027-01-15' })]);
+    await tap('한 달 뒤', '＋ 직원 적기');
+    expect(title()).toBe('직원 적기');
+  });
+
+  it('급여 엑셀을 팔지 않을 때는 모두 무료다', async () => {
+    const link = document.querySelector('.about a[data-price]');
+    link.removeAttribute('data-price');
+    await start(two());
+    await tap('＋ 직원 적기');
+    expect(title()).toBe('직원 적기');
+    link.dataset.price = '25,000원';
+  });
+
+  it('한 달에 스무 명까지다', async () => {
+    await start(Array.from({ length: 20 }, (_, i) => one(`직원${i}`)), { open: '2027-01-02' });
+    await tap('＋ 직원 적기');
+    expect([title(), said(), people().length]).toEqual(['목록', '한 달에 20명까지 적을 수 있습니다.', 20]);
+  });
+});
+
+it('보관하려고 복사한 글을 다시 넣으면 그대로 돌아온다', async () => {
+  await start([one('정바다', {}, { bank: '가나은행 000' })], { shop: '보기카페', months: { '2027-01': { payday: '', who: { 정바다: { sent: { at: '2027-02-02', won: 1 } } } } } });
+  const before = JSON.stringify(store.data);
+  sent.share = false;
+  await tap('적은 것 보관하기', '적은 것 복사하기');
+  const kept = sent.copied;
+  expect(kept).toContain('too-liz.com/phone/payroll');
+  await start([one('다른분')]);
+  await tap('적은 것 보관하기');
+  type('복사한 글', kept);
+  await settle();
+  const act = buttons().find(x => /불러오기|바꾸기|넣기/.test(words(x)) && x.className.includes('btn'));
+  act && act.click();
+  await settle();
+  expect(JSON.stringify(store.data)).toBe(before);
+});

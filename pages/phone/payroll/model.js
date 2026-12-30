@@ -48,14 +48,34 @@ export const lastDay = month => moveDay(`${moveMonth(month, 1)}-01`, -1);
 // 그달에 하루라도 다닌 분인지. 처음 나온 날을 적지 않았으면 처음 적어 넣은 달부터다
 export const isIn = ({ first, last, terms }, month) => terms[0].from <= month && first <= lastDay(month) && (!last || last >= `${month}-01`);
 export const working = (data, month) => data.people.filter(person => isIn(person, month));
+// '직원 적기'를 눌렀다가 아무것도 적지 않고 나온 것
+export const isBlank = ({ name, bank, marks, terms: [one, ...more] }) => !name && !bank && same(marks, {}) && !more.length && same(one, newTerms(one.from));
 
 // 몇 월부터의 것을 고친다. back 이면 그달에 쓰던 것을 그대로 고친다(잘못 적었을 때). 아니면 그달부터의 것을 새로 적어서 지난달은 바뀌지 않는다
 export function since(list, month, change, back = false) {
   const now = at(list, month);
+  if (Object.keys(change).every(key => same(change[key], now[key]))) {
+    return list;
+  }
   if (back || now.from >= month) {
     return list.map(one => (one === now ? { ...one, ...change } : one));
   }
   return [...list, { ...now, ...change, from: month }].sort((a, b) => (a.from < b.from ? -1 : 1));
+}
+
+// 그달에도 다닌 분으로 고친다. 처음 적어 넣은 달보다 앞의 달이면 그달부터의 약속을 하나 더 적어서, 뒤의 달에 적어 둔 약속은 그대로 둔다
+export function join({ first, last, terms }, month) {
+  return {
+    first: first > lastDay(month) ? '' : first,
+    last: last && last < `${month}-01` ? '' : last,
+    terms: terms[0].from > month ? [{ ...terms[0], from: month }, ...terms] : terms,
+  };
+}
+// 처음 나온 날이나 마지막 날을 고친다. 처음 나온 날이 적어 넣은 달보다 앞이면 그달부터 다닌 분이 된다
+export function edges(person, change) {
+  const next = { first: person.first, last: person.last, ...change };
+  const month = next.first.slice(0, 7);
+  return month && month < person.terms[0].from ? { ...next, terms: join(person, month < FIRST ? FIRST : month).terms } : next;
 }
 
 // ---- 급여 주는 날. 31일로 적으면 말일이다
@@ -65,12 +85,12 @@ export function paydayOf({ payday: { next, day }, months }, month) {
   return months[month]?.payday || (want > end ? end : want);
 }
 
-// ---- 한 분의 한 달. but 에는 다르게 해 볼 것(달력에 고친 것, 처음 나온 날)을 적는다. 돌려주는 모양은 wage/words.js 와 wage/calendar.js 가 받는 것이다
+// ---- 한 분의 한 달. but 에는 다르게 해 볼 것(달력에 고친 것, 처음 나온 날, 고지서 금액)을 적는다. 돌려주는 모양은 wage/words.js 와 wage/calendar.js 가 받는 것이다
 export function reckon(data, person, month, but = {}) {
   const { first, last, marks, gives } = { ...person, ...but };
   const { way, pay: wage, hours, packed: inside, cut: kind, off, told: said, family, kids, meal: monthly } = at(person.terms, month);
   const { five, split } = at(data.rules, month);
-  const { night: dark, sum, more: plus, less: minus, fix: typed } = entryOf(data, person.id, month);
+  const { night: dark, sum, more: plus, less: minus, fix: typed } = { ...entryOf(data, person.id, month), ...but };
   const salary = way === 'month';
   const packed = salary || inside; // 월급에는 주휴수당이 들어 있다
   const who = { hours: way === 'sum' ? hours.map(() => 0) : hours, five, split, first, last, salary };
@@ -226,7 +246,7 @@ export function clean(raw) {
     return kind === 'work' ? amount(minutes, 1441) > 0 && { kind, minutes: amount(minutes, 1441) } : ['gone', 'off', 'paid'].includes(kind) && { kind };
   };
   const done = x => (isDay(Object(x).at) ? { at: x.at, won: Number.isFinite(x.won) ? Math.round(x.won) : 0, ...(x.saved === true && { saved: true }) } : null);
-  const extra = x => list(x).map(one => ({ what: text(one.what, MAX.what), won: amount(one.won) })).filter(one => one.won).slice(0, MANY.extra);
+  const extra = x => list(x).map(one => ({ what: text(one.what, MAX.what), won: amount(one.won) })).filter(one => one.what || one.won).slice(0, MANY.extra);
   const entry = (x) => {
     const all = {
       night: amount(x.night, LONG + 1),
@@ -249,7 +269,7 @@ export function clean(raw) {
     marks: Object.fromEntries(pairs(x.marks).map(([key, one]) => [key, mark(one)]).filter(([key, one]) => isDay(key) && one)),
     gives: Object.fromEntries(pairs(x.gives).filter(([key, one]) => isDay(key) && typeof one === 'boolean')),
     terms: rising(list(x.terms).map(terms)),
-  })).filter(x => x.name && x.terms.length);
+  })).filter(x => x.terms.length && !isBlank(x));
   const known = new Set(people.map(x => x.id));
   const { next, day: nth } = Object(raw.payday);
   return {

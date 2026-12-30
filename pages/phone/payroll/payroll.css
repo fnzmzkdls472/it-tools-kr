@@ -1,0 +1,78 @@
+/* 휴대폰 급여대장 화면에만 있는 모양. 색과 칸과 단추는 다른 휴대폰 서류와 같고, 달력은 알바 급여 계산기와 같다 */
+@import "../phone.css";
+@import "../../wage/calendar.css";
+.screen{--side:12px}
+.month button:disabled{opacity:.35;cursor:default}
+
+/* 합계 아래의 작은 글, 빈 목록, 칸 안의 말 */
+.p-sofar{display:flex;flex-wrap:wrap;gap:0 14px;padding:0 12px 10px;background:var(--wash);color:var(--blue);font-size:16px}
+.none,.p-none{padding:16px 12px;color:var(--sub);font-size:16px}
+.p-hint{padding:8px 12px 10px;color:var(--sub);font-size:15px;line-height:1.5}
+.p-say{padding:8px 12px 10px;font-size:15px;line-height:1.5;font-weight:600}
+.p-say:empty{display:none}
+.p-unit{flex:none;align-self:center;padding-right:12px;font-size:16px;font-weight:600}
+.p-gap{margin-top:16px}
+.p-rest{margin-top:16px}
+.p-rest>summary{padding:0 12px}
+.p-fold{margin-top:16px;border-top:1px solid var(--line)}
+.p-fold .block{margin:6px 0 10px}
+.p-fold .small{margin:0 0 10px}
+.p-ticks .yes,.p-week>.yes{padding:2px 12px}
+.p-ticks:not(:last-child){border-bottom:1px solid var(--line)}
+.block .plain{margin:0 6px}
+
+/* 나오는 요일. 아래의 시간 칸은 요일마다 시간이 다를 때만 나온다 */
+.p-week{padding-top:10px;border-bottom:1px solid var(--line)}
+.p-week fieldset{min-width:0;margin:0;padding:0 12px 10px;border:0}
+.p-week legend{padding:0 0 6px;color:var(--blue);font-size:15px;font-weight:700}
+.p-week fieldset>div,.p-each{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.p-week fieldset label{position:relative}
+.p-week fieldset input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.p-week fieldset span{display:grid;place-items:center;min-height:48px;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);font-size:17px;font-weight:600}
+.p-week fieldset input:checked+span{background:var(--blue);box-shadow:none;color:#fff;font-weight:800}
+.p-week fieldset input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.p-each{padding:0 12px 10px}
+.p-each input{width:100%;min-width:0;min-height:46px;padding:2px 0;border:0;border-radius:0;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);color:var(--ink);font-size:17px;font-weight:600;text-align:center;-webkit-appearance:none;appearance:none;outline:0}
+.p-each input:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.p-each .rest{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);color:var(--sub)}
+.p-week .field{border-top:1px solid var(--line)}
+.p-week .p-say{padding-top:0}
+
+/* 달력 칸을 누르면 열리는 자리 */
+.pane .quiet{position:absolute;left:-999px}
+.pane .step input[type=text]{flex:1;width:100%;min-width:0;border:0;border-radius:0;background:none;padding:4px 8px 4px 12px;color:var(--ink);font-weight:800;text-align:right;-webkit-appearance:none;appearance:none;outline:0}
+.pane .step i{flex:none;padding-right:12px;font-style:normal;font-size:16px;font-weight:600}
+.pane p{margin:6px 0 0}
+
+/* 이달에만 더 주거나 뺄 돈: 왼쪽에 이름, 오른쪽에 무엇과 금액 */
+.p-move{display:grid;grid-template:auto auto/86px minmax(0,1fr) 52px;border-bottom:1px solid var(--line)}
+.p-move>span{grid-row:span 2;display:flex;align-items:center;padding:8px 6px 8px 10px;background:var(--wash);color:var(--blue);border-right:1px solid var(--line);font-size:15px;font-weight:700;line-height:1.35}
+.p-move .in{display:flex;min-width:0;background:var(--yellow)}
+.p-move .in:last-child{grid-column:2/4;border-top:1px solid var(--gold)}
+.p-move input{flex:1;width:100%;min-width:0;min-height:50px;border:0;border-radius:0;background:none;padding:4px 12px;font-size:18px;font-weight:600;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
+.p-move input:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.p-move ::placeholder{color:#6f6126;font-weight:400;opacity:1}
+.screen .p-drop{color:var(--red);font-size:15px;text-align:center}
+
+/* 급여가 나온 셈 */
+.p-sums{width:100%;margin-bottom:12px;border-collapse:collapse;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
+.p-sums td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.p-sums td+td{padding-left:12px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.p-sums small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
+.p-sums .all td{padding:10px;background:var(--wash);font-size:17px;font-weight:800}
+.p-sums .all td:first-child{color:var(--blue)}
+
+/* 이체할 돈 */
+.p-pay{padding:12px;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.p-pay .small{margin-top:2px}
+.p-who{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;font-size:18px;font-weight:700}
+.p-who b{margin-left:auto;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.p-do{display:flex;gap:8px;margin-top:10px}
+.screen .p-do button{flex:1;min-height:48px;padding:0 4px;box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue);font-weight:700;text-align:center;white-space:nowrap}
+.screen .p-do .p-sent{background:var(--blue);color:#fff}
+
+/* 그림의 높이는 서류마다 다르다 */
+.sheet img{aspect-ratio:auto}
+.sheet p{aspect-ratio:1}
+@media (max-width:339px){.p-move{grid-template-columns:76px minmax(0,1fr) 46px}}
+@media (max-width:300px){.p-move{grid-template:auto auto auto/minmax(0,1fr) 52px}.p-move>span{grid-row:auto;grid-column:1/-1}.p-move .in:last-child{grid-column:1/-1}.p-do{flex-wrap:wrap}}

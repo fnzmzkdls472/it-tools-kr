@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { incomeTax } from '../../wage/rates.js';
 import { letterOf, linesOf, slipOf } from '../../wage/words.js';
-import { at, clean, crowd, empty, entryOf, isIn, monthFor, monthOf, newPerson, newTerms, paydayOf, raise, reckon, setEntry, since, usualCut, working } from './model.js';
+import { at, clean, crowd, edges, empty, entryOf, isBlank, isIn, join, monthFor, monthOf, newPerson, newTerms, paydayOf, raise, reckon, setEntry, since, usualCut, working } from './model.js';
 
 const hours = (...list) => list.map(x => x * 60);
 const TTS = hours(0, 5, 0, 5, 0, 5, 0); // 화 목 토 다섯 시간
@@ -127,6 +127,29 @@ describe('몇 월부터의 약속', () => {
     expect(old[0].pay).toBe(10320);
   });
 
+  it('바뀐 것이 없으면 새 약속을 적지 않는다', () => {
+    const old = [{ ...newTerms('2026-12'), pay: 10320, hours: TTS }];
+    expect(since(old, '2027-01', {})).toBe(old);
+    expect(since(old, '2027-01', { pay: 10320, hours: [...TTS] })).toBe(old);
+  });
+
+  it('처음 적어 넣은 달보다 앞의 달에도 다녔다고 하면, 뒤의 달에 적어 둔 약속은 그대로다', () => {
+    const one = person('정바다', { from: '2027-02', pay: 11000 }, { first: '2027-02-15', last: '2027-05-31' });
+    const back = join(one, '2027-01');
+    expect([back.first, back.last, back.terms.map(x => [x.from, x.pay])]).toEqual(['', '2027-05-31', [['2027-01', 11000], ['2027-02', 11000]]]);
+    expect(isIn({ ...one, ...back }, '2027-01')).toBe(true);
+    expect(join(one, '2027-06')).toEqual({ first: '2027-02-15', last: '', terms: one.terms }); // 그만둔 다음 달에도 다녔다
+  });
+
+  it('처음 나온 날이 적어 넣은 달보다 앞이면 그달부터 다닌 분이 된다', () => {
+    const one = person('정바다', { from: '2027-02' });
+    const months = change => ({ ...one, ...edges(one, change) });
+    expect(months({ first: '2027-01-12' }).terms.map(x => x.from)).toEqual(['2027-01', '2027-02']);
+    expect(months({ first: '2024-03-04' }).terms.map(x => x.from)).toEqual(['2026-12', '2027-02']); // 셈할 수 있는 첫 달까지만
+    expect(edges(one, { first: '2027-02-12' })).toEqual({ first: '2027-02-12', last: '' });
+    expect(edges({ ...one, first: '2027-02-12' }, { last: '2027-03-31' })).toEqual({ first: '2027-02-12', last: '2027-03-31' });
+  });
+
   it('급여 주는 날. 31일은 말일이고, 그달만 다르게 정할 수 있다', () => {
     const on = (payday, months = {}) => paydayOf({ payday, months }, '2027-01');
     expect([on({ next: true, day: 10 }), on({ next: true, day: 31 }), on({ next: false, day: 31 }), on({ next: false, day: 25 })]).toEqual(['2027-02-10', '2027-02-28', '2027-01-31', '2027-01-25']);
@@ -185,6 +208,12 @@ describe('최저임금보다 적은 분', () => {
 });
 
 describe('적고 지우기, 읽어 오기', () => {
+  it('이름도 계좌도 약속도 적지 않은 것은 빈 것이다. 불러올 때 뺀다', () => {
+    const fresh = newPerson({ terms: [newTerms('2027-01')] });
+    expect([isBlank(fresh), isBlank({ ...fresh, name: '정' }), isBlank({ ...fresh, bank: '가나은행' }), isBlank({ ...fresh, terms: [{ ...fresh.terms[0], hours: TTS }] }), isBlank({ ...fresh, marks: { '2027-01-05': { kind: 'gone' } } })]).toEqual([true, false, false, false, false]);
+    expect(clean({ people: [fresh, { ...fresh, id: 'b', name: '정바다' }] }).people.map(x => x.name)).toEqual(['정바다']);
+  });
+
   it('아무것도 적지 않은 것과 같아지면 자리를 지운다', () => {
     const data = shop([person('정바다'), person('이하늘')]);
     setEntry(data, '정바다', '2027-01', { night: 60, fix: { tax: 0 } });

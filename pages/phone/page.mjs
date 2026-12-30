@@ -45,8 +45,9 @@ export const ourForm = BUSINESS ? [['쓰던 우리 회사 양식으로도 되나
 // used: 적은 것이 있는지 알아보는 법. [localStorage 의 이름, 거기에 있으면 쓰던 사람인 글(정규식)]
 // main: 두 쪽이 도구 하나를 함께 쓸 때, 어느 쪽인지 도구에 알려 줄 이름
 // h1, crumb: 첫머리의 큰 제목과 검색에 보일 자리 이름. 없으면 '휴대폰으로 만드는 ○○'
+// free: 값을 알리는 말. 모두 무료가 아닌 도구만 적는다
 // pics: 첫머리에 넣을 그림. sections: 도구 아래에 차례로 놓을 글. 하나 건너 하나씩 바탕을 칠한다. script: 묶은 자바스크립트, css: form.css
-export function formPage({ path, key, used = [`too-liz.form.${key}`, '^[1-9]'], main = '', app, h1 = `휴대폰으로 만드는 <span class="cell">${app}</span>`, crumb = `휴대폰으로 만드는 ${app}`, title, desc, og, lead, pics = '', questions, sections }, { script, css }) {
+export function formPage({ path, key, used = [`too-liz.form.${key}`, '^[1-9]'], main = '', app, h1 = `휴대폰으로 만드는 <span class="cell">${app}</span>`, crumb = `휴대폰으로 만드는 ${app}`, title, desc, og, lead, free = '무료입니다.', pics = '', questions, sections }, { script, css }) {
   // 적은 것이 있는 사람에게 처음 온 사람의 화면이 잠깐 비치지 않게, 그리기 전에 가린다
   const early = `try{var c=document.documentElement.classList,s=history.state||{};/${used[1]}/.test(localStorage.getItem("${used[0]}"))&&c.add("used");s.depth&&s.screen!="home"&&s.screen!="sheet"&&c.add("inner")}catch(e){}`;
   return shell({
@@ -60,7 +61,7 @@ export function formPage({ path, key, used = [`too-liz.form.${key}`, '^[1-9]'], 
 <h1>${h1}</h1>
 <p class="lead">${lead}</p>
 ${pics}<button class="btn" type="button" data-start>바로 시작하기</button>
-<p class="small">무료입니다. 가입도 앱 설치도 없습니다.</p>
+<p class="small">${free} 가입도 앱 설치도 없습니다.</p>
 </div></section>
 <div id="app"${main && ` data-main="${main}"`}><noscript><p class="wrap">이 도구는 자바스크립트를 켜야 쓸 수 있습니다.</p></noscript></div>
 <div class="about">

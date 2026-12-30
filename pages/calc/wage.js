@@ -7,7 +7,7 @@ import { fileOf, oneOf, picturesOf } from '../payslip/make.js';
 import { calendar, timeField } from '../wage/calendar.js';
 import { average, count, earn, leastWage, readTime, timeText } from '../wage/month.js';
 import { cuts } from '../wage/rates.js';
-import { FREE_MEAL, letterOf, linesOf, lowWage, monthOf, nameOf, slipOf, won } from '../wage/words.js';
+import { FREE_MEAL, cutSay, letterOf, linesOf, lowWage, monthOf, nameOf, slipOf, won } from '../wage/words.js';
 import { $, closeOnEnter, emptyDay, keepChoices, moneyField, today } from './shared.js';
 
 const [FIRST, LAST] = ['2026-12', '2027-12']; // 요율과 공휴일이 들어 있는 달
@@ -196,14 +196,6 @@ $('copy').addEventListener('click', async () => {
 });
 
 // ---- 화면
-const FEW = '한 달에 60시간이 안 되면 보통 국민연금과 건강보험에는 들지 않습니다.';
-const SAY = {
-  all: isShort => isShort ? FEW : '',
-  job: isShort => isShort ? FEW : '한 달에 60시간 이상 일하기로 한 분은 국민연금과 건강보험에도 듭니다.',
-  free: () => '정한 시간에 나와서 시키는 일을 하면 계약서에 프리랜서라고 적었어도 직원으로 볼 수 있습니다.',
-  none: () => '보험료와 세금을 떼지 않은 금액입니다.',
-};
-
 function run() {
   if (!ready) {
     return;
@@ -240,7 +232,7 @@ function run() {
   $('same').hidden = $('vary').checked;
   $('each').hidden = !$('vary').checked;
   WEEK.forEach(k => $(`h${k}`).parentNode.classList.toggle('rest', !$(`on${k}`).checked));
-  $('cut-say').textContent = SAY[kind](isShort);
+  $('cut-say').textContent = cutSay(kind, isShort);
   $('early-ask').hidden = kind !== 'free' || month !== FIRST;
   $('free').nextSibling.textContent = `프리랜서 ${rate}.${rate}%`;
   $('night-field').hidden = !five;
