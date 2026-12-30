@@ -1,0 +1,153 @@
+// 크몽 판매 글을 채우는 작은 도구. 따로 띄운 크롬 창(9333)의 크몽 쪽만 만진다.
+//   node kmong.mjs look                       지금 화면에 무엇이 있는지
+//   node kmong.mjs do "go /my-gigs" "click 12" "fill 4 @제목" "files 9 1-main.png"   차례로 하고 마지막 화면을 보여 준다
+// @제목 처럼 쓰면 files/listing.md 의 그 칸을 넣는다. 제출하는 단추는 --submit 을 붙여야 눌린다.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OURS = process.env.KMONG_TEST ? /^http:\/\/127\.0\.0\.1:/ : /^https:\/\/([a-z-]+\.)?kmong\.com\//;
+const LAST = /제출|판매\s*시작|승인\s*요청|심사\s*요청|등록\s*완료|탈퇴|삭제|결제|구매하기|출금/;
+const args = process.argv.slice(2);
+const submit = args.includes('--submit');
+const [verb = 'look', ...rest] = args.filter(a => a !== '--submit');
+const say = text => process.stdout.write(`${text}\n`);
+const hide = text => text.replace(/\d[\d-]{7,}\d/g, '(긴 숫자 가림)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(메일 가림)');
+
+const part = name => {
+  const all = readFileSync(join(HERE, 'files', 'listing.md'), 'utf8').split(/^## /m).slice(1);
+  const hit = all.find(p => p.split('\n', 1)[0].trim() === name);
+  if (!hit) {
+    throw new Error(`listing.md 에 '${name}' 칸이 없음`);
+  }
+  return hit.slice(hit.indexOf('\n')).trim();
+};
+
+const browser = await chromium.connectOverCDP('http://127.0.0.1:9333');
+const find = () => browser.contexts().flatMap(c => c.pages()).filter(p => OURS.test(p.url())).at(-1);
+let page = find();
+if (!page) {
+  throw new Error('크몽 창이 없음');
+}
+page.setDefaultTimeout(8000);
+
+async function look(limit = 3800) {
+  page = find() ?? page;
+  const seen = await page.evaluate(() => {
+    const shown = e => e.type === 'file' || (e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden');
+    const tidy = t => (t ?? '').replace(/\s+/g, ' ').trim();
+    document.querySelectorAll('[data-k]').forEach(e => e.removeAttribute('data-k'));
+    let n = 0;
+    const list = [];
+    for (const e of document.querySelectorAll('input,textarea,select,[contenteditable="true"],button,[role="button"],[role="option"],[role="tab"],[role="radio"],[role="checkbox"],[role="combobox"],a[href],label')) {
+      if (!shown(e) || e.closest('footer')) {
+        continue;
+      }
+      const tag = e.tagName.toLowerCase();
+      const near = tidy(e.labels?.[0]?.textContent || e.getAttribute('aria-label') || e.placeholder || e.name || '');
+      const text = tidy(e.innerText);
+      if (tag === 'label' && !text) {
+        continue;
+      }
+      e.setAttribute('data-k', ++n);
+      const secret = e.type === 'password';
+      const kind = tag === 'input' ? `input:${e.type}` : e.isContentEditable ? 'editor' : e.getAttribute('role') || tag;
+      const now = 'value' in e && !secret && e.type !== 'file' ? tidy(e.value).slice(0, 40) : '';
+      list.push(`${n} ${kind} ${(near || text).slice(0, 60)}${now && now !== near ? ` = ${now}` : ''}${e.disabled ? ' (막힘)' : ''}${e.checked ? ' (고름)' : ''}`);
+    }
+    const body = document.querySelector('main') ?? document.body;
+    return { list, text: tidy(body.innerText.replace(/\n+/g, ' / ')) };
+  });
+  say(`# ${page.url()}\n${hide(seen.text).slice(0, limit)}\n--- 누르거나 적을 수 있는 것`);
+  say(hide(seen.list.slice(0, 160).join('\n')));
+}
+
+async function step(line) {
+  const [act, where, ...more] = line.split(' ');
+  const value = more.join(' ');
+  const text = value.startsWith('@') ? part(value.slice(1)) : value;
+  if (act === 'go') {
+    const to = new URL(where, page.url());
+    if (!OURS.test(to.href)) {
+      throw new Error('크몽 밖으로는 가지 않음');
+    }
+    await page.goto(to.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForTimeout(2500);
+    return;
+  }
+  if (act === 'wait') {
+    await page.waitForTimeout(Math.min(Number(where), 20000));
+    return;
+  }
+  if (act === 'key') {
+    await page.keyboard.press(where);
+    await page.waitForTimeout(400);
+    return;
+  }
+  const spot = /^\d+$/.test(where) ? page.locator(`[data-k="${where}"]`) : page.getByText(where.replaceAll('_', ' '), { exact: true }).last();
+  if (act === 'click') {
+    const name = (await spot.innerText().catch(() => '')) || (await spot.getAttribute('aria-label')) || '';
+    if (LAST.test(name) && !submit) {
+      throw new Error(`'${name.trim().slice(0, 30)}' 은 --submit 없이는 누르지 않음`);
+    }
+    await spot.click();
+    await page.waitForTimeout(1200);
+  }
+  else if (act === 'pick') {
+    await spot.selectOption({ label: text });
+  }
+  else if (act === 'files') {
+    await spot.setInputFiles(more.map(f => join(HERE, 'files', f)));
+    await page.waitForTimeout(3000);
+  }
+  else if (act === 'fill') {
+    if (await spot.evaluate(e => e.isContentEditable)) {
+      await spot.click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('Delete');
+      for (const [i, row] of text.split('\n').entries()) {
+        if (i) {
+          await page.keyboard.press('Enter');
+        }
+        if (row) {
+          await page.keyboard.insertText(row);
+        }
+      }
+    }
+    else {
+      await spot.fill(text);
+    }
+    await page.waitForTimeout(400);
+  }
+  else {
+    throw new Error(`모르는 일: ${act}`);
+  }
+}
+
+let bad = 0;
+try {
+  if (verb === 'do') {
+    for (const line of rest) {
+      await step(line);
+      say(`됨: ${line.slice(0, 70)}`);
+    }
+  }
+  else if (verb === 'shot') {
+    await page.screenshot({ path: join(HERE, 'shot.jpg'), type: 'jpeg', quality: 70, fullPage: rest.includes('full') });
+    say('shot.jpg');
+  }
+  else if (verb !== 'look') {
+    throw new Error(`모르는 일: ${verb}`);
+  }
+}
+catch (error) {
+  bad = 1;
+  say(`멈춤: ${String(error.message).split('\n')[0]}`);
+}
+if (verb !== 'shot') {
+  await look();
+}
+process.exit(bad);
