@@ -114,6 +114,8 @@ describe('받는 화면', () => {
     const page = await shown(item('근무표.xlsx'));
     expect(page.querySelector('.steps').textContent).toBe('엽니다');
     expect(page.querySelectorAll('.get a')).toHaveLength(0);
+    expect(page.body.textContent).toContain('알리고 싶지 않은 내용은 지우고 보내 주세요.');
+    expect(page.body.textContent).not.toContain('직원'); // 메일에서 지우라는 말도 급여 엑셀에만 맞다
   });
 });
 
