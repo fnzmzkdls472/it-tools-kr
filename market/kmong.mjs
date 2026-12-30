@@ -56,15 +56,23 @@ async function look(limit = 2600) {
       }
       e.setAttribute('data-k', ++n);
       const kind = tag === 'input' ? `input:${e.type}` : e.isContentEditable ? 'editor' : e.getAttribute('role') || tag;
-      const now = 'value' in e && e.type !== 'password' && e.type !== 'file' ? tidy(e.value).slice(0, 40) : '';
+      const now = e.type === 'file' ? `${e.multiple ? '여러 개' : '한 개'} ${e.accept}`.slice(0, 60) : 'value' in e && !['password', 'checkbox', 'radio'].includes(e.type) ? tidy(e.value).slice(0, 40) : '';
       const top = boxes.some(d => d.contains(e)) ? '[창] ' : '';
       const line = `${n} ${top}${kind} ${(near || text).slice(0, 60)}${now && now !== near ? ` = ${now}` : ''}${e.maxLength > 0 ? ` (${e.maxLength}자)` : ''}${e.disabled ? ' (막힘)' : ''}${e.checked ? ' (고름)' : ''}`;
       (tag === 'a' ? links : list).push(tag === 'a' ? `${line} -> ${e.getAttribute('href').slice(0, 60)}` : line);
     }
     const body = document.querySelector('main') ?? document.body;
-    return { list, links, box: boxes.map(e => tidy(e.innerText.replace(/\n+/g, ' / '))), text: tidy(body.innerText.replace(/\n+/g, ' / ')) };
+    let all = body.innerText;
+    for (const e of body.querySelectorAll('[contenteditable="true"]')) {
+      if (e.innerText.length > 200) {
+        all = all.replace(e.innerText, `(적은 글 ${e.innerText.length}자)`);
+      }
+    }
+    const notes = [...document.querySelectorAll('[role="alert"],[role="status"],[class*="toast" i]')].map(e => tidy(e.innerText)).filter(Boolean);
+    return { list, links, notes: [...new Set(notes)], box: boxes.map(e => tidy(e.innerText.replace(/\n+/g, ' / '))), text: tidy(all.replace(/\n+/g, ' / ')) };
   });
   say(`# ${page.url()}`);
+  seen.notes.forEach(t => say(`[알림] ${hide(t).slice(0, 300)}`));
   seen.box.forEach(t => say(`[창] ${hide(t).slice(0, limit)}`));
   say(`${hide(seen.text).slice(0, limit)}\n--- 누르거나 적을 수 있는 것`);
   say(hide([...seen.list.slice(0, 90), ...seen.links.slice(0, 45)].join('\n')));
@@ -99,6 +107,13 @@ async function step(line) {
       throw new Error(`'${name.trim().slice(0, 30)}' 은 --submit 없이는 누르지 않음`);
     }
     await spot.click();
+    await page.waitForTimeout(1200);
+  }
+  else if (act === 'toggle') {
+    if (!(await spot.evaluate(e => e.matches('input[type="checkbox"],input[type="radio"]')))) {
+      throw new Error('toggle 은 켜고 끄는 칸에만 씀');
+    }
+    await spot.dispatchEvent('click');
     await page.waitForTimeout(1200);
   }
   else if (act === 'pick') {
