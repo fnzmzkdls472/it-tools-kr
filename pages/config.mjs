@@ -42,7 +42,7 @@ const STAFF_PAY = {
   name: '직원·알바 급여 엑셀 2027',
   price: 25000,
   where: '그로블',
-  from: '2026년 12월 29일', // 이용약관의 파는 파일 대목이 적용되는 날. 여는 날에 맞춘다
+  from: '2026년 12월 30일', // 이용약관의 파는 파일 대목이 적용되는 날. 그 대목을 고치면 고친 날로 바꾼다
   url: process.env.SHELF_URL ?? 'https://groble.im/products/t7ruUh',
 };
 export const SHELF = BUSINESS && STAFF_PAY.url ? STAFF_PAY : null;
@@ -62,7 +62,7 @@ export const CHANGED = {
   '/custom/sign': '2026-12-24',
   '/custom/excel': '2026-12-25',
   '/terms': '2026-12-30',
-  '/privacy': '2026-12-28',
+  '/privacy': '2026-12-30',
   '/phone/monthly-statement': '2026-12-23',
   '/phone/work-report': '2026-12-23',
   '/excel/monthly-statement': '2026-12-23',
@@ -81,8 +81,8 @@ export const CHANGED = {
   '/excel/deposits': '2026-12-25',
   '/excel/payslips': '2026-12-30',
   '/excel/numbers': '2026-12-28',
-  '/excel/work-hours': '2026-12-29',
-  '/excel/attendance': '2026-12-29',
+  '/excel/work-hours': '2026-12-30',
+  '/excel/attendance': '2026-12-30',
   '/excel/payroll': '2026-12-30',
   '/excel/staff-pay': '2026-12-30',
   '/excel/schedule': '2026-12-28',
