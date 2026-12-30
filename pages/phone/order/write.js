@@ -4,7 +4,7 @@ import { HOLIDAYS } from '../core/holidays.js';
 import { drafter } from '../core/draft.js';
 import { beforeWriting } from '../core/local.js';
 import { comma, read } from '../core/money.js';
-import { back, button, choice, field, form, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
+import { back, button, choice, field, form, growing, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
 import { BIG, MANY, MAX, UNITS, amount, bill, dayWord, doubt, itemsText, knownItems, knownPeople, newOrder, onDay, phoneText, weeksFrom, whenText } from './model.js';
 import { calendar, gone, mine, moveOut, screen, tell, timeField, won } from './parts.js';
 import { orderOf, putOrder, store } from './state.js';
@@ -249,12 +249,7 @@ export function write({ id, like, day = '' }) {
   const got = field('받은 돈', numberInput(f.got, { enterkeyhint: 'done' }));
   const full = h('div.known');
   const sums = h('dl.result');
-  const memo = field('부탁한 말', h('textarea', { rows: 2, maxLength: MAX.memo, autocomplete: 'off', placeholder: '예: 케이크에 \'생일 축하해\', 초 3개', value: f.memo }));
-  const grow = () => {
-    memo.input.style.height = 'auto';
-    memo.input.style.height = `${memo.input.scrollHeight}px`;
-  };
-  requestAnimationFrame(grow);
+  const memo = field('부탁한 말', growing(h('textarea', { rows: 2, maxLength: MAX.memo, autocomplete: 'off', placeholder: '예: 케이크에 \'생일 축하해\', 초 3개', value: f.memo })));
 
   const fields = { place, name, phone, fee, got, memo };
 
@@ -388,7 +383,6 @@ export function write({ id, like, day = '' }) {
     phone.say(doubt(phone.input.value));
     update();
   });
-  memo.input.addEventListener('input', grow);
   paintDay();
   paintItems();
   update();

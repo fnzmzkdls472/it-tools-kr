@@ -41,7 +41,7 @@ function numberRow() {
 // ---- 도장이나 서명
 function seal() {
   const { data } = store;
-  const picture = h('img.stamp', { src: data.photo, alt: '고른 도장', hidden: !data.photo, onerror: () => (picture.hidden = true) }); // 망가진 그림은 보이지 않는다
+  const picture = h('img.stamp', { src: data.photo || undefined, alt: '고른 도장', hidden: !data.photo, onerror: () => (picture.hidden = true) }); // 망가진 그림은 보이지 않는다
   const say = h('p.small', { role: 'status' });
   const input = h('input', { type: 'file', accept: 'image/*' });
   input.addEventListener('change', async () => {

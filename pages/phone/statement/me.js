@@ -60,7 +60,7 @@ export function me({ at } = {}) {
 }
 
 function seal(now, set) {
-  const picture = h('img.stamp', { src: now.photo, alt: '고른 도장', hidden: !now.photo, onerror: () => (picture.hidden = true) }); // 망가진 사진은 보이지 않는다
+  const picture = h('img.stamp', { src: now.photo || undefined, alt: '고른 도장', hidden: !now.photo, onerror: () => (picture.hidden = true) }); // 망가진 사진은 보이지 않는다
   const say = h('p.small', { role: 'status' });
   const input = h('input', { type: 'file', accept: 'image/*' });
   input.addEventListener('change', async () => {

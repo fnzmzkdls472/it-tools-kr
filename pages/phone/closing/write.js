@@ -4,7 +4,7 @@ import { drafter } from '../core/draft.js';
 import { beforeWriting } from '../core/local.js';
 import { comma, read } from '../core/money.js';
 import { timeNow } from '../core/time.js';
-import { back, button, choice, dayField, field, finish, form, h, numberInput, replace, textInput } from '../core/ui.js';
+import { back, button, choice, dayField, field, finish, form, growing, h, numberInput, replace, textInput } from '../core/ui.js';
 import { COINS, MANY, MAX, OTHERS, carried, clues, coinName, dayText, gapText, isCount, isMoney, newDay, people, pileText, seen, settle, shopDay, unitOf, won } from './model.js';
 import { gone, mine, moveOut, screen, tell } from './parts.js';
 import { dayOf, putDay, store } from './state.js';
@@ -182,13 +182,7 @@ export function write({ id }) {
   });
   const pile = h('div.fit', { role: 'status' });
 
-  const memo = field('메모', h('textarea', { rows: 2, maxLength: MAX.memo, autocomplete: 'off', placeholder: '예: 원두가 두 봉지 남았습니다', value: f.memo }));
-  const grow = () => {
-    memo.input.style.height = 'auto';
-    memo.input.style.height = `${memo.input.scrollHeight}px`;
-  };
-  memo.input.addEventListener('input', grow);
-  requestAnimationFrame(grow);
+  const memo = field('메모', growing(h('textarea', { rows: 2, maxLength: MAX.memo, autocomplete: 'off', placeholder: '예: 원두가 두 봉지 남았습니다', value: f.memo })));
 
   // ---- 적은 것을 셈할 수 있는 마감으로 바꾼다. 잘못 적은 것은 없는 것으로 치고, 저장할 때 알린다
   const right = (text, is) => {

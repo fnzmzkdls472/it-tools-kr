@@ -261,21 +261,27 @@ export function field(label, input, { side, hint = '' } = {}) {
 
 export const textInput = (value, props) => h('input', { type: 'text', autocomplete: 'off', enterkeyhint: 'next', ...props, value });
 
-// 길어지면 아래로 늘어나는 글 칸. 계좌나 주소처럼 다 보고 확인해야 하는 글에 쓴다. 엔터를 눌러도 줄을 바꾸지 않는다
-export function longInput(value, props) {
-  const input = h('textarea', { rows: 1, autocomplete: 'off', enterkeyhint: 'done', ...props, value });
-  const grow = () => {
+// 적는 만큼 아래로 늘어나게 한다. 글을 바꿔 넣었으면 fit()을 부른다
+// 아래 여백은 투명한 테두리라서(phone.css) 그 몫을 더한다. 여백으로 두면 사파리가 예시 글 밑의 여백을 빼고 재어 둘째 줄이 칸 끝에 붙는다
+export function growing(input) {
+  input.fit = () => {
     input.style.height = 'auto';
-    input.style.height = `${input.scrollHeight}px`;
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
   };
-  input.addEventListener('input', grow);
+  input.addEventListener('input', input.fit);
+  requestAnimationFrame(input.fit); // 화면에 붙은 다음에야 높이를 잴 수 있다
+  return input;
+}
+
+// 길어지면 늘어나는 글 칸. 계좌나 주소처럼 다 보고 확인해야 하는 글에 쓴다. 엔터를 눌러도 줄을 바꾸지 않는다
+export function longInput(value, props) {
+  const input = growing(h('textarea', { rows: 1, autocomplete: 'off', enterkeyhint: 'done', ...props, value }));
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
       input.blur();
     }
   });
-  requestAnimationFrame(grow); // 화면에 붙은 다음에야 높이를 잴 수 있다
   return input;
 }
 

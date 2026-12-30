@@ -4,19 +4,20 @@
 .cal th{padding:5px 0;border-top:1px solid var(--line);background:var(--wash);color:var(--ink);font-size:14px;font-weight:600}
 .cal th:nth-child(7){color:var(--red)}
 .cal th:last-child{color:var(--blue)}
-.cal td{padding:0;border:1px solid var(--line);border-left:0;text-align:center}
+.cal td{height:1px;padding:0;border:1px solid var(--line);border-left:0;text-align:center} /* 높이를 적어야 단추가 칸을 다 채운다. 글씨를 키우면 줄이 단추보다 높아진다 */
 .cal td:last-child{border-right:0}
-.cal td>button{display:block;width:100%;min-height:54px;padding:3px 0 5px;border:0;border-radius:0;background:none;color:inherit;font:inherit;line-height:1.35;cursor:pointer}
+.cal td>button{display:flex;flex-direction:column;width:100%;height:100%;min-height:54px;padding:3px 0 5px;border:0;border-radius:0;background:none;color:inherit;font:inherit;line-height:1.35;cursor:pointer}
 .cal i{display:block;color:var(--sub);font-size:13px;font-style:normal}
-.cal b{display:block;min-height:1.35em;font-size:17px;letter-spacing:-.03em;white-space:nowrap}
+.cal b{display:block;min-height:1.35em;padding:0 1px;font-size:17px;letter-spacing:-.03em;overflow-wrap:normal}
 .cal .red i{color:var(--red)}
 .cal .far{background:var(--desk)}
 .cal .far b{color:var(--sub);font-weight:600}
-.cal .word b{font-size:14px;line-height:1.7}
-.cal .long b{font-size:14px;line-height:1.7;letter-spacing:-.05em}
+.cal .word b,.cal .long b{font-size:14px;line-height:1.2;padding-block:.25em}
+.cal .word b{word-break:break-all}
+.cal .long b{letter-spacing:-.05em}
 .cal .fixed{background:var(--yellow)}
 .cal .miss b{color:var(--red)}
-.cal .sun{background:var(--wash)}
+.cal .sun{justify-content:center;background:var(--wash)}
 .cal .sun b{color:var(--blue)}
 .cal .sun.no b{color:var(--sub);font-weight:600}
 .cal [aria-expanded=true]{box-shadow:inset 0 0 0 3px var(--blue)}

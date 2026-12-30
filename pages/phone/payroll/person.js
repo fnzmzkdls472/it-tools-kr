@@ -130,6 +130,7 @@ export function person({ id, fresh = false }) {
     chosen = true;
     change({ cut });
   });
+  cuts.classList.add('p-pairs');
   const off = [['pension', '국민연금'], ['health', '건강보험'], ['job', '고용보험']].map(([key, text]) => tick(`${text}에 들지 않았습니다`, first.off.includes(key), value => change({ off: value ? [...now().off, key] : now().off.filter(x => x !== key) })));
   const offs = h('div.p-ticks', off);
   const told = moneyRow('신고한 급여', first.told || '', value => change({ told: value }), { placeholder: '비워 두어도 됩니다' });

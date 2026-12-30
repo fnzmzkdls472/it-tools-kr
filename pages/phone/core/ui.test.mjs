@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { today } from './day.js';
-import { back, bar, button, choice, dayField, field, finish, forget, form, go, h, hush, jump, numberInput, replace, setShared, shared, start, toast } from './ui.js';
+import { back, bar, button, choice, dayField, field, finish, forget, form, go, growing, h, hush, jump, numberInput, replace, setShared, shared, start, toast } from './ui.js';
 
 const root = document.createElement('div');
 const now = () => root.textContent;
@@ -205,6 +205,20 @@ describe('알림의 자리', () => {
 });
 
 describe('적는 칸', () => {
+  it('늘어나는 칸의 높이에는 아래 여백으로 쓰는 테두리의 몫이 들어간다', () => {
+    const input = h('textarea', { value: '한 줄' });
+    let text = 60;
+    for (const [name, value] of [['scrollHeight', () => text], ['offsetHeight', () => 74], ['clientHeight', () => 60]]) {
+      Object.defineProperty(input, name, { get: value });
+    }
+    expect(growing(input)).toBe(input);
+    input.fit();
+    expect(input.style.height).toBe('74px');
+    text = 86; // 두 줄이 되었다
+    input.dispatchEvent(new Event('input'));
+    expect(input.style.height).toBe('100px');
+  });
+
   it('숫자 칸은 적는 동안 쉼표를 떼고 떠날 때 넣는다', () => {
     const input = numberInput('12,000');
     root.replaceChildren(field('단가', input));

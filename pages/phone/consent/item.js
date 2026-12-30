@@ -1,22 +1,12 @@
 // 우리 동의서의 한 줄을 고친다: 적는 칸, 물음, 알려 드릴 것, 동의받을 것, 개인정보 동의
 import { drafter } from '../core/draft.js';
-import { back, button, choice, field, go, h, longInput, replace, form as sheet, textInput } from '../core/ui.js';
+import { back, button, choice, field, go, growing, h, longInput, replace, form as sheet, textInput } from '../core/ui.js';
 import { HOWS, MANY, MAX, PARTS, keepOf, newItem, picks, risky } from './model.js';
 import { gone, screen, tell } from './parts.js';
 import { dropItem, formOf, moveItem, putItem, store } from './state.js';
 
 const draftOf = drafter({ store, tell });
-// 한 줄에 하나씩 적는 칸. 적는 만큼 늘어난다
-function linesInput(value, props) {
-  const input = h('textarea', { ...props, rows: 3, value });
-  const grow = () => {
-    input.style.height = 'auto';
-    input.style.height = `${input.scrollHeight}px`;
-  };
-  input.addEventListener('input', grow);
-  requestAnimationFrame(grow); // 화면에 붙은 다음에야 높이를 잴 수 있다
-  return input;
-}
+const linesInput = (value, props) => growing(h('textarea', { ...props, rows: 3, value })); // 한 줄에 하나씩 적는 칸
 const optionsOf = text => [...new Set(text.split(/[\n,]/).map(word => word.trim().slice(0, MAX.option)).filter(Boolean))].slice(0, MANY.options);
 
 // 새 줄을 적는 화면을 연다. 저장할 때 비로소 동의서에 들어간다

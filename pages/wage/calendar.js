@@ -76,7 +76,7 @@ export function calendar({ body, read, write, payIf }) {
   function look(key, day, text, label, looks) {
     const one = cells.get(key);
     one.firstChild.textContent = day;
-    one.lastChild.textContent = text;
+    one.lastChild.replaceChildren(...text.split(':').flatMap((part, i) => (i ? [h('wbr'), ':', h('wbr'), part] : [part]))); // 글씨를 키워서 '10:48' 이 칸보다 넓어지면 시와 분을 두 줄로
     one.setAttribute('aria-label', label);
     one.className = Object.entries({ ...looks, long: text.length > 4 }).filter(([, on]) => on).map(([name]) => name).join(' '); // '10:48' 은 칸에 꽉 차서 작게 적는다
   }

@@ -1,5 +1,5 @@
 /* 엑셀 파일을 놓는 칸과 결과 자리. 파일 검사(/excel/check)와 가리기(/excel/mask)가 함께 쓴다 */
-.sr{position:absolute;left:-999px;width:1px;height:1px}
+.sr{position:absolute;left:-999px;width:1px;height:1px;font-size:16px} /* 글씨가 이보다 작은 칸을 고르면 아이폰이 화면을 키운다 */
 .drop{position:relative;display:grid;gap:12px;justify-items:center;padding:34px 18px 26px;background:var(--yellow);box-shadow:inset 0 0 0 3px var(--blue);text-align:center}
 .drop::after{content:"";position:absolute;right:-5px;bottom:-5px;width:11px;height:11px;background:var(--blue);box-shadow:0 0 0 2px #fff}
 .drop.over{background:#ffe66b;box-shadow:inset 0 0 0 6px var(--blue)}

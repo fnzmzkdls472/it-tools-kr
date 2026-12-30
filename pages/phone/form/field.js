@@ -3,7 +3,7 @@
 import { isDay } from '../core/day.js';
 import { comma, read } from '../core/money.js';
 import { doubt } from '../core/phone.js';
-import { button, check, choice, dayField, field, h, longInput, numberInput, textInput } from '../core/ui.js';
+import { button, check, choice, dayField, field, growing, h, longInput, numberInput, textInput } from '../core/ui.js';
 import { fill } from './look.js';
 
 const BIG = 1e10; // 한 칸에 적는 수는 100억보다 작아야 한다
@@ -42,14 +42,7 @@ const bizno = dashed({ inputmode: 'numeric' }, word => word.replace(/^(\d{3})-?(
 
 // 줄을 바꿔 적을 수 있는 긴 글
 function long(one, value, put) {
-  const input = h('textarea', { rows: 3, maxLength: one.max, value });
-  const grow = () => {
-    input.style.height = 'auto';
-    input.style.height = `${input.scrollHeight}px`;
-  };
-  input.addEventListener('input', grow);
-  requestAnimationFrame(grow);
-  return typed(input, one, put);
+  return typed(growing(h('textarea', { rows: 3, maxLength: one.max, value })), one, put);
 }
 
 // 숫자판에는 빼기가 없어서, 할인이나 반품을 적을 칸에는 켜면 빼는 수가 되는 단추(minus)를 둔다

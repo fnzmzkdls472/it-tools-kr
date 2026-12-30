@@ -52,8 +52,9 @@
 /* 점검할 것 정하기: 번호, 이름, 위로, 빼기 / 숫자면 범위 */
 .thing{display:grid;grid-template-columns:minmax(32px,auto) minmax(0,1fr) minmax(46px,auto) minmax(46px,auto);border-bottom:1px solid var(--line)}
 .thing>b{display:grid;place-items:center;background:var(--wash);color:var(--blue);border-right:1px solid var(--line);font-size:16px}
-.thing textarea{width:100%;min-height:52px;border:0;border-radius:0;padding:13px 10px;resize:none;overflow:hidden;background:var(--yellow);font-size:17px;font-weight:600;line-height:1.45;letter-spacing:inherit;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
-.thing textarea:focus,.ends>input:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.thing textarea{width:100%;min-height:52px;border:0;border-bottom:13px solid transparent;border-radius:0;padding:13px 10px 0;resize:none;overflow:hidden;background:var(--yellow);font-size:17px;font-weight:600;line-height:1.45;letter-spacing:inherit;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
+.thing textarea:focus{outline:3px solid var(--blue);outline-offset:-3px}
+.ends>input:focus{box-shadow:inset 0 0 0 3px var(--blue)}
 .thing ::placeholder{color:#6f6126;font-weight:400;opacity:1}
 .thing>button{padding:0 4px;color:var(--blue);font-size:15px;text-align:center;white-space:nowrap}
 .thing>button:disabled{opacity:.3}

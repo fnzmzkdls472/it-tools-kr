@@ -4,7 +4,7 @@ import { drafter } from '../core/draft.js';
 import { HOLIDAYS } from '../core/holidays.js';
 import { comma, read } from '../core/money.js';
 import { timeField } from '../core/time.js';
-import { back, button, check, choice, dayField, field, finish, form, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
+import { back, button, check, choice, dayField, field, finish, form, growing, h, longInput, numberInput, replace, textInput } from '../core/ui.js';
 import { CARE, MANY, MAX, MONDAY, WEEK, WHATS, WHY, costOf, costsIn, dayWord, daysOf, fresh, holidayOf, isOff, leadsOf, lookOf, newId, pick, scenesOf, senderOf, titleOf, weekOf, weeksOf } from './model.js';
 import { gone, moveOut, screen, tell } from './parts.js';
 import { noteOf, putNote, store } from './state.js';
@@ -41,17 +41,7 @@ function maybeTime(label, value, put) {
   return row;
 }
 
-// 여러 줄을 적는 칸. 적는 만큼 늘어난다
-function lines(value, props) {
-  const input = h('textarea', { rows: 2, autocomplete: 'off', ...props, value });
-  const grow = () => {
-    input.style.height = 'auto';
-    input.style.height = `${input.scrollHeight}px`;
-  };
-  input.addEventListener('input', grow);
-  requestAnimationFrame(grow);
-  return input;
-}
+const lines = (value, props) => growing(h('textarea', { rows: 2, autocomplete: 'off', ...props, value })); // 여러 줄을 적는 칸
 
 // CCTV 안내판. 운영·관리 방침(whole)이면 누가 보고 어떻게 지키는지까지 함께 적는다
 function camera({ f, put }, whole) {
@@ -401,9 +391,9 @@ const PARTS = {
       cover.hidden = f.safe !== 'yes';
     }
 
-    const box = (one, key, label) => { // size 는 큰 글씨로 볼 때 줄이 알맞게 바뀌게 한다(notice.css)
+    const box = (one, key, label) => {
       const n = costOf(one[key]);
-      const input = numberInput(Number.isFinite(n) ? comma(n) : one[key], { 'maxLength': 14, 'size': 3, 'inputmode': 'numeric', 'placeholder': label, 'aria-label': label });
+      const input = numberInput(Number.isFinite(n) ? comma(n) : one[key], { 'maxLength': 14, 'size': 1, 'inputmode': 'numeric', 'placeholder': label, 'aria-label': label });
       input.addEventListener('input', () => (one[key] = input.value));
       return input;
     };
@@ -414,12 +404,12 @@ const PARTS = {
       put();
     };
     function row(one, i) {
-      const name = textInput(one.name, { 'maxLength': MAX.item, 'size': 5, 'placeholder': i ? thing : `예: ${like}`, 'aria-label': thing });
+      const name = textInput(one.name, { 'maxLength': MAX.item, 'size': 1, 'placeholder': i ? thing : `예: ${like}`, 'aria-label': thing });
       name.addEventListener('input', () => (one.name = name.value));
       const [was, will] = [!flat && box(one, 'was', '지금 값'), box(one, 'will', flat ? '값' : '바뀌는 값')];
       const up = button('button.up', '↑', () => change(() => f.items.splice(i - 1, 2, one, f.items[i - 1])), { 'aria-label': '위로 옮기기', 'disabled': !i });
       const drop = button('button.drop', '빼기', () => change(() => f.items.splice(i, 1)));
-      const line = flat ? h('div.cost.single', name, h('div.ends', will, up, drop)) : h('div.cost', name, was, h('i', { 'aria-hidden': 'true' }, '→'), will, up, drop);
+      const line = flat ? h('div.cost.single', h('div.room', name), h('div.ends', h('div.room', will), up, drop)) : h('div.cost', name, was, h('i', { 'aria-hidden': 'true' }, '→'), will, up, drop);
       return Object.assign(line, { name, was, will });
     }
     const add = button('button.add', `＋ ${thing} 더 넣기`, () => {

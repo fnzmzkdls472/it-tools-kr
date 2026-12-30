@@ -21,8 +21,8 @@
 /* 오늘 조심할 것: 번호, 위험, 빼기 / 막는 방법 */
 .risk{display:grid;grid-template-columns:36px minmax(0,1fr) 56px;border-bottom:1px solid var(--line)}
 .risk>b{grid-row:1/3;display:grid;place-items:center;background:var(--wash);color:var(--blue);border-right:1px solid var(--line)}
-.risk textarea{width:100%;min-height:52px;border:0;border-radius:0;padding:13px 10px;resize:none;overflow:hidden;background:var(--yellow);font-size:17px;font-weight:600;line-height:1.45;letter-spacing:inherit;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
-.risk textarea:focus{box-shadow:inset 0 0 0 3px var(--blue)}
+.risk textarea{width:100%;min-height:52px;border:0;border-bottom:13px solid transparent;border-radius:0;padding:13px 10px 0;resize:none;overflow:hidden;background:var(--yellow);font-size:17px;font-weight:600;line-height:1.45;letter-spacing:inherit;color:var(--ink);-webkit-appearance:none;appearance:none;outline:0}
+.risk textarea:focus{outline:3px solid var(--blue);outline-offset:-3px}
 .risk ::placeholder{color:#6f6126;font-weight:400;opacity:1}
 .risk textarea:last-child{grid-column:2/4;border-top:1px solid var(--gold);font-weight:400}
 .risk button{color:var(--red);font-size:15px;text-align:center}

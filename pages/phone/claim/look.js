@@ -46,8 +46,7 @@ export function shop() {
   function showRules() {
     const { shop } = store.data;
     rules.input.value = rulesOf(shop);
-    rules.input.style.height = 'auto';
-    rules.input.style.height = `${rules.input.scrollHeight}px`;
+    rules.input.fit();
     say();
   }
   rules.input.addEventListener('input', () => {

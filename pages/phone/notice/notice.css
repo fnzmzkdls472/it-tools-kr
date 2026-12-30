@@ -83,11 +83,15 @@ h2+.small+.block{margin-top:12px}
 .cost>input:first-child{grid-column:1/4}
 .cost>input:not(:first-child){grid-row:2;border-top:1px solid var(--gold);text-align:right}
 .cost>input:last-of-type:not(:first-child){grid-column:3/-1}
-.cost.single>input{flex:9 1 auto;width:auto}
+/* 칸의 너비는 보이지 않는 글이 정한다(input 의 size 는 1). 글씨를 키우면 함께 넓어져서 줄이 알맞게 바뀐다 */
+.room{display:grid;flex:9 1 auto}
+.room::before{content:"아메리카노";height:0;padding:0 10px;overflow:hidden;font-size:18px;font-weight:600;white-space:nowrap;visibility:hidden}
 .ends{display:flex;flex:1 1 auto}
-.ends input{flex:1 1 auto;width:auto;min-width:96px;border-left:1px solid var(--gold);text-align:right}
-.ends .up{flex:0 0 42px}
-.ends .drop{flex:0 0 48px}
+.ends .room{flex:1 1 auto;border-left:1px solid var(--gold)}
+.ends .room::before{content:"1,000,000"}
+.ends input{text-align:right}
+.ends .up{flex:none;width:42px} /* 사파리는 묶음(.ends)의 너비를 잴 때 flex-basis 를 세지 않는다. 그래서 width 로 준다 */
+.ends .drop{flex:none;width:48px}
 .known.lift{display:flex;flex-wrap:wrap}
 .lift p{flex:1 1 100%}
 .lift button{flex:1 1 40%}

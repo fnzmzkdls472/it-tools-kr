@@ -17,6 +17,9 @@
 .p-fold{margin-top:16px;border-top:1px solid var(--line)}
 .p-fold .block{margin:6px 0 10px}
 .p-fold .small{margin:0 0 10px}
+/* 고르는 것 넷을 두 개씩 놓는다. 글이 길면 한 줄에 하나가 된다 */
+.p-pairs label{flex-basis:calc(50% - 4px)}
+.p-pairs span:not(.label){padding:0 4px}
 .p-ticks .yes,.p-week>.yes{padding:2px 12px}
 .p-ticks:not(:last-child){border-bottom:1px solid var(--line)}
 .block .plain{margin:0 6px}
