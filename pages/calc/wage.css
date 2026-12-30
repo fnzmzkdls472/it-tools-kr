@@ -1,5 +1,6 @@
-/* 알바 급여 계산 쪽에만 쓰는 모양. 나머지는 calc.css, vat.css, refund.css 에, 달력은 wage/calendar.css 에 있다 */
+/* 알바 급여 계산 쪽에만 쓰는 모양. 나머지는 calc.css, vat.css, refund.css, lines.css 에, 달력은 wage/calendar.css 에 있다 */
 @import "../wage/calendar.css";
+@import "./lines.css";
 .tool .wage{overflow:visible} /* 넘치는 것을 감추면 답이 화면 아래에 붙어 있지 못한다 */
 .wage .ask{padding-bottom:18px}
 .wage .line .unit{display:flex;align-items:center}
@@ -9,9 +10,6 @@
 .tool .wage .kind legend small{color:var(--sub);font-size:14px}
 .wage .ask .say:not(:empty){padding-top:0}
 .wage .ask .line+.say:not(:empty){padding-top:8px}
-
-.emptied:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px var(--side);background:var(--wash);font-size:15px;line-height:1.45}
-.emptied button{flex:none;min-height:46px;padding:0 0 0 8px;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;cursor:pointer}
 
 /* 요일. 아래의 시간 칸은 요일마다 시간이 다를 때만 나온다 */
 .wage .week>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
@@ -43,23 +41,9 @@
 .wage .answer{position:sticky;bottom:0;z-index:3;padding-bottom:max(11px,env(safe-area-inset-bottom))}
 .calc .answer .under dt,.calc .answer .under dd{font-size:15px;font-weight:600;line-height:1.45}
 
-/* 급여가 나온 셈 */
-.sums{width:100%;margin-top:12px;border-collapse:collapse;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
-.sums td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
-.sums td+td{padding-left:12px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
-.sums small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
-.sums .all td{padding:10px;background:var(--wash);font-size:17px;font-weight:800}
-.sums .all td:first-child{color:var(--blue)}
-
 /* 급여명세서 */
 #slip,#not-slip,#again{margin-top:36px}
 #slip .wait,#not-slip .wait{margin-top:12px}
-.put{margin-top:14px}
-.put label{display:block;margin-bottom:6px;font-weight:700;font-size:15px}
-.put>input{width:100%;min-height:52px;padding:6px 14px;border:0;border-radius:0;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);color:inherit;font:inherit;font-size:17px}
-.put>input::placeholder{color:#6f6126;opacity:1}
-.put .date{min-height:52px;box-shadow:inset 0 0 0 1px var(--gold)}
-.put .date::after{display:none}
 #sheet{margin-top:18px}
 #paper img{display:block;width:100%;height:auto;border:1px solid var(--line);background:#fff}
 #paper img+img{margin-top:10px}

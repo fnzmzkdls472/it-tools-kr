@@ -1,6 +1,5 @@
 /* 한 사람의 한 달 달력(calendar.js). 한 줄이 한 주이고 맨 오른쪽이 그 주의 주휴수당이다. 색과 고르는 칸의 바탕은 style.css 의 것이다 */
-.yes{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15.5px;line-height:1.4;cursor:pointer}
-.yes input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--blue)}
+@import "../calc/yes.css";
 .cal{width:100%;table-layout:fixed;border-collapse:collapse}
 .cal th{padding:5px 0;border-top:1px solid var(--line);background:var(--wash);color:var(--ink);font-size:14px;font-weight:600}
 .cal th:nth-child(7){color:var(--red)}

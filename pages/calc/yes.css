@@ -1,0 +1,3 @@
+/* 네모를 눌러 고르는 줄 하나 */
+.yes{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15.5px;line-height:1.4;cursor:pointer}
+.yes input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--blue)}

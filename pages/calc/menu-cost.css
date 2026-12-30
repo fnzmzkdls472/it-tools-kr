@@ -1,0 +1,80 @@
+/* 메뉴 원가 계산 쪽에만 쓰는 모양. 나머지는 calc.css, vat.css, refund.css, lines.css 에 있다 */
+@import "./lines.css";
+.tool .dish{overflow:visible} /* 넘치는 것을 감추면 답이 화면 아래에 붙어 있지 못한다 */
+.dish .line .unit{display:flex;align-items:center}
+.dish .line small{display:block;color:var(--sub);font-size:13.5px}
+.dish input::placeholder{color:#6f6126;opacity:1;font-size:17px;font-weight:400}
+.tool .dish #name,.tool .dish #g-name{font-size:20px;text-align:left}
+.tool .dish .kind legend{font-size:15px}
+.dish .ask .say:not(:empty),.dish .edit .say:not(:empty){padding-top:6px;text-align:right;color:var(--sub)}
+.dish .say.bad:not(:empty){text-align:left;color:var(--red)}
+.dish .help{margin-top:0}
+#ride-ask{display:grid;gap:10px}
+.dish .ask .faq{margin-top:0}
+.dish .ask .faq .say:empty{padding:0}
+.dish .faq .line{margin-top:8px}
+.dish .faq .help{padding:6px 0 0}
+.dish .faq details>:first-of-type>.line{margin-top:0}
+.dish .ask .faq details[open]{padding-bottom:12px}
+
+/* 재료 목록. 줄을 누르면 그 아래에 고치는 자리가 열린다 */
+.heads{display:flex;justify-content:space-between;gap:12px;padding:7px var(--side);border-top:2px solid var(--blue);background:var(--wash);font-size:15px;line-height:1.4}
+.heads b{color:var(--blue)}
+.heads span{color:var(--sub);font-size:14px}
+.goods{margin:0;padding:0;list-style:none}
+.goods>li{border-top:1px solid var(--line)}
+.goods>li>button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:7px var(--side);border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.goods>li>button::after{content:"";flex:none;width:8px;height:8px;margin:-4px 3px 0 0;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.goods>li>button[aria-expanded=true]::after{margin-top:4px;transform:rotate(225deg)}
+.goods>li>button span{flex:1;min-width:0;overflow-wrap:anywhere}
+.goods>li>button b{display:block;font-size:16.5px;line-height:1.4}
+.goods>li>button small{display:block;color:var(--sub);font-size:14px;line-height:1.4}
+.goods>li>button small.bad{color:var(--red);font-weight:700}
+.goods>li>button em{flex:none;font-style:normal;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.add{display:block;width:100%;min-height:52px;padding:6px var(--side);border:0;border-top:1px solid var(--line);background:none;color:var(--blue);font:inherit;font-size:16.5px;font-weight:700;text-align:left;cursor:pointer}
+.add+div+.ask{border-top:2px solid var(--blue)}
+
+/* 재료 하나를 고치는 자리 */
+.edit{display:grid;gap:10px;padding:12px var(--side) 16px;background:var(--desk)}
+.tool .edit input[type=text]{min-height:50px;font-size:22px}
+.edit .line>label{flex:none;min-width:5.5em;line-height:1.3}
+.edit .pair{display:flex;flex:1 1 19ch;gap:8px;min-width:0}
+.edit .pair .cell{flex:1 1 60%}
+.edit .pair .pull{flex:1 1 40%}
+.edit .got{font-size:15.5px;font-weight:700;line-height:1.5}
+.edit .got.bad{color:var(--red)}
+.edit .got:empty{display:none}
+.edit #g-buy{display:grid;gap:10px}
+.edit summary{min-height:44px;font-weight:700;font-size:15px;color:var(--blue);line-height:44px;cursor:pointer}
+.edit details .help{padding:4px 0 8px}
+.edit details[open]{padding-bottom:4px}
+.edit .go{display:flex;margin-top:0}
+.edit .go .btn{flex:1;min-height:50px}
+.edit .go .line{flex:0 1 32%}
+.knew:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}
+.knew button{min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:0;background:var(--paper);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+
+/* 답. 재료를 고치는 동안에는 화면 아래에 붙어 있다 */
+.dish .answer dd.none{font-size:18px!important}
+.goods>li{scroll-margin:8px 0 100px}
+.dish .answer{position:sticky;bottom:0;z-index:3;padding-bottom:max(11px,env(safe-area-inset-bottom))}
+.calc .answer .under dt,.calc .answer .under dd{font-size:15px;font-weight:600;line-height:1.45}
+
+/* 매장, 포장, 배달을 나란히 둔 표 */
+.ways{width:100%;margin-top:12px;border-collapse:collapse;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
+.ways th,.ways td{padding:8px 0;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.ways td{padding-left:8px;font-weight:700}
+.ways th{font-weight:600}
+.ways th[scope=row]{text-align:left;color:var(--sub)}
+.ways thead>tr>*{background:var(--wash);color:var(--blue);font-size:15px}
+.ways .all th,.ways .all td{background:var(--wash);color:var(--ink);font-size:17px;font-weight:800}
+.ways th:first-child{padding-left:8px}
+.ways td:last-child,.ways th:last-child{padding-right:8px}
+#notes .note{font-size:15px}
+#notes .bad{color:var(--red);font-weight:700}
+#aim,#after{margin-top:36px}
+#aim .calc,#after .wait{margin-top:12px}
+#aim .few{border-top:2px solid var(--blue)}
+#aim .few dt{font-size:16px}
+.wipe{min-height:44px;padding:0 2px;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+@media (max-width:359px){.ways{font-size:15px}.ways td{padding-left:4px}}

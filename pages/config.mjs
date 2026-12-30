@@ -90,6 +90,7 @@ export const CHANGED = {
   '/calc/withholding': '2026-12-30',
   '/calc/annual-leave': '2026-12-29',
   '/calc/part-time-pay': '2026-12-30',
+  '/calc/menu-cost': '2026-12-30',
   '/calc/refund': '2026-12-24',
   '/calc/academy-refund': '2026-12-24',
   '/phone/quote': '2026-12-23',

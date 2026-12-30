@@ -69,6 +69,7 @@ const { t } = useI18n();
 const nextLinks: Record<string, { href: string; text: string }[]> = {
   '/korean-vat-calculator': [
     { href: '/calc/vat', text: '이번에 낼 부가세 어림하기' },
+    { href: '/calc/menu-cost', text: '음식점과 카페 메뉴의 원가율과 남는 돈 계산하기' },
     { href: '/phone/monthly-statement', text: '휴대폰에서 월말 거래명세서 만들기' },
     { href: '/excel/monthly-statement', text: '월말 거래명세서가 저절로 나오는 무료 엑셀 받기' },
   ],
@@ -127,6 +128,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/guide/tuition-payment-certificate', text: '아이 학원비를 연말정산에 올릴 때 내는 교육비납입증명서' },
   ],
   '/percentage-calculator': [
+    { href: '/calc/menu-cost', text: '메뉴 원가율과 받아야 할 판매가 계산하기' },
     { href: '/phone/shop-notice#price', text: '값을 5%, 10% 올리면 얼마인지 보고, 가격 변경 안내문까지 만들기' },
     { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
