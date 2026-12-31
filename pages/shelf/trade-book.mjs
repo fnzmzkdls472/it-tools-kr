@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
 import { before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
-const app = readFileSync(new URL('../app.js', import.meta.url), 'utf-8');
+const app = ['../app.js', './tally.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
 const PICS = [
   ['trade-rows.png', '거래 여섯 줄을 적은 표. 날짜, 구분, 거래처, 품목, 수량은 노란 칸이고 단가와 합계는 저절로 나온다. 12월 18일 가나식당에 식용유 3통을 판 줄은 단가 47,500원, 합계 156,750원이다', '<b>거래</b> 날마다 적는 곳입니다. 거래처와 품목은 목록에서 고르고, 판 것과 사 온 것을 한곳에 이어서 적습니다.'],
