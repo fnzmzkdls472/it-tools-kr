@@ -70,7 +70,7 @@ ${yes('no-credit', '카드 몫 1.3%를 못 빼는 가게예요')}
 </div>`;
 
 const calc = `<p class="tip" id="late" hidden>신고 기한인 ${full(due)}이 지났습니다. 아직 안 하셨으면 지금이라도 하세요. 늦으면 더 붙는 돈이 있어 이 금액보다 많이 냅니다. 이 계산기는 ${year}년에 판 것만 맞습니다.</p>
-<div class="calc vat">
+<div class="calc vat float">
 <p class="emptied" id="emptied" role="status" hidden><span>모두 지웠습니다.</span><button type="button" id="undo">되돌리기</button></p>
 <div class="ask">
 <fieldset class="kind"><legend>어느 쪽이세요?</legend><div><label><input type="radio" name="kind" id="general"><span>일반과세자</span></label><label><input type="radio" name="kind" id="simple"><span>간이과세자</span></label></div></fieldset>

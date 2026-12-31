@@ -40,7 +40,7 @@ const questions = [
   ['헷갈리면 어디에 물어보나요?', '퇴직금은 고용노동부(국번 없이 1350), 세금은 국세상담센터(국번 없이 126)에 물어보세요. 고용노동부에도 <a href="https://www.moel.go.kr/retirementpayCal.do">퇴직금 계산기</a>가 있습니다.'],
 ];
 
-const calc = `<div class="calc vat">
+const calc = `<div class="calc vat float">
 <div class="ask">
 ${day('first', '처음 나온 날', '수습으로 일한 날부터 셉니다.', '', '1950-01-01')}
 ${day('last', '마지막으로 일한 날', '고르지 않으면 오늘입니다.')}
