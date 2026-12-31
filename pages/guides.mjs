@@ -111,9 +111,9 @@ export const GUIDES = [
   { ...weekly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-weekly' }, // 여기부터 넷은 파는 급여 엑셀(/excel/staff-pay)로 이어지는 급여 글. 셈은 wage/pay.mjs 에 모아 두었다. 해마다 12월에 시급과 요율을 고친다
   { ...monthly, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-month' },
   { ...over, date: '2026-12-31', files: ['payroll'], og: 'wage-age' }, // 요율은 wage/rates.js 에서 나온다. 국민연금 기여금이 오르는 해마다(1월) 다시 읽는다
-  { ...under, date: '2026-12-29', changed: '2026-12-30', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
+  { ...under, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
   { ...bonus, date: '2027-01-01', files: ['payroll'], og: 'seollal-bonus' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 8월에 추석 글로 고친다
-  { ...seollal, date: '2026-12-29', changed: '2026-12-30', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
+  { ...seollal, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
   { ...payslip, date: '2026-12-26', changed: '2026-12-30', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
   { ...proof, date: '2026-12-25', files: [], paper: 'proof', og: 'tuition' }, // 연말정산 철이 지나면(3월) 학원 양식(enroll) 아래로 내린다. 해마다 12월에 글의 YEAR 와 보기 그림의 해를 고친다
   { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
@@ -163,7 +163,7 @@ export const GUIDES = [
   { ...facility, date: '2026-12-24', files: [], paper: 'facility', og: 'fire-check' }, // 양식이 바뀌면 pages/phone/fire/form.js 를 고친다. 해마다 별지 제10호서식의 개정일을 본다
   { ...fire, date: '2026-12-24', files: [], paper: 'fire', og: 'checklist' },
   { ...forklift, date: '2026-12-24', files: [], paper: ['forklift', 'machines'], og: 'checklist' },
-  { ...delivery, date: '2026-12-23', files: ['quote', 'statement'], paper: 'delivery' },
+  { ...delivery, date: '2026-12-23', changed: '2027-01-01', files: ['quote', 'statement'], paper: 'delivery' },
   { ...ncr, date: '2026-12-24', files: ['quote'], paper: ['delivery', 'quote', 'receipt', 'work'], og: 'forms' }, // 인쇄 값은 한 해에 한 번 다시 찾아본다
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
   { ...car, date: '2026-12-23', files: ['vehicle', 'ledger'], paper: ['car', 'diary'], og: 'vehicle-log' }, // 2027년 2월에 시행령이 바뀌었는지 보고 한도 글을 다시 읽는다
