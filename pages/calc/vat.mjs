@@ -13,6 +13,7 @@ const NAME = '이번에 낼 부가세 어림하기';
 const { year, due, half, whole, notice } = TERM;
 const last = `${full(due)} ${weekday(due)}요일`;
 const APP_GUIDE = 'delivery-app-vat'; // 배달앱 매출을 적는 법을 쓴 안내 글
+const SIMPLE_GUIDE = 'simple-vat-return'; // 간이과세자가 신고하는 차례를 쓴 안내 글
 
 // 규칙의 근거는 법 조문이다. 어느 조문인지는 vat-calc.js 맨 위에 있다
 const notFor = [
@@ -183,7 +184,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/${APP_GUIDE}">배달앱 매출 부가세 신고, 어느 칸에 적나</a><a href="/korean-vat-calculator">금액 하나에 든 부가세 계산기</a><a href="/excel/ledger">매출과 지출 장부 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/guide/${SIMPLE_GUIDE}">간이과세자 부가세 신고하는 법, 무실적까지</a><a href="/guide/${APP_GUIDE}">배달앱 매출 부가세 신고, 어느 칸에 적나</a><a href="/korean-vat-calculator">금액 하나에 든 부가세 계산기</a><a href="/excel/ledger">매출과 지출 장부 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}${more}${own}</style>\n</head>`);
 }

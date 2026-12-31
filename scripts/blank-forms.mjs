@@ -20,6 +20,7 @@ import { CHECK_CSS, empty, fire, forklift, fridge, kitchen, machines, opening, t
 import { CLAIM_CSS, laundry, mending, repair, unclaimed } from './blank-claim.mjs';
 import { own, places, room } from './blank-own.mjs';
 import { FIRE_CSS, facility } from './blank-fire.mjs';
+import { HIRE_CSS, hirePart } from './blank-hire.mjs';
 import { LEAVE_CSS, leaveAll, leaveNotice, leaveOne, leaveRequest } from './blank-leave.mjs';
 import { PAY_CSS, payroll, payslip } from './blank-pay.mjs';
 import { PROOF_CSS, proof } from './blank-proof.mjs';
@@ -772,6 +773,7 @@ const FORMS = [
   ['check-fire-blank.pdf', '소화기와 비상구 점검표 빈 양식, 소화기에 거는 꼬리표', fire(wide)],
   ['check-empty-blank.pdf', '빈 점검표(체크리스트): 한 달, 한 주, 한 번', empty(wide)],
   ['fire-facility-blank.pdf', '안전시설등 세부점검표 빈 양식(다중이용업소)과 하나씩 보는 법', facility()],
+  ['hire-part-time-blank.pdf', '알바 근로계약서(단시간근로자) 빈 양식과 친권자 동의서', hirePart()],
   ['leave-request-blank.pdf', '휴가 신청서(연차 신청서) 빈 양식, 한 장짜리와 반 장짜리', leaveRequest()],
   ['leave-notice-blank.pdf', '연차 유급휴가 사용 촉진 통지서 빈 양식: 1차, 사용 계획서, 2차, 노무 수령 거부, 주는 법', leaveNotice()],
   ['leave-one-blank.pdf', '연차 사용 대장 빈 양식, 한 사람에 한 장', leaveOne()],
@@ -794,7 +796,7 @@ function linkOf(name) {
 }
 
 const letters = async (name, file) => `@font-face{font-family:${name};src:url(data:font/woff2;base64,${(await readFile(join(out, '..', 'font', file))).toString('base64')})}`; // 안내문의 큰 제목
-const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${PAY_CSS}${TIME_CSS}${PROOF_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
+const css = `${CSS}${CONSENT_CSS}${SIGNUP_CSS}${CLAIM_CSS}${SAFETY_CSS}${CHECK_CSS}${FIRE_CSS}${LEAVE_CSS}${HIRE_CSS}${PAY_CSS}${TIME_CSS}${PROOF_CSS}${await face('Regular', 400)}${await face('Bold', 700)}${await letters('T', 'thick.woff2')}${await letters('B', 'batang.woff2')}`;
 // 벽에 붙이는 것은 틀의 높이가 정해져 있어, 넘친 글이 테두리나 맨 아래 주소를 덮는다. 덮은 것이 있으면 그 글을 돌려준다
 function covered() {
   return [...document.querySelectorAll('.sign, .letter, .facility, .proved, .leave, .leave>section, .pay, .pay>section')].flatMap((frame) => {
