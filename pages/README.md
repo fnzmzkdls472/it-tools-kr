@@ -10,6 +10,7 @@
 - `phones.mjs`: 휴대폰에서 바로 쓰는 서류의 목록. 비어 있으면 어디에도 나오지 않습니다.
 - `phone/`: 그 서류의 화면과 계산. `build.mjs` 가 하나로 묶습니다. 시험은 `npx vitest run pages/phone` 로 돌립니다. 새 양식을 만드는 법은 `phone/form/definition.md` 에 있습니다.
 - `/f/번호`: 맞춤 제작한 양식을 여는 쪽(`phone/open.mjs`). 잠긴 파일은 이 저장소의 `forms` 가지에 커밋 하나로만 두고, `scripts/forms-set.mjs` 로 넣고 뺍니다. main 에는 넣지 않습니다.
+- `wage/numbers.js`: 최저시급, 4대보험 요율, 국민연금과 건강보험의 상한과 하한. 셈에 쓰는 값은 모두 여기에 있습니다. 1월과 7월에 고치는 차례와 따로 고칠 엑셀, 그림, 글은 `wage/numbers.md` 에 있습니다.
 - `home.mjs`, `excel.mjs`, `guide.mjs`, `other.mjs`: 화면 모양.
 - `custom.mjs`, `terms.mjs`, `phone/sample.mjs`: 맞춤 제작의 값과 순서, 이용약관, 눌러 보는 본보기. 값이나 약속을 고칠 때는 셋과 `src/pages/Privacy.vue` 가 서로 맞는지 함께 봅니다.
 - `demo.json`: 첫 화면에서 눌러 보는 거래명세서의 예시 숫자. 엑셀의 예시와 같습니다.

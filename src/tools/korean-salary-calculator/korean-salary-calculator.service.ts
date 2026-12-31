@@ -1,9 +1,11 @@
 // =========================================================================
 // 연봉 실수령액 추정
-// - 해마다 바뀌는 보험료율은 YEAR_RATES 표에 모아 둠. 새해에는 한 해를 더하면 됨
+// - 해마다 바뀌는 보험료율과 국민연금 상한은 pages/wage/numbers.js 에 있음. 새해에는 거기에 한 해를 더하고 SalaryYear 와 YEAR_RATES 에도 더함
 // - 소득세는 1년 치를 연말정산 방식으로 계산해 12로 나눔 (매달 떼는 간이세액표와 다름)
 // - 보험료는 원 단위로 반올림함 (실제 고지는 보통 10원 미만을 버림)
 // =========================================================================
+
+import { PENSION, YEARS, pensionAt } from '../../../pages/wage/numbers.js';
 
 export type SalaryYear = 2026 | 2027;
 
@@ -23,29 +25,40 @@ interface YearRates {
   notice?: string // 확정되지 않은 값이 있으면 화면에 띄울 말
 }
 
+// 상한과 하한을 바뀌는 달에서 나눈다. 7월의 새 값이 numbers.js 에 들어오면 6개월씩 두 줄이 된다
+function pensionBasesOf(year: SalaryYear): PensionBase[] {
+  const bases: PensionBase[] = [];
+  for (let month = 1; month <= 12; month++) {
+    const { least: min, most: max } = pensionAt(`${year}-${String(month).padStart(2, '0')}`);
+    const last = bases[bases.length - 1];
+    if (last && last.min === min && last.max === max) {
+      last.months++;
+    }
+    else {
+      bases.push({ months: 1, min, max });
+    }
+  }
+  return bases;
+}
+
+function yearRates(year: SalaryYear, notice?: string): YearRates {
+  const { pension, health, care, job } = YEARS[year];
+  const rate = ([times, by]: [number, number]) => times / by;
+  return {
+    pension: rate(pension),
+    pensionBases: pensionBasesOf(year),
+    health: rate(health),
+    longTermCare: rate(care),
+    employment: rate(job),
+    notice,
+  };
+}
+
+const isJulyKnown = PENSION.some(({ from }) => from === '2027-07');
+
 export const YEAR_RATES: Record<SalaryYear, YearRates> = {
-  // 노사 합계: 국민연금 9.5%, 건강보험 7.19%, 장기요양 0.9448%(건강보험료의 13.14%), 고용보험 1.8%
-  2026: {
-    pension: 0.0475,
-    pensionBases: [
-      { months: 6, min: 400_000, max: 6_370_000 }, // 1~6월
-      { months: 6, min: 410_000, max: 6_590_000 }, // 7~12월 (복지부 고시 제2026-31호)
-    ],
-    health: 0.03595,
-    longTermCare: 0.1314,
-    employment: 0.009,
-  },
-  // 노사 합계: 국민연금 10%, 건강보험 7.19% 동결, 장기요양 0.9994%(건강보험료의 13.90%), 고용보험 2.0%(2026-12-29 국무회의)
-  2027: {
-    pension: 0.05,
-    pensionBases: [
-      { months: 12, min: 410_000, max: 6_590_000 }, // 7월부터의 값이 발표되면 6개월씩 나눌 것
-    ],
-    health: 0.03595,
-    longTermCare: 0.139,
-    employment: 0.01,
-    notice: '7월에 바뀔 국민연금 상한은 아직 발표 전이라 지금 상한을 씁니다. 소득세 계산법은 2026년과 같게 두었습니다.',
-  },
+  2026: yearRates(2026),
+  2027: yearRates(2027, `${isJulyKnown ? '' : '7월에 바뀔 국민연금 상한은 아직 발표 전이라 지금 상한을 씁니다. '}소득세 계산법은 2026년과 같게 두었습니다.`),
 };
 
 export const SALARY_YEARS = Object.keys(YEAR_RATES).map(Number) as SalaryYear[];

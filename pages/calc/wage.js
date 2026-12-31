@@ -82,7 +82,7 @@ function reckon(but) {
   const off = ['pension', 'health', 'job'].filter(x => $(`no-${x}`).checked || (late && x !== 'job'));
   const rate = month === FIRST && $('early').checked ? 3 : 2; // 프리랜서의 세율은 돈을 주는 날로 갈린다
   const [family, kids] = [Number($('family').value) || 1, Number($('kids').value)]; // 첫 줄은 빈 값이다
-  const out = cuts({ year, kind, off, told, paid: taxed, total: gross, family, kids, percent: rate });
+  const out = cuts({ year, month, kind, off, told, paid: taxed, total: gross, family, kids, percent: rate });
   return { month, year, wage, five, packed, who, sums, night, items, meal, plus, minus, pay, gross, taxed, usual, told, kind, late, rate, family, out, net: gross - out.sum - minus };
 }
 

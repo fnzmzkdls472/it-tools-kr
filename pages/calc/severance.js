@@ -1,7 +1,7 @@
 // 퇴직금 계산 쪽의 움직임. 적은 것은 어디에도 저장하거나 보내지 않는다
 import { full, korean, parts } from '../phone/core/day.js';
 import { timeText } from '../wage/month.js';
-import { YEARS } from '../wage/rates.js';
+import { YEARS } from '../wage/numbers.js';
 import { $, countField, dayField, decimal, emptyDay, keepWords, letterButtons, moneyField, openFilled, won } from './shared.js';
 import { FULL, LEAST, LIMIT, PLAIN, isOld, quarter, severance } from './severance-calc.js';
 import { exact, letterOf, linesOf } from './severance-words.js';

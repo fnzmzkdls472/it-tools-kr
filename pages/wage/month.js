@@ -3,7 +3,7 @@
 // 근거: 근로기준법 제18조 제3항(한 주 15시간), 제55조, 제56조, 시행령 제30조, 별표 1(5명 미만에 적용하는 것), 노동절 제정에 관한 법률, 대법원 2025-08-14 선고 2022다291153(닷새가 안 되면 5로 나눈다)
 import { moveDay } from '../phone/core/day.js';
 import { HOLIDAYS } from '../phone/core/holidays.js';
-import { YEARS } from './rates.js';
+import { YEARS } from './numbers.js';
 
 const [DAY, WEEK, LEAST] = [480, 2400, 900]; // 하루 8시간, 한 주 40시간, 주휴수당이 붙는 한 주 15시간
 const FULL = 209 * 60; // 한 주 40시간의 한 달. 고용노동부가 최저임금을 한 달 금액으로 알릴 때 쓰는 시간이다

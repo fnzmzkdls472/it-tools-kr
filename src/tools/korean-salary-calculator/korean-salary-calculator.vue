@@ -53,6 +53,10 @@ const yearly = [...SALARY_YEARS].reverse().map((y) => {
   return `- **${y}년** 국민연금 ${formatPercent(r.pension)}, 건강보험 ${formatPercent(r.health)}, 장기요양보험은 건강보험료의 ${formatPercent(r.longTermCare)}, 고용보험 ${formatPercent(r.employment)}`;
 }).join('\n');
 
+// 해 가운데 상한이 바뀐 해. 자주 묻는 질문에 예로 든다
+const changedYear = [...SALARY_YEARS].reverse().find(y => YEAR_RATES[y].pensionBases.length > 1)!;
+const [before, after] = YEAR_RATES[changedYear].pensionBases.map(({ max }) => formatManwon(max));
+
 const description = computed(() => {
   const { pension, pensionBases, health, longTermCare, employment } = rates.value;
   const { max: pensionMax } = pensionBases[pensionBases.length - 1];
@@ -87,7 +91,7 @@ ${yearly}
 
 **급여명세서와 왜 다른가요?** 회사는 매달 간이세액표로 소득세를 떼고 다음 해 연말정산에서 차액을 맞춥니다. 이 계산기는 연말정산 방식으로 1년 치 세금을 구해 12로 나눕니다. 보험료도 추정입니다. 여기서는 원 단위로 반올림해서 실제와 몇 원 다를 수 있습니다. 자녀세액공제, 표준세액공제, 연금저축 같은 공제는 넣지 않아 세금이 실제보다 많게 나올 수 있습니다.
 
-**월 실수령액에 12를 곱하면 왜 연 실수령액과 다른가요?** 2026년에 월급이 국민연금 상한보다 많으면 그렇습니다. 상한이 7월에 637만원에서 659만원으로 올랐습니다. 월 실수령액은 오른 상한으로 계산하고, 연 실수령액은 6월까지와 7월부터를 나눠 계산합니다.
+**월 실수령액에 12를 곱하면 왜 연 실수령액과 다른가요?** ${changedYear}년에 월급이 국민연금 상한보다 많으면 그렇습니다. 상한이 7월에 ${before}에서 ${after}으로 올랐습니다. 월 실수령액은 오른 상한으로 계산하고, 연 실수령액은 6월까지와 7월부터를 나눠 계산합니다.
 
 **공제대상 가족은 누구인가요?** 본인과 소득세 기본공제를 받는 가족입니다. 한 해 소득이 정해진 금액보다 많은 가족은 넣을 수 없고, 부모와 자녀는 나이 조건도 있습니다.
 `;
