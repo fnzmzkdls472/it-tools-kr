@@ -2,7 +2,7 @@
 //   node setup.mjs <커밋> <폴더> <파일을 푸는 열쇠>
 // 그림과 파는 파일의 이름은 그 폴더의 listing.md 에서 읽는다.
 // 저장소는 누구나 볼 수 있어서 파는 파일은 잠가서 file.bin 으로 올리고(pages/shelf/seal.js 와 같은 방법), 크몽에 낸 뒤 지운다.
-// 지운 것을 다시 쓰려면 <커밋>에 그것이 있던 때를 적는다. kmong-staff-pay 는 e2e9353f6971cd15bfeb08590b2093a28b4fd2c1
+// 지운 것을 다시 쓰려면 <커밋>에 그것이 있던 때를 적는다. 두 폴더 모두 988744f36e95951b7e0d116156bb117ceccf1afe
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
