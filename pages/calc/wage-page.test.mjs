@@ -637,7 +637,7 @@ describe('마구 누르기', () => {
       const gross = items.reduce((a, x) => a + x.won, 0) + has.meal + has.plus;
       const paid = gross - Math.min(has.meal, 200000);
       const late = who.first > `${has.month}-01`;
-      const out = cuts({ year, kind, off: [...has.off, ...(late ? ['pension', 'health'] : [])], told: has.told || average(who, { wage, packed: has.packed }) || paid, paid, total: gross, family: has.family, kids: 0 });
+      const out = cuts({ year, month: has.month, kind, off: [...has.off, ...(late ? ['pension', 'health'] : [])], told: has.told || average(who, { wage, packed: has.packed }) || paid, paid, total: gross, family: has.family, kids: 0 });
       expect([p.rows()[`${Number(has.month.slice(5))}월 급여`], p.say('o-net')], `${did.join(', ')} ${JSON.stringify({ who, has })}`).toEqual([won(gross), won(gross - out.sum - has.minus)]);
       expect(p.all('#rows tr:not(.all)').reduce((a, x) => a + Number(x.cells[1].textContent.replace(/[^\d-]/g, '')), 0)).toBe(gross - out.sum - has.minus);
     }

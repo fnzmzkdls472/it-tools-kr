@@ -5,8 +5,9 @@ import { SHELF } from '../config.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { average, count } from '../wage/month.js';
+import { YEARS } from '../wage/numbers.js';
 import { LAST, WAGE, YEAR, box, law, table, won } from '../wage/pay.mjs';
-import { YEARS, cuts } from '../wage/rates.js';
+import { cuts } from '../wage/rates.js';
 import { money, yes } from './parts.mjs';
 import { keepWords as keep } from './shared.js';
 

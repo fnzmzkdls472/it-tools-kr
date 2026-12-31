@@ -2,7 +2,7 @@
 import { full, korean, weekday } from '../phone/core/day.js';
 import { comma } from '../phone/core/money.js';
 import { restOf, timeText } from './month.js';
-import { HEALTH, PENSION, YEARS } from './rates.js';
+import { HEALTH, YEARS, pensionAt } from './numbers.js';
 
 export const FREE_MEAL = 200000; // 한 달에 이만큼까지는 식대에 세금이 붙지 않는다(소득세법 시행령 제17조의2)
 
@@ -23,6 +23,7 @@ const again = ({ tax, local }) => [['연말정산 소득세', tax], ['연말정�
 // settle: 그만두는 달의 급여에 넣은 연말정산 { tax, local, sum } (돌려주는 것은 0보다 작다). 휴대폰 급여대장에만 있다
 export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, taxed, told, out, fix = {}, settle, kind, rate, late, family, net }) {
   const rates = YEARS[year];
+  const { least, most } = pensionAt(month);
   const cut = (key, name, how) => out[key] > 0 && [name, key in fix ? '고지서 금액으로 고친 것' : how, -out[key]];
   const tax = kind === 'free'
     ? [cut('tax', '소득세', `급여의 ${rate}%`), cut('local', '지방소득세', '소득세의 10%')]
@@ -35,7 +36,7 @@ export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly,
     meal > 0 && ['식대', [part && `${won(monthly)} × ${part[0]}일 ÷ ${part[1]}일`, meal > FREE_MEAL ? `${won(FREE_MEAL)}까지는 떼지 않고, 넘은 돈은 급여에 더해 계산합니다` : '보험료와 세금을 떼지 않습니다'].filter(Boolean).join('. '), meal],
     ...named(plus, '그 밖에 더 줄 돈').map(x => [x.what, '', x.won]),
     [`${nameOf(month)} 급여`, '', gross, true],
-    cut('pension', '국민연금', `${told < PENSION.least ? `하한 ${won(PENSION.least)}` : told > PENSION.most ? `상한 ${won(PENSION.most)}` : `신고한 급여 ${won(told)}`}의 ${percent(rates.pension)}`),
+    cut('pension', '국민연금', `${told < least ? `하한 ${won(least)}` : told > most ? `상한 ${won(most)}` : `신고한 급여 ${won(told)}`}의 ${percent(rates.pension)}`),
     cut('health', '건강보험', { [HEALTH[year].least]: '가장 적게 내는 금액(하한)입니다', [HEALTH[year].most]: '가장 많이 내는 금액(상한)입니다' }[out.health] ?? `신고한 급여의 ${percent(rates.health)}`),
     cut('care', '장기요양보험', `건강보험료의 ${percent(rates.care)}`),
     late && kind === 'all' && !out.pension && !out.health && ['국민연금, 건강보험', '1일이 지나서 처음 나온 달에는 떼지 않습니다', 0],

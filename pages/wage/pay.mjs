@@ -1,11 +1,12 @@
-// 급여 안내 글 넷(주휴수당, 알바 월급, 5명 미만, 설날에 일한 수당)이 함께 쓰는 수와 글. 해마다 12월에 새 시급과 요율로 고친다
+// 급여 안내 글 넷(주휴수당, 알바 월급, 5명 미만, 설날에 일한 수당)이 함께 쓰는 수와 글. 시급과 요율은 numbers.js 에서 가져온다. 해마다 12월에 YEAR 를 고친다
 // 셈은 모두 여기에서 한다. 글에 적힌 금액은 wage.test.mjs 가 다른 길로 다시 셈해 맞춰 본다
 // 근거: 근로기준법 제18조(주 15시간), 제55조, 시행령 제30조, 별표 1(4명 이하에 적용하는 것), 별표 2(짧게 일하는 사람의 하루 시간), 대법원 2025-08-14 선고 2022다291153(주 5일이 안 되면 5로 나눈다)
 import { SHELF } from '../config.mjs';
+import { YEARS } from './numbers.js';
 
 export const YEAR = 2027;
-export const WAGE = 10700; // 2027년 최저시급
-export const LAST = 10320; // 2026년 최저시급
+export const WAGE = YEARS[YEAR].wage; // 올해 최저시급
+export const LAST = YEARS[YEAR - 1].wage; // 지난해 최저시급
 export const FULL = WAGE * 209; // 주 40시간의 한 달. 209시간은 고용노동부가 한 달 금액을 알릴 때 쓰는 시간이다
 const MONTH = [365, 84]; // 한 달은 평균 365 ÷ 7 ÷ 12 주
 
@@ -21,7 +22,7 @@ export const monthPay = (hours, wage = WAGE) => (hours === 40 ? wage * 209 : Mat
 
 // 직원에게서 떼는 것. 10원 아래는 버린다. told: 공단에 신고한 한 달 급여, paid: 그달에 준 급여, tax: 간이세액표에서 찾은 소득세
 const ten = n => Math.floor(Math.round(n * 1000) / 10000) * 10; // 소수를 곱해 생긴 끝수를 먼저 없앤다
-export const RATES = { pension: 5, health: 3.595, care: 13.9, job: 1, boss: 1.25 }; // 퍼센트. care 는 건강보험료에 곱한다. boss 는 고용보험의 사장님 몫(150명 미만)
+export const RATES = Object.fromEntries(['pension', 'health', 'care', 'job', 'boss'].map(key => [key, YEARS[YEAR][key][0] * 100 / YEARS[YEAR][key][1]])); // 퍼센트. care 는 건강보험료에 곱한다. boss 는 고용보험의 사장님 몫(150명 미만)
 export function cuts(told, paid = told, tax = 0) {
   const pension = ten(Math.floor(told / 1000) * 1000 * RATES.pension / 100);
   const health = ten(told * RATES.health / 100);

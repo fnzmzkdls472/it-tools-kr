@@ -122,7 +122,7 @@ export function reckon(data, person, month, but = {}) {
   const payday = paydayOf(data, month);
   const rate = payday < '2027-01-01' ? 3 : 2; // 프리랜서의 세율은 돈을 주는 날로 갈린다
   const year = Number(month.slice(0, 4));
-  const out = cuts({ year, kind, off: late ? [...off, 'pension', 'health'] : off, told, paid: taxed, total: gross, family, kids, percent: rate });
+  const out = cuts({ year, month, kind, off: late ? [...off, 'pension', 'health'] : off, told, paid: taxed, total: gross, family, kids, percent: rate });
   const fix = Object.fromEntries(Object.entries(typed).filter(([key]) => takesOf(kind).includes(key))); // 떼지 않기로 바꾼 것은 전에 적은 금액도 쓰지 않는다
   const gap = key => (key in fix ? fix[key] - out[key] : 0);
   const [boss, all] = [['pension', 'health', 'care'], Object.keys(LINES)].map(keys => total(keys.map(gap)));

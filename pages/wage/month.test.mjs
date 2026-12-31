@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { YEAR_RATES } from '../../src/tools/korean-salary-calculator/korean-salary-calculator.service';
 import { average, count, earn, earnMonthly, fullHours, hourly, leastWage, readTime, restOf, short, timeText } from './month.js';
 import { LAST, RATES, WAGE, cuts as guide, monthPay } from './pay.mjs';
-import { HEALTH, PENSION, YEARS, cuts, incomeTax } from './rates.js';
+import { HEALTH, PENSION, YEARS } from './numbers.js';
+import { cuts, incomeTax } from './rates.js';
 import { letterOf, linesOf, lowWage, slipOf, whyRest } from './words.js';
 
 const hours = (...list) => list.map(x => x * 60);
@@ -52,9 +53,16 @@ describe('요율', () => {
   });
 
   it('국민연금은 천 원 아래를 버린 급여로, 하한과 상한 안에서 셈한다', () => {
-    const pension = told => cuts({ year: 2027, told, paid: told }).pension;
+    const pension = told => cuts({ year: 2027, month: '2027-01', told, paid: told }).pension;
     expect([836893, 100000, 9000000].map(pension)).toEqual([41800, 20500, 329500]);
-    expect(PENSION.until).toBe('2027-06'); // 7월에 새 하한과 상한이 나온다
+    expect(PENSION.at(-1).from).toBe('2026-07'); // 2027년 7월에 새 하한과 상한이 나온다
+  });
+
+  it('국민연금의 하한과 상한은 7월에 바뀌고, 6월까지의 급여는 그대로다', () => {
+    const pension = (month, told) => cuts({ year: 2026, month, told, paid: told }).pension;
+    expect(['2026-06', '2026-07', '2026-12'].map(month => pension(month, 9000000))).toEqual([302570, 313020, 313020]); // 637만 원과 659만 원의 4.75%
+    expect(['2026-06', '2026-07'].map(month => pension(month, 100000))).toEqual([19000, 19470]); // 40만 원과 41만 원
+    expect(cuts({ year: 2026, told: 9000000, paid: 9000000 }).pension).toBe(313020); // 달을 적지 않으면 그해 12월의 것
   });
 
   it('건강보험료는 하한과 상한 안에서 셈하고, 장기요양은 그 금액에 곱한다', () => {

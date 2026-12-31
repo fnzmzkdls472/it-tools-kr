@@ -1,7 +1,7 @@
 // 휴대폰 급여대장 쪽: 검색으로 온 사람이 읽을 글과, 도구가 들어갈 자리
 import { SHELF } from '../config.mjs';
+import { YEARS } from '../wage/numbers.js';
 import { LAST, WAGE, YEAR, law, won } from '../wage/pay.mjs';
-import { YEARS } from '../wage/rates.js';
 import { percent } from '../wage/words.js';
 import { able, asked, beside, formPage, onePhone, order, ourForm } from './page.mjs';
 import { MANY } from './payroll/model.js';

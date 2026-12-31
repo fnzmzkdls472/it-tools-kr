@@ -3,7 +3,8 @@
 // 소득세법 제47조(근로소득공제), 제50조(기본공제), 제51조의3(국민연금), 제52조 제1항(건강, 장기요양, 고용보험료), 제55조(세율), 제59조(근로소득세액공제), 제59조의2(자녀),
 // 제59조의4 제9항(표준세액공제), 제86조(1,000원이 안 되면 떼지 않는다), 지방세법 제103조의15(지방소득세), 국고금관리법 제47조(10원 미만은 셈하지 않는다)
 // 칸마다 1원 미만은 버린다. 소득세법 시행규칙 별지 제24호서식(1)의 작성방법이 '이 서식에 적는 금액 중 소수점 이하 값만 버리며'라고 한다
-import { YEARS, cuts, incomeTax } from '../wage/rates.js';
+import { YEARS } from '../wage/numbers.js';
+import { cuts, incomeTax } from '../wage/rates.js';
 import { RATES, climb } from './severance-calc.js';
 
 export const SELF = 1500000; // 기본공제 한 사람. 몇 달만 다녔어도 줄이지 않는다
