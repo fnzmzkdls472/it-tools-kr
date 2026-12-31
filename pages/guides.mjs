@@ -27,6 +27,9 @@ import contract from './guide/part-time-contract.mjs';
 import daily from './guide/daily-worker-report.mjs';
 import status from './guide/business-status-report.mjs';
 import input from './guide/vat-input-tax.mjs';
+import bonus from './guide/seollal-bonus-tax.mjs';
+import invoice from './guide/tax-invoice-deadline.mjs';
+import amend from './guide/corrected-tax-invoice.mjs';
 import meal from './guide/meal-allowance-tax-free.mjs';
 import support from './guide/shop-support-2027.mjs';
 import yearend from './guide/year-end-settlement-for-shops.mjs';
@@ -87,6 +90,8 @@ export const GUIDES = [
   { ...january, date: '2026-12-23', changed: '2027-01-01', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...simple, date: '2026-12-31', changed: '2027-01-01', files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
   { ...support, date: '2027-01-01', files: [], cook: true, og: 'shop-support' }, // 사업마다의 공고가 나오는 1~3월에 날짜와 조건을 고친다. 두루누리도 그때 더한다
+  { ...invoice, date: '2027-01-01', files: ['statement'], og: 'tax-invoice' }, // 달마다의 마감은 저절로 나온다. 해마다 12월에 8,000만 원과 200원 공제(2027년 말까지)가 바뀌었는지 본다
+  { ...amend, date: '2027-01-01', files: ['statement'], og: 'tax-invoice-fix' },
   { ...input, date: '2026-12-31', cook: true, files: ['ledger'], og: 'vat-input' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 의제매입세액의 한도(2027년 말까지)를 다시 본다
   { ...status, date: '2026-12-31', files: ['ledger', 'daily'], og: 'status-report' }, // 해마다 12월에 글의 YEAR 를 고치고, 2월이 지나면 급여 글 아래로 내린다
   { ...apps, date: '2026-12-31', cook: true, files: ['ledger', 'daily'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다
@@ -103,6 +108,7 @@ export const GUIDES = [
   { ...monthly, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-month' },
   { ...over, date: '2026-12-31', files: ['payroll'], og: 'wage-age' }, // 요율은 wage/rates.js 에서 나온다. 국민연금 기여금이 오르는 해마다(1월) 다시 읽는다
   { ...under, date: '2026-12-29', changed: '2026-12-30', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
+  { ...bonus, date: '2027-01-01', files: ['payroll'], og: 'seollal-bonus' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 8월에 추석 글로 고친다
   { ...seollal, date: '2026-12-29', changed: '2026-12-30', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
   { ...payslip, date: '2026-12-26', changed: '2026-12-30', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
   { ...proof, date: '2026-12-25', files: [], paper: 'proof', og: 'tuition' }, // 연말정산 철이 지나면(3월) 학원 양식(enroll) 아래로 내린다. 해마다 12월에 글의 YEAR 와 보기 그림의 해를 고친다

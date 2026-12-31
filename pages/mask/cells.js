@@ -7,6 +7,8 @@ export const keyOf = (row, col) => row * 16384 + col;
 const LARGE = 200; // 이보다 많은 칸을 보는 계산식은 이름 하나를 잘라 내는 식이 아니다
 const CUTS = /^(?:LEFT|RIGHT|MID|REPLACE|SUBSTITUTE|TEXT|CONCAT|CONCATENATE|TEXTJOIN|TEXTBEFORE|TEXTAFTER|TEXTSPLIT|UPPER|LOWER|PROPER|TRIM|CLEAN|VALUE|NUMBERVALUE|PHONETIC|HYPERLINK|LEFTB|RIGHTB|MIDB|DOLLAR|FIXED|REPT)$/;
 
+const NUMBERS = new Set(['phone', 'rrn', 'account', 'card', 'bizno', 'any', 'car']);
+
 // chosen: 시트마다 Map(칸 → [무엇, 앞에서 뺄 글자, 뒤에서 뺄 글자, 열의 이름]). heads: 표(Ctrl+T)의 머리글 칸
 // all: 시트마다 Map(자리 → { text } | { n } | { gone: true }). gone 은 엑셀이 다시 계산할 칸이라 적힌 값만 지운다
 // by(changer, 글), literal(글): 칸이 아닌 곳에 적힌 글을 칸과 똑같이 바꾼다
@@ -32,6 +34,18 @@ export async function changes(book, { fake, shown, chosen, heads, loose, rest })
     const [what, a, b, label] = how;
     return text.replace(flat, () => flat.slice(0, a) + one.cell(what, flat.slice(a, flat.length - b), label) + flat.slice(flat.length - b));
   };
+  // 번호부터 모두 알아 둔다. 앞쪽 시트의 글에 뒤쪽 시트의 계좌번호가 섞여 있어도 함께 바뀐다. 이름은 write.js 의 learn 이 먼저 알아 둔다
+  book.sheets.forEach((s, sheet) => Array.from(chosen[sheet]).sort(([i], [j]) => i - j).forEach(([i, [what, a, b, label]]) => {
+    if (!NUMBERS.has(what) || heads[sheet].has(keyOf(s.row[i], s.col[i]))) {
+      return;
+    }
+    if (s.kind[i] === TEXT && s.value[i]) {
+      shown.cell(what, s.value[i].slice(a, s.value[i].length - b), label);
+    }
+    else if (s.kind[i] === NUMBER) {
+      shown.number(what, s.value[i], isDate(s, i));
+    }
+  }));
   for (const [sheet, s] of book.sheets.entries()) {
     const made = new Map();
     for (let i = 0; i < s.row.length; i++) {
