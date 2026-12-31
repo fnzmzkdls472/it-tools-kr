@@ -84,8 +84,8 @@ export const PARTS = { PICS, WIDE, STEPS, DOES, NOT, FIT, SKIP, FAQ };
 
 export function staffPay(item) {
   return shell({
-    title: '알바·직원 급여 계산 엑셀 2027, 주휴수당부터 급여명세서까지 | too-liz',
-    desc: '출근과 퇴근만 적으면 연장과 밤 시간, 주휴수당, 4대보험, 세금을 셈해 급여대장과 급여명세서, 이체 목록까지 나오는 엑셀입니다. 2027년 요율이 들어 있습니다. 맛보기 파일을 먼저 열어 보고 정하세요.',
+    title: '급여 계산 엑셀 2027, 4대보험·주휴수당 자동 계산과 급여명세서 | too-liz',
+    desc: '알바와 직원의 출근과 퇴근만 적으면 연장과 밤 시간, 주휴수당, 4대보험, 세금을 셈해 급여대장과 급여명세서, 이체 목록까지 나오는 엑셀입니다. 2027년 요율이 들어 있습니다. 맛보기 파일을 먼저 열어 보고 정하세요.',
     path: item.path,
     og: 'staff-pay',
     current: 'files',
