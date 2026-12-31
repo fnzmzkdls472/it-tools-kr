@@ -34,6 +34,7 @@ const questions = [
   [`${notice}에 온 예정고지서는 무엇인가요?`, '상반기 몫으로 낸 세금의 절반을 미리 내라고 보낸 것입니다. 그래서 이번에 낼 돈에서 뺍니다. 그 금액이 50만 원보다 적으면 보내지 않습니다. 아직 안 내셨으면 그 돈은 따로 내셔야 합니다.'],
   ['간이과세자인데 낼 돈이 없다고 나와요.', `1년 매출이 4,800만 원보다 적으면 부가세를 내지 않습니다. 그래도 신고는 하셔야 합니다. ${year}년에 문을 여셨으면 1년 치로 늘려서 봅니다. 7월에 열어 3,000만 원을 파셨으면 1년 치가 6,000만 원이라 낼 돈이 나올 수 있습니다.`],
   ['실제 신고 금액과 왜 다를 수 있나요?', '자주 쓰는 것만 넣었습니다. 임대 보증금, 수출, 끝내 못 받은 외상, 늦게 냈을 때 더 붙는 돈, 직접 신고할 때 조금 빼 주는 돈은 넣지 않았습니다. 신고할 금액은 홈택스에서 확인하세요.'],
+  ['신고서의 어느 칸에 적나요?', '일반과세자는 세금계산서를 끊은 매출을 (1), 카드와 현금영수증 매출을 (3), 그 밖의 매출을 (4)에 부가세를 빼고 적습니다. 세금계산서를 받고 산 것은 (10), 카드로 산 것과 식재료는 (15)입니다. 간이과세자는 하는 일에 따라 (5)부터 (9) 가운데 한 칸에 부가세가 든 매출을 적고, 산 것은 (15)에 적습니다. 위에 금액을 적으면 칸마다 적을 숫자가 나옵니다.'],
   ['신고는 어디서 하나요?', '홈택스(hometax.go.kr)에서 직접 하시거나 세무사에게 맡기세요. too-liz는 신고를 대신하지 않습니다.'],
   ['여기에 적은 내용이 이 사이트로 넘어오나요?', '아니요. 계산도 글도 지금 쓰는 휴대폰이나 컴퓨터 안에서만 만들고, 저장하지 않습니다. 화면을 닫으면 사라집니다.'],
 ];
@@ -80,6 +81,17 @@ ${money('s-paid', `${year}년 7월에 나온 부가세`, '나중에 내셨어도
 
 const row = (name, amount) => `<dt>${name}</dt><dd>${amount}원</dd>`;
 const side = `<div id="mine" hidden>
+<h2>신고서에 적을 칸</h2>
+<p>직접 신고하실 때 보세요. 번호는 부가세 신고서의 칸 번호입니다. 홈택스에서는 칸 이름으로 찾으세요.</p>
+<div class="calc vat">
+<div class="ask" id="split">
+${money('g-invoice', '매출 가운데 세금계산서를 끊은 것', '없으면 비워 두세요. 부가세가 든 금액입니다.', '11,000,000')}
+${money('g-paper', '산 것 가운데 카드나 현금영수증으로 산 것', '세금계산서를 받은 것은 빼세요. 부가세가 든 금액입니다.', '5,500,000')}
+</div>
+<p class="wait" id="boxes-wrong" role="status" hidden></p>
+<dl class="few" id="boxes"></dl>
+<div class="why" id="boxes-help"></div>
+</div>
 <h2>결과를 글로 남기기</h2>
 <p class="letter" id="letter"></p>
 <div class="go"><button class="btn" id="send" type="button" hidden>글로 보내기</button><button class="btn" id="copy" type="button">글 복사하기</button></div>
@@ -98,7 +110,7 @@ const text = `<h2 id="not">이 계산기가 안 맞는 분</h2>
 <ul class="ticks no">${notFor.map(([who, why]) => `<li><b>${who}</b><br>${keep(why)}</li>`).join('')}</ul>
 <h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}
-<p class="when">근거: 부가가치세법 <a href="https://www.law.go.kr/법령/부가가치세법/제37조">제37조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제42조">제42조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제46조">제46조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제63조">제63조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제69조">제69조</a>. 2026년 12월 23일에 확인했습니다.</p>`;
+<p class="when">근거: 부가가치세법 <a href="https://www.law.go.kr/법령/부가가치세법/제37조">제37조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제42조">제42조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제46조">제46조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제63조">제63조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제69조">제69조</a>. 2026년 12월 23일에 확인했습니다. 칸 번호는 부가가치세법 시행규칙 별지 제21호서식과 제44호서식(2026년 3월 20일 개정)을 12월 31일에 보고 적었습니다.</p>`;
 
 export async function page() {
   const [script, css, more] = await Promise.all([bundle('../calc/vat.js'), bundle('../calc/calc.css'), bundle('../calc/vat.css')]);

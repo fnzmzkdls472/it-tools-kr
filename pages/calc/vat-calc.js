@@ -58,6 +58,42 @@ export function simple({ rate, sales, card = 0, cost = 0, opened = 0, paid = 0 }
   return { free, year: part(sales, 12, months), out, paid: bought, tax, card: card13, notice: july, due: tax - card13 - july, cardCut: !free && card13 < cards(card) };
 }
 
+// 신고서에 적을 칸. [번호, 칸 이름, 금액, 세액]. 그 칸에 금액이나 세액을 적지 않으면 null 이다. 값이 없는 칸은 빼고, (44)와 (46)은 (15)의 속이라 바로 아래에 둔다
+// 번호와 이름은 부가가치세법 시행규칙 별지 제21호서식(일반과세자)과 제44호서식(간이과세자), 2026년 3월 20일 개정본의 것이다. 서식이 바뀌면 여기를 고친다
+// 일반과세자의 금액은 부가세를 뺀 것이다. invoice 는 세금계산서를 끊어 준 매출, paper 는 산 것 가운데 카드나 현금영수증으로 산 것이다(둘 다 부가세가 든 금액)
+export function generalBoxes(n, sum) {
+  const { sales, card = 0, cost = 0, notice = 0, food = 0, invoice = 0, paper = 0 } = n;
+  const [billTax, cardTax, paperTax] = [invoice, card, paper].map(x => part(x, 10, 110));
+  const rest = sales - invoice - card;
+  const other = [paper - paperTax + food, paperTax + sum.meal];
+  return [
+    invoice && [1, '과세 세금계산서 발급분', invoice - billTax, billTax],
+    card && [3, '과세 신용카드·현금영수증 발행분', card - cardTax, cardTax],
+    rest && [4, '과세 기타(정규영수증 외 매출분)', rest - (sum.out - billTax - cardTax), sum.out - billTax - cardTax], // 끝수는 여기서 맞춘다
+    [9, '매출 합계', sales - sum.out, sum.out],
+    cost > paper && [10, '세금계산서 수취분 일반매입', cost - paper - (sum.paid - paperTax), sum.paid - paperTax],
+    (paper || food) && [15, '그 밖의 공제매입세액', ...other],
+    paper && [44, '신용카드매출전표등 수령명세서 제출분 일반매입', paper - paperTax, paperTax],
+    food && [46, '의제매입세액', food, sum.meal],
+    card && [20, '신용카드매출전표등 발행공제 등', card, sum.card],
+    notice && [24, '예정고지세액', null, notice],
+    [30, sum.due < 0 ? '환급받을 세액' : '납부할 세액', null, Math.abs(sum.due)],
+  ].filter(Boolean);
+}
+
+// 간이과세자의 금액은 부가세가 든 것이다. 매출이 적어 내지 않는 가게(free)는 세액이 신고할 때 정해지니 금액만 준다
+export function simpleBoxes({ rate, sales, card = 0, cost = 0 }, sum) {
+  const at = JOBS.findIndex(job => job.rate === rate);
+  const tax = n => (sum.free ? null : n);
+  return [
+    [5 + at, `매출 (부가가치율 ${rate}%)`, sales, tax(sum.out)],
+    cost && [15, '매입세금계산서등 수취세액공제', cost, tax(sum.paid)],
+    card && [22, '신용카드매출전표등 발행세액공제', card, tax(sum.card)],
+    sum.notice && [26, '예정부과(신고) 세액', null, sum.notice],
+    !sum.free && [29, sum.due < 0 ? '환급받을 세액' : '차감 납부할 세액', null, Math.abs(sum.due)],
+  ].filter(Boolean);
+}
+
 // 낼 돈은 맨 마지막에 한 번만 10원 미만을 버린다. 0보다 작아도 0 쪽으로 버린다
 export const cut = n => Math.trunc(n / 10) * 10 + 0;
 
