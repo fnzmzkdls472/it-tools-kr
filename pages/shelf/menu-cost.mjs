@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
 import { before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
-const app = readFileSync(new URL('../app.js', import.meta.url), 'utf-8');
+const app = ['../app.js', './tally.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
 const PICS = [
   ['menu-ingredients.png', '재료 여섯 가지의 산 값, 산 양, 버리는 몫을 적은 노란 칸 옆에 하나의 값이 나온 표. 양파는 1g에 1.26원, 덮밥 용기는 1개에 209.09원이다', '<b>재료</b> 산 값과 산 양을 한 번 적어 두면 모든 메뉴에서 골라 씁니다. 용기와 수저 같은 포장재도 여기에 적습니다.'],

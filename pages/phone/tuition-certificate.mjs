@@ -63,7 +63,7 @@ export function tuitionCertificate(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([[GUIDE, '교육비납입증명서 쓰는 법과 학부모에게 보낼 글'], ['/excel/deposits', '통장 입금내역과 원생 명단 맞춰 보기'], ['/guide/enrollment-forms-for-academies', '학원 수강신청서와 태권도장 입관원서 양식'], ['/calc/academy-refund', '학원비 환불금 계산기'], ['/phone/consent-form', '사진 촬영 동의서 서명받기'], ['/phone/shop-notice', '휴원 안내와 교습비 안내 그림'], ['/forms', '인쇄해서 쓰는 빈 양식 모음']]),
+      beside([[GUIDE, '교육비납입증명서 쓰는 법과 학부모에게 보낼 글'], ['/excel/deposits', '통장 입금내역과 원생 명단 맞춰 보기'], ['/guide/business-status-report', '학원이 2월에 하는 사업장 현황신고'], ['/guide/enrollment-forms-for-academies', '학원 수강신청서와 태권도장 입관원서 양식'], ['/calc/academy-refund', '학원비 환불금 계산기'], ['/phone/consent-form', '사진 촬영 동의서 서명받기'], ['/phone/shop-notice', '휴원 안내와 교습비 안내 그림'], ['/forms', '인쇄해서 쓰는 빈 양식 모음']]),
     ],
   }, made);
 }

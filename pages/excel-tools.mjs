@@ -1,5 +1,5 @@
 // 엑셀 파일을 골라서 쓰는 도구들. 첫 화면, 무료 엑셀 쪽, 서로의 아래쪽에 같은 이름으로 나온다
-import { MENU, SHELF } from './config.mjs';
+import { MENU, SHELF, TRADE } from './config.mjs';
 
 export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
@@ -31,8 +31,13 @@ export const BOOK = ['/phone/payroll', '휴대폰에서 달마다 급여 계산�
 
 // 파는 급여 엑셀(config.mjs 의 SHELF). 파는 동안만 급여 도구 곁에 나온다. 무료인 것들 사이에 있으니 값을 함께 적는다
 export const SOLD = SHELF ? [[SHELF.path, `출퇴근만 적으면 되는 급여 엑셀 (${SHELF.price.toLocaleString('ko-KR')}원)`]] : [];
+// 파는 거래처 장부. 거래처에 서류를 보내는 휴대폰 도구 곁에 나온다
+export const TRADES = TRADE ? [[TRADE.path, `거래처마다 못 받은 돈과 재고까지 보는 장부 엑셀 (${TRADE.price.toLocaleString('ko-KR')}원)`]] : [];
 // 같은 일을 손으로 하는 무료 엑셀(files.mjs 의 key)을 보는 분께 드리는 한 줄
 export function soldNote(keys) {
+  if (TRADE && keys.some(key => ['statement', 'stock'].includes(key))) {
+    return `<p class="tip">거래명세서, 못 받은 돈, 재고, 이익을 한 파일에서 보시려면 <a href="${TRADE.path}">${TRADE.name}</a>(${TRADE.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
+  }
   return SHELF && keys.some(key => ['payroll', 'attendance', 'schedule'].includes(key))
     ? `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 셈하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
     : '';

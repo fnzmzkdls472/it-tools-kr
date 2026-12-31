@@ -35,7 +35,7 @@ export const BUSINESS = OPEN ? readShop(FORMS) : null;
 
 // 돈을 받고 파는 엑셀. 돈을 받는 일은 결제를 맡는 곳(where)이 하고, url 은 그곳의 상품 쪽 주소다.
 // url 이 비어 있으면 알리는 쪽(pages/shelf.mjs, pages/shelf/menu-cost.mjs)은 '아직 팔지 않습니다' 라고 적히고, 검색에 나오지 않으며, 어디에서도 잇지 않는다.
-// 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL 과 SHELF_MENU_URL 은 열거나 닫았을 때의 모양을 시험할 때만 쓴다.
+// 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL, SHELF_MENU_URL, SHELF_TRADE_URL 은 열거나 닫았을 때의 모양을 시험할 때만 쓴다.
 // 파는 파일은 저장소에 없다. 잠근 것만 따로 둔 가지(FORMS)에 있고, 사신 분께 드리는 주소(/get/열쇠)에서 열린다(pages/shelf/get.mjs).
 // 그로블의 결제 화면에서 묻는 것과 낼 수 있는 방법(2026년 12월 31일에 결제 바로 앞까지 가서 봄). 그곳이 바뀌면 고친다
 const PAY = '휴대폰 번호를 확인하고 카드, 네이버페이, 카카오페이로 냅니다';
@@ -55,10 +55,19 @@ const MENU_COST = {
   pay: PAY,
   url: process.env.SHELF_MENU_URL ?? 'https://groble.im/products/upGUdR',
 };
-export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST] : []; // 알리는 쪽을 만드는 것 모두
+const TRADE_BOOK = {
+  path: '/excel/trade-book',
+  name: '납품·도매 거래처 장부 엑셀',
+  price: 19000,
+  where: '그로블',
+  pay: PAY,
+  url: process.env.SHELF_TRADE_URL ?? 'https://groble.im/products/V6TVLk',
+};
+export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST, TRADE_BOOK] : []; // 알리는 쪽을 만드는 것 모두
 export const ON_SALE = SHELVES.filter(({ url }) => url); // 지금 파는 것
 export const SHELF = ON_SALE.find(item => item === STAFF_PAY) ?? null; // 파는 급여 엑셀. 팔지 않는 동안에는 null
 export const MENU = ON_SALE.find(item => item === MENU_COST) ?? null; // 파는 메뉴 원가 엑셀
+export const TRADE = ON_SALE.find(item => item === TRADE_BOOK) ?? null; // 파는 거래처 장부
 export const FILES_FROM = '2026년 12월 31일'; // 이용약관의 파는 파일 대목이 적용되는 날. 그 대목을 고치면 고친 날로 바꾼다
 
 // 네이버와 빙에 새 쪽을 알릴 때 쓰는 열쇠(IndexNow). 비밀번호가 아니라 공개하는 값이다.
@@ -68,23 +77,23 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 // 여기에 없는 도구는 TOOLS_CHANGED 로 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
 export const TOOLS_CHANGED = '2026-12-25'; // 옛 도구 쪽이 함께 쓰는 틀을 바꾼 날
 export const CHANGED = {
-  '/': '2026-12-31',
+  '/': '2027-01-01',
   '/forms': '2026-12-28',
   '/custom': '2026-12-23',
   '/custom/phone': '2026-12-23',
   '/custom/sign': '2026-12-24',
   '/custom/excel': '2026-12-25',
-  '/terms': '2026-12-31',
-  '/privacy': '2026-12-31',
-  '/phone/monthly-statement': '2026-12-23',
+  '/terms': '2027-01-01',
+  '/privacy': '2027-01-01',
+  '/phone/monthly-statement': '2027-01-01',
   '/phone/work-report': '2026-12-23',
-  '/excel/monthly-statement': '2026-12-23',
+  '/excel/monthly-statement': '2027-01-01',
   '/excel/quote': '2026-12-23',
   '/excel/ledger': '2026-12-31',
   '/excel/daily-sales': '2026-12-31',
   '/excel/vehicle-log': '2026-12-23',
   '/excel/annual-leave': '2026-12-24',
-  '/excel/stock': '2026-12-31',
+  '/excel/stock': '2027-01-01',
   '/excel/check': '2026-12-26',
   '/excel/mask': '2026-12-24',
   '/excel/repair': '2026-12-24',
@@ -100,6 +109,7 @@ export const CHANGED = {
   '/excel/payroll': '2026-12-30',
   '/excel/staff-pay': '2026-12-31',
   '/excel/menu-cost': '2026-12-31',
+  '/excel/trade-book': '2027-01-01',
   '/excel/schedule': '2026-12-31',
   '/calc/vat': '2026-12-31',
   '/calc/daily-wage': '2026-12-31',
@@ -112,9 +122,9 @@ export const CHANGED = {
   '/calc/severance-pay': '2026-12-31',
   '/calc/year-end-settlement': '2026-12-31',
   '/calc/refund': '2026-12-24',
-  '/calc/academy-refund': '2026-12-24',
+  '/calc/academy-refund': '2027-01-01',
   '/phone/quote': '2026-12-23',
-  '/phone/delivery-receipt': '2026-12-23',
+  '/phone/delivery-receipt': '2027-01-01',
   '/phone/expense-report': '2026-12-23',
   '/phone/staff-schedule': '2026-12-30',
   '/phone/payroll': '2026-12-31',
@@ -127,9 +137,9 @@ export const CHANGED = {
   '/phone/risk-assessment': '2026-12-24',
   '/phone/checklist': '2026-12-24',
   '/phone/fire-check': '2026-12-24',
-  '/phone/vehicle-log': '2026-12-23',
+  '/phone/vehicle-log': '2027-01-01',
   '/phone/consent-form': '2026-12-23',
-  '/phone/tuition-certificate': '2026-12-25',
+  '/phone/tuition-certificate': '2027-01-01',
   '/tools': '2026-12-23',
   '/about': '2026-12-23',
   '/korean-vat-calculator': '2026-12-23',
