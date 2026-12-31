@@ -1,0 +1,11 @@
+/* 배달앱 수수료 쪽에만 쓰는 모양. 나머지는 calc.css 에 있다 */
+@import "./calc.css";
+@import "./yes.css";
+.tool .cell select{width:100%;min-width:0;min-height:52px;padding:6px 12px;border:0;border-radius:0;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);color:inherit;font:inherit;font-size:17px;font-weight:700}
+.tool .tier{display:block;font-weight:700;font-size:15px}
+.tool .tier .cell{display:block;margin-top:6px}
+.tool .calc .few dd{white-space:nowrap}
+.tool .left{padding:12px var(--side);border-top:1px solid var(--line);font-size:16px;line-height:1.55}
+.tool .left b{display:flex;justify-content:space-between;font-size:18px}
+.tool .left p{margin:6px 0 0;color:var(--sub);font-size:15px}
+.tool .minus b span{color:#b3261e}
