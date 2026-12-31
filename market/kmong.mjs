@@ -305,6 +305,8 @@ const FILES = {
 };
 const KEYWORD = 'input[type="text"][maxlength="20"]';
 const pack = () => page.locator('input[type="checkbox"]').and(page.getByLabel('패키지로 설정')).first();
+// 크몽은 저장하면서 파는 파일의 이름을 바꾼다. 그래서 이름이 아니라 파일이 들어 있는지를 본다.
+const sold = text => /자료·템플릿 파일[\s\S]*?STANDARD\s+\S+\.zip/.test(text);
 const here = names => names.map(f => join(HERE, 'files', f));
 
 // '판매 핵심 정보'는 접혀 있어서 검색 키워드와 자주 묻는 질문이 보이지 않는다.
@@ -344,7 +346,7 @@ async function fillAll(want) {
   await page.locator('textarea[name^="PACKAGE_OPTION_GROUP.valueData.packages.1.values.0."]').first().fill(want.note);
   await page.locator('input[type="text"]:enabled:visible').first().fill(want.price.replaceAll(',', ''));
   say('적음: 가격');
-  if (!(await words()).includes(want.file)) {
+  if (!sold(await words())) {
     await page.locator(FILES.sold).first().setInputFiles(here([want.file]));
     await until('파는 파일', async () => (await words()).includes(want.file), 90);
   }
@@ -393,7 +395,7 @@ async function compare(want) {
     '메인 그림': /메인 이미지\s*\(1\/1\)/.test(now.text),
     '상세 그림': new RegExp(`상세 이미지\\s*\\(${want.pictures.length - 1}/9\\)`).test(now.text),
     '깨진 그림 없음': now.blank === 0,
-    '파는 파일': now.text.includes(want.file),
+    '파는 파일': sold(now.text),
     '검색 키워드': want.words.every(w => now.text.includes(w)) && now.text.includes(`(${want.words.length}/5)`),
     '자주 묻는 질문': JSON.stringify(now.asks) === JSON.stringify(want.asks),
   };
@@ -401,7 +403,7 @@ async function compare(want) {
   say(`맞춰 본 것 ${Object.keys(checks).length}가지 가운데 다른 것: ${wrong.join(', ') || '없음'}`);
   say(`카테고리 ${path.slice(-3).join(' > ')} / 가격 ${now.price}원 / 설명 ${plain(now.body).length}자 / 질문 ${now.asks.length}개`);
   if (wrong.length) {
-    say(`크몽에 있는 것: ${JSON.stringify({ ...now, text: undefined, body: undefined }).slice(0, 900)}`);
+    say(`크몽에 있는 것: ${JSON.stringify({ ...now, text: undefined, body: undefined, asks: wrong.includes('자주 묻는 질문') ? now.asks : undefined }).slice(0, 900)}`);
   }
   return wrong;
 }
