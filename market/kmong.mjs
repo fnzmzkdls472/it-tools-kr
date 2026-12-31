@@ -3,6 +3,7 @@
 //   node kmong.mjs do "go /my-gigs" "click 12" "fill 4 @제목" "files 9 1-main.png"   차례로 하고 마지막 화면을 보여 준다
 //   node kmong.mjs register [초]               창을 띄우고 로그인을 기다렸다가 새 글을 끝까지 채워 임시 저장한 뒤, 다시 열어 listing.md 와 맞춰 본다
 //   node kmong.mjs send --submit              다시 맞춰 보고 모두 같으면 제출한다
+//   node kmong.mjs swap <번호> <주소의 ? 뒤> --submit   심사를 기다리는 글을 거두어 파는 파일만 바꾸고 다시 제출한다
 //   node kmong.mjs clean                      띄운 창을 닫고 이 폴더를 지운다
 // @제목 처럼 쓰면 files/listing.md 의 그 칸을 넣는다. 제출하는 단추는 --submit 을 붙여야 눌린다.
 import { spawn } from 'node:child_process';
@@ -19,7 +20,7 @@ const PORT = `http://127.0.0.1:${process.env.KMONG_PORT || 9333}`;
 // 만든 글의 주소. 창이 닫혔어도 같은 글을 이어서 채우거나 제출한다.
 const DRAFT = join(HERE, 'draft.txt');
 const EDIT = /\/my-gigs\/edit\/\d+/;
-const OPENS = ['register', 'send'];
+const OPENS = ['register', 'send', 'swap'];
 const LAST = /제출|판매\s*시작|승인\s*요청|심사\s*요청|등록\s*완료|탈퇴|삭제|결제|구매하기|출금/;
 const args = process.argv.slice(2);
 const submit = args.includes('--submit');
@@ -232,10 +233,10 @@ async function until(what, check, seconds = 15) {
 const button = name => page.locator('button,[role="button"],[role="option"]').filter({ hasText: name, visible: true });
 
 // 사람이 로그인할 때까지 기다린다. 로그인하지 않으면 크몽이 /my-gigs 를 첫 화면으로 돌려보낸다.
-async function login() {
+async function login(seconds = 420) {
   const all = () => browser.contexts().flatMap(c => c.pages()).filter(p => OURS.test(p.url()));
   const inside = () => all().find(p => new URL(p.url()).pathname.startsWith('/my-gigs'));
-  const end = Date.now() + Number(rest[0] || 420) * 1000;
+  const end = Date.now() + seconds * 1000;
   for (let i = 1; !inside(); i++) {
     if (Date.now() > end) {
       throw new Error('로그인을 기다리다 멈춤');
@@ -451,13 +452,104 @@ async function send(want) {
   say(`내 서비스: ${hide(mine.slice(Math.max(mine.lastIndexOf('서비스 상태 안내'), 0)).replace(/\s*\n\s*/g, ' / ')).slice(0, 600)}`);
 }
 
+// 심사를 기다리는 글을 거두어 파는 파일만 바꾸고 다시 낸다. 다른 글의 단추를 누르지 않게 번호가 하나뿐인 줄에서만 찾는다.
+async function swap(want, id, query) {
+  if (!submit || !/^\d{5,}$/.test(id ?? '')) {
+    throw new Error('swap <번호> <주소의 ? 뒤> --submit 으로만 함');
+  }
+  page.on('dialog', d => {
+    say(`[확인 창] ${d.message()}`);
+    d.accept();
+  });
+  const list = async () => {
+    await page.goto(`${HOME}/my-gigs?statusType=ALL`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await pause(3500);
+    return page.evaluate(number => {
+      const tidy = t => (t ?? '').replace(/\s+/g, ' ').trim();
+      const row = e => {
+        for (let up = e.parentElement; up; up = up.parentElement) {
+          const ids = [...new Set(up.innerText.match(/#\d{5,}/g) ?? [])];
+          if (ids.length) {
+            return ids.length === 1 && ids[0] === `#${number}`;
+          }
+        }
+        return false;
+      };
+      const hits = [...document.querySelectorAll('button,a,[role="button"]')].filter(e => tidy(e.innerText) === '제출 취소' && e.getClientRects().length && row(e));
+      hits[0]?.setAttribute('data-swap', '1');
+      return hits.length;
+    }, id);
+  };
+  if (await list()) {
+    await page.locator('[data-swap="1"]').click();
+    await pause(1500);
+    const box = page.locator('[role="dialog"],[aria-modal="true"]').filter({ visible: true }).last();
+    if (await box.count()) {
+      const names = (await box.locator('button').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+      say(`[창] ${(await box.innerText()).replace(/\s*\n\s*/g, ' / ').slice(0, 300)}`);
+      const yes = [/^제출 ?취소(하기)?$/, /^취소하기$/, /^(네|예)(,|$)/, /^확인$/].map(wanted => names.flatMap((t, i) => (wanted.test(t) ? [i] : []))).find(hit => hit.length === 1);
+      if (!yes) {
+        throw new Error(`어느 단추가 '제출 취소'인지 모르겠음: ${names.join(' | ')}`);
+      }
+      await box.locator('button').nth(yes[0]).click();
+      await pause(2000);
+    }
+    if (await list()) {
+      throw new Error('제출이 거두어지지 않음');
+    }
+    say(`제출을 거둠: #${id}`);
+  }
+  await page.goto(`${HOME}/my-gigs/edit/${id}?${query}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await unfold();
+  if (!(await words()).includes(want.title)) {
+    throw new Error('연 글의 제목이 listing.md 와 다름');
+  }
+  const name = async () => (await words()).match(/자료·템플릿 파일[\s\S]*?STANDARD\s+(\S+\.zip)/)?.[1];
+  const before = await name();
+  if (before) {
+    const found = await page.evaluate(css => {
+      const input = document.querySelector(css);
+      const next = [...document.querySelectorAll('button')].find(b => input.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const blank = Boolean(next) && !next.innerText.trim() && !next.disabled;
+      if (blank) {
+        next.setAttribute('data-swap', 'file');
+      }
+      return blank;
+    }, FILES.sold);
+    if (!found) {
+      throw new Error('전의 파일을 빼는 단추를 찾지 못함');
+    }
+    await page.locator('[data-swap="file"]').click();
+    await pause(1500);
+    const box = page.locator('[role="dialog"],[aria-modal="true"]').filter({ visible: true }).last();
+    if (await box.count()) {
+      say(`[창] ${(await box.innerText()).replace(/\s*\n\s*/g, ' / ').slice(0, 300)}`);
+      await box.locator('button').filter({ hasText: /^\s*(삭제|삭제하기|확인|네)\s*$/ }).last().click();
+    }
+    await until('전의 파일 빼기', async () => !(await name()), 10);
+  }
+  await page.locator(FILES.sold).first().setInputFiles(here([want.file]));
+  await until('새 파일', async () => (await name()) === want.file, 120);
+  await page.getByText('임시 저장하기', { exact: true }).last().click();
+  await until('임시 저장', () => page.evaluate(() => document.body.innerText.includes('저장됐어요')), 15);
+  writeFileSync(DRAFT, page.url());
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+  await unfold();
+  const after = await name();
+  say(`파는 파일: ${before ?? '없음'} -> ${after}`);
+  if (!after || after === before) {
+    throw new Error('파는 파일이 바뀌지 않음');
+  }
+  await send(want);
+}
+
 // 이 도구가 만든 것만 들어 있을 때 창을 닫고 폴더째 지운다.
 async function clean() {
   const made = ['chrome', 'files', 'node_modules', 'kmong.mjs', 'setup.mjs', 'package.json', 'package-lock.json', 'shot.jpg', 'draft.txt'];
-  const want = wish();
+  const mine = /^(listing\.md|\d{1,2}-[a-z-]+\.png|메뉴원가표\.zip|직원알바급여_2027\.zip)$/;
   const extra = [
     ...readdirSync(HERE).filter(n => !made.includes(n)),
-    ...readdirSync(join(HERE, 'files')).filter(n => ![...want.pictures, want.file, 'listing.md'].includes(n)),
+    ...readdirSync(join(HERE, 'files')).filter(n => !mine.test(n)),
   ];
   const session = await browser?.newBrowserCDPSession();
   await session?.send('Browser.close').catch(() => {});
@@ -484,7 +576,7 @@ try {
   }
   else if (verb === 'register') {
     const want = wish();
-    await login();
+    await login(Number(rest[0] || 420));
     say('로그인됨');
     if (!EDIT.test(page.url())) {
       await (existsSync(DRAFT) ? reopen() : create(want));
@@ -495,6 +587,10 @@ try {
   }
   else if (verb === 'send') {
     await send(wish());
+  }
+  else if (verb === 'swap') {
+    await login();
+    await swap(wish(), rest[0], rest[1] ?? '');
   }
   else if (verb === 'clean') {
     await clean();
