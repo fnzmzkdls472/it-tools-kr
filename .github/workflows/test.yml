@@ -1,0 +1,64 @@
+# 코드를 main 에 올리거나 PR 을 열면 시험을 돌린다. 배포는 하지 않는다(배포는 Cloudflare 가 따로 한다).
+# 비밀 값을 쓰지 않고, 공개 저장소에서 무료인 기본 실행기만 쓴다.
+#
+# 여기서 돌리지 않는 것 (2026-12-31 에 돌려 보니 이미 실패하고 있었다)
+# - pnpm test:e2e: 61개 가운데 27개 실패. 원본의 영어 화면을 기대하는 시험이다.
+# - pnpm lint: 13건 실패. src/tools/oracle-*-decoder 의 구분자 모양이다.
+# 고친 뒤에 여기에 넣는다.
+name: 시험
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 같은 PR 에 새로 올리면 앞의 것은 멈춘다. main 은 올린 것마다 끝까지 돌린다.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  PUPPETEER_SKIP_DOWNLOAD: 'true' # 화면을 미리 만드는 빌드에서만 쓴다
+
+jobs:
+  unit:
+    name: 단위 시험 (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false # 한 묶음이 실패해도 나머지 결과를 본다
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # 시험이 읽는 pages/shop.json 을 forms 가지에서 한 번만 받아 둔다. 시험 여럿이 동시에 만들다 엇갈리지 않게 한다
+      - run: node -e "import('./pages/config.mjs')"
+      - run: pnpm test:unit --run --shard=${{ matrix.shard }}/3
+
+  typecheck:
+    name: 타입 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
