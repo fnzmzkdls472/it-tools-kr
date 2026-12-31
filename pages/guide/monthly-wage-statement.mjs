@@ -17,14 +17,14 @@ const [freelancer] = FREE;
 
 export default {
   slug: 'monthly-wage-statement',
-  title: `간이지급명세서 ${YEAR}년부터 매달, 내는 날과 적는 법`,
+  title: `간이지급명세서 제출기한 ${YEAR}, 매달 내는 날과 적는 법`,
   desc: `${YEAR}년 1월에 준 급여부터 직원의 간이지급명세서를 다음 달 말일까지 매달 냅니다. 달마다 내는 날, 12월 급여를 1월에 주었을 때, 급여 등 칸에 적는 금액, 홈택스에서 누르는 차례, 늦었을 때를 적었습니다.`,
   h1: `간이지급명세서, ${YEAR}년부터 매달\u00A0냅니다`,
   lead: `직원에게 준 급여의 간이지급명세서는 ${YEAR - 1}년까지 반년에 한 번 냈습니다. ${YEAR}년 1월에 주는 급여부터는 준 달의 다음 달 말일까지 매달 냅니다. 그 전에 ${YEAR - 1}년 하반기분을 ${korean(first.slip)}까지 예전처럼 한 번 냅니다.`,
   blocks: [
     {
       id: 'when',
-      h2: '언제까지 내나요?',
+      h2: '제출기한은 언제까지인가요?',
       html: `${table(['직원에게 급여를 준 달', '내는 날'], [[`${YEAR - 1}년 7월부터 12월까지`, `<b>${dayText(first.slip)}</b>`], ...rest.map(x => [monthText(x.month), `<b>${dayText(x.slip)}</b>`])], '다음 달 말일이 토요일, 일요일, 공휴일이면 그다음 날로 적었습니다.')}
 <ul>
 <li><b>급여를 다음 달에 주는 가게</b><br>1월에 일한 급여를 ${korean(PAYDAY)}에 주면 2월에 준 것이라 ${korean(slipDue(paidIn))}까지 냅니다. 이런 가게는 매달 내는 첫 번째가 ${korean(slipDue(paidIn))}입니다.</li>
