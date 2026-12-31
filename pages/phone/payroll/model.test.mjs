@@ -1,6 +1,7 @@
 // @vitest-environment node
 // 휴대폰 급여대장의 한 달 셈과 자료. 여기 적은 금액은 손으로 셈한 것이다. 날마다의 시간을 세는 규칙은 wage/month.test.mjs 가 본다
 import { describe, expect, it } from 'vitest';
+import { differ, yearTax } from '../../calc/settle-calc.js';
 import { incomeTax } from '../../wage/rates.js';
 import { letterOf, linesOf, slipOf } from '../../wage/words.js';
 import { at, clean, crowd, edges, empty, entryOf, isBlank, isIn, join, monthFor, monthOf, newPerson, newTerms, paydayOf, raise, reckon, setEntry, settlement, since, usualCut, working, yearOf } from './model.js';
@@ -327,7 +328,7 @@ describe('적고 지우기, 읽어 오기', () => {
     expect(data.months['2027-01']).toEqual({ payday: '', who: { 정바다: { night: 60, fix: { tax: 0 } }, 이하늘: { less: [{ what: '가불', won: 1000 }] } } });
     setEntry(data, '정바다', '2027-01', { night: 0, fix: {} });
     expect(Object.keys(data.months['2027-01'].who)).toEqual(['이하늘']);
-    expect(entryOf(data, '정바다', '2027-01')).toEqual({ night: 0, planned: 0, sum: 0, more: [], less: [], fix: {}, sent: null, paid: null });
+    expect(entryOf(data, '정바다', '2027-01')).toEqual({ night: 0, planned: 0, sum: 0, more: [], less: [], fix: {}, yearly: {}, sent: null, paid: null });
   });
 
   it('적은 것을 저장했다가 읽으면 그대로다', () => {
@@ -410,4 +411,46 @@ it('명세서와 보낼 글에는 이달에만 있는 돈의 이름이 그대로
   expect(slip.cut[slip.cut.length - 1]).toEqual(['미리 준 돈', 100000]);
   expect([slip.gross - slip.cuts, slip.net, slip.foot]).toEqual([now.net, now.net, '/phone/payroll']);
   expect(letterOf(slip)).toContain('명절 떡값 50,000원');
+});
+
+describe('2월에 하는 지난해 연말정산', () => {
+  const FEB = '2027-02';
+  const sky = (more = {}, terms = {}) => person('이하늘', { way: 'month', pay: 2500000, meal: 200000, hours: FULL, ...terms }, { first: '2024-03-04', ...more });
+  const feb = (yearly, one = sky(), when = FEB) => month({ yearly }, one, {}, when);
+  const typed = { on: true, own: true, won: 30000000, free: 2400000, tax: -150000, local: -15000 };
+
+  it('적은 금액이 2월 실수령액과 명세서에 들어간다', () => {
+    const [plain, now] = [feb({}), feb(typed)];
+    expect([plain.yearly, now.yearly]).toEqual([null, { tax: -150000, local: -15000, sum: -165000, gross: 32400000, own: true }]);
+    expect(now.net - plain.net).toBe(165000);
+    const slip = slipOf(now, { name: '이하늘', shop: '', payday: now.payday });
+    expect(slip.cut.slice(-2)).toEqual([['연말정산 소득세', -150000], ['연말정산 지방소득세', -15000]]);
+    expect([slip.gross - slip.cuts, slip.net]).toEqual([now.net, now.net]);
+    expect(feb({ ...typed, tax: 30000, local: undefined }).yearly).toMatchObject({ tax: 30000, local: 3000 });
+  });
+  it('공제신고서를 내지 않은 분은 연말정산 계산기와 똑같이 계산한다', () => {
+    const [won, tax, local] = [30000000, 427200, 42720];
+    const { yearly } = feb({ on: true, won, taken: tax });
+    const want = differ(yearTax(won).due, { tax, local });
+    expect(yearly).toEqual({ ...want, sum: want.tax + want.local, gross: won, own: false });
+  });
+  it('넣지 않았거나, 2월이 아니거나, 지난해에 다니지 않았거나, 적을 것이 빠졌으면 넣지 않는다', () => {
+    const { on, ...off } = typed;
+    const { tax, local, ...less } = typed;
+    expect([
+      feb(off), feb(less), feb({ ...typed, won: 0 }), feb(typed, sky(), '2027-01'), feb(typed, sky({ first: '2027-01-04' })), feb(typed, sky({}, { cut: 'free' })), feb(typed, sky({}, { cut: 'none' })),
+    ].map(x => x.yearly)).toEqual(Array.from({ length: 7 }, () => null));
+    expect(feb(typed, sky({ first: '' })).yearly).not.toBeNull(); // 처음 나온 날을 적지 않은 분
+  });
+  it('2월에 그만두는 분은 올해 것과 지난해 것이 함께 들어간다', () => {
+    const one = sky({ last: '2027-02-28', quit: { settle: { tax: -10000, local: -1000 } } });
+    const now = feb(typed, one);
+    expect(now.net - feb({}, { ...one, quit: {} }).net).toBe(176000);
+    expect(linesOf(now).filter(x => x[0].startsWith('연말정산')).map(x => x[2])).toEqual([160000, 16000]);
+  });
+  it('읽을 때 이상한 것은 버린다', () => {
+    const back = yearly => clean({ people: [sky()], months: { [FEB]: { who: { 이하늘: { yearly } } } } }).months[FEB].who.이하늘;
+    expect(back(typed)).toEqual({ yearly: typed });
+    expect([back({ on: 1, won: -5, tax: 'x', free: 1e12 }), back(null), back('x')]).toEqual([{}, {}, {}]);
+  });
 });

@@ -42,6 +42,13 @@ function paidMonths(data, day) {
   return list;
 }
 
+// ---- 2월 급여에 지난해 연말정산을 넣은 분들 [{ month, rows }]
+// 2월분 급여를 3월에 주어도 연말정산은 2월 말일에 한 것으로 본다(소득세법 제134조 제2항). 그래서 급여와 다른 신고서에 적을 때가 있다
+function yearEnds(data, day) {
+  return Object.keys(data.months).filter(month => month.endsWith('-02') && month >= FIRST && month <= LAST && month <= monthIn(day)).sort()
+    .map(month => ({ month, rows: monthOf(data, month).rows.filter(({ now }) => now.yearly) })).filter(x => x.rows.length);
+}
+
 function grouped(list, keyOf) {
   const groups = new Map();
   list.forEach(one => groups.set(keyOf(one), [...groups.get(keyOf(one)) ?? [], one]));
@@ -60,35 +67,40 @@ function sumsOf(rows, many) {
 }
 
 // ---- 원천세와 지방소득세. 귀속연월과 지급연월이 모두 같은 것끼리 한 번에 낸다. 반년마다 내면 준 날로 묶는다
-// 묶음은 { name, from 귀속연월, to 지급연월, list 급여가 있는 달들, quits 보낸 퇴직금들 }
-function bundles(months, quits, half) {
+// 묶음은 { name, from 귀속연월, to 지급연월, list 급여가 있는 달들, quits 보낸 퇴직금들, ends 지난해 연말정산 }
+function bundles(months, quits, ends, half) {
   if (half) {
-    const names = new Set([...months.map(x => x.payday), ...quits.map(x => x.at)].map(halfOf));
+    const names = new Set([...months.map(x => x.payday), ...quits.map(x => x.at), ...ends.map(x => lastDay(x.month))].map(halfOf));
     return [...names].map((name) => {
       const [from, to] = halfMonths(name);
-      return { name, from, to, list: months.filter(x => halfOf(x.payday) === name), quits: quits.filter(x => halfOf(x.at) === name) };
+      return { name, from, to, list: months.filter(x => halfOf(x.payday) === name), quits: quits.filter(x => halfOf(x.at) === name), ends: ends.filter(x => halfOf(lastDay(x.month)) === name) };
     });
   }
-  const groups = months.map(x => ({ name: x.month, from: x.month, to: monthIn(x.payday), list: [x], quits: [] }));
+  const groups = months.map(x => ({ name: x.month, from: x.month, to: monthIn(x.payday), list: [x], quits: [], ends: [] }));
+  ends.forEach((one) => {
+    const { month } = one;
+    const found = groups.find(x => x.from === month && x.to === month);
+    found ? found.ends.push(one) : groups.push({ name: `${month}+${month}`, from: month, to: month, list: [], quits: [], ends: [one] });
+  });
   quits.forEach((one) => {
     const [from, to] = [monthIn(one.person.last), monthIn(one.at)];
     const found = groups.find(x => x.from === from && x.to === to);
-    found ? found.quits.push(one) : groups.push({ name: `${from}+${to}`, from, to, list: [], quits: [one] });
+    found ? found.quits.push(one) : groups.push({ name: `${from}+${to}`, from, to, list: [], quits: [one], ends: [] });
   });
   return groups;
 }
 
 // 돌려준 세금을 어떻게 빼는지 묶음마다 차례로 셈해서 { 묶음의 name: 그 묶음의 것 } 으로 준다. of 는 'tax' 나 'local'
-// 소득세는 달마다 뗀 것(A01)과 연말정산(A02)을 더해서 0보다 작으면 돌려받을 것이 된다(A10). 지방소득세는 뗀 것을 모두 적고, 연말정산으로 돌려준 것은 따로 뺀다(가감세액)
-// 급여가 없는 묶음은 넘겨받지 않는다
+// 소득세는 달마다 뗀 것(A01)과 연말정산(A02, A04)을 더해서 0보다 작으면 돌려받을 것이 된다(A10). 지방소득세는 뗀 것을 모두 적고, 연말정산으로 돌려준 것은 따로 뺀다(가감세액)
+// 퇴직금만 있는 묶음은 넘겨받지 않는다
 // before 앞에서 넘어온 것, again 그것을 앞에서 이미 환급 신청했는지, back 이번에 돌려받게 된 것, due 낼 것, used 이번에 뺀 것, over 남은 것, asked 남은 것을 환급 신청하는지
 function flows(jobs, of, asked) {
   let last = { over: 0, asked: false };
-  return Object.fromEntries([...jobs].sort((a, b) => (`${a.to}${a.from}` < `${b.to}${b.from}` ? -1 : 1)).map(({ name, months, work, leave, quit, free }) => {
+  return Object.fromEntries([...jobs].sort((a, b) => (`${a.to}${a.from}` < `${b.to}${b.from}` ? -1 : 1)).map(({ name, months, work, leave, year, quit, free }) => {
     const sum = list => total(list.filter(Boolean), x => x[of]);
-    const net = sum(of === 'tax' ? [work, leave] : [leave]);
+    const net = sum(of === 'tax' ? [work, leave, year] : [leave, year]);
     const due = Math.max(0, net) + sum(of === 'tax' ? [quit, free] : [work, quit, free]);
-    if (!months.length) {
+    if (!months.length && !year) {
       return [name, { before: 0, again: false, back: 0, due, used: 0, over: 0, asked: false }];
     }
     const [before, back] = [last.over, Math.max(0, -net)];
@@ -100,22 +112,24 @@ function flows(jobs, of, asked) {
   }));
 }
 
-// work 는 근로소득(A01), leave 는 그만둔 분의 연말정산(A02), quit 는 퇴직소득(A22), free 는 사업소득(A25). 인원은 반년치면 A01 은 마지막 달의 사람 수, 나머지는 같은 분을 한 번만 센 수다
+// work 는 근로소득(A01), leave 는 그만둔 분의 연말정산(A02), year 는 지난해 연말정산(A04), quit 는 퇴직소득(A22), free 는 사업소득(A25). 인원은 반년치면 A01 은 마지막 달의 사람 수, 나머지는 같은 분을 한 번만 센 수다
 // tax 는 낼 돈이고, 0보다 작으면 다 빼지 못해서 남은 돈이다
 function taxes(data, months, day) {
   const { half, people, asked = {} } = data;
   const quits = people.filter(({ last, quit: { sent } = {} }) => last && sent && sent.won > 0 && sent.at >= `${FIRST}-01`).map(person => ({ person, ...person.quit.sent }));
-  const jobs = bundles(months, quits, half).map(({ name, from, to, list, quits }) => {
+  const jobs = bundles(months, quits, yearEnds(data, day), half).map(({ name, from, to, list, quits, ends }) => {
     const pick = (test) => {
       const some = list.map(x => x.rows.filter(test)).filter(rows => rows.length);
       return some.length > 0 && { some, rows: some.flat() };
     };
     const [staff, free] = [pick(x => !isFree(x)), pick(isFree)];
     const leavers = list.flatMap(x => x.again);
+    const stayers = ends.flatMap(x => x.rows);
+    const again = (rows, key) => rows.length > 0 && { many: rows.length, gross: total(rows, x => x.now[key].gross), tax: total(rows, x => x.now[key].tax), local: total(rows, x => x.now[key].local) };
     return {
       name,
       due: tenth(to),
-      ready: half ? day > lastDay(to) : list.length ? list[0].ready : quits.every(x => x.at <= day),
+      ready: half ? day > lastDay(to) : list.length ? list[0].ready : ends.length ? day >= lastDay(to) : quits.every(x => x.at <= day),
       from,
       to,
       half,
@@ -124,8 +138,10 @@ function taxes(data, months, day) {
       rows: list.flatMap(x => x.rows),
       quits,
       leavers,
+      stayers,
       work: staff && { ...sumsOf(staff.rows, staff.some[staff.some.length - 1].length), plain: new Set(staff.rows.filter(x => x.now.kind === 'none').map(x => x.person)).size },
-      leave: leavers.length > 0 && { many: leavers.length, gross: total(leavers, x => x.now.settle.gross), tax: total(leavers, x => x.now.settle.tax), local: total(leavers, x => x.now.settle.local) },
+      leave: again(leavers, 'settle'),
+      year: again(stayers, 'yearly'),
       quit: quits.length > 0 && { many: quits.length, gross: total(quits, x => x.won), tax: total(quits, x => x.tax), local: total(quits, x => x.local) },
       free: free && sumsOf(free.rows, new Set(free.rows.map(x => x.person)).size),
     };
@@ -135,7 +151,7 @@ function taxes(data, months, day) {
     const parts = [job.work, job.quit, job.free].filter(Boolean);
     const make = (kind, { [name]: flow }, won) => ({ ...job, kind, key: `${kind}:${name}`, won, tax: flow.over ? -flow.over : flow.due - flow.used, flow });
     return [
-      make('tax', tax, total([...parts, job.leave].filter(Boolean), x => x.gross)),
+      make('tax', tax, total([...parts, job.leave, job.year].filter(Boolean), x => x.gross)),
       ...local[name].due || local[name].back ? [make('local', local, total(parts, x => x.tax))] : [], // 뗀 것도 돌려준 것도 없으면 지방소득세는 신고할 것이 없다
     ];
   });

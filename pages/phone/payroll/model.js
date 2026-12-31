@@ -43,7 +43,9 @@ export const newTerms = month => ({ from: month, way: 'hour', pay: leastWage(mon
 // 한 분의 한 달에만 있는 것. night 는 밤에 일한 분, planned 는 근무표나 출퇴근 기록에서 옮긴 것(night 와 다르면 손으로 고친 것이다), sum 은 금액을 직접 적는 분의 급여
 // more 와 less 는 이달에만 더 주거나 뺄 돈 [{ what, won }], fix 는 고지서 금액으로 고친 것 { pension: 금액 }
 // sent 는 명세서를, paid 는 돈을 보낸 { at 날, won 그때의 실수령액 }. 명세서를 보내지 않고 휴대폰에 저장만 했으면 saved 가 붙는다
-const BLANK = { night: 0, planned: 0, sum: 0, more: [], less: [], fix: {}, sent: null, paid: null };
+// yearly 는 2월 급여에만 있는 지난해 연말정산. 적은 것만 들어 있다: on 급여에 넣었는지, own 홈택스나 세무사가 셈한 금액을 적는지, won 지난해에 준 급여 가운데 세금이 붙는 것, free 붙지 않는 것,
+//   taken 과 takenLocal 지난해에 뗀 세금(여기서 셈할 때), tax 와 local 적은 금액(own 일 때. 돌려줄 것은 0보다 작다)
+const BLANK = { night: 0, planned: 0, sum: 0, more: [], less: [], fix: {}, yearly: {}, sent: null, paid: null };
 
 // ---- 몇 월부터의 것 가운데 그달에 쓰는 것
 export const at = (list, month) => list.reduce((found, one) => (one.from <= month ? one : found), list[0]);
@@ -127,7 +129,9 @@ export function reckon(data, person, month, but = {}) {
   const gap = key => (key in fix ? fix[key] - out[key] : 0);
   const [boss, all] = [['pension', 'health', 'care'], Object.keys(LINES)].map(keys => total(keys.map(gap)));
   Object.assign(out, fix, { sum: out.sum + all, boss: out.boss + boss });
-  const settle = Object.keys(but).length ? null : settled(data, person, month);
+  const plain = !Object.keys(but).length;
+  const settle = plain ? settled(data, person, month) : null;
+  const yearly = plain ? addedYear(data, person, month) : null;
   return {
     month,
     year,
@@ -157,10 +161,11 @@ export function reckon(data, person, month, but = {}) {
     out,
     fix,
     settle,
+    yearly,
     payday,
     full,
     one: hourly({ wage, meal: monthly, full }),
-    net: gross - out.sum - (settle?.sum ?? 0) - total(minus.map(x => x.won)),
+    net: gross - out.sum - (settle?.sum ?? 0) - (yearly?.sum ?? 0) - total(minus.map(x => x.won)),
   };
 }
 
@@ -218,6 +223,30 @@ function settled(data, person, month) {
   }
   const { tax, local } = own ? way : found;
   return { tax, local, sum: tax + local, gross, own, lack: Boolean(lack) };
+}
+
+// ---- 2월 급여를 줄 때 하는 지난해 연말정산(소득세법 제134조, 제137조). 급여대장에는 지난해 급여가 없어서 적은 것으로 셈한다
+// why 는 셈하지 못하는 까닭이고 '' 이면 셈했다. 'away' 2월이 아니거나 지난해에 다니지 않음, 'free' 와 'none' 은 settlement() 와 같다, 'won' 지난해 급여를 적지 않음, 'tax' 셈한 금액을 적지 않음
+// 여기서 셈하면 본인 공제와 표준세액공제만 넣는다. tax 와 local 은 더 뗄 세금이고 0보다 작으면 돌려줄 세금이다. gross 는 지난해에 준 것 모두, whole 은 yearTax() 가 준 것
+export function lastYear(data, person, month) {
+  const last = String(Number(month.slice(0, 4)) - 1);
+  if (!month.endsWith('-02') || !isIn(person, month) || person.first.slice(0, 4) > last) {
+    return { why: 'away', last };
+  }
+  const { cut } = at(person.terms, month);
+  const { own = false, won = 0, free = 0, taken: old = 0, takenLocal = tens(old / 10), tax, local } = entryOf(data, person.id, month).yearly;
+  const why = ['free', 'none'].includes(cut) ? cut : !won ? 'won' : own && tax === undefined && local === undefined ? 'tax' : '';
+  const taken = { tax: old, local: takenLocal };
+  const whole = yearTax(won);
+  return { why, last, own, gross: won + free, taken, whole, ...(own ? { tax: tax ?? 0, local: local ?? tens((tax ?? 0) / 10) } : differ(whole.due, taken)) };
+}
+// 2월 급여에 넣은 것 { tax, local, sum, gross, own }. 넣지 않았거나 셈하지 못하면 null
+function addedYear(data, person, month) {
+  if (!month.endsWith('-02') || !entryOf(data, person.id, month).yearly.on) {
+    return null;
+  }
+  const { why, tax, local, gross, own } = lastYear(data, person, month);
+  return why ? null : { tax, local, sum: tax + local, gross, own };
 }
 
 // 그달에 다닌 분들의 셈과 합계. rest 는 더 보낼 돈이다. 보낸 뒤에 급여가 줄었으면 0보다 작다
@@ -315,6 +344,10 @@ export function clean(raw) {
   };
   const done = x => (isDay(Object(x).at) ? { at: x.at, won: Number.isFinite(x.won) ? Math.round(x.won) : 0, ...(x.saved === true && { saved: true }) } : null);
   const extra = x => list(x).map(one => ({ what: text(one.what, MAX.what), won: amount(one.won) })).filter(one => one.what || one.won).slice(0, MANY.extra);
+  const yearly = (x) => {
+    const some = (keys, least) => keys.map(key => [key, x[key]]).filter(([, one]) => Number.isFinite(one) && one >= least && one < 1e9).map(([key, one]) => [key, Math.round(one)]);
+    return Object.fromEntries([...['on', 'own'].filter(key => x[key] === true).map(key => [key, true]), ...some(['won', 'free', 'taken', 'takenLocal'], 0), ...some(['tax', 'local'], -1e9)]);
+  };
   const entry = (x) => {
     const all = {
       night: amount(x.night, LONG + 1),
@@ -323,6 +356,7 @@ export function clean(raw) {
       more: extra(x.more),
       less: extra(x.less),
       fix: Object.fromEntries(pairs(x.fix).filter(([key, one]) => key in LINES && Number.isFinite(one) && one >= 0 && one < BIG).map(([key, one]) => [key, Math.round(one)])),
+      yearly: yearly(Object(x.yearly)),
       sent: done(x.sent),
       paid: done(x.paid),
     };

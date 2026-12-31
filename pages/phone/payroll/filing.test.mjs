@@ -350,3 +350,41 @@ describe('신고한 것으로 적기', () => {
     expect(clean({})).toMatchObject({ half: false, reported: {} });
   });
 });
+
+describe('2월에 하는 지난해 연말정산 (A04)', () => {
+  const STAFF = { way: 'month', pay: 2500000, hours: FULL };
+  const yearly = { on: true, own: true, won: 30000000, free: 2400000, tax: -150000, local: -15000 };
+  const list = (more = {}, change = {}, day = '2027-12-05') => {
+    const data = shop([one('한여름', STAFF, { first: '2024-03-04' }), one('이하늘', STAFF, { first: '2024-03-04' })], more);
+    setEntry(data, '한여름', '2027-02', { yearly: { ...yearly, ...change } });
+    return filings(data, day);
+  };
+  const SAME = { payday: { next: false, day: 25 } };
+  const OWN = 'tax:2027-02+2027-02';
+
+  it('급여를 같은 달에 주면 2월 급여의 신고서에 함께 적는다', () => {
+    const feb = find(list(SAME), 'tax:2027-02');
+    expect(feb).toMatchObject({ due: '2027-03-10', from: '2027-02', to: '2027-02', year: { many: 1, gross: 32400000, tax: -150000, local: -15000 }, work: { many: 2, tax: 71200 }, tax: -78800, won: 37400000 });
+    expect(find(list(SAME), 'tax:2027-03').flow).toMatchObject({ before: 78800, used: 71200, over: 7600 });
+    expect(find(list(SAME), 'local:2027-02')).toMatchObject({ flow: { due: 7120, back: 15000, used: 7120, over: 7880 } });
+    expect(keys(list(SAME))).not.toContain(OWN);
+  });
+  it('2월 급여를 3월에 주어도 연말정산은 2월에 한 것으로 3월 10일까지 따로 신고하고, 남은 돈은 다음 달로 넘긴다', () => {
+    const now = list();
+    expect(find(now, OWN)).toMatchObject({ due: '2027-03-10', from: '2027-02', to: '2027-02', months: [], work: false, year: { tax: -150000 }, won: 32400000, tax: -150000 });
+    expect(find(now, 'tax:2027-02')).toMatchObject({ due: '2027-04-12', year: false, tax: -78800, flow: { before: 150000, used: 71200, over: 78800 } });
+    expect(find(now, 'tax:2027-01')).toMatchObject({ due: '2027-03-10', tax: 71200 });
+    expect(find(now, 'local:2027-02+2027-02')).toMatchObject({ won: 0, tax: -15000 });
+    expect(find(list({}, {}, '2027-02-27'), OWN).ready).toBe(false);
+    expect(find(list({}, {}, '2027-02-28'), OWN).ready).toBe(true);
+  });
+  it('더 뗀 세금은 내고, 0원이어도 신고는 한다', () => {
+    expect(['tax', 'local'].map(kind => find(list({}, { tax: 30000, local: 3000 }), `${kind}:2027-02+2027-02`).tax)).toEqual([30000, 3000]);
+    const zero = list({}, { tax: 0, local: 0 });
+    expect([find(zero, OWN).tax, find(zero, 'local:2027-02+2027-02')]).toEqual([0, undefined]);
+  });
+  it('반년마다 내면 상반기에 넣고, 넣지 않으면 나오지 않는다', () => {
+    expect(find(list({ half: true }), 'tax:2027h1')).toMatchObject({ year: { many: 1, tax: -150000 } });
+    expect(list({}, { on: false }).some(x => x.year)).toBe(false);
+  });
+});
