@@ -61,7 +61,7 @@ const TRADE_BOOK = {
   price: 19000,
   where: '그로블',
   pay: PAY,
-  url: process.env.SHELF_TRADE_URL ?? '', // 아직 팔지 않는다. 팔기 시작하면 상품 쪽 주소를 적는다
+  url: process.env.SHELF_TRADE_URL ?? 'https://groble.im/products/V6TVLk',
 };
 export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST, TRADE_BOOK] : []; // 알리는 쪽을 만드는 것 모두
 export const ON_SALE = SHELVES.filter(({ url }) => url); // 지금 파는 것
@@ -77,23 +77,23 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 // 여기에 없는 도구는 TOOLS_CHANGED 로 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
 export const TOOLS_CHANGED = '2026-12-25'; // 옛 도구 쪽이 함께 쓰는 틀을 바꾼 날
 export const CHANGED = {
-  '/': '2026-12-31',
+  '/': '2027-01-01',
   '/forms': '2026-12-28',
   '/custom': '2026-12-23',
   '/custom/phone': '2026-12-23',
   '/custom/sign': '2026-12-24',
   '/custom/excel': '2026-12-25',
-  '/terms': '2026-12-31',
+  '/terms': '2027-01-01',
   '/privacy': '2027-01-01',
   '/phone/monthly-statement': '2026-12-23',
   '/phone/work-report': '2026-12-23',
-  '/excel/monthly-statement': '2026-12-23',
+  '/excel/monthly-statement': '2027-01-01',
   '/excel/quote': '2026-12-23',
   '/excel/ledger': '2026-12-31',
   '/excel/daily-sales': '2026-12-31',
   '/excel/vehicle-log': '2026-12-23',
   '/excel/annual-leave': '2026-12-24',
-  '/excel/stock': '2026-12-31',
+  '/excel/stock': '2027-01-01',
   '/excel/check': '2026-12-26',
   '/excel/mask': '2026-12-24',
   '/excel/repair': '2026-12-24',
@@ -109,7 +109,7 @@ export const CHANGED = {
   '/excel/payroll': '2026-12-30',
   '/excel/staff-pay': '2026-12-31',
   '/excel/menu-cost': '2026-12-31',
-  '/excel/trade-book': '2026-12-31',
+  '/excel/trade-book': '2027-01-01',
   '/excel/schedule': '2026-12-31',
   '/calc/vat': '2026-12-31',
   '/calc/daily-wage': '2026-12-31',
