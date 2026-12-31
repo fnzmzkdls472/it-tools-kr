@@ -166,7 +166,8 @@ const freeLine = ({ now }) => ({ won: now.gross, rate: now.rate, tax: now.out.ta
 
 // ---- 4대보험. 새로 온 분과 그만둔 분. 산재보험에는 모두 든다
 // 떼지 않는 분과 프리랜서는 어디에 드는지 알 수 없어서 넣지 않는다
-const insured = ({ cut, off }) => (cut === 'all' ? ['pension', 'health', 'job'] : cut === 'job' ? ['job'] : []).filter(key => !off.includes(key));
+// 만 60세가 넘은 분은 국민연금에 들지 않는다. 65세가 넘어서 새로 온 분은 실업급여만 빠지므로 고용보험 신고는 그대로 한다(고용보험법 제10조)
+const insured = ({ cut, off, age }) => (cut === 'all' ? ['pension', 'health', 'job'] : cut === 'job' ? ['job'] : []).filter(key => !off.includes(key) && (key !== 'pension' || age < 60));
 const covers = ({ cut }) => cut === 'all' || cut === 'job';
 
 function came(data, day) {
@@ -182,6 +183,7 @@ function came(data, day) {
       ready: person.first <= day,
       person,
       into,
+      age: terms.age,
       hours: terms.way === 'sum' ? 0 : total(terms.hours, x => x),
       won: reckon(data, person, month).told,
       tax: 0,

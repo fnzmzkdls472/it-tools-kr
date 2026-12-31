@@ -37,7 +37,8 @@ export function weekText(hours) {
     return `${row ? `${DAYS[days[0]]}~${DAYS[days[days.length - 1]]}` : days.map(k => DAYS[k]).join('·')} ${n % 60 && n % 15 ? timeText(n) : `${short(n)}시간`}`;
   }).join(', ');
 }
-export const termsText = ({ way, pay, hours, cut }) => [way === 'sum' ? '금액을 직접 적음' : `${way === 'hour' ? '시급' : '월급'} ${won(pay)}`, way !== 'sum' && weekText(hours), CUTS[cut]].filter(Boolean).join(', ');
+const oldText = (cut, age) => ['all', 'job'].includes(cut) && { 60: '60세 넘음', 65: '65세 넘어 새로 옴' }[age];
+export const termsText = ({ way, pay, hours, cut, age }) => [way === 'sum' ? '금액을 직접 적음' : `${way === 'hour' ? '시급' : '월급'} ${won(pay)}`, way !== 'sum' && weekText(hours), CUTS[cut], oldText(cut, age)].filter(Boolean).join(', ');
 
 // 달을 넘기는 줄. move(달) 은 그 달로 다시 보인다
 export function monthNav(when, move, small) {

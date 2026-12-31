@@ -299,6 +299,27 @@ describe('적는 칸', () => {
     expect([p.rows().국민연금, p.how('건강보험')]).toEqual([undefined, '신고한 급여의 3.595%']);
   });
 
+  it('만 60세가 넘은 분은 국민연금을, 65세가 넘어서 새로 온 분은 고용보험료까지 빼고 계산한다', () => {
+    const p = open();
+    expect([p.seen('over60'), p.seen('over65'), p.say('old-say')]).toEqual([true, false, '']);
+    p.check('over60');
+    expect([p.rows().국민연금, p.how('국민연금'), p.top()[1], p.seen('over65'), p.$('no-pension').parentNode.hidden]).toEqual(['0원', '만 60세가 넘은 분에게서는 떼지 않습니다', '813,180원', true, true]);
+    expect(p.say('old-say')).toBe('국민연금을 떼지 않습니다. 60세가 되는 달까지는 떼고, 그다음 달부터입니다.');
+    expect(p.say('boss')).toContain('사장님이 내실 보험료가 44,960원이라');
+    p.check('over65');
+    expect([p.rows().고용보험, p.top()[1]]).toEqual(['0원', '821,740원']);
+    expect(p.say('boss')).toContain('사장님이 내실 보험료가 36,400원이라');
+    p.check('job');
+    expect([p.say('old-say'), Object.keys(p.rows())]).toEqual(['고용보험료를 떼지 않습니다. 고용보험료는 사장님만 0.25%를 냅니다. 65세 전부터 고용보험에 든 채 이어서 다니는 분은 고르지 마세요.', ['일한 몫', '주휴수당', '1월 급여', '고용보험', '소득세', '1월 실수령액']]);
+    p.check('free');
+    expect([p.seen('over60'), p.seen('over65'), p.seen('old-say'), p.top()[1]]).toEqual([false, false, false, '837,170원']);
+    p.check('all');
+    p.check('over60', false);
+    expect([p.top()[1], p.seen('over65'), p.$('over65').checked, p.$('no-pension').parentNode.hidden]).toEqual(['771,380원', false, false, false]);
+    p.check('over60');
+    expect(p.top()[1]).toBe('813,180원'); // 65세는 다시 골라야 한다
+  });
+
   it('요일을 정하지 않은 분은 달력에서 일한 날만 센다', () => {
     const p = open();
     [1, 3, 5].forEach(k => p.check(`on${k}`, false));
@@ -354,13 +375,14 @@ describe('새로 고치기와 다음 사람', () => {
     p.write('shop', '별빛국밥');
     p.write('name', '정바다');
     p.write('minus', '30000');
-    p.check('no-pension');
+    p.check('over60');
+    p.check('no-health');
     p.tap('1월 12일');
     p.choose_('결근');
     p.check('none');
     const [top, rows] = [p.top(), p.rows()];
     await p.press('anew');
-    expect([p.$('name').value, p.$('shop').value, p.$('wage').value, p.$('minus').value, p.$('no-pension').checked, p.$('all').checked]).toEqual(['', '별빛국밥', '11,000', '', false, true]);
+    expect([p.$('name').value, p.$('shop').value, p.$('wage').value, p.$('minus').value, p.$('no-health').checked, p.$('over60').checked, p.$('all').checked]).toEqual(['', '별빛국밥', '11,000', '', false, false, true]);
     expect([p.cell('1월 12일').className, p.pane(), p.seen('emptied')]).toEqual(['', null, true]);
     expect(p.how('일한 몫')).toBe('13일, 65시간 × 11,000원');
     await p.press('undo');
@@ -404,6 +426,10 @@ describe('급여대장에 넣기', () => {
     expect(data.months['2027-01'].who[data.people[0].id]).toEqual({ more: [{ what: '', won: 50000 }], less: [{ what: '미리 준 돈', won: 100000 }] });
     p.check('five');
     p.write('night', '7');
+    p.check('over60');
+    expect(same(p).people[0].terms[0].age).toBe(60);
+    p.check('over65');
+    expect(same(p).people[0].terms[0].age).toBe(65);
     p.write('wage', '13000');
     p.check('packed');
     p.tap('1월 23일');
@@ -538,11 +564,11 @@ describe('마구 누르기', () => {
     const one = list => list[dice(list.length)];
     const p = open('2026-12-30');
     const who = { hours: [0, 300, 0, 300, 0, 300, 0], five: false, split: 6, first: '', last: '' };
-    const has = { month: '2027-01', wage: 10700, own: false, packed: false, marks: {}, gives: {}, night: 0, meal: 0, plus: 0, minus: 0, told: 0, family: 1, off: [], kind: 'all', chosen: false };
+    const has = { month: '2027-01', wage: 10700, own: false, packed: false, marks: {}, gives: {}, night: 0, meal: 0, plus: 0, minus: 0, told: 0, family: 1, off: [], age: 0, kind: 'all', chosen: false };
     p.check('vary');
     const did = []; // 어긋나면 무엇을 눌렀는지 보여 준다
     for (let turn = 0; turn < 60; turn++) {
-      const what = dice(13);
+      const what = dice(14);
       did.push(what);
       if (what === 0) {
         const [k, h] = [dice(7), one([0, 0, 180, 270, 300, 480, 540])];
@@ -591,6 +617,11 @@ describe('마구 누르기', () => {
         has.family = 1 + dice(11);
         p.choose('family', has.family > 1 ? String(has.family) : '');
       }
+      else if (what === 10) {
+        has.age = one([0, 60, 65]);
+        p.check('over60', has.age > 0);
+        p.check('over65', has.age === 65);
+      }
       else { // 달력에서 아무 날이나 눌러 아무것이나 고른다
         const days = p.all('.cal td>button:not(.sun)');
         const at = dice(days.length);
@@ -637,7 +668,7 @@ describe('마구 누르기', () => {
       const gross = items.reduce((a, x) => a + x.won, 0) + has.meal + has.plus;
       const paid = gross - Math.min(has.meal, 200000);
       const late = who.first > `${has.month}-01`;
-      const out = cuts({ year, month: has.month, kind, off: [...has.off, ...(late ? ['pension', 'health'] : [])], told: has.told || average(who, { wage, packed: has.packed }) || paid, paid, total: gross, family: has.family, kids: 0 });
+      const out = cuts({ year, month: has.month, kind, off: [...has.off, ...(late ? ['pension', 'health'] : [])], age: has.age, told: has.told || average(who, { wage, packed: has.packed }) || paid, paid, total: gross, family: has.family, kids: 0 });
       expect([p.rows()[`${Number(has.month.slice(5))}월 급여`], p.say('o-net')], `${did.join(', ')} ${JSON.stringify({ who, has })}`).toEqual([won(gross), won(gross - out.sum - has.minus)]);
       expect(p.all('#rows tr:not(.all)').reduce((a, x) => a + Number(x.cells[1].textContent.replace(/[^\d-]/g, '')), 0)).toBe(gross - out.sum - has.minus);
     }

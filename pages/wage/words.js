@@ -21,7 +21,7 @@ const again = ({ tax, local }) => [['연말정산 소득세', tax], ['연말정�
 // 급여가 나온 셈. [이름, 어떻게 나왔는지, 금액, 합계인지]
 // way: 'hour' 시급, 'month' 월급, 'sum' 금액을 직접 적음. part: 달의 일부만 다녔으면 [다닌 날, 그달의 날]. fix: 고지서 금액으로 고친 것 { pension: 금액 }
 // settle: 그만두는 달의 급여에 넣은 연말정산 { tax, local, sum } (돌려주는 것은 0보다 작다). 휴대폰 급여대장에만 있다
-export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, taxed, told, out, fix = {}, settle, kind, rate, late, family, net }) {
+export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, taxed, told, out, fix = {}, settle, kind, rate, late, age = 0, family, net }) {
   const rates = YEARS[year];
   const { least, most } = pensionAt(month);
   const cut = (key, name, how) => out[key] > 0 && [name, key in fix ? '고지서 금액으로 고친 것' : how, -out[key]];
@@ -37,10 +37,12 @@ export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly,
     ...named(plus, '그 밖에 더 줄 돈').map(x => [x.what, '', x.won]),
     [`${nameOf(month)} 급여`, '', gross, true],
     cut('pension', '국민연금', `${told < least ? `하한 ${won(least)}` : told > most ? `상한 ${won(most)}` : `신고한 급여 ${won(told)}`}의 ${percent(rates.pension)}`),
+    kind === 'all' && age >= 60 && !out.pension && ['국민연금', '만 60세가 넘은 분에게서는 떼지 않습니다', 0],
     cut('health', '건강보험', { [HEALTH[year].least]: '가장 적게 내는 금액(하한)입니다', [HEALTH[year].most]: '가장 많이 내는 금액(상한)입니다' }[out.health] ?? `신고한 급여의 ${percent(rates.health)}`),
     cut('care', '장기요양보험', `건강보험료의 ${percent(rates.care)}`),
-    late && kind === 'all' && !out.pension && !out.health && ['국민연금, 건강보험', '1일이 지나서 처음 나온 달에는 떼지 않습니다', 0],
+    late && kind === 'all' && !out.pension && !out.health && [age < 60 ? '국민연금, 건강보험' : '건강보험', '1일이 지나서 처음 나온 달에는 떼지 않습니다', 0],
     cut('job', '고용보험', `${meal ? '식대를 뺀 ' : ''}이달 급여의 ${percent(rates.job)}`),
+    (kind === 'all' || kind === 'job') && age >= 65 && !out.job && ['고용보험', '65세가 넘어서 새로 온 분에게서는 떼지 않습니다', 0],
     ...tax,
     ...settle ? again(settle).map(([name, n]) => [name, n > 0 ? '그동안 뗀 세금이 낼 세금보다 적어서 더 뗍니다' : '그동안 뗀 세금이 낼 세금보다 많아서 돌려줍니다', -n]) : [],
     settle && !settle.tax && !settle.local && ['연말정산', '더 떼거나 돌려줄 세금이 없습니다', 0],
@@ -82,6 +84,15 @@ export function cutSay(kind, isShort) {
     free: '정한 시간에 나와서 시키는 일을 하면 계약서에 프리랜서라고 적었어도 직원으로 볼 수 있습니다.',
     none: '보험료와 세금을 떼지 않은 금액입니다.',
   })[kind];
+}
+
+// 나이를 고르면 그 아래에 붙일 말. age 는 rates.js 의 AGES, kind 는 무엇을 떼는지('all' 이나 'job')
+export function ageSay(age, kind) {
+  return {
+    0: '',
+    60: kind === 'all' ? '국민연금을 떼지 않습니다. 60세가 되는 달까지는 떼고, 그다음 달부터입니다.' : '고용보험료는 그대로 뗍니다.',
+    65: `${kind === 'all' ? '국민연금과 고용보험료를' : '고용보험료를'} 떼지 않습니다. 고용보험료는 사장님만 ${percent(YEARS[2027].steady)}를 냅니다. 65세 전부터 고용보험에 든 채 이어서 다니는 분은 고르지 마세요.`,
+  }[age];
 }
 
 // 최저임금보다 적으면 할 말. 시급에 주휴수당을 넣어 주기로 했으면 그만큼 높아야 한다

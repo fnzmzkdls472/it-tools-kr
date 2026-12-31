@@ -43,6 +43,7 @@
 | `pages/guide/january-2027-changes.mjs` | 두 해의 시급, 월급, 요율 전부와 12,840원, 80만 원. 2027년의 글이니 고치지 말고 새해 글을 새로 씁니다 |
 | `pages/post/words.mjs` | 위와 같은 것(블로그에 올릴 글) |
 | `pages/guide/part-time-monthly-pay.mjs` | 10,700원, 요율 네 가지, 사장님 몫 1.25%, 수습 9,630원, 80만 원 |
+| `pages/guide/insurance-over-60.mjs` | 요율 네 가지, 사장님 몫 0.25%, 80만 원. 월급 230만 원의 금액은 저절로 바뀐다 |
 | `pages/guide/weekly-holiday-pay.mjs` | 제목과 설명, 첫 문장, 엑셀 식 설명의 10,700원 |
 | `pages/guide/holiday-pay-seollal.mjs` | 설명, 표 제목, 질문의 10,700원 |
 | `pages/guide/under-five-employees.mjs` | 표 제목의 10,700원 |
@@ -55,7 +56,7 @@
 
 ### 그림 속의 수 (`pages/assets/img/`)
 
-- 시급이나 요율이 적힌 것: `post-january-1.png`, `post-january-2.png`, `post-january-4.png`, `og-january-2027.png`, `feed-wage-formula.png`, `feed-wage-included.png`, `feed-wage-month.png`, `feed-wage-seollal.png`, `feed-wage-week.png`, `og-wage-weekly.png`, `og-wage-seollal.png`, `feed-pay-4.png`, `paid-book.png`
+- 시급이나 요율이 적힌 것: `post-january-1.png`, `post-january-2.png`, `post-january-4.png`, `og-january-2027.png`, `feed-wage-age.png`, `og-wage-age.png`, `feed-wage-formula.png`, `feed-wage-included.png`, `feed-wage-month.png`, `feed-wage-seollal.png`, `feed-wage-week.png`, `og-wage-weekly.png`, `og-wage-seollal.png`, `feed-pay-4.png`, `paid-book.png`
 - 그 시급과 요율로 셈한 금액이 나오는 것: `feed-wage-real.png`, `og-wage-month.png`, `og-part-time-pay.png`, `og-payroll-book.png`, `og-severance-pay.png`, `og-staff-pay.png`, `feed-pay-1.png`, `feed-pay-5.png`, `feed-pay-6.png`, `paid-slip.png`, `paid-send.png`, `paid-home.png`
 
 `feed-*.png` 는 예약해 둔 글이 가져가니 이름을 바꾸거나 지우지 말고, 새 이름으로 만듭니다. 안내 글의 표 그림을 새로 만들었으면 `pay.mjs` 의 `DRAWN` 도 고칩니다.
@@ -66,6 +67,6 @@
 
 ## 알아 둘 것
 
-- 중도퇴사 연말정산 계산기는 한 해에 한 가지 상한만 씁니다(12월의 것). 달마다의 셈이 아니라 월급 하나로 어림하기 때문입니다.
-- 연봉 계산기는 건강보험의 상한과 하한을 쓰지 않습니다.
+- 중도퇴사 연말정산 계산기는 월급 하나로 어림하지만, 국민연금은 마지막 달부터 거꾸로 세어 달마다 그달의 상한과 하한을 씁니다.
+- 나이로 빠지는 보험(60세의 국민연금, 65세 넘어 새로 온 분의 고용보험)은 `rates.js` 의 `AGES` 에 있습니다. 나이가 바뀌면 거기와 `pages/guide/insurance-over-60.mjs` 를 고칩니다.
 - 프리랜서 세율(3.3%, 2.2%)과 간이세액표(`tax-table.js`)는 여기에 없습니다.

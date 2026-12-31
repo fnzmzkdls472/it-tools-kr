@@ -2,7 +2,7 @@
 import { back, button, choice, dayField, field, finish, forget, go, h, longInput, textInput } from '../core/ui.js';
 import { timeField } from '../../wage/calendar.js';
 import { readTime, short, timeText } from '../../wage/month.js';
-import { cutSay } from '../../wage/words.js';
+import { ageSay, cutSay } from '../../wage/words.js';
 import { CUTS, MAX, WAYS, at, edges, reckon, usualCut } from './model.js';
 import { DAYS, autoSaved, beforeWriting, called, gone, lowText, moneyRow, moveOut, picker, redraw, screen, sinceMonth, tell, tick, won } from './parts.js';
 import { dropBlank, edit, editPerson, month, personOf, store } from './state.js';
@@ -131,6 +131,10 @@ export function person({ id, fresh = false }) {
     change({ cut });
   });
   cuts.classList.add('p-pairs');
+  // 나이로 빠지는 보험. 60세를 고르면 65세가 나오고, 60세를 끄면 둘 다 꺼진다
+  const old = [[60, '만 60세가 넘었습니다', 0], [65, '65세가 넘어서 새로 왔습니다', 60]].map(([age, text, less]) => tick(text, first.age >= age, value => change({ age: value ? age : less })));
+  const olds = h('div.p-ticks', old);
+  const oldSay = h('p.p-say', { role: 'status' });
   const off = [['pension', '국민연금'], ['health', '건강보험'], ['job', '고용보험']].map(([key, text]) => tick(`${text}에 들지 않았습니다`, first.off.includes(key), value => change({ off: value ? [...now().off, key] : now().off.filter(x => x !== key) })));
   const offs = h('div.p-ticks', off);
   const told = moneyRow('신고한 급여', first.told || '', value => change({ told: value }), { placeholder: '비워 두어도 됩니다' });
@@ -170,8 +174,11 @@ export function person({ id, fresh = false }) {
     kids.querySelector('select').value = String(terms.kids);
     cuts.querySelectorAll('input').forEach((input, i) => (input.checked = Object.keys(CUTS)[i] === terms.cut));
     cuts.say(cutSay(terms.cut, isShort));
-    offs.hidden = told.hidden = terms.cut !== 'all' && terms.cut !== 'job';
-    off.slice(0, 2).forEach(x => (x.hidden = terms.cut !== 'all'));
+    offs.hidden = olds.hidden = oldSay.hidden = terms.cut !== 'all' && terms.cut !== 'job';
+    old.forEach((x, i) => (x.querySelector('input').checked = terms.age >= [60, 65][i]));
+    old[1].hidden = terms.age < 60;
+    oldSay.replaceChildren(...terms.age ? [`${ageSay(terms.age, terms.cut)} `, h('a', { href: '/guide/insurance-over-60' }, '나이마다 떼는 보험')] : []);
+    off.slice(0, 2).forEach((x, i) => (x.hidden = terms.cut !== 'all' || (i === 0 && terms.age >= 60)));
     told.hidden = terms.cut !== 'all';
     told.say(`공단에 신고한 한 달 급여입니다. 비워 두면 ${terms.way === 'hour' && total(terms.hours) ? `한 달 평균인 ${won(all.usual)}` : terms.way === 'month' ? '월급' : '그달 급여'}으로 계산합니다.`);
     family.hidden = kids.hidden = terms.cut === 'free' || terms.cut === 'none';
@@ -184,11 +191,11 @@ export function person({ id, fresh = false }) {
     autoSaved(),
     h('div.block', name),
     h('div.block', ask, ways, wages.hour, wages.month, week.box, h('div.p-ticks', packed), low),
-    h('div.block', cuts),
+    h('div.block', cuts, olds, oldSay),
     h('details.p-fold', { open: Boolean(some) }, h('summary', '식대, 가족 수, 신고한 급여'), h('div.block', meal, family, kids, told, offs)),
     h('div.block', field('은행과 계좌', longInput(one.bank, { maxLength: MAX.bank, placeholder: '예: 가나은행 000-0000-0000 이하늘', oninput: ({ target }) => editPerson(id, { bank: target.value.trim() }) }), { hint: '이체할 때 눌러서 복사합니다. 비워 두어도 됩니다.' })),
     h('details.p-fold', { open: Boolean(one.first || one.last) }, h('summary', '처음 나온 날, 마지막 날'), h('div.block', from.row, from.wipe, to.row, to.wipe), left),
-    !fresh && button('button.btn.del', '이분을 지우기', () => remove(personOf(id))),
+    !fresh && button('button.btn.line.del', '이분을 지우기', () => remove(personOf(id))),
     !fresh && h('p.small', '그만둔 분은 지우지 말고 마지막 날을 적어 두세요. 급여대장은 3년 동안 두어야 합니다.'),
     h('div.dock', button('button.btn', fresh ? '다음: 달력 보기' : '달력으로', () => {
       if (!personOf(id).name) {

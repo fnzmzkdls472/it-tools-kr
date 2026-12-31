@@ -29,6 +29,7 @@ import weekly from './guide/weekly-holiday-pay.mjs';
 import filing from './guide/withholding-tax-return.mjs';
 import statement from './guide/monthly-wage-statement.mjs';
 import monthly from './guide/part-time-monthly-pay.mjs';
+import over from './guide/insurance-over-60.mjs';
 import under from './guide/under-five-employees.mjs';
 import seollal from './guide/holiday-pay-seollal.mjs';
 import risk from './guide/risk-assessment-for-small-business.mjs';
@@ -76,6 +77,7 @@ export const GUIDES = [
   { ...filing, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-tax' },
   { ...weekly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-weekly' }, // 여기부터 넷은 파는 급여 엑셀(/excel/staff-pay)로 이어지는 급여 글. 셈은 wage/pay.mjs 에 모아 두었다. 해마다 12월에 시급과 요율을 고친다
   { ...monthly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-month' },
+  { ...over, date: '2026-12-31', files: ['payroll'], og: 'wage-age' }, // 요율은 wage/rates.js 에서 나온다. 국민연금 기여금이 오르는 해마다(1월) 다시 읽는다
   { ...under, date: '2026-12-29', changed: '2026-12-30', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
   { ...seollal, date: '2026-12-29', changed: '2026-12-30', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
   { ...payslip, date: '2026-12-26', changed: '2026-12-30', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다

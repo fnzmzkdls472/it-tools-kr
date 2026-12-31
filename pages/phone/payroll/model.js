@@ -2,7 +2,7 @@
 import { isDay, moveDay, moveMonth } from '../core/day.js';
 import { newId } from '../core/id.js';
 import { average, count, earn, earnMonthly, fullHours, hourly, leastWage, restOf } from '../../wage/month.js';
-import { cuts } from '../../wage/rates.js';
+import { AGES, cuts } from '../../wage/rates.js';
 import { FREE_MEAL } from '../../wage/words.js';
 import { differ, tens, yearTax } from '../../calc/settle-calc.js';
 import { FIRST, LAST, MANY } from './range.js';
@@ -36,9 +36,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const empty = () => ({ shop: '', foot: true, open: '', payday: { next: true, day: 10 }, rules: [{ from: FIRST, five: false, split: 6 }], aside: [], people: [], months: {}, half: false, reported: {}, asked: {} });
 
 // 한 분과 정한 것. pay 는 시급이나 월급, hours 는 월요일부터 일요일까지 정한 시간(분), packed 는 시급에 주휴수당이 들어 있는지
-// cut 은 무엇을 떼는지, off 는 들지 않은 보험, told 는 공단에 신고한 한 달 급여(0 이면 셈한 평균), meal 은 달마다 주는 식대
+// cut 은 무엇을 떼는지, off 는 들지 않은 보험, age 는 나이로 빠지는 보험(wage/rates.js 의 AGES), told 는 공단에 신고한 한 달 급여(0 이면 셈한 평균), meal 은 달마다 주는 식대
 export const newPerson = values => ({ id: newId(), name: '', first: '', last: '', bank: '', plan: '', clock: '', marks: {}, gives: {}, own: {}, terms: [], quit: {}, ...values });
-export const newTerms = month => ({ from: month, way: 'hour', pay: leastWage(month), hours: [0, 0, 0, 0, 0, 0, 0], packed: false, cut: 'all', off: [], told: 0, family: 1, kids: 0, meal: 0 });
+export const newTerms = month => ({ from: month, way: 'hour', pay: leastWage(month), hours: [0, 0, 0, 0, 0, 0, 0], packed: false, cut: 'all', off: [], age: 0, told: 0, family: 1, kids: 0, meal: 0 });
 
 // 한 분의 한 달에만 있는 것. night 는 밤에 일한 분, planned 는 근무표나 출퇴근 기록에서 옮긴 것(night 와 다르면 손으로 고친 것이다), sum 은 금액을 직접 적는 분의 급여
 // more 와 less 는 이달에만 더 주거나 뺄 돈 [{ what, won }], fix 는 고지서 금액으로 고친 것 { pension: 금액 }
@@ -94,7 +94,7 @@ export function paydayOf({ payday: { next, day }, months }, month) {
 // 돌려주는 모양은 wage/words.js 와 wage/calendar.js 가 받는 것이다
 export function reckon(data, person, month, but = {}) {
   const { first, last, marks, gives } = { ...person, ...but };
-  const { way, pay: wage, hours, packed: inside, cut: kind, off, told: said, family, kids, meal: monthly } = at(person.terms, month);
+  const { way, pay: wage, hours, packed: inside, cut: kind, off, age, told: said, family, kids, meal: monthly } = at(person.terms, month);
   const { five, split } = at(data.rules, month);
   const { night: dark, sum, more: plus, less: minus, fix: typed } = { ...entryOf(data, person.id, month), ...but };
   const salary = way === 'month';
@@ -122,7 +122,7 @@ export function reckon(data, person, month, but = {}) {
   const payday = paydayOf(data, month);
   const rate = payday < '2027-01-01' ? 3 : 2; // 프리랜서의 세율은 돈을 주는 날로 갈린다
   const year = Number(month.slice(0, 4));
-  const out = cuts({ year, month, kind, off: late ? [...off, 'pension', 'health'] : off, told, paid: taxed, total: gross, family, kids, percent: rate });
+  const out = cuts({ year, month, kind, off: late ? [...off, 'pension', 'health'] : off, age, told, paid: taxed, total: gross, family, kids, percent: rate });
   const fix = Object.fromEntries(Object.entries(typed).filter(([key]) => takesOf(kind).includes(key))); // 떼지 않기로 바꾼 것은 전에 적은 금액도 쓰지 않는다
   const gap = key => (key in fix ? fix[key] - out[key] : 0);
   const [boss, all] = [['pension', 'health', 'care'], Object.keys(LINES)].map(keys => total(keys.map(gap)));
@@ -152,6 +152,7 @@ export function reckon(data, person, month, but = {}) {
     kind,
     late,
     rate,
+    age,
     family,
     out,
     fix,
@@ -301,6 +302,7 @@ export function clean(raw) {
     packed: x.packed === true,
     cut: x.cut in CUTS ? x.cut : 'all',
     off: ['pension', 'health', 'job'].filter(key => Array.isArray(x.off) && x.off.includes(key)),
+    age: AGES.includes(x.age) ? x.age : 0,
     told: amount(x.told),
     family: Math.min(11, Math.max(1, amount(x.family))),
     kids: Math.min(10, amount(x.kids)),

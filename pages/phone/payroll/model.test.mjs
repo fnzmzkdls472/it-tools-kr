@@ -42,6 +42,25 @@ describe('시급인 분의 한 달', () => {
     expect(month({}, one, {}, '2027-02').out.pension).toBe(41800);
   });
 
+  it('나이로 빠지는 보험은 떼지 않고, 까닭을 적는다. 고지서에서 옮겨 적은 금액이 있으면 그것을 쓴다', () => {
+    const how = now => linesOf(now).filter(([, , won, all]) => !all && won <= 0).map(([name, text, won]) => [name, won, text]);
+    const [sixty, late] = [60, 65].map(age => month({}, person('정바다', { age })));
+    expect([sixty.net, sixty.out.boss, late.net, late.out.boss]).toEqual([856000 - 42820, 44960, 856000 - 34260, 36400]);
+    expect(how(sixty)).toEqual([
+      ['국민연금', 0, '만 60세가 넘은 분에게서는 떼지 않습니다'],
+      ['건강보험', -30080, '신고한 급여의 3.595%'],
+      ['장기요양보험', -4180, '건강보험료의 13.9%'],
+      ['고용보험', -8560, '이달 급여의 1%'],
+      ['소득세', 0, '이 급여에서는 떼지 않습니다'],
+    ]);
+    expect(how(late).map(([name, won]) => [name, won])).toEqual([['국민연금', 0], ['건강보험', -30080], ['장기요양보험', -4180], ['고용보험', 0], ['소득세', 0]]);
+    expect(slipOf(late, { name: '정바다', shop: '', payday: '' }).cut).toEqual([['건강보험', 30080], ['장기요양보험', 4180]]); // 명세서에는 뗀 것만 적는다
+    expect(how(month({}, person('정바다', { age: 60 }, { first: '2027-01-12' })))[1]).toEqual(['건강보험', 0, '1일이 지나서 처음 나온 달에는 떼지 않습니다']);
+    expect(how(month({ fix: { pension: 41800 } }, person('정바다', { age: 60 })))[0]).toEqual(['국민연금', -41800, '고지서 금액으로 고친 것']);
+    expect(month({}, person('정바다', { age: 65, cut: 'job' })).out).toMatchObject({ sum: 0, boss: 2140 });
+    expect(month({}, person('정바다', { age: 65, cut: 'free' })).out).toEqual(month({}, person('정바다', { cut: 'free' })).out);
+  });
+
   it('밤에 일한 시간은 5명 이상일 때만, 그달에 일한 시간까지만 센다', () => {
     expect(month({ night: 120 }).items.map(x => x.key)).toEqual(['base', 'rest']);
     expect(month({ night: 120 }, undefined, { rules: five }).items.pop()).toMatchObject({ key: 'night', won: 10700 });
@@ -312,7 +331,7 @@ describe('적고 지우기, 읽어 오기', () => {
   });
 
   it('적은 것을 저장했다가 읽으면 그대로다', () => {
-    const data = shop([person('정바다', { off: ['health'], told: 900000, kids: 2, family: 4, meal: 100000, packed: true }, { first: '2026-12-01', last: '2027-05-31', bank: '가나은행 000-0000', marks: { '2027-01-05': { kind: 'work', minutes: 270 }, '2027-01-07': { kind: 'off' } }, gives: { '2027-01-10': false } })], { foot: false, open: '2027-01-03', payday: { next: false, day: 31 }, rules: [...five, { from: '2027-03', five: false, split: 5 }] });
+    const data = shop([person('정바다', { off: ['health'], age: 60, told: 900000, kids: 2, family: 4, meal: 100000, packed: true }, { first: '2026-12-01', last: '2027-05-31', bank: '가나은행 000-0000', marks: { '2027-01-05': { kind: 'work', minutes: 270 }, '2027-01-07': { kind: 'off' } }, gives: { '2027-01-10': false } })], { foot: false, open: '2027-01-03', payday: { next: false, day: 31 }, rules: [...five, { from: '2027-03', five: false, split: 5 }] });
     data.people[0].terms = since(data.people[0].terms, '2027-02', { pay: 11000 });
     data.months['2027-01'] = { payday: '2027-02-05', who: {} };
     setEntry(data, '정바다', '2027-01', { night: 30, more: [{ what: '상여', won: 5 }], less: [{ what: '', won: 7 }], fix: { tax: 0, health: 31000 }, sent: { at: '2027-02-04', won: 1, saved: true }, paid: { at: '2027-02-05', won: -3 } });
@@ -379,7 +398,8 @@ describe('적고 지우기, 읽어 오기', () => {
     expect(data.people[0]).toMatchObject({ first: '', last: '', bank: '', marks: { '2027-01-06': { kind: 'gone' } }, gives: {} });
     expect(data.people[0].terms.map(x => [x.from, x.pay, x.way, x.cut])).toEqual([['2027-01', 10700, 'hour', 'all'], ['2027-02', 11000, 'hour', 'all']]);
     expect(data.months).toEqual({ '2027-01': { payday: '', who: { b: { more: [{ what: '', won: 30 }] } } } });
-    expect(clean({ people: [{ id: 'b', name: '박구름', terms: [{ hours: [60, 5000, 'x'], off: ['tax', 'job'], family: 40, kids: 0.2 }] }] }).people[0].terms[0]).toMatchObject({ from: '2026-12', hours: [60, 0, 0, 0, 0, 0, 0], off: ['job'], family: 11, kids: 0 });
+    expect(clean({ people: [{ id: 'b', name: '박구름', terms: [{ hours: [60, 5000, 'x'], off: ['tax', 'job'], family: 40, kids: 0.2 }] }] }).people[0].terms[0]).toMatchObject({ from: '2026-12', hours: [60, 0, 0, 0, 0, 0, 0], off: ['job'], age: 0, family: 11, kids: 0 });
+    expect([60, 65, 61, '60', null].map(age => clean({ people: [{ id: 'b', name: '박구름', terms: [{ age }] }] }).people[0].terms[0].age)).toEqual([60, 65, 0, 0, 0]);
   });
 });
 

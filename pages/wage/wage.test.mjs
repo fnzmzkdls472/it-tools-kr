@@ -12,6 +12,7 @@ import { BUSINESS, SHELF } from '../config.mjs';
 import { guidePath, story } from '../guide.mjs';
 import { GUIDES } from '../guides.mjs';
 import * as seollal from '../guide/holiday-pay-seollal.mjs';
+import * as over from '../guide/insurance-over-60.mjs';
 import * as monthly from '../guide/part-time-monthly-pay.mjs';
 import * as under from '../guide/under-five-employees.mjs';
 import * as weekly from '../guide/weekly-holiday-pay.mjs';
@@ -20,6 +21,8 @@ import { DRAWN, LAST, RATES, WAGE, YEAR, cuts, monthPay, restPay } from './pay.m
 
 const FOUR = [['주휴수당', weekly], ['알바 월급', monthly], ['5명 미만', under], ['설날', seollal]].map(([name, m]) => [name, guidePath(m.default), m]);
 const [WEEKLY, MONTHLY, UNDER, SEOLLAL] = FOUR.map(x => x[1]);
+const OVER = guidePath(over.default); // 나중에 더한 글: 60세, 65세가 넘은 직원
+const ALL = [...FOUR, ['60세가 넘은 직원', OVER, over]];
 const written = text => text.replaceAll('\u00A0', ' ').replaceAll('\u2060', '').trim();
 const formulas = m => Object.entries(m).filter(([, x]) => typeof x === 'string' && x.startsWith('='));
 const count = (all, bit) => all.split(bit).length - 1;
@@ -175,6 +178,42 @@ describe('5명이 안 되는 가게 글', () => {
   });
 });
 
+describe('60세, 65세가 넘은 직원 글', () => {
+  it('금액이 정수로 다시 셈한 것과 같다', () => {
+    const [pay, tax] = [over.PAY, 29160]; // 간이세액표에서 2,300천 원의 가족 1명 칸을 손으로 옮긴 것
+    const all = kept(pay, pay, tax);
+    const pension = down(pay, 5000);
+    const rows = [all, { sum: all.sum - pension, boss: all.boss - pension }, { sum: all.sum - pension - down(pay, 1000), boss: all.boss - pension - down(pay, 1000) }];
+    expect(rows.map(x => x.sum)).toEqual([264240, 149240, 126240]);
+    expect(tables(OVER, 'money')).toEqual([rows.map((x, i) => [['60세가 되는 달까지', '60세가 넘은 분', '65세가 넘어서 새로 온 분'][i], krw(x.sum), krw(pay - x.sum), krw(x.boss)])]);
+    [`국민연금 ${krw(pension)}을 떼지 않으니`, `보험료도 ${krw(pension)}이 줄어듭니다`, `월급이 230만 원이면 ${krw(down(pay, 250))}입니다`].forEach(x => expect(read(OVER)).toContain(x));
+  });
+
+  it('60세가 되는 달의 보기: 다음 날 빠지고, 그 달까지 떼고, 다음 달 15일까지 신고한다', () => {
+    const born = '1967-03-15';
+    const birthday = `${Number(born.slice(0, 4)) + 60}${born.slice(4)}`;
+    const say = day => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일`;
+    const out = new Date((stamp(birthday) + 1) * 86400000).toISOString().slice(0, 10);
+    const due = `${birthday.slice(0, 5)}${String(Number(birthday.slice(5, 7)) + 1).padStart(2, '0')}-15`;
+    expect(written(open(OVER).querySelector('#sixty ~ figure th').textContent)).toBe('1967년 3월 15일에 태어난 분');
+    expect(tables(OVER, 'sixty')).toEqual([[['만 60세가 되는 날', `2027년 ${say(birthday)}`], ['국민연금에서 빠지는 날', say(out)], ['마지막으로 떼는 급여', '3월에 일한 급여'], ['사장님이 상실 신고를 하는 날', `${say(due)}까지`]]]);
+    expect(over.BORN).toEqual({ sixty: 1967, late: 1962 });
+    expect(read(OVER)).toContain('2027년에 만 60세가 되는 분은 1967년에, 만 65세가 되는 분은 1962년에 태어난 분입니다');
+  });
+
+  it('요율 표가 다른 글과 같고, 확인하지 못한 것은 물어볼 곳을 적는다', () => {
+    const [rows] = tables(OVER, 'table');
+    expect(rows.map(x => x[0])).toEqual([`국민연금 ${RATES.pension}%`, `건강보험 ${RATES.health}%`, `장기요양보험(건강보험료의 ${RATES.care}%)`, `고용보험 ${RATES.job}%`]);
+    expect(rows.map(x => x.slice(1))).toEqual([['떼지 않음', '떼지 않음'], ['그대로', '그대로'], ['그대로', '그대로'], ['그대로', '떼지 않음']]);
+    expect(read(OVER)).toContain('어떻게 하는지는 국민연금공단(국번 없이 1355)에 물어보세요');
+    expect(read(OVER)).not.toMatch(/저절로 (?:처리|신고|상실)|신고하지 않아도|신고 안 해도/);
+  });
+
+  it('계산기, 급여대장, 다른 글에서 이리로 온다', () => {
+    ['/calc/part-time-pay', '/phone/payroll', MONTHLY, '/excel/staff-pay'].forEach(x => expect(open(x).querySelector(`main a[href="${OVER}"]`), x).toBeTruthy());
+  });
+});
+
 describe('설날 글', () => {
   it('날짜와 요일이 달력과 같다', () => {
     const names = Object.keys(HOLIDAYS).filter(x => x.startsWith(`${YEAR}-02`));
@@ -198,7 +237,7 @@ describe('설날 글', () => {
   });
 });
 
-describe.each(FOUR)('%s 글', (_, path, m) => {
+describe.each(ALL)('%s 글', (_, path, m) => {
   it('식은 엑셀이 식으로 읽고, 2007에도 있는 함수만 쓴다', () => {
     const codes = [...open(path).querySelectorAll('main code')].map(x => written(x.textContent));
     expect(codes.sort()).toEqual(formulas(m).map(([, text]) => text).sort()); // 글에 있는 식과 내보낸 식이 같다
@@ -233,7 +272,7 @@ describe.each(FOUR)('%s 글', (_, path, m) => {
     [...open(path).querySelectorAll('main a[href^="http"]')].forEach(a => expect(a.href).toMatch(/^https:\/\/(?:www\.law\.go\.kr\/|www\.moel\.go\.kr\/|www\.sidae\.com\/|www\.hankyung\.com\/)/));
   });
 
-  it('넷이 서로 이어진다', () => {
+  it('급여 글끼리 서로 이어진다', () => {
     const others = FOUR.map(x => x[1]).filter(x => x !== path);
     const text = [...open(path).querySelectorAll('main .text a')].map(a => a.getAttribute('href').split('#')[0]);
     expect(others.filter(x => text.includes(x)).length).toBeGreaterThanOrEqual(1);
@@ -261,7 +300,7 @@ describe('갈리는 것과 찾지 못한 것', () => {
 });
 
 describe('표 그림', () => {
-  it.each([...FOUR.map(x => x[1]), '/guide/january-2027-changes'])('%s 에 한 장 있고, 그림 설명의 수가 모두 글에 있다', (path) => {
+  it.each([...ALL.map(x => x[1]), '/guide/january-2027-changes'])('%s 에 한 장 있고, 그림 설명의 수가 모두 글에 있다', (path) => {
     const drawn = [...open(path).querySelectorAll('main article figure.seen img')];
     expect(drawn).toHaveLength(1);
     const [file] = drawn[0].getAttribute('src').slice(2).split('?');

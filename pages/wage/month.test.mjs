@@ -86,6 +86,17 @@ describe('요율', () => {
     expect(at('none')).toMatchObject({ sum: 0, boss: 0 });
     expect(cuts({ year: 2026, told: 1000000, paid: 1000000 })).toMatchObject({ pension: 47500, health: 35950, care: 4720, job: 9000, boss: 47500 + 35950 + 4720 + 11500 });
   });
+
+  it('만 60세가 넘으면 국민연금이 없고, 65세가 넘어서 새로 온 분은 고용보험도 사장님의 고용안정 몫만 있다', () => {
+    const at = (age, more) => cuts({ year: 2027, age, told: 836893, paid: 856000, ...more });
+    expect(at(60)).toEqual({ pension: 0, health: 30080, care: 4180, job: 8560, tax: 0, local: 0, sum: 42820, boss: 30080 + 4180 + 10700 });
+    expect(at(65)).toEqual({ pension: 0, health: 30080, care: 4180, job: 0, tax: 0, local: 0, sum: 34260, boss: 30080 + 4180 + 2140 }); // 856,000원의 0.25%
+    expect([at(60, { kind: 'job' }), at(65, { kind: 'job' })]).toMatchObject([{ sum: 8560, boss: 10700 }, { sum: 0, boss: 2140 }]);
+    expect(at(65, { off: ['job'] }).boss).toBe(34260);
+    expect(cuts({ year: 2026, age: 65, told: 1000000, paid: 1000000 })).toMatchObject({ pension: 0, job: 0, boss: 35950 + 4720 + 2500 });
+    ['free', 'none'].forEach(kind => expect(at(65, { kind })).toEqual(at(0, { kind })));
+    Object.values(YEARS).forEach(({ job: [a, b], boss: [c, d], steady: [e, f] }) => expect(c / d - e / f).toBeCloseTo(a / b, 10)); // 나머지는 직원과 같은 금액이다
+  });
 });
 
 describe('한 달 평균', () => {

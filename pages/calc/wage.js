@@ -7,7 +7,7 @@ import { fileOf, oneOf, picturesOf } from '../payslip/make.js';
 import { calendar, timeField } from '../wage/calendar.js';
 import { average, count, earn, leastWage, readTime, timeText } from '../wage/month.js';
 import { cuts } from '../wage/rates.js';
-import { FREE_MEAL, cutSay, letterOf, linesOf, lowWage, monthOf, nameOf, slipOf, won } from '../wage/words.js';
+import { FREE_MEAL, ageSay, cutSay, letterOf, linesOf, lowWage, monthOf, nameOf, slipOf, won } from '../wage/words.js';
 import { $, closeOnEnter, emptyDay, keepChoices, moneyField, today } from './shared.js';
 
 const [FIRST, LAST] = ['2026-12', '2027-12']; // 요율과 공휴일이 들어 있는 달
@@ -59,6 +59,9 @@ function readWeek() {
   return wrong;
 }
 
+// 나이로 빠지는 보험(wage/rates.js 의 AGES)
+const ageNow = () => ($('over60').checked ? ($('over65').checked ? 65 : 60) : 0);
+
 // ---- 셈
 let typed; // 금액 칸에 적힌 것. 읽을 때마다 칸 아래의 말이 바뀌어서 한 번에 한 번만 읽는다
 // 지금 적힌 것으로 한 달을 셈한다. but 에는 다르게 해 볼 것(고친 날이나 처음 나온 날)을 적는다
@@ -80,10 +83,11 @@ function reckon(but) {
   const kind = CUTS.find(id => $(id).checked);
   const late = first > `${month}-01`; // 1일 뒤에 처음 나온 달에는 국민연금과 건강보험을 떼지 않는다
   const off = ['pension', 'health', 'job'].filter(x => $(`no-${x}`).checked || (late && x !== 'job'));
+  const age = ageNow();
   const rate = month === FIRST && $('early').checked ? 3 : 2; // 프리랜서의 세율은 돈을 주는 날로 갈린다
   const [family, kids] = [Number($('family').value) || 1, Number($('kids').value)]; // 첫 줄은 빈 값이다
-  const out = cuts({ year, month, kind, off, told, paid: taxed, total: gross, family, kids, percent: rate });
-  return { month, year, wage, five, packed, who, sums, night, items, meal, plus, minus, pay, gross, taxed, usual, told, kind, late, rate, family, out, net: gross - out.sum - minus };
+  const out = cuts({ year, month, kind, off, age, told, paid: taxed, total: gross, family, kids, percent: rate });
+  return { month, year, wage, five, packed, who, sums, night, items, meal, plus, minus, pay, gross, taxed, usual, told, kind, late, rate, age, family, out, net: gross - out.sum - minus };
 }
 
 // ---- 달력
@@ -233,6 +237,11 @@ function run() {
   $('each').hidden = !$('vary').checked;
   WEEK.forEach(k => $(`h${k}`).parentNode.classList.toggle('rest', !$(`on${k}`).checked));
   $('cut-say').textContent = cutSay(kind, isShort);
+  const taken = kind === 'all' || kind === 'job';
+  $('over60-ask').hidden = $('old-say').hidden = !taken;
+  $('over65-ask').hidden = !taken || !now.age;
+  $('old-say').textContent = ageSay(now.age, kind) ?? '';
+  $('no-pension').parentNode.hidden = now.age > 0; // 이미 빠졌다
   $('early-ask').hidden = kind !== 'free' || month !== FIRST;
   $('free').nextSibling.textContent = `프리랜서 ${rate}.${rate}%`;
   $('night-field').hidden = !five;
@@ -336,7 +345,10 @@ CUTS.forEach(id => $(id).addEventListener('change', () => {
 // 가족 수에는 본인과 자녀가 들어 있다. 하나를 고르면 다른 하나를 맞춘다
 $('family').addEventListener('change', () => ($('kids').value = Math.min($('kids').value, $('family').value - 1) || ''));
 $('kids').addEventListener('change', () => ($('family').value = Math.max($('family').value, Number($('kids').value) + 1)));
-['early', 'few', 'five', 'packed', 'by6', 'by5', 'no-pension', 'no-health', 'no-job', 'family', 'kids'].forEach(id => $(id).addEventListener('change', () => {
+['early', 'few', 'five', 'packed', 'by6', 'by5', 'over60', 'over65', 'no-pension', 'no-health', 'no-job', 'family', 'kids'].forEach(id => $(id).addEventListener('change', () => {
+  if (!$('over60').checked) {
+    $('over65').checked = false;
+  }
   run();
   refill();
 }));
@@ -349,7 +361,7 @@ $('anew').addEventListener('click', () => {
   quietly(() => {
     Object.assign(state, { marks: {}, gives: {}, first: '', last: '', cut: '', often: 0 });
     ['night', 'told', 'meal', 'plus', 'minus', 'name'].forEach(id => fill($(id), ''));
-    ['no-pension', 'no-health', 'no-job'].forEach(id => ($(id).checked = false));
+    ['over60', 'over65', 'no-pension', 'no-health', 'no-job'].forEach(id => ($(id).checked = false));
     ['family', 'kids'].forEach(id => ($(id).value = ''));
   });
   $('emptied').hidden = false;
@@ -365,7 +377,7 @@ $('undo').addEventListener('click', () => {
 function handed() {
   const { month, first, last, marks, gives, payday } = state;
   const { wage, five, packed, kind, who, night, meal, plus, minus, rate, family } = now;
-  const terms = { from: month, way: 'hour', pay: wage, hours: who.hours, packed, cut: kind, off: ['pension', 'health', 'job'].filter(x => $(`no-${x}`).checked), told: typed.told.own ? typed.told.amount : 0, family, kids: Number($('kids').value), meal };
+  const terms = { from: month, way: 'hour', pay: wage, hours: who.hours, packed, cut: kind, off: ['pension', 'health', 'job'].filter(x => $(`no-${x}`).checked), age: ageNow(), told: typed.told.own ? typed.told.amount : 0, family, kids: Number($('kids').value), meal };
   return {
     month,
     person: { name: nameNow(), first, last, marks, gives, terms: [terms] },

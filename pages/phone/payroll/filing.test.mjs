@@ -294,6 +294,12 @@ describe('4대보험', () => {
     expect([a.key, a.due, a.into]).toEqual(['came:이하늘', '2027-02-10', ['health', 'job']]); // 2월 8일은 설 연휴다
   });
 
+  it('만 60세가 넘은 분은 국민연금이 빠지고, 65세가 넘어서 새로 온 분도 고용보험은 신고한다', () => {
+    const [a, b, c] = list([60, 65].map(age => one(`${age}세`, { age }, { first: '2027-01-12' })).concat(one('짧게', { age: 65, cut: 'job' }, { first: '2027-01-12' })));
+    expect([a, b, c].map(x => [x.key, x.age, x.into])).toEqual([['came:60세', 60, ['health', 'job']], ['came:65세', 65, ['health', 'job']], ['came:짧게', 65, ['job']]]);
+    expect(list([one('60세', { age: 60 }, { last: '2027-01-31' })])[0].into).toEqual(['health', 'job']);
+  });
+
   it('전부터 다닌 분, 떼지 않는 분, 프리랜서는 나오지 않는다', () => {
     expect(list([one('김보기', {}, { first: '2025-03-01' }), one('이하늘', { cut: 'none' }, { first: '2027-01-12' }), one('최나무', { cut: 'free' }, { first: '2027-01-12', last: '2027-01-30' })])).toEqual([]);
   });

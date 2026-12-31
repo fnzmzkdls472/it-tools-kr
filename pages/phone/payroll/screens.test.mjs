@@ -180,6 +180,38 @@ describe('직원 적기', () => {
     expect(people()[0].terms[0]).toMatchObject({ cut: 'all', hours: hours(0, 0, 0, 0, 0, 5, 5) });
   });
 
+  it('만 60세가 넘은 분과 65세가 넘어서 새로 온 분을 고르면 떼는 보험이 바뀐다', async () => {
+    const [OLD, NEW] = ['만 60세가 넘었습니다', '65세가 넘어서 새로 왔습니다'];
+    const guide = () => document.querySelector('#app a[href="/guide/insurance-over-60"]');
+    await start([one('정바다', { from: '2026-12' })]);
+    await tap('정바다', '약속 고치기', '식대, 가족 수, 신고한 급여');
+    expect(buttons().map(words)).toContain('국민연금에 들지 않았습니다');
+    expect([buttons().map(words).includes(NEW), guide()]).toEqual([false, null]);
+    await tap(OLD);
+    expect(people()[0].terms.map(x => [x.from, x.age])).toEqual([['2026-12', 0], ['2027-01', 60]]); // 지난달은 그대로다
+    expect(text()).toContain('국민연금을 떼지 않습니다. 60세가 되는 달까지는 떼고, 그다음 달부터입니다. 나이마다 떼는 보험');
+    expect(buttons().map(words)).not.toContain('국민연금에 들지 않았습니다'); // 이미 빠졌다
+    await tap(NEW);
+    expect(people()[0].terms[1].age).toBe(65);
+    expect(text()).toContain('국민연금과 고용보험료를 떼지 않습니다. 고용보험료는 사장님만 0.25%를 냅니다.');
+    await tap('고용보험과 세금');
+    expect(text()).toContain('고용보험료를 떼지 않습니다. 고용보험료는 사장님만');
+    await tap(NEW);
+    expect([people()[0].terms[1].age, text().includes('고용보험료는 그대로 뗍니다.')]).toEqual([60, true]);
+    await tap('프리랜서');
+    expect([buttons().map(words).includes(OLD), guide()?.closest('[hidden]') !== null]).toEqual([false, true]);
+    await tap('4대보험과 세금', NEW, OLD); // 60세를 끄면 둘 다 꺼진다
+    expect(people()[0].terms.map(x => [x.from, x.age])).toEqual([['2026-12', 0]]);
+    expect([buttons().map(words).includes(NEW), guide()]).toEqual([false, null]);
+    await tap(OLD);
+    expect([...document.querySelectorAll('label.yes')].filter(seen).filter(x => x.querySelector('input').checked).map(words)).toEqual([OLD]);
+    expect(buttons().find(x => words(x) === '이분을 지우기').className).toBe('btn line del'); // 흰 바탕에 빨간 글
+    await tap('달력으로');
+    expect(net()).toBe('813,180원'); // 856,000 - 30,080 - 4,180 - 8,560
+    expect(text()).toContain('화·목·토 5시간, 4대보험과 세금, 60세 넘음');
+    expect(text()).toContain('사장님이 낼 보험료 44,960원');
+  });
+
   it('요일마다 다른 시간을 적고, 도로 끄면 하루 시간 하나로 돌아온다', async () => {
     await tap('직원 적기');
     await tap('월', '화');
@@ -1163,6 +1195,18 @@ describe('신고할 때 적을 것', () => {
     expect(await guides('간이지급명세서 (근로소득)')).toEqual([['적는 법 자세히 보기', '/guide/monthly-wage-statement']]);
     expect(await guides('간이지급명세서 (사업소득)')).toEqual([['적는 법 자세히 보기', '/guide/monthly-wage-statement#what']]);
     expect(await guides('4대보험 취득 신고')).toEqual([]); // 아직 쓴 글이 없다
+  });
+
+  it('나이로 빠지는 보험은 취득 신고에서도 빼고 까닭을 적는다', async () => {
+    const say = async (age) => {
+      await open({}, [one('정바다', { age }, { first: '2027-01-25' })]);
+      await tap('4대보험 취득 신고');
+      return [rows().find(([name]) => name === '드는 보험')[1], ...['만 60세가 넘은 분이라 국민연금은 뺐습니다.', '65세가 넘어서 새로 온 분도 고용보험 신고는 합니다. 실업급여만 빠집니다.'].map(x => text().includes(x))];
+    };
+    expect(await say(0)).toEqual(['국민연금, 건강보험, 고용보험, 산재보험', false, false]);
+    expect(await say(60)).toEqual(['건강보험, 고용보험, 산재보험', true, false]);
+    expect(await say(65)).toEqual(['건강보험, 고용보험, 산재보험', true, true]);
+    expect(document.querySelector('#app a[href="/guide/insurance-over-60"]').textContent).toBe('나이마다 드는 보험');
   });
 
   it('원천세: 신고서에 적을 차례대로 나오고, 누르면 숫자만 복사된다', async () => {

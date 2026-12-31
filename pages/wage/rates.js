@@ -45,17 +45,22 @@ export function incomeTax(paid, family = 1, kids = 0) {
   return tax < 1000 ? 0 : tax; // 1,000원이 안 되면 떼지 않는다(소득세법 제86조)
 }
 
+// ---- 나이로 빠지는 보험. 나이는 적지 않고 셋 가운데 하나만 고른다
+// 0: 만 60세가 되는 달까지. 60: 그다음 달부터. 60세가 된 다음 날 국민연금 가입자격을 잃고, 보험료는 그 전날이 든 달까지 낸다(국민연금법 제8조, 제12조, 제17조)
+// 65: 65세가 넘어서 새로 온 분. 실업급여 보험료를 내지 않아서 직원 몫이 없고, 사장님은 고용안정 몫만 낸다(고용보험법 제10조, 보험료징수법 제13조). 65세 전부터 고용보험에 든 채 이어서 다니면 60이다
+export const AGES = [0, 60, 65];
+
 // ---- 떼는 돈
-// kind: 'all' 4대보험, 'job' 고용보험만, 'free' 프리랜서, 'none' 떼지 않음. off: 'all' 이어도 들지 않은 보험의 이름들
+// kind: 'all' 4대보험, 'job' 고용보험만, 'free' 프리랜서, 'none' 떼지 않음. off: 'all' 이어도 들지 않은 보험의 이름들, age: 나이로 빠지는 보험(AGES)
 // told: 공단에 신고한 한 달 급여, paid: 그달에 준 급여 가운데 세금이 붙는 것, total: 그달에 준 돈 모두, percent: 프리랜서 소득세의 비율
 // month: 어느 달의 급여인지('2027-01'). 국민연금의 하한과 상한은 7월에 바뀐다. 적지 않으면 그해 12월로 본다
-export function cuts({ year, month = `${year}-12`, kind = 'all', off = [], told, paid, total = paid, family, kids, percent = 2 }) {
+export function cuts({ year, month = `${year}-12`, kind = 'all', off = [], age = 0, told, paid, total = paid, family, kids, percent = 2 }) {
   const rate = YEARS[year];
   const is = name => (kind === 'all' && !off.includes(name)) || (kind === 'job' && name === 'job');
-  const pension = is('pension') && total > 0 ? ten(within(Math.floor(told / 1000) * 1000, pensionAt(month)), rate.pension) : 0;
+  const pension = is('pension') && age < 60 && total > 0 ? ten(within(Math.floor(told / 1000) * 1000, pensionAt(month)), rate.pension) : 0;
   const health = is('health') && total > 0 ? within(ten(told, rate.health), HEALTH[year]) : 0;
   const care = ten(health, rate.care);
-  const job = is('job') ? ten(paid, rate.job) : 0;
+  const job = is('job') && age < 65 ? ten(paid, rate.job) : 0;
   const tax = kind === 'free' ? ten(total, [percent, 100]) : kind === 'none' ? 0 : incomeTax(paid, family, kids);
   const local = ten(tax, [1, 10]);
   return {
@@ -66,6 +71,6 @@ export function cuts({ year, month = `${year}-12`, kind = 'all', off = [], told,
     tax,
     local,
     sum: pension + health + care + job + tax + local,
-    boss: pension + health + care + (is('job') ? ten(paid, rate.boss) : 0), // 산재보험료는 업종마다 달라서 넣지 않는다
+    boss: pension + health + care + (is('job') ? ten(paid, age < 65 ? rate.boss : rate.steady) : 0), // 산재보험료는 업종마다 달라서 넣지 않는다
   };
 }
