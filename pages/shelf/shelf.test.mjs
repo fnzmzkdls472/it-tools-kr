@@ -246,7 +246,9 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'guide/meal-allowance-tax-free.html',
       'guide/monthly-wage-statement.html',
       'guide/part-time-contract.html',
+      'guide/part-time-freelancer-tax.html',
       'guide/part-time-monthly-pay.html',
+      'guide/pay-after-quitting.html',
       'guide/payslips-from-payroll-excel.html',
       'guide/probation-pay.html',
       'guide/seollal-bonus-tax.html',
@@ -267,6 +269,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/menu-cost.html' && html.includes('/excel/menu-cost')).map(([name]) => name).sort();
     expect(near).toEqual([
       'calc/break-even.html',
+      'calc/card-fee.html',
       'calc/delivery-app-fee.html',
       'calc/margin.html',
       'calc/menu-cost.html',

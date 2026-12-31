@@ -31,6 +31,8 @@ import bonus from './guide/seollal-bonus-tax.mjs';
 import owed from './guide/collect-unpaid-invoice.mjs';
 import invoice from './guide/tax-invoice-deadline.mjs';
 import trial from './guide/probation-pay.mjs';
+import fake from './guide/part-time-freelancer-tax.mjs';
+import last from './guide/pay-after-quitting.mjs';
 import plate from './guide/restaurant-food-cost.mjs';
 import amend from './guide/corrected-tax-invoice.mjs';
 import meal from './guide/meal-allowance-tax-free.mjs';
@@ -93,6 +95,8 @@ export const GUIDES = [
   { ...january, date: '2026-12-23', changed: '2027-01-01', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...simple, date: '2026-12-31', changed: '2027-01-01', files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
   { ...support, date: '2027-01-01', files: [], cook: true, og: 'shop-support' }, // 사업마다의 공고가 나오는 1~3월에 날짜와 조건을 고친다. 두루누리도 그때 더한다
+  { ...fake, date: '2027-01-01', files: ['payroll'], og: 'part-time-tax' }, // 급여 엑셀로 이어지는 글. 고용노동부의 새 감독 결과(보통 3월, 7월)가 나오면 숫자를 바꾼다
+  { ...last, date: '2027-01-01', files: ['payroll'], og: 'pay-after-quitting' }, // 급여 엑셀로 이어지는 글
   { ...trial, date: '2027-01-01', files: ['payroll'], og: 'probation-pay' }, // 급여 엑셀로 이어지는 글. 제목의 금액은 해마다 1월에 바뀐다
   { ...plate, date: '2027-01-01', files: ['recipe'], cook: true, og: 'food-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 외식업체 경영실태조사가 3월 말쯤 새로 나오면 숫자를 바꾼다
   { ...invoice, date: '2027-01-01', files: ['sales-purchase', 'statement'], og: 'tax-invoice' }, // 달마다의 마감은 저절로 나온다. 해마다 12월에 8,000만 원과 200원 공제(2027년 말까지)가 바뀌었는지 본다

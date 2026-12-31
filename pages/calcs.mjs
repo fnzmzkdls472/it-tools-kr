@@ -14,6 +14,7 @@ export const CALCS = [
   { path: '/calc/menu-cost', name: '메뉴 원가 계산기 (원가율, 남는 돈)', page: () => import('./calc/menu-cost.mjs').then(m => m.page()) },
   { path: '/calc/break-even', name: '손익분기점 계산기 (한 달에 남는 돈)', page: () => import('./calc/even.mjs').then(m => m.page()) },
   { path: '/calc/margin', name: '마진 계산기 (마진율, 판매가)', page: () => import('./calc/margin.mjs').then(m => m.page()) },
+  { path: '/calc/card-fee', name: '카드 수수료 계산기 (영세·중소 가맹점)', page: () => import('./calc/card.mjs').then(m => m.page()) },
   { path: '/calc/delivery-app-fee', name: '배달앱 수수료 계산기 (배민, 쿠팡이츠)', page: () => import('./calc/app.mjs').then(m => m.page()) },
   { path: '/calc/severance-pay', name: '퇴직금 계산기', page: () => import('./calc/severance.mjs').then(m => m.page()) },
   { path: '/calc/year-end-settlement', name: '중도퇴사 연말정산 계산기', page: () => import('./calc/settlement.mjs').then(m => m.page()) },
