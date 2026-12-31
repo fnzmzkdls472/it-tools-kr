@@ -31,6 +31,8 @@ export const BOOK = ['/phone/payroll', '휴대폰에서 달마다 급여 계산�
 
 // 파는 급여 엑셀(config.mjs 의 SHELF). 파는 동안만 급여 도구 곁에 나온다. 무료인 것들 사이에 있으니 값을 함께 적는다
 export const SOLD = SHELF ? [[SHELF.path, `출퇴근만 적으면 되는 급여 엑셀 (${SHELF.price.toLocaleString('ko-KR')}원)`]] : [];
+// 파는 거래처 장부. 거래처에 서류를 보내는 휴대폰 도구 곁에 나온다
+export const TRADES = TRADE ? [[TRADE.path, `거래처마다 못 받은 돈과 재고까지 보는 장부 엑셀 (${TRADE.price.toLocaleString('ko-KR')}원)`]] : [];
 // 같은 일을 손으로 하는 무료 엑셀(files.mjs 의 key)을 보는 분께 드리는 한 줄
 export function soldNote(keys) {
   if (TRADE && keys.some(key => ['statement', 'stock'].includes(key))) {

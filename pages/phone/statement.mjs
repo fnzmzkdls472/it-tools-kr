@@ -1,4 +1,5 @@
 // 휴대폰 월말 거래명세서 쪽: 검색으로 온 사람이 읽을 글과, 도구가 들어갈 자리
+import { TRADES } from '../excel-tools.mjs';
 import { crumbLd, faq, faqLd, shell } from '../lib.mjs';
 import { own } from './page.mjs';
 
@@ -76,7 +77,7 @@ ${faq(questions)}
 <section class="sec"><div class="wrap">
 ${own() ? `${own()}\n<h3 style="margin:44px 0 8px">컴퓨터에서 쓰시나요?</h3>` : '<h2>컴퓨터에서 쓰시나요?</h2>'}
 <p>컴퓨터가 있으면 엑셀이 더 편합니다. 같은 명세서를 엑셀에서 뽑고 인쇄할 수 있습니다.</p>
-<div class="links" style="grid-template-columns:1fr"><a href="/excel/monthly-statement">월말 거래명세서 엑셀</a><a href="/#files">다른 무료 엑셀</a></div>
+<div class="links" style="grid-template-columns:1fr"><a href="/excel/monthly-statement">월말 거래명세서 엑셀</a><a href="/#files">다른 무료 엑셀</a>${TRADES.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}</div>
 </div></section>
 </div>`,
   })

@@ -95,7 +95,7 @@ const FAQ = [
 
 export function tradeBook(item) {
   return shell({
-    title: '거래처 장부 엑셀, 거래명세서·미수금·재고·매출 매입 한 번에 | too-liz',
+    title: '거래처 관리 장부 엑셀, 미수금·거래명세서·재고·매입매출 한 번에 | too-liz',
     desc: '팔거나 사 온 것을 한 줄씩 적으면 거래명세서, 거래처별 미수금, 재고, 이익이 나오는 납품·도매 가게 엑셀입니다. 매크로가 없습니다. 맛보기 파일을 먼저 열어 보고 정하세요.',
     path: item.path,
     og: 'trade-book',

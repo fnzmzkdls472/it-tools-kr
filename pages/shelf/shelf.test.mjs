@@ -233,7 +233,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('거래처 장부는 거래명세서와 재고 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/trade-book.html' && html.includes('/excel/trade-book')).map(([name]) => name).sort();
-    expect(near).toEqual(['excel/monthly-statement.html', 'excel/stock.html', 'guide/carry-over-unpaid-balance.html', 'guide/how-to-write-delivery-statement.html', 'guide/minimum-stock-level.html', 'guide/vat-one-won-difference.html', 'index.html', 'terms.html']);
+    expect(near).toEqual(['excel/monthly-statement.html', 'excel/stock.html', 'guide/carry-over-unpaid-balance.html', 'guide/how-to-write-delivery-statement.html', 'guide/minimum-stock-level.html', 'guide/vat-one-won-difference.html', 'index.html', 'phone/delivery-receipt.html', 'phone/monthly-statement.html', 'terms.html']);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toContain('19,000원'));
   });
 
