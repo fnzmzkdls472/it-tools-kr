@@ -104,6 +104,7 @@ export const CHANGED = {
   '/calc/vat': '2026-12-31',
   '/calc/daily-wage': '2026-12-31',
   '/calc/car-tax': '2026-12-31',
+  '/calc/late-tax': '2027-01-01',
   '/calc/withholding': '2026-12-30',
   '/calc/annual-leave': '2026-12-30',
   '/calc/part-time-pay': '2026-12-31',
