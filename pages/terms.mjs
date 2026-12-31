@@ -1,8 +1,8 @@
 // 이용약관. 돈을 받고 맡는 일을 열 때만 만들어진다(config.mjs 의 BUSINESS).
 // 기한은 전자상거래법이 정한 것이다. 손님에게 더 불리하게 바꾼 글은 법에 따라 효력이 없다.
-import { BUSINESS, SHELF } from './config.mjs';
+import { BUSINESS, FILES_FROM, ON_SALE, SHELF } from './config.mjs';
 import { crumbLd, esc, mailto, shell } from './lib.mjs';
-import { BACK } from './shelf.mjs';
+import { BACK } from './shelf/parts.mjs';
 
 // 취소할 때 쓰는 글. 주문 확인서에도 같은 것을 넣는다.
 const CANCEL = `주문을 취소합니다.
@@ -58,17 +58,19 @@ const SECTIONS = [
 ];
 
 // 만들어 둔 엑셀 파일을 팔 때의 약속. 파는 파일이 있을 때만 싣는다
-function shelf({ name, path, where }) {
+function shelf() {
+  const names = ON_SALE.map(({ name, path }) => `<a href="${path}">${esc(name)}</a>`).join(', ');
+  const where = esc([...new Set(ON_SALE.map(item => item.where))].join(', '));
   return [
     ['사시는 것', [
-    `이 약속은 <a href="${path}">${esc(name)}</a>처럼 만들어 둔 파일을 사실 때의 것입니다. 결제는 ${esc(where)}에서 합니다. 값에는 부가세가 들어 있고, 한 번만 내십니다.`,
+    `이 약속은 ${names}처럼 만들어 둔 파일을 사실 때의 것입니다. 결제는 ${where}에서 합니다. 값에는 부가세가 들어 있고, 한 번만 내십니다.`,
     '결제하시면 파일을 받는 주소를 바로 드립니다. 파일은 컴퓨터의 엑셀에서 여시면 됩니다.',
-    `${esc(name)}을 사신 분은 <a href="/phone/payroll">휴대폰 급여대장</a>에도 한 달에 20명까지 적으실 수 있습니다. 2027년 12월 급여까지 쓰실 수 있게 열어 둡니다.`,
+    ...(SHELF ? [`${esc(SHELF.name)}을 사신 분은 <a href="/phone/payroll">휴대폰 급여대장</a>에도 한 달에 20명까지 적으실 수 있습니다. 2027년 12월 급여까지 쓰실 수 있게 열어 둡니다.`] : []),
     ]],
     ['파일의 취소와 환불', [
       ...BACK,
-    `${esc(where)}의 구매 내역이나 메일로 알려 주세요. 돈은 취소하신 날부터 <b>3영업일 안에</b> 결제하신 방법으로 돌려 드립니다. 늦으면 늦은 날만큼 연 15%로 셈한 돈을 더해 드립니다. 위약금은 없습니다.`,
-    `${esc(where)}의 환불 규칙이 사신 분께 더 유리하면 그것을 따릅니다.`,
+    `${where}의 구매 내역이나 메일로 알려 주세요. 돈은 취소하신 날부터 <b>3영업일 안에</b> 결제하신 방법으로 돌려 드립니다. 늦으면 늦은 날만큼 연 15%로 셈한 돈을 더해 드립니다. 위약금은 없습니다.`,
+    `${where}의 환불 규칙이 사신 분께 더 유리하면 그것을 따릅니다.`,
     '미성년자가 부모님 같은 법정대리인의 허락 없이 사셨으면, 본인이나 법정대리인이 취소할 수 있습니다.',
     ]],
     ['파일을 쓰실 수 있는 곳', [
@@ -92,8 +94,8 @@ export function terms() {
     body: `<div class="wrap"><div class="head" style="padding-top:34px">
 <h1>이용약관</h1>
 <p class="lead">${esc(b.name)}(too-liz)에 맞춤 제작을 맡기실 때의 약속입니다. <a href="/custom#seller">파는 사람 정보</a>도 봐 주세요.</p>
-${SHELF ? '<p>만들어 둔 엑셀 파일을 사실 때의 약속은 <a href="#file">아래</a>에 따로 있습니다.</p>\n' : ''}${steps(SECTIONS)}
-${SHELF ? `<h2 id="file" style="margin-top:64px">만들어 둔 파일을 사실 때</h2>\n${steps([...shelf(SHELF), ...SECTIONS.filter(([title]) => ['다툼이 생겼을 때', '잘못 보낸 돈'].includes(title))])}\n` : ''}<p style="margin-top:22px">이 약관은 ${esc(b.from)}부터 적용됩니다.${SHELF ? ` 만들어 둔 파일을 사실 때의 약속은 ${esc(SHELF.from)}부터입니다.` : ''}</p>
+${ON_SALE.length ? '<p>만들어 둔 엑셀 파일을 사실 때의 약속은 <a href="#file">아래</a>에 따로 있습니다.</p>\n' : ''}${steps(SECTIONS)}
+${ON_SALE.length ? `<h2 id="file" style="margin-top:64px">만들어 둔 파일을 사실 때</h2>\n${steps([...shelf(), ...SECTIONS.filter(([title]) => ['다툼이 생겼을 때', '잘못 보낸 돈'].includes(title))])}\n` : ''}<p style="margin-top:22px">이 약관은 ${esc(b.from)}부터 적용됩니다.${ON_SALE.length ? ` 만들어 둔 파일을 사실 때의 약속은 ${FILES_FROM}부터입니다.` : ''}</p>
 </div></div>`,
   });
 }

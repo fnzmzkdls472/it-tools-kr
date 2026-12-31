@@ -1,11 +1,13 @@
 // 메뉴 원가 계산 쪽: 적는 칸과, 검색으로 온 사람이 읽을 글. 칸의 움직임은 menu-cost.js, 셈은 menu/cost.js 와 menu/lines.js 에 있다
 // 규칙의 근거는 menu/cost.js 의 맨 위에 적었다. 글에 나오는 금액은 여기서 셈하고 menu-cost.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
-import { crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
+import { MENU } from '../config.mjs';
+import { asset, crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { UNITS, priceFor, sell } from '../menu/cost.js';
 import { NAME as DISH, PRICE } from '../menu/sample.js';
 import { WAY } from '../menu/words.js';
 import { bundle } from '../phone/build.mjs';
+import { size } from '../shelf/parts.mjs';
 import { law, table, won } from '../wage/pay.mjs';
 import { yes } from './parts.mjs';
 import { keepWords as keep } from './shared.js';
@@ -159,6 +161,19 @@ ${table(['빠지는 것', '금액'], [
 <h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}`;
 
+// 파는 메뉴 원가 엑셀로 가는 자리. 파는 동안에만 나온다
+const PIC = 'menu-all.png';
+const many = MENU
+  ? `<div class="probe">
+<div><p><b>메뉴가 여러 개인가요?</b></p>
+<p>이 계산기는 메뉴를 하나씩 봅니다. 메뉴 원가 엑셀은 재료 300개와 메뉴 100개까지 한 파일에 적고, 원가율과 남는 돈을 한 표로 봅니다. 재료값이 오르면 새 값만 적어도 그 재료를 쓰는 메뉴가 모두 바뀝니다.</p>
+<p>저희가 파는 파일이고 ${won(MENU.price)}입니다. 재료 30개, 메뉴 5개까지 적어 볼 수 있는 맛보기 파일은 무료입니다.</p>
+<p class="go"><a class="btn" href="${MENU.path}">메뉴 원가 엑셀 보기</a></p></div>
+<figure><img src="${asset(`img/${PIC}`)}" ${size(PIC)} alt="메뉴 여덟 가지의 판매가, 원가율, 남는 돈을 매장과 배달로 나눠 한 표에 모은 엑셀 화면" loading="lazy"><figcaption>엑셀의 모아 보기에서 칸 몇 개만 옮긴 그림입니다. 메뉴와 값은 지어낸 것입니다.</figcaption></figure>
+</div>
+`
+  : '';
+
 export async function page() {
   const [script, ...css] = await Promise.all([bundle('../calc/menu-cost.js'), ...['calc', 'vat', 'refund', 'menu-cost'].map(x => bundle(`../calc/${x}.css`))]);
   return shell({
@@ -184,7 +199,7 @@ ${mine}
 </div>
 
 <section class="sec desk"><div class="wrap"><div class="text">
-${tables(text)}
+${many}${tables(text)}
 </div></div></section>
 
 <section class="sec"><div class="wrap">

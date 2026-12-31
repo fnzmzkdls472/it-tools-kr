@@ -80,8 +80,14 @@ describe('처음 열었을 때', () => {
     expect(p.window.document.querySelector('.text').textContent).toContain('주문 금액의 30.6%입니다.');
   });
 
-  it('파는 엑셀은 이 쪽에 나오지 않는다', () => {
-    expect(html).not.toMatch(/메뉴\s*원가\s*(?:엑셀|표)|그로블|groble|크몽|staff-pay/i);
+  it('파는 엑셀로 가는 자리는 하나뿐이고, 저희가 파는 것과 값을 함께 적는다', () => {
+    const p = open();
+    const links = p.all('a[href^="/excel/menu-cost"]');
+    expect(links.map(a => [a.textContent, a.getAttribute('href')])).toEqual([['메뉴 원가 엑셀 보기', '/excel/menu-cost']]);
+    const box = links[0].closest('.probe').textContent;
+    ['이 계산기는 메뉴를 하나씩 봅니다', '재료 300개와 메뉴 100개까지', '저희가 파는 파일이고 15,000원입니다', '재료 30개, 메뉴 5개까지', '메뉴와 값은 지어낸 것입니다'].forEach(line => expect(box).toContain(line));
+    expect(html).not.toMatch(/그로블|groble|크몽|staff-pay|순이익|\/get\//i);
+    expect(links[0].closest('.text')).not.toBeNull(); // 계산하는 칸과 답 사이에는 끼어들지 않는다
   });
 });
 

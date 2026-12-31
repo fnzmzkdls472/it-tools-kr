@@ -34,19 +34,28 @@ export const FORMS = 'forms';
 export const BUSINESS = OPEN ? readShop(FORMS) : null;
 
 // 돈을 받고 파는 엑셀. 돈을 받는 일은 결제를 맡는 곳(where)이 하고, url 은 그곳의 상품 쪽 주소다.
-// url 이 비어 있으면 알리는 쪽(pages/shelf.mjs)은 '아직 팔지 않습니다' 라고 적히고, 검색에 나오지 않으며, 어디에서도 잇지 않는다.
-// 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL 은 열었을 때의 모양을 시험할 때만 쓴다.
+// url 이 비어 있으면 알리는 쪽(pages/shelf.mjs, pages/shelf/menu-cost.mjs)은 '아직 팔지 않습니다' 라고 적히고, 검색에 나오지 않으며, 어디에서도 잇지 않는다.
+// 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL 과 SHELF_MENU_URL 은 열거나 닫았을 때의 모양을 시험할 때만 쓴다.
 // 파는 파일은 저장소에 없다. 잠근 것만 따로 둔 가지(FORMS)에 있고, 사신 분께 드리는 주소(/get/열쇠)에서 열린다(pages/shelf/get.mjs).
 const STAFF_PAY = {
   path: '/excel/staff-pay',
   name: '직원·알바 급여 엑셀 2027',
   price: 25000,
   where: '그로블',
-  from: '2026년 12월 30일', // 이용약관의 파는 파일 대목이 적용되는 날. 그 대목을 고치면 고친 날로 바꾼다
   url: process.env.SHELF_URL ?? 'https://groble.im/products/t7ruUh',
 };
-export const SHELF = BUSINESS && STAFF_PAY.url ? STAFF_PAY : null;
-export const SOON = BUSINESS && !STAFF_PAY.url ? STAFF_PAY : null; // 아직 팔지 않는 것
+const MENU_COST = {
+  path: '/excel/menu-cost',
+  name: '음식점·카페 메뉴 원가 엑셀',
+  price: 15000,
+  where: '그로블',
+  url: process.env.SHELF_MENU_URL ?? 'https://groble.im/products/upGUdR',
+};
+export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST] : []; // 알리는 쪽을 만드는 것 모두
+export const ON_SALE = SHELVES.filter(({ url }) => url); // 지금 파는 것
+export const SHELF = ON_SALE.find(item => item === STAFF_PAY) ?? null; // 파는 급여 엑셀. 팔지 않는 동안에는 null
+export const MENU = ON_SALE.find(item => item === MENU_COST) ?? null; // 파는 메뉴 원가 엑셀
+export const FILES_FROM = '2026년 12월 31일'; // 이용약관의 파는 파일 대목이 적용되는 날. 그 대목을 고치면 고친 날로 바꾼다
 
 // 네이버와 빙에 새 쪽을 알릴 때 쓰는 열쇠(IndexNow). 비밀번호가 아니라 공개하는 값이다.
 export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
@@ -55,13 +64,13 @@ export const INDEXNOW_KEY = '7d0c2b9e4f1a4c6db83f5a90e2c71b46';
 // 여기에 없는 도구는 TOOLS_CHANGED 로 나가고, 안내 글은 guides.mjs 에 적은 날로 나간다.
 export const TOOLS_CHANGED = '2026-12-25'; // 옛 도구 쪽이 함께 쓰는 틀을 바꾼 날
 export const CHANGED = {
-  '/': '2026-12-30',
+  '/': '2026-12-31',
   '/forms': '2026-12-28',
   '/custom': '2026-12-23',
   '/custom/phone': '2026-12-23',
   '/custom/sign': '2026-12-24',
   '/custom/excel': '2026-12-25',
-  '/terms': '2026-12-30',
+  '/terms': '2026-12-31',
   '/privacy': '2026-12-31',
   '/phone/monthly-statement': '2026-12-23',
   '/phone/work-report': '2026-12-23',
@@ -85,12 +94,13 @@ export const CHANGED = {
   '/excel/attendance': '2026-12-30',
   '/excel/payroll': '2026-12-30',
   '/excel/staff-pay': '2026-12-30',
+  '/excel/menu-cost': '2026-12-31',
   '/excel/schedule': '2026-12-28',
   '/calc/vat': '2026-12-23',
   '/calc/withholding': '2026-12-30',
   '/calc/annual-leave': '2026-12-30',
   '/calc/part-time-pay': '2026-12-31',
-  '/calc/menu-cost': '2026-12-30',
+  '/calc/menu-cost': '2026-12-31',
   '/calc/severance-pay': '2026-12-31',
   '/calc/year-end-settlement': '2026-12-31',
   '/calc/refund': '2026-12-24',
