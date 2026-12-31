@@ -1,5 +1,5 @@
 // 엑셀 파일을 골라서 쓰는 도구들. 첫 화면, 무료 엑셀 쪽, 서로의 아래쪽에 같은 이름으로 나온다
-import { MENU, SHELF, TRADE } from './config.mjs';
+import { MENU, PROFIT, SHELF, TRADE } from './config.mjs';
 
 export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
@@ -38,9 +38,13 @@ export function soldNote(keys) {
   if (TRADE && keys.some(key => ['statement', 'stock', 'receivables', 'sales-purchase', 'purchase-order'].includes(key))) {
     return `<p class="tip">거래명세서, 못 받은 돈, 재고, 이익을 한 파일에서 보시려면 <a href="${TRADE.path}">${TRADE.name}</a>(${TRADE.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
   }
-  return SHELF && keys.some(key => ['payroll', 'attendance', 'schedule'].includes(key))
-    ? `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 셈하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
-    : '';
+  if (SHELF && keys.some(key => ['payroll', 'attendance', 'schedule'].includes(key))) {
+    return `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 셈하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
+  }
+  if (PROFIT && ['ledger', 'daily'].includes(keys[0])) { // 매출을 적는 일이 먼저인 쪽에만
+    return `<p class="tip">배달앱이 뗀 돈, 재료비, 월세, 낼 부가세까지 빼고 남는 돈을 보시려면 <a href="${PROFIT.path}">${PROFIT.name}</a>(${PROFIT.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
+  }
+  return '';
 }
 
 // 음식점과 카페가 많이 보는 쪽에 드리는 한 줄. 파는 메뉴 원가 엑셀(config.mjs 의 MENU)과, 그 앞에 무료 계산기를 함께 알린다
