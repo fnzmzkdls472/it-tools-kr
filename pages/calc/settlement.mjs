@@ -46,7 +46,7 @@ const questions = [
   ['헷갈리면 어디에 물어보나요?', '국세상담센터(국번 없이 126)에 물어보세요. 지방소득세는 가게가 있는 시·군·구청의 세무과에 물어보세요.'],
 ];
 
-const calc = `<div class="calc vat">
+const calc = `<div class="calc vat float">
 <div class="ask">
 <div class="pair">${two('언제 하는 연말정산인가요?', 'when', ['leaving', '그만둘 때'], ['february', '2월에, 지난해 것'])}</div>
 <div id="last-field">${day('last', '마지막으로 일한 날', '고르지 않으면 오늘입니다.', '', '2026-01-01')}</div>

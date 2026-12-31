@@ -54,3 +54,17 @@ describe('한국의 오늘', () => {
     expect(today(Date.parse(now))).toBe(day);
   });
 });
+
+describe('답을 화면 아래에 붙이는 계산 쪽', () => {
+  it('답을 감싼 것이 calc.css 에서 없는 셈 친 것뿐이다. 다른 것으로 감싸면 붙지 않는다', async () => {
+    for (const name of ['car', 'young', 'vat', 'severance', 'settlement', 'leave', 'academy', 'refund']) {
+      const { page } = await import(`./${name}.mjs`);
+      const box = new DOMParser().parseFromString(await page(), 'text/html').querySelector('.float');
+      const outer = [];
+      for (let el = box.querySelector('.answer').parentElement; el !== box; el = el.parentElement) {
+        outer.push(el.id);
+      }
+      expect(outer.filter(id => id !== 'out' && id !== 'result'), name).toEqual([]);
+    }
+  });
+});

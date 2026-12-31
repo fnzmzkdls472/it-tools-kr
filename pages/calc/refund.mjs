@@ -37,7 +37,7 @@ const questions = [
 
 const months = `<div class="months" role="group" aria-label="몇 개월짜리인지">${[1, 3, 6, 12].map(n => `<button type="button" data-months="${n}" aria-pressed="false">${n}개월</button>`).join('')}</div>`;
 
-const calc = `<div class="calc vat">
+const calc = `<div class="calc vat float">
 <div class="ask">
 <fieldset class="kind"><legend>어떤 회원권인가요?</legend><div><label><input type="radio" name="kind" id="days"><span>기간제</span></label><label><input type="radio" name="kind" id="times"><span>횟수제</span></label></div></fieldset>
 <p class="help" id="kind-help">헬스장, 태권도장처럼 언제까지 쓰는 것은 기간제, PT나 필라테스처럼 몇 번 쓰는 것은 횟수제입니다.</p>

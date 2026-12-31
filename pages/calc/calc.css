@@ -40,9 +40,10 @@
 .calc .few dd{font-size:18px}
 
 /* 칸이 여럿이라 답이 화면 아래로 내려가는 쪽에 .float 를 준다. 고르는 동안에도 답이 화면 아래에 붙어 있다
-   넘치는 것을 감추면 붙어 있지 못한다. 답을 감싼 것(#out)도 없는 셈 친다 */
+   넘치는 것을 감추면 붙어 있지 못한다. 답을 감싼 것(#result, #out)도 없는 셈 친다 */
+html:has(.float){scroll-padding-bottom:140px} /* 누른 칸이 답 밑에 가리지 않게 한다 */
 .tool .float{overflow:visible}
-.float #out{display:contents}
+.float #out,.float #result{display:contents}
 .float .answer{position:sticky;bottom:0;z-index:3;padding-bottom:max(11px,env(safe-area-inset-bottom))}
 
 /* 접어 둔 물음 */
