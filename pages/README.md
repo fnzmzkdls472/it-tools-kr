@@ -40,3 +40,5 @@
 - `shelf/`: 사신 분이 파일을 받는 쪽(`/get/열쇠`). 파는 일을 그만두어도 남깁니다.
 - 파는 파일과 열쇠는 저장소에 넣지 않습니다. `scripts/shelf-pack.mjs` 로 잠근 것만 따로 둔 가지에 넣습니다. 고친 파일을 낼 때 전에 쓴 열쇠를 주면 받는 주소가 그대로입니다.
 - `assets/files/staff-pay-trial.xlsx` 는 맛보기입니다.
+- 소개 쪽을 연 횟수와 사는 단추를 누른 횟수는 `shelf/tally.js` 가 `/api/count` 로 알리고, `shelf/count.js` 가 Cloudflare D1 `too-liz-count`(프로젝트 설정의 연결 이름 `COUNT`)에 하루마다 숫자로만 더합니다. 누구인지 알 수 있는 것은 저장하지 않습니다. 저장하는 것을 늘리면 `src/pages/Privacy.vue` 7번도 고칩니다.
+  시험 삼아 열 때는 주소 끝에 `?t=1` 을 붙이면 `test` 가 1 인 줄에 따로 셉니다. 볼 때는 `SELECT * FROM daily WHERE test = 0 ORDER BY day DESC` 를 돌립니다. 날짜는 한국 날짜입니다.

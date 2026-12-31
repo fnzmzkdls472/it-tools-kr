@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { faq, shell } from './lib.mjs';
 import { before, buying, figure, selling, table, ticks, toBuy, versus } from './shelf/parts.mjs';
 
-const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
+const app = ['./app.js', './shelf/tally.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
 const PICS = [
   ['paid-jan.png', '1월 출퇴근표. 세 사람이 날마다 출근한 시각, 퇴근한 시각, 쉰 분을 적는 칸 아래에 일한 시간이 나온다. 이하늘은 12일에 결근이라고 적혀 있다', '<b>출퇴근표</b> 달마다 적는 곳입니다. 정한 시간대로 일하는 분은 다르게 일한 날만 적으면 됩니다. 나머지는 파란 글로 채워 셉니다.'],
