@@ -195,6 +195,10 @@
           "퇴직금 계산기"
         ],
         [
+          "/calc/year-end-settlement",
+          "중도퇴사 연말정산 계산기"
+        ],
+        [
           "/calc/annual-leave",
           "연차 계산기"
         ],

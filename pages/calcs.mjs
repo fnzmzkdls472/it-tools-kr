@@ -7,6 +7,7 @@ export const CALCS = [
   { path: '/calc/part-time-pay', name: '알바 급여 계산기 (주휴수당, 4대보험)', page: () => import('./calc/wage.mjs').then(m => m.page()) },
   { path: '/calc/menu-cost', name: '메뉴 원가 계산기 (원가율, 남는 돈)', page: () => import('./calc/menu-cost.mjs').then(m => m.page()) },
   { path: '/calc/severance-pay', name: '퇴직금 계산기', page: () => import('./calc/severance.mjs').then(m => m.page()) },
+  { path: '/calc/year-end-settlement', name: '중도퇴사 연말정산 계산기', page: () => import('./calc/settlement.mjs').then(m => m.page()) },
   { path: '/calc/annual-leave', name: '연차 계산기', page: () => import('./calc/leave.mjs').then(m => m.page()) },
   { path: '/calc/refund', name: '회원권 환불금 계산기', page: () => import('./calc/refund.mjs').then(m => m.page()) },
   { path: '/calc/academy-refund', name: '학원비 환불금 계산기', page: () => import('./calc/academy.mjs').then(m => m.page()) },

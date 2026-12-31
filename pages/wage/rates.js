@@ -31,8 +31,8 @@ function unpack() {
     });
   });
 }
-// 1,000만 원을 넘는 달. [몇 원을 넘으면, 더할 금액, 넘는 만큼에 곱할 비율]
-const OVER = [[87e6, 31034600, 0.45], [45e6, 13394600, 0.42], [30e6, 7394600, 0.4], [28e6, 6610600, 0.392], [14e6, 1397000, 0.3724], [10e6, 25000, 0.343]];
+// 1,000만 원을 넘는 달. [몇 원을 넘으면, 더할 금액, 넘는 만큼에 곱할 비율(만분의 몇)]
+const OVER = [[87e6, 31034600, 4500], [45e6, 13394600, 4200], [30e6, 7394600, 4000], [28e6, 6610600, 3920], [14e6, 1397000, 3724], [10e6, 25000, 3430]];
 
 // 간이세액표에서 찾은 한 달 소득세. paid 는 그달에 준 급여(세금이 붙는 것만), family 는 본인을 넣은 공제대상 가족 수, kids 는 그 가운데 8세부터 20세까지의 자녀 수
 export function incomeTax(paid, family = 1, kids = 0) {
@@ -52,10 +52,10 @@ export function incomeTax(paid, family = 1, kids = 0) {
   }
   else {
     const [from, plus, rate] = OVER.find(([x]) => paid > x) ?? [END, 0, 0];
-    found = TOP[who] + plus + (paid - from) * rate;
+    found = TOP[who] + plus + Math.floor((paid - from) * rate / 1e4);
   }
   const child = kids > 2 ? 45830 + (kids - 2) * 33330 : [0, 20830, 45830][kids];
-  const tax = ten(Math.max(0, Math.round((found - child) * 100) / 100), [1, 1]);
+  const tax = ten(Math.max(0, found - child), [1, 1]);
   return tax < 1000 ? 0 : tax; // 1,000원이 안 되면 떼지 않는다(소득세법 제86조)
 }
 

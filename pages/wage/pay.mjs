@@ -32,9 +32,9 @@ export function cuts(told, paid = told, tax = 0) {
   return { pension, health, care, job, tax, local, sum, net: paid - sum, boss: pension + health + care + ten(paid * RATES.boss / 100) };
 }
 
-export function table(head, rows, note = '', right = 1) { // right 번째 칸부터는 오른쪽으로 붙인다(숫자). 큰 금액이 셋이면 좁은 휴대폰에서도 들어가게 좁힌다
+export function table(head, rows, note = '', right = 1) { // right 번째 칸부터는 오른쪽으로 붙인다(숫자). 큰 금액이 셋이나 넷이면 좁은 휴대폰에서도 들어가게 좁힌다
   const side = i => (i >= right ? ' class="r"' : '');
-  const wide = head.length === 4 && rows[0].filter(x => /\d,\d{3},?\d*원/.test(x)).length === 3;
+  const wide = head.length === 4 && rows[0].filter(x => /\d,\d{3},?\d*원/.test(x)).length >= 3;
   return `<figure><table${wide ? ' class="wons"' : ''}>
 <thead><tr>${head.map((x, i) => `<th${side(i)}>${x}</th>`).join('')}</tr></thead>
 <tbody>

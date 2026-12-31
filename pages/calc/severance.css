@@ -1,4 +1,4 @@
-/* 퇴직금 계산 쪽에만 쓰는 모양. 나머지는 calc.css, vat.css, refund.css, lines.css 에 있다 */
+/* 퇴직금과 연말정산 계산 쪽이 같이 쓰는 모양. 나머지는 calc.css, vat.css, refund.css, lines.css 에 있다 */
 @import "./lines.css";
 .vat .pair{padding-top:18px}
 .tool .vat .pair legend{padding-bottom:8px;font-size:17px;line-height:1.4}

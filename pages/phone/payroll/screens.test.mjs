@@ -1558,7 +1558,7 @@ describe('그만둘 때 할 일', () => {
       expect(jobs()).toEqual([['1월 급여', '실수령액 2,447,640원'], ['원천세 신고', '3월 10일 수요일까지. 중도퇴사 (A02)에 적을 숫자가 나옵니다']]);
       await tap('원천세 신고');
       expect(look()).toContain('근로소득, 간이세액 (A01)인원1명복사총지급액2,700,000원복사소득세35,600원복사근로소득, 중도퇴사 (A02)인원1명복사총지급액2,700,000원복사소득세-35,600원복사낼 소득세0원');
-      expect(look()).toContain('중도퇴사는 그만둔 분(이하늘)의 연말정산입니다. 총지급액은 그해 1월부터 준 급여를 식대까지 모두 더한 것입니다. 소득세는 돌려준 세금이라 앞에 빼기 표시를 붙입니다.');
+      expect(look()).toContain('중도퇴사는 그만둔 분(이하늘)의 연말정산입니다. 총지급액은 그해 1월분부터 준 급여를 식대까지 모두 더한 것입니다. 소득세는 돌려준 세금이라 앞에 빼기 표시를 붙입니다.');
       expect(document.querySelector('a[href^="/guide/"]').getAttribute('href')).toBe('/guide/withholding-tax-return#leaver');
       await goBack();
       await tap('1월 급여');

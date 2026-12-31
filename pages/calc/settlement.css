@@ -1,0 +1,5 @@
+/* 연말정산 계산 쪽에만 쓰는 모양. 나머지는 calc.css, vat.css, refund.css, severance.css 에 있다 */
+.vat .ask>.help{margin-top:10px}
+.vat .ask>.yes{margin-top:18px}
+#filed-fields .field:first-child{padding-top:8px}
+.tool .sums+.help{margin-top:10px;color:var(--sub);font-size:15px;line-height:1.55}

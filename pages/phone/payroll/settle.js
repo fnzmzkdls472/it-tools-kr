@@ -3,16 +3,14 @@
 import { full, isDay, korean, moveMonth, today } from '../core/day.js';
 import { comma } from '../core/money.js';
 import { button, choice, dayField, go, h } from '../core/ui.js';
-import { RATES } from '../../calc/severance-calc.js';
-import { SELF, tens } from '../../calc/settle-calc.js';
+import { tens } from '../../calc/settle-calc.js';
+import { REST, does, letterOf, restOf, size, stepsOf } from '../../calc/settle-words.js';
 import { filings } from './filing.js';
 import { quitOf, unsettled } from './leaving.js';
 import { edges, entryOf, lastDay, reckon, settlement } from './model.js';
 import { bigWon, called, copyButton, doing, gone, link, moneyRow, nameOf, redraw, screen, tel, tell, until, won } from './parts.js';
 import { edit, editPerson, personOf, setMonth, store } from './state.js';
 
-const size = n => won(Math.abs(n));
-const does = (n, back, more) => (n > 0 ? more : back); // 돌려줄 것인지, 더 뗄 것인지
 const yearText = ({ last }) => `${Number(last.slice(0, 4))}년`;
 const monthsText = ([from, to]) => (from === to ? `${nameOf(from)}에` : `${nameOf(from)}부터 ${nameOf(to)}까지`);
 
@@ -39,49 +37,26 @@ const WHY = {
   pay: (_, { last }) => `${yearText({ last })}에 준 급여가 없습니다. 급여를 먼저 적으세요.`,
 };
 
-// 과세표준에 세율을 곱하는 말: '1,400만 원까지 840,000원, 넘은 돈의 15%'
-function rateText(base) {
-  const [from, below, rate] = RATES.find(([x]) => base > x) ?? RATES[RATES.length - 1];
-  return from ? `${comma(from / 1e4)}만 원까지 ${won(below)}, 넘은 돈의 ${rate}%` : `과세표준의 ${rate}%`;
-}
-
-// 계산한 차례. [이름, 작은 글, 금액, 합계인지]
-function stepsOf(person, { year, taken, tax, local, list, lack }) {
-  const when = yearText(person);
-  const more = year.due - taken.tax;
+// 계산한 차례
+function steps(person, { year, taken, tax, local, list, lack }) {
   const from = lack ? lack[0] : list[0].month;
-  return [
-    [`${when} 급여`, `${monthsText([from, person.last.slice(0, 7)])} 준 것. 식대처럼 세금이 안 붙는 돈은 뺐습니다`, won(year.pay)],
-    ['근로소득공제', '소득세법 제47조', won(-year.work)],
-    ['본인 공제', '몇 달만 다녔어도 그대로 뺍니다', won(-Math.min(SELF, year.pay - year.work))],
-    ['세금을 매길 돈', '과세표준', won(year.base)],
-    ['세율을 곱한 세금', rateText(year.base), won(year.whole)],
-    ['근로소득세액공제', '소득세법 제59조', won(-year.credit)],
-    ['표준세액공제', '13만 원까지', won(-year.plain)],
-    [`${when} 소득세`, '결정세액', won(year.due), true],
-    ['그동안 뗀 소득세', '', won(-taken.tax)],
-    [does(tax, '돌려줄 소득세', '더 뗄 소득세'), more > 0 && !tax ? '1,000원이 안 되는 돈은 더 떼지 않습니다(소득세법 제86조)' : more % 10 ? '10원이 안 되는 돈은 버렸습니다' : '', size(tax), true],
-    [`${when} 지방소득세`, '소득세의 10%', won(Math.floor(year.due / 10))],
-    ['그동안 뗀 지방소득세', '', won(-taken.local)],
-    [does(local, '돌려줄 지방소득세', '더 뗄 지방소득세'), '', size(local), true],
-  ];
+  return stepsOf({ when: yearText(person), paid: `${monthsText([from, person.last.slice(0, 7)])} 준 것`, year, taken, tax, local });
 }
 
 // ---- 직원에게 보낼 글과 세무사에게 보낼 글. now 는 마지막 급여에 넣은 것이나, 넣을 것
-const REST = '본인 공제와 표준세액공제만 넣은 금액입니다.';
-function letter(person, r, { tax, local, sum, own }) {
-  const [when, month] = [yearText(person), nameOf(person.last)];
-  const next = `${Number(person.last.slice(0, 4)) + 1}년 5월`;
-  return [
-    `${called(person)} 님, ${when} 세금을 다시 계산했습니다(그만두는 달의 연말정산).`,
-    '',
-    ...own ? [] : [`${when} 급여: ${won(r.year.pay)} (식대처럼 세금이 안 붙는 돈은 뺌)`, `${when} 소득세: ${won(r.year.due)}`, `그동안 뗀 소득세: ${won(r.taken.tax)}`],
-    `${does(sum, '돌려드리는', '더 떼는')} 세금: ${size(sum)} (소득세 ${size(tax)}, 지방소득세 ${size(local)})`,
-    '',
-    sum ? `${month} 급여${does(sum, '에 더해 드립니다.', '에서 뺍니다.')}` : `${month} 급여는 달라지지 않습니다.`,
-    !own && r.year.due > 0 && `${REST} 가족, 보험료, 의료비, 카드값 같은 공제는 ${next}에 종합소득세를 신고하면서 받으실 수 있습니다.`,
-    `${when}에 다른 곳에 취직하시면 근로소득 원천징수영수증을 그곳에 내세요.`,
-  ].filter(x => typeof x === 'string').join('\n');
+function letter(person, r, { tax, local, own }) {
+  return letterOf({
+    name: called(person),
+    what: '그만두는 달의 연말정산',
+    when: yearText(person),
+    year: own ? undefined : r.year,
+    taken: r.taken,
+    tax,
+    local,
+    into: `${nameOf(person.last)} 급여`,
+    rest: restOf(`${Number(person.last.slice(0, 4)) + 1}년 5월`),
+    last: [`${yearText(person)}에 다른 곳에 취직하시면 근로소득 원천징수영수증을 그곳에 내세요.`],
+  });
 }
 function paper(person, r, { tax, local, own }) {
   const months = r.list.map(({ month, now }) => `${nameOf(month)}: 급여 ${won(now.gross)}${now.gross > now.taxed ? ` (비과세 ${won(now.gross - now.taxed)})` : ''}, 소득세 ${won(now.out.tax)}, 지방소득세 ${won(now.out.local)}`);
@@ -233,7 +208,7 @@ export function settle({ id }) {
     how.hidden = Boolean(why);
     heading.textContent = mine?.own ? '급여대장은 이렇게 계산했습니다' : '이렇게 계산했습니다';
     if (!why) {
-      lines.replaceChildren(...stepsOf(person, r).map(([label, small, value, all]) => h(all ? 'tr.all' : 'tr', h('td', label, small && h('small', small)), h('td', value))));
+      lines.replaceChildren(...steps(person, r).map(([label, small, value, all]) => h(all ? 'tr.all' : 'tr', h('td', label, small && h('small', small)), h('td', value))));
     }
     months.hidden = !r.list?.length || ['free', 'none'].includes(why);
     each.replaceChildren(...(months.hidden ? [] : r.list).map(x => button('button.line', [

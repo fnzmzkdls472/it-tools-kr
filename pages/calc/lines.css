@@ -3,11 +3,16 @@
 .emptied:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:2px var(--side);background:var(--wash);font-size:15px;line-height:1.45}
 .emptied span{flex:1 1 9em}
 .emptied button{min-height:46px;margin-left:auto;padding:0;text-align:right;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;cursor:pointer}
-.sums{width:100%;margin-top:12px;border-collapse:collapse;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
-.sums td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
-.sums td+td{padding-left:12px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+/* 글씨를 크게 쓰는 휴대폰에서는 이름과 금액이 한 줄에 다 들어가지 못한다. 그때는 금액이 다음 줄로 내려간다 */
+.sums{width:100%;margin-top:12px;border-top:2px solid var(--blue);font-size:16px;line-height:1.5}
+.sums,.sums tbody{display:block}
+.sums tr{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid var(--line)}
+.sums td{padding:9px 0;overflow-wrap:anywhere}
+.sums td:first-child{flex:1 1 7em}
+.sums td+td{margin-left:auto;padding-left:12px;text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
 .sums small{display:block;color:var(--sub);font-size:14px;line-height:1.5}
-.sums .all td{padding:10px;background:var(--wash);font-size:17px;font-weight:800}
+.sums .all{background:var(--wash)}
+.sums .all td{padding:10px;font-size:17px;font-weight:800}
 .sums .all td:first-child{color:var(--blue)}
 .put{margin-top:14px}
 .put label{display:block;margin-bottom:6px;font-weight:700;font-size:15px}

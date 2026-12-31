@@ -125,6 +125,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/guide/weekly-holiday-pay', text: '주휴수당 표 2027: 한 주 시간마다 얼마인지, 결근하면 어떻게 되는지' },
     { href: '/excel/work-hours', text: '출퇴근 기록으로 직원마다 일한 시간, 연장, 밤 시간 세기' },
     { href: '/calc/severance-pay', text: '퇴직금 계산기: 알바와 직원 퇴직금, 언제까지 어디로 보내는지' },
+    { href: '/calc/year-end-settlement', text: '중도퇴사 연말정산 계산기: 그만둔 직원에게 돌려줄 세금과 신고에 적을 숫자' },
     { href: '/calc/annual-leave', text: '직원 연차가 며칠인지, 연차수당은 얼마인지 계산하기' },
     { href: '/excel/ledger', text: '달마다 남은 돈이 나오는 무료 엑셀 장부 받기' },
     { href: '/guide/tuition-payment-certificate', text: '아이 학원비를 연말정산에 올릴 때 내는 교육비납입증명서' },

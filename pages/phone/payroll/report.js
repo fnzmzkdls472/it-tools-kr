@@ -158,7 +158,7 @@ const NOTES = {
     return [
       flow.used === flow.due && `낼 세금이 0원이어도 신고는 합니다.${flow.used ? '' : ' 지방소득세는 낼 돈이 없습니다.'}`,
       left.length > 0 && ['그만둔 분은 마지막 급여를 줄 때 연말정산도 합니다. 아직 넣지 않았습니다: ', ...left.flatMap(({ person }, i) => [i > 0 && ', ', button('button', called(person), () => go('settle', { id: person.id }))]), '. 넣으면 중도퇴사 (A02)에 적을 숫자가 나옵니다.'],
-      leave && `중도퇴사는 그만둔 분(${names(leavers)})의 연말정산입니다. 총지급액은 그해 1월부터 준 급여를 식대까지 모두 더한 것입니다.${leave.tax < 0 ? ' 소득세는 돌려준 세금이라 앞에 빼기 표시를 붙입니다.' : ''}`,
+      leave && `중도퇴사는 그만둔 분(${names(leavers)})의 연말정산입니다. 총지급액은 그해 1월분부터 준 급여를 식대까지 모두 더한 것입니다.${leave.tax < 0 ? ' 소득세는 돌려준 세금이라 앞에 빼기 표시를 붙입니다.' : ''}`,
       leavers.some(({ now }) => now.settle.lack) && '급여대장에 없는 달에도 식대를 주었으면 중도퇴사 총지급액에 더하세요.',
       half && leave && '반년마다 내는 가게가 중도퇴사 총지급액을 어느 달부터 더하는지는 126에 확인하세요.',
       half && months.length > 0 && `${monthsText(months)}의 급여를 더했습니다. 급여대장에 적지 않은 달이 있으면 더해서 적으세요.`,
@@ -166,7 +166,7 @@ const NOTES = {
       quits.some(x => x.irp) && 'IRP 계좌로 보낸 퇴직금은 소득세를 0원으로 적습니다. 사람 수와 금액은 적습니다.',
       work && work.meal > 0 && `총지급액에는 세금을 떼지 않는 식대 ${won(work.meal)}도 들어 있습니다.`,
       work && work.plain > 0 && plainText(work.plain),
-      work && months.some(month => month.endsWith('-02')) && '2월분 급여를 줄 때 하는 지난해 연말정산(A04)은 여기에 없습니다.',
+      work && months.some(month => month.endsWith('-02')) && ['2월분 급여를 줄 때 하는 지난해 연말정산(A04)은 여기에 없습니다. 공제신고서를 내지 않은 직원의 세금은 ', h('a', { href: '/calc/year-end-settlement' }, '연말정산 계산기'), '에서 나옵니다.'],
       other.length > 0 && `${names(other)} 님에게는 ${nameOf(payday.slice(0, 7))}이 아닌 달에 보낸 것으로 적혀 있습니다. 준 달이 다르면 신고하는 달도 다릅니다.`,
     ];
   },
