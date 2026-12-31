@@ -110,6 +110,7 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/excel/check', text: '엑셀 합계가 안 맞을 때 틀린 칸 찾기' },
   ],
   '/text-diff': [
+    { href: '/excel/compare', text: '두 엑셀 파일에서 새로 생긴 줄, 빠진 줄, 달라진 칸 찾기' },
     { href: '/excel/deposits', text: '통장 입금내역과 명단을 맞춰 누가 냈는지 보기' },
   ],
   '/mac-address-lookup': [
