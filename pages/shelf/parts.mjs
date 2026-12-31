@@ -24,11 +24,18 @@ export const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s
 export const table = rows => `<dl class="io" style="max-width:760px;margin-top:22px;background:#fff">${rows.map(([k, v]) => `<dt class="to">${k}</dt><dd style="font-weight:500">${v}</dd>`).join('')}</dl>`;
 
 // 값과 사는 단추, 맛보기 단추가 든 상자. 아직 팔지 않으면 맛보기만 받는다. trial: 저장소에 둔 맛보기 파일, save: 받을 때의 이름
-export function buying({ name, price, where, url }, { about, trial, save, taste }) {
+// 사는 단추와 맛보기로 가는 단추. 아직 팔지 않으면 맛보기만
+export const toBuy = ({ price, url }) => `<div class="go">${url ? `<a class="btn" href="${esc(url)}">${won(price)}원에 사러 가기</a><a class="btn line" href="#buy">맛보기 먼저 받기</a>` : '<a class="btn" href="#buy">맛보기 받는 곳으로 가기</a>'}</div>`;
+
+// 무료로 되는 것과 나란히 적은 표. head: 두 칸의 이름, rows: [무엇, 무료, 파는 파일]
+export const versus = (head, rows) => `<div class="table"><table><thead><tr><th></th>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, a, b]) => `<tr><td><b>${k}</b></td><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></div>`;
+
+export function buying({ name, price, where, pay, url }, { about, trial, save, taste }) {
   const kb = Math.round(readFileSync(new URL(`../assets/${trial}`, import.meta.url)).length / 1024);
   const buy = url
     ? `<a class="btn" href="${esc(url)}">${won(price)}원에 사러 가기</a>
-<p>결제는 ${esc(where)}에서 합니다. 휴대폰에서 사셔도 되고, 파일은 컴퓨터의 엑셀에서 여시면 됩니다.</p>`
+<p>결제는 ${esc(where)}에서 합니다. ${pay}. 결제하시면 파일 받는 주소를 바로 드립니다. 휴대폰에서 사셔도 되고, 파일은 컴퓨터의 엑셀에서 여시면 됩니다.</p>
+<p>파일이 여기 적은 것과 다르거나 엑셀 2010 이상에서 열리지 않으면 <a href="#before">받으신 뒤에도 모두 돌려드립니다</a>.</p>`
     : '<p><b>아직 팔지 않습니다.</b> 맛보기 파일은 지금 받아 보실 수 있습니다.</p>';
   return `<div class="get" style="margin-top:0" id="buy">
 <div><b style="font-size:18px">${esc(name)}</b><br><b class="num" style="font-size:36px;line-height:1.3;letter-spacing:-.02em">${won(price)}<wbr>원</b></div>
@@ -41,7 +48,7 @@ ${buy}
 }
 
 // 사기 전에 알려야 할 것(전자상거래법 제13조, 상품정보제공 고시). rows: 파일마다 다른 줄. '받는 방법' 은 '받으시는 것' 다음에 들어간다
-export function before({ url }, { gets, rows, subject }) {
+export function before(item, { gets, rows, subject }) {
   return `<section class="sec" id="before"><div class="wrap">
 <h2>사시기 전에 보실 것</h2>
 ${table([
@@ -53,7 +60,7 @@ ${table([
   ['물어볼 곳', `<a href="${mailto(subject)}">${esc(MAIL)}</a>`],
 ])}
 <p style="margin-top:16px">돈을 돌려드리는 날과 다툼이 생겼을 때 물어볼 곳은 <a href="/terms">이용약관</a>에 있습니다.</p>
-<div class="go"><a class="btn" href="#buy">${url ? '사는 곳으로 가기' : '맛보기 받는 곳으로 가기'}</a></div>
+${toBuy(item)}
 </div></section>`;
 }
 
