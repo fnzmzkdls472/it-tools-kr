@@ -38,7 +38,7 @@ export function soldNote(keys) {
   if (TRADE && keys.some(key => ['statement', 'stock', 'receivables', 'sales-purchase', 'purchase-order'].includes(key))) {
     return `<p class="tip">거래명세서, 못 받은 돈, 재고, 이익을 한 파일에서 보시려면 <a href="${TRADE.path}">${TRADE.name}</a>(${TRADE.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
   }
-  return SHELF && keys.some(key => ['payroll', 'attendance', 'schedule'].includes(key))
+  return SHELF && keys.some(key => ['payroll', 'attendance', 'schedule', 'daily-workers', 'staff-list'].includes(key))
     ? `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 셈하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
     : '';
 }

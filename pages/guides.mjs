@@ -92,13 +92,13 @@ export const GUIDES = [
   { ...apps, date: '2026-12-31', cook: true, files: ['ledger', 'daily'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다
   { ...statement, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-slip' }, // 이 둘은 급여대장의 '신고할 때 적을 것'으로 이어진다. 내는 날은 wage/report.mjs 에서 나온다. 해마다 12월에 YEAR 를, 신고서 서식이 바뀌면 칸 이름과 FORM 을 고친다
   { ...filing, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-tax' },
-  { ...contract, date: '2026-12-31', files: ['payroll', 'schedule'], paper: 'hire', og: 'contract' }, // 양식은 scripts/blank-hire.mjs. 고용노동부의 표준근로계약서가 바뀌었는지 해마다 12월에 본다
+  { ...contract, date: '2026-12-31', files: ['payroll', 'schedule', 'staff-list'], paper: 'hire', og: 'contract' }, // 양식은 scripts/blank-hire.mjs. 고용노동부의 표준근로계약서가 바뀌었는지 해마다 12월에 본다
   { ...yearend, date: '2027-01-01', files: ['payroll'], og: 'year-end' }, // 해마다 12월에 국세청의 연말정산 안내를 보고 날짜와 달라지는 것을 고친다. 4월이 지나면 아래로 내린다
   { ...left, date: '2027-01-01', files: ['payroll'], og: 'insurance-leave' }, // 상실사유 코드와 과태료(고용보험법 시행규칙 별지 제6호서식, 시행령 별표 3)가 바뀌었는지 해마다 본다
   { ...young, date: '2027-01-01', files: ['payroll'], og: 'young-tax' }, // 조세특례제한법 시행령의 새 조문(권역)이 나오면 계산기(calc/young.mjs)와 함께 다시 본다
   { ...meal, date: '2027-01-01', files: ['payroll'], og: 'meal-tax' }, // 소득세법 제12조가 25만 원으로 바뀌면 글 맨 위에 적은 것들을 함께 고친다
-  { ...hired, date: '2026-12-31', files: ['payroll'], og: 'insurance-new' }, // 급여대장의 '신고할 때 적을 것'으로 이어진다. 고용보험의 80만 원이 바뀌는지 해마다 12월에 본다
-  { ...daily, date: '2026-12-31', files: ['payroll'], og: 'daily-report' }, // 떼는 돈은 calc/daily-calc.js. 신고서의 칸이 바뀌었는지 해마다 12월에 본다
+  { ...hired, date: '2026-12-31', files: ['payroll', 'staff-list'], og: 'insurance-new' }, // 급여대장의 '신고할 때 적을 것'으로 이어진다. 고용보험의 80만 원이 바뀌는지 해마다 12월에 본다
+  { ...daily, date: '2026-12-31', files: ['daily-workers', 'payroll'], og: 'daily-report' }, // 떼는 돈은 calc/daily-calc.js. 신고서의 칸이 바뀌었는지 해마다 12월에 본다
   { ...weekly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-weekly' }, // 여기부터 넷은 파는 급여 엑셀(/excel/staff-pay)로 이어지는 급여 글. 셈은 wage/pay.mjs 에 모아 두었다. 해마다 12월에 시급과 요율을 고친다
   { ...monthly, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-month' },
   { ...over, date: '2026-12-31', files: ['payroll'], og: 'wage-age' }, // 요율은 wage/rates.js 에서 나온다. 국민연금 기여금이 오르는 해마다(1월) 다시 읽는다
@@ -147,7 +147,7 @@ export const GUIDES = [
   { ...unclaimed, date: '2026-12-24', files: [], paper: 'unclaimed', og: 'claim-ticket' },
   { ...till, date: '2026-12-23', files: ['daily'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
   { ...opening, date: '2026-12-24', changed: '2026-12-31', cook: true, files: [], paper: ['opening', 'unmanned', 'empty'], og: 'checklist' },
-  { ...food, date: '2026-12-24', changed: '2026-12-31', cook: true, files: [], paper: ['fridge', 'kitchen'], og: 'checklist' },
+  { ...food, date: '2026-12-24', changed: '2026-12-31', cook: true, files: ['recipe'], paper: ['fridge', 'kitchen'], og: 'checklist' },
   { ...toilet, date: '2026-12-24', files: [], paper: 'toilet', og: 'checklist' },
   { ...vending, date: '2026-12-24', files: [], paper: 'vending', og: 'checklist' }, // 별표 17 과 23 이 바뀌었는지 해마다 본다
   { ...facility, date: '2026-12-24', files: [], paper: 'facility', og: 'fire-check' }, // 양식이 바뀌면 pages/phone/fire/form.js 를 고친다. 해마다 별지 제10호서식의 개정일을 본다
