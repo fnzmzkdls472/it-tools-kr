@@ -227,7 +227,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('메뉴 원가 엑셀은 메뉴 원가 계산기와 음식점이 많이 보는 쪽에서 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/menu-cost.html' && html.includes('/excel/menu-cost')).map(([name]) => name).sort();
-    expect(near).toEqual(['calc/menu-cost.html', 'excel/daily-sales.html', 'excel/stock.html', 'guide/delivery-app-vat.html', 'guide/food-shop-checklists.html', 'guide/price-change-notice-for-shops.html', 'guide/shop-opening-closing-checklists.html', 'index.html', 'terms.html']);
+    expect(near).toEqual(['calc/menu-cost.html', 'excel/daily-sales.html', 'excel/stock.html', 'guide/delivery-app-vat.html', 'guide/food-shop-checklists.html', 'guide/price-change-notice-for-shops.html', 'guide/shop-opening-closing-checklists.html', 'guide/vat-input-tax.html', 'index.html', 'terms.html']);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toContain('15,000원'));
   });
 
