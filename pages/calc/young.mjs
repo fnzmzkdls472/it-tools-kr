@@ -26,7 +26,7 @@ const questions = [
   ['사는 곳과 일하는 곳 가운데 어디로 보나요?', '일하는 곳입니다. 본사가 서울이어도 일하는 사업장이 통영이면 통영으로 봅니다. 중간에 일하는 곳을 옮겼을 때 어떻게 하는지는 시행령에서 정하기로 했고 아직 나오지 않았습니다.'],
 ];
 
-const calc = `<div class="calc">
+const calc = `<div class="calc float">
 <div class="ask">
 <fieldset class="kind"><legend>누구인가요?</legend><div><label><input type="radio" name="kind" value="young" checked><span>청년(34세까지)</span></label><label><input type="radio" name="kind" value="other"><span>60세 이상, 장애인, 경력단절</span></label></div></fieldset>
 <div><label class="line" for="area"><span>일하는 곳</span><span class="cell"><select id="area">${ZONES.map(([name], i) => `<option value="${i || ''}">${name}</option>`).join('')}</select></span></label></div>

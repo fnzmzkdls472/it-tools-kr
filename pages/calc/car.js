@@ -6,12 +6,19 @@ const kinds = [...document.querySelectorAll('input[name=kind]')];
 const halves = [...document.querySelectorAll('input[name=half]')];
 const keep = keepChoices([...kinds, ...halves, $('year'), $('ton')]);
 // 목록의 첫 줄은 값이 비어 있다(shared.js 의 keepChoices). 지난해와 1톤이다
+const LEAST = 500; // 이보다 작으면 2.0이나 1.6처럼 리터로 적은 것이다
 const typed = countField($('cc'), $('cc-say'), 10000, run, text => Number(text.normalize('NFKC').replace(/,|\s|cc|시시/gi, '') || 0));
 
 function run() {
   keep();
   const kind = kinds.find(x => x.checked).value;
-  const { n, own, bad } = typed();
+  const { n, own, bad: wrong } = typed();
+  const litre = own && n < LEAST;
+  const bad = wrong || litre;
+  if (litre) {
+    $('cc-say').textContent = '배기량을 cc로 적어 주세요. 2.0이면 2000입니다.';
+    $('cc-say').classList.add('bad');
+  }
   const car = kind === 'car';
   $('cc-field').hidden = !car;
   $('when-field').hidden = !car;
