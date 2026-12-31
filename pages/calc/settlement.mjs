@@ -172,7 +172,7 @@ ${tables(text)}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/monthly-wage-statement">간이지급명세서 내기</a><a href="/guide/year-end-settlement-for-shops">직원 연말정산, 사장님이 하는 일</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/monthly-wage-statement">간이지급명세서 내기</a><a href="/guide/year-end-settlement-for-shops">직원 연말정산, 사장님이 하는 일</a><a href="/guide/insurance-when-staff-leaves">4대보험 상실신고와 이직확인서</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }
