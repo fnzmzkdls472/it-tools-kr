@@ -25,7 +25,7 @@ export const table = rows => `<dl class="io" style="max-width:760px;margin-top:2
 
 // 값과 사는 단추, 맛보기 단추가 든 상자. 아직 팔지 않으면 맛보기만 받는다. trial: 저장소에 둔 맛보기 파일, save: 받을 때의 이름
 // 사는 단추와 맛보기로 가는 단추. 아직 팔지 않으면 맛보기만
-export const toBuy = ({ price, url }) => `<div class="go">${url ? `<a class="btn" href="${esc(url)}">${won(price)}원에 사러 가기</a><a class="btn line" href="#buy">맛보기 먼저 받기</a>` : '<a class="btn" href="#buy">맛보기 받는 곳으로 가기</a>'}</div>`;
+export const toBuy = ({ price, url }) => `<div class="go">${url ? `<a class="btn" data-buy href="${esc(url)}">${won(price)}원에 사러 가기</a><a class="btn line" href="#buy">맛보기 먼저 받기</a>` : '<a class="btn" href="#buy">맛보기 받는 곳으로 가기</a>'}</div>`;
 
 // 무료로 되는 것과 나란히 적은 표. head: 두 칸의 이름, rows: [무엇, 무료, 파는 파일]
 export const versus = (head, rows) => `<div class="table"><table><thead><tr><th></th>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, a, b]) => `<tr><td><b>${k}</b></td><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></div>`;
@@ -33,7 +33,7 @@ export const versus = (head, rows) => `<div class="table"><table><thead><tr><th>
 export function buying({ name, price, where, pay, url }, { about, trial, save, taste }) {
   const kb = Math.round(readFileSync(new URL(`../assets/${trial}`, import.meta.url)).length / 1024);
   const buy = url
-    ? `<a class="btn" href="${esc(url)}">${won(price)}원에 사러 가기</a>
+    ? `<a class="btn" data-buy href="${esc(url)}">${won(price)}원에 사러 가기</a>
 <p>결제는 ${esc(where)}에서 합니다. ${pay}. 결제하시면 파일 받는 주소를 바로 드립니다. 휴대폰에서 사셔도 되고, 파일은 컴퓨터의 엑셀에서 여시면 됩니다.</p>
 <p>파일이 여기 적은 것과 다르거나 엑셀 2010 이상에서 열리지 않으면 <a href="#before">받으신 뒤에도 모두 돌려드립니다</a>.</p>`
     : '<p><b>아직 팔지 않습니다.</b> 맛보기 파일은 지금 받아 보실 수 있습니다.</p>';

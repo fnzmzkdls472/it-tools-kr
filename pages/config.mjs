@@ -75,7 +75,7 @@ export const CHANGED = {
   '/custom/sign': '2026-12-24',
   '/custom/excel': '2026-12-25',
   '/terms': '2026-12-31',
-  '/privacy': '2026-12-31',
+  '/privacy': '2027-01-01',
   '/phone/monthly-statement': '2026-12-23',
   '/phone/work-report': '2026-12-23',
   '/excel/monthly-statement': '2026-12-23',
