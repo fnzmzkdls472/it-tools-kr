@@ -2,7 +2,7 @@
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openPage } from './open.js';
-import { TERM, general } from './vat-calc.js';
+import { TERM, general, generalBoxes } from './vat-calc.js';
 import { page } from './vat.mjs';
 
 let html;
@@ -239,5 +239,78 @@ describe('기한과 글', () => {
     expect([location.href, document.cookie, localStorage.length, sessionStorage.length]).toEqual(['https://too-liz.com/calc/vat', '', 0, 0]);
     expect(p.noise).toEqual([]);
     expect(html.slice(html.lastIndexOf('<script>'))).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|indexedDB|new Image|console\./);
+  });
+});
+
+describe('신고서에 적을 칸', () => {
+  const boxes = p => [...p.$('boxes').querySelectorAll('dt')].map(x => `${x.textContent}: ${x.nextElementSibling.innerHTML.replace('<br>', ', ')}`);
+
+  it('일반과세자: 부가세를 뺀 금액과 세액을 칸마다 보여 주고, 나누어 적으면 칸이 나뉜다', () => {
+    const p = fill('general', { 'g-sales': '66000000', 'g-card': '44000000', 'g-cost': '33000000', 'g-notice': '800000', 'g-food': '10900000' });
+    expect(boxes(p)).toEqual([
+      '(3) 과세 신용카드·현금영수증 발행분: 금액 40,000,000원, 세액 4,000,000원',
+      '(4) 과세 기타(정규영수증 외 매출분): 금액 20,000,000원, 세액 2,000,000원',
+      '(9) 매출 합계: 금액 60,000,000원, 세액 6,000,000원',
+      '(10) 세금계산서 수취분 일반매입: 금액 30,000,000원, 세액 3,000,000원',
+      '(15) 그 밖의 공제매입세액: 금액 10,900,000원, 세액 900,000원',
+      '(46) 의제매입세액: 금액 10,900,000원, 세액 900,000원',
+      '(20) 신용카드매출전표등 발행공제 등: 금액 44,000,000원, 세액 572,000원',
+      '(24) 예정고지세액: 세액 800,000원',
+      '(30) 납부할 세액: 세액 728,000원',
+    ]);
+    const before = top(p);
+    p.write('g-invoice', '22000000');
+    p.write('g-paper', '11000000');
+    expect(boxes(p).filter(x => /^\((1|4|10|15|44)\)/.test(x))).toEqual([
+      '(1) 과세 세금계산서 발급분: 금액 20,000,000원, 세액 2,000,000원',
+      '(10) 세금계산서 수취분 일반매입: 금액 20,000,000원, 세액 2,000,000원',
+      '(15) 그 밖의 공제매입세액: 금액 20,900,000원, 세액 1,900,000원',
+      '(44) 신용카드매출전표등 수령명세서 제출분 일반매입: 금액 10,000,000원, 세액 1,000,000원',
+    ]);
+    expect(top(p)).toBe(before);
+  });
+
+  it('나누어 적은 것이 모두보다 많으면 칸 대신 까닭을 보여 주고, 낼 돈은 그대로 둔다', () => {
+    const p = fill('general', { 'g-sales': '66000000', 'g-card': '55000000', 'g-cost': '1100000', 'g-invoice': '22000000' });
+    expect([p.seen('boxes'), p.seen('boxes-wrong'), p.seen('out')]).toEqual([false, true, true]);
+    p.write('g-invoice', '0');
+    p.write('g-paper', '2200000');
+    expect(p.say('boxes-wrong')).toContain('산 것 모두보다 많습니다');
+    p.write('g-paper', '');
+    expect([p.seen('boxes'), p.seen('boxes-wrong')]).toEqual([true, false]);
+  });
+
+  it('끝수가 있어도 매출 칸을 더하면 합계와 맞고, 매입 칸을 더하면 빼는 세금과 맞는다', () => {
+    const n = { sales: 12345679, card: 5000003, invoice: 3333331, cost: 7777777, paper: 1111113, food: 1234567 };
+    const sum = general(n);
+    const by = Object.fromEntries(generalBoxes(n, sum).map(([no, , amount, tax]) => [no, [amount, tax]]));
+    for (const i of [0, 1]) {
+      expect(by[1][i] + by[3][i] + by[4][i]).toBe(by[9][i]);
+      expect(by[44][i] + by[46][i]).toBe(by[15][i]);
+    }
+    expect(by[9][1] - by[10][1] - by[15][1]).toBe(sum.tax);
+  });
+
+  it('산 것이 더 많으면 환급받을 세액이다', () => {
+    const p = fill('general', { 'g-sales': '11000000', 'g-cost': '22000000' });
+    expect(boxes(p).at(-1)).toBe('(30) 환급받을 세액: 세액 1,000,000원');
+  });
+
+  it('간이과세자: 하는 일마다 칸이 다르고, 부가세가 든 금액을 적는다', () => {
+    const p = fill('simple', { 's-job': '15', 's-sales': '80000000', 's-card': '60000000', 's-cost': '40000000' });
+    expect(p.seen('split')).toBe(false);
+    expect(boxes(p)).toEqual([
+      '(5) 매출 (부가가치율 15%): 금액 80,000,000원, 세액 1,200,000원',
+      '(15) 매입세금계산서등 수취세액공제: 금액 40,000,000원, 세액 200,000원',
+      '(22) 신용카드매출전표등 발행세액공제: 금액 60,000,000원, 세액 780,000원',
+      '(29) 차감 납부할 세액: 세액 220,000원',
+    ]);
+    p.choose('s-job', '40');
+    expect(boxes(p)[0]).toMatch(/^\(9\) /);
+  });
+
+  it('매출이 적어 내지 않는 간이과세자에게는 금액만 보여 준다', () => {
+    const p = fill('simple', { 's-job': '30', 's-sales': '30000000' });
+    expect(boxes(p)).toEqual(['(8) 매출 (부가가치율 30%): 금액 30,000,000원']);
   });
 });

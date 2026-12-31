@@ -1,7 +1,7 @@
 // 부가세 어림 쪽의 움직임. 적은 것은 어디에도 저장하거나 보내지 않는다
 import { full, weekday } from '../phone/core/day.js';
 import { $, keepChoices, keepWords, letterButtons, moneyField, today, won } from './shared.js';
-import { CARD_MOST, JOBS, LIMIT, TERM, about, cut, general, said, simple } from './vat-calc.js';
+import { CARD_MOST, JOBS, LIMIT, TERM, about, cut, general, generalBoxes, said, simple, simpleBoxes } from './vat-calc.js';
 
 const kinds = [$('general'), $('simple')];
 const lists = [$('s-job'), $('s-opened')];
@@ -11,6 +11,7 @@ const fields = {
   general: { sales: money('g-sales'), card: money('g-card'), cost: money('g-cost'), notice: money('g-notice'), food: money('g-food') },
   simple: { sales: money('s-sales'), card: money('s-card'), cost: money('s-cost'), paid: money('s-paid') },
 };
+const split = { invoice: money('g-invoice'), paper: money('g-paper') }; // 신고서의 칸을 나눌 때만 쓴다. 낼 돈은 바뀌지 않는다
 const clear = letterButtons({ sendButton: $('send'), copyButton: $('copy'), said: $('said'), area: $('by-hand') }, () => $('letter').textContent);
 
 const FILE = 'https://too-liz.com/calc/vat';
@@ -44,6 +45,32 @@ function answer(sum, n, isSimple) {
   }
   const each = Math.round((sum.due + sum.notice) / n.sales * 1e6);
   return ['이번에 낼 부가세', about(due), [each >= 1000 && `매출 100만 원마다 ${about(each)}꼴입니다.`]];
+}
+
+// 신고서에 적을 칸. 나누어 적은 금액이 맞지 않으면 칸 대신 까닭을 보여 준다
+function form(n, sum, isSimple) {
+  $('split').hidden = isSimple;
+  const got = isSimple ? [] : Object.entries(split).map(([name, read]) => [name, read()]);
+  const extra = Object.fromEntries(got.map(([name, { amount }]) => [name, amount]));
+  const wrong = got.some(([, { bad }]) => bad)
+    ? '금액을 다시 적어 주세요.'
+    : extra.invoice + n.card > n.sales
+      ? '세금계산서를 끊은 것과 카드로 받은 것을 더하면 매출보다 많습니다. 세금계산서를 끊고 카드로 받은 것은 세금계산서 쪽에만 넣어 보세요.'
+      : extra.paper > n.cost ? '카드로 산 것이 산 것 모두보다 많습니다. 두 칸을 다시 보세요.' : '';
+  $('boxes-wrong').textContent = wrong;
+  $('boxes-wrong').hidden = !wrong;
+  $('boxes').hidden = Boolean(wrong);
+  const rows = wrong ? [] : isSimple ? simpleBoxes(n, sum) : generalBoxes({ ...n, ...extra }, sum);
+  $('boxes').innerHTML = rows.map(([no, name, amount, tax]) => `<dt><span><b class="keep">(${no})</b> ${name}</span></dt><dd>${[amount !== null && `금액 ${won(amount)}`, tax !== null && `세액 ${won(tax)}`].filter(Boolean).join('<br>')}</dd>`).join('');
+  $('boxes-help').innerHTML = [
+    isSimple && sum.free && '낼 돈이 없는 가게도 매출은 적어서 신고합니다.',
+    isSimple && '3쪽의 명세에는 매출을 세금계산서, 카드와 현금영수증, 그 밖으로 나누어 적습니다.',
+    !isSimple && !n.card && '카드나 현금영수증으로 받은 것이 있으면 그만큼은 (4)가 아니라 (3)에 적습니다.',
+    !isSimple && n.cost > 0 && '냉장고나 공사비처럼 오래 쓰는 것은 일반매입이 아니라 고정자산매입입니다. 세금계산서는 (12), 카드는 (45)에 나누어 적으세요.',
+    !isSimple && extra.paper > 0 && '카드로 산 것은 신용카드매출전표등 수령명세서도 함께 냅니다.',
+    n.food > 0 && '식재료는 의제매입세액 공제신고서도 함께 냅니다.',
+    !isSimple && '끝수 때문에 몇 원은 다를 수 있습니다.',
+  ].filter(Boolean).map(line => `<p>${keepWords(line)}</p>`).join('');
 }
 
 function run() {
@@ -107,6 +134,8 @@ function run() {
   $('lines').innerHTML = lines.map(([label, amount]) => `<dt>${label}</dt><dd>${won(amount)}</dd>`).join('')
     + (lines.length > 1 ? `<dt><b>${cut(sum.due) < 0 ? '남는 돈' : '어림한 금액'}</b></dt><dd>${won(Math.abs(cut(sum.due)))}</dd>` : '');
   $('lines').hidden = !lines.length;
+
+  form({ ...n, rate: job?.rate }, sum, isSimple);
 
   const letter = [
     `${name} (어림): ${big}`,
