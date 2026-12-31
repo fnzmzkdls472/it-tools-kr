@@ -10,20 +10,20 @@ function calculate(year: SalaryYear, annualSalary: number, { monthlyNonTax = 200
 describe('korean-salary-calculator', () => {
   describe('2026년', () => {
     it('연봉 3,000만원', () => {
-      // 월 과세 급여 2,300,000 / 총급여 27,600,000 - 근로소득공제 9,390,000 - 본인 1,500,000
-      // - 국민연금 1,311,000 - 건강, 장기요양, 고용 1,371,000 = 과세표준 14,028,000
-      // 산출세액 844,200 - 세액공제 464,310 = 379,890, 지방소득세 37,989
+      // 월 과세 급여 2,300,000 / 총급여 27,600,000 - 근로소득공제 9,390,000 - 본인 1,500,000 - 국민연금 1,311,000 = 15,399,000
+      // 보험료 1,371,000 까지 빼면 산출세액 844,200 - 세액공제 464,310 = 379,890
+      // 표준세액공제면 산출세액 1,049,850 - 세액공제 577,417.5 - 130,000 = 342,433. 적은 쪽이고, 지방소득세 34,243
       expect(calculate(2026, 30_000_000)).toEqual({
         monthlyGross: 2_500_000,
         nationalPension: 109_250, // 2,300,000 x 4.75%
         healthInsurance: 82_685, // 2,300,000 x 3.595%
         longTermCare: 10_865, // 82,685 x 13.14%
         employmentInsurance: 20_700, // 2,300,000 x 0.9%
-        incomeTax: 31_658,
-        localTax: 3_166,
-        totalDeduction: 258_324,
-        netMonthly: 2_241_676,
-        netAnnual: 26_900_112,
+        incomeTax: 28_536,
+        localTax: 2_854,
+        totalDeduction: 254_890,
+        netMonthly: 2_245_110,
+        netAnnual: 26_941_320,
       });
     });
 
@@ -121,6 +121,13 @@ describe('korean-salary-calculator', () => {
       expect(calculate(2026, 50_000_000, { dependents: 3 })).toMatchObject({ incomeTax: 169_306, localTax: 16_931, netMonthly: 3_594_973 });
     });
 
+    it('보험료 공제와 표준세액공제 가운데 세금이 적은 쪽으로 계산', () => {
+      // 총급여 21,600,000 - 8,490,000 - 1,500,000 - 1,026,000 = 10,584,000 / 산출세액 635,040 - 349,272 - 130,000 = 155,768
+      expect(calculate(2026, 24_000_000)).toMatchObject({ incomeTax: 12_981, localTax: 1_298 });
+      // 총급여 12,000,000 이면 산출세액이 아주 적어서 0원
+      expect(calculate(2026, 14_400_000)).toMatchObject({ incomeTax: 0, localTax: 0 });
+    });
+
     it('0원이면 결과가 없다', () => {
       expect(calculate(2026, 0)).toBeNull();
     });
@@ -144,7 +151,7 @@ describe('korean-salary-calculator', () => {
     });
 
     it('연봉 3,000만원, 7,000만원, 1억원', () => {
-      expect(calculate(2027, 30_000_000)).toMatchObject({ nationalPension: 115_000, longTermCare: 11_493, netMonthly: 2_233_360 });
+      expect(calculate(2027, 30_000_000)).toMatchObject({ nationalPension: 115_000, longTermCare: 11_493, netMonthly: 2_236_859 });
       expect(calculate(2027, 70_000_000)).toMatchObject({ nationalPension: 281_667, longTermCare: 28_150, netMonthly: 4_806_157 });
       expect(calculate(2027, 100_000_000)).toMatchObject({ nationalPension: 329_500, longTermCare: 40_643, netMonthly: 6_567_338 });
     });

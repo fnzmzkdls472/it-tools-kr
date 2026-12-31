@@ -133,6 +133,9 @@ function earnedIncomeTaxCredit(calcTax: number, grossForTax: number): number {
   return Math.min(credit, cap);
 }
 
+// 보험료 공제를 받지 않으면 세액에서 바로 빼 주는 돈 (소득세법 §59의4 ⑨). 연봉이 3,000만원쯤까지는 이쪽이 세금이 적다
+const STANDARD_CREDIT = 130_000;
+
 export interface SalaryResult {
   // 월 기준 (국민연금은 그해 마지막 상한으로 계산)
   monthlyGross: number
@@ -183,11 +186,11 @@ export function calculateSalary({ year, annualSalary, monthlyNonTax, dependents 
   const personalDeduction = 1_500_000 * deps; // 인적공제 (본인 포함)
   const pensionDeduction = annualPension; // 연금보험료공제 (국민연금 전액)
   const insuranceDeduction = (healthInsurance + longTermCare + employmentInsurance) * 12; // 보험료 특별소득공제
-  const taxBase = Math.max(0, earnedIncome - personalDeduction - pensionDeduction - insuranceDeduction);
-
-  const calcTax = calculatedTax(taxBase);
-  const credit = earnedIncomeTaxCredit(calcTax, grossForTax);
-  const annualIncomeTax = Math.max(0, Math.round(calcTax - credit));
+  const taxOf = (insurance: number, standardCredit: number) => {
+    const calcTax = calculatedTax(Math.max(0, earnedIncome - personalDeduction - pensionDeduction - insurance));
+    return Math.max(0, Math.round(calcTax - earnedIncomeTaxCredit(calcTax, grossForTax) - standardCredit));
+  };
+  const annualIncomeTax = Math.min(taxOf(insuranceDeduction, 0), taxOf(0, STANDARD_CREDIT)); // 둘 가운데 하나만 받는다
   const annualLocalTax = Math.round(annualIncomeTax * 0.1);
 
   const incomeTax = Math.round(annualIncomeTax / 12);
