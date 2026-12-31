@@ -13,6 +13,7 @@ import { GUIDES } from '../pages/guides.mjs';
 import { home } from '../pages/home.mjs';
 import { excel } from '../pages/excel.mjs';
 import { excelCheck } from '../pages/excel-check.mjs';
+import { excelCompare } from '../pages/excel-compare.mjs';
 import { excelDeposits } from '../pages/excel-deposit.mjs';
 import { excelPayslips } from '../pages/excel-payslip.mjs';
 import { excelHours } from '../pages/excel-hours.mjs';
@@ -123,6 +124,7 @@ export async function pages() {
   list.push(['excel/csv.html', await excelCsv()]);
   list.push(['excel/orders.html', await excelOrders()]);
   list.push(['excel/tracking.html', await excelTracking()]);
+  list.push(['excel/compare.html', await excelCompare()]);
   list.push(['excel/deposits.html', await excelDeposits()]);
   list.push(['excel/payslips.html', await excelPayslips()]);
   list.push(['excel/numbers.html', await excelNumbers()]);
@@ -159,7 +161,7 @@ export async function buildPages(toolRoutes = []) {
   }
 
   // 사이트맵: 새 쪽이 먼저, 그다음 도구
-  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), '/excel/check', '/excel/mask', '/excel/repair', '/excel/csv', '/excel/orders', '/excel/tracking', '/excel/deposits', '/excel/payslips', '/excel/work-hours', '/excel/numbers', ...ON_SALE.map(item => item.path), ...CALCS.map(f => f.path), '/forms', ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/sign', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
+  const own = ['/', ...PHONES.map(f => f.path), ...FILES.map(f => f.path), '/excel/check', '/excel/mask', '/excel/repair', '/excel/csv', '/excel/orders', '/excel/tracking', '/excel/compare', '/excel/deposits', '/excel/payslips', '/excel/work-hours', '/excel/numbers', ...ON_SALE.map(item => item.path), ...CALCS.map(f => f.path), '/forms', ...(BUSINESS ? ['/custom', '/custom/phone', '/custom/sign', '/custom/excel', '/terms'] : []), ...(GUIDES.length ? ['/guide', ...GUIDES.map(guidePath)] : [])];
   const rest = toolRoutes.length ? toolRoutes : ['/tools', '/about', '/privacy', ...tools.map(t => t.path)];
   const listed = [...own, ...rest.filter(path => SHOWN.includes(path))]; // 검색에서 뺀 옛 도구(src/shop-links.ts)는 사이트맵에도 적지 않는다
   await writeFile(join(dist, 'sitemap.xml'), sitemap(listed));
@@ -187,6 +189,7 @@ export async function buildPages(toolRoutes = []) {
     '/excel/csv/ /excel/csv 200',
     '/excel/orders/ /excel/orders 200',
     '/excel/tracking/ /excel/tracking 200',
+    '/excel/compare/ /excel/compare 200',
     '/excel/deposits/ /excel/deposits 200',
     '/excel/payslips/ /excel/payslips 200',
     '/excel/numbers/ /excel/numbers 200',

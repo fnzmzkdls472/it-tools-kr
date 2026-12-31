@@ -3,6 +3,7 @@ import { SHELF } from './config.mjs';
 
 export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
+  ['/excel/compare', '두 엑셀 비교해서 달라진 곳 찾기'],
   ['/excel/repair', '안 열리는 엑셀 파일 살리기'],
   ['/excel/csv', 'CSV 한글 깨짐 고치기'],
   ['/excel/mask', '보내기 전에 이름과 번호 가리기'],
