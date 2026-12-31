@@ -84,7 +84,7 @@ ${table(['신고서의 칸', '금액', '세액'], boxes)}
 <ul>
 <li><b>매출의 세금</b><br>${said(CAFE.sales)}에 음식점의 부가가치율 ${CAFE.rate}%를 곱하고, 다시 10%를 곱한 ${won(cafe.out)}입니다.</li>
 <li><b>산 것</b><br>세금계산서나 카드 영수증이 있는 것의 0.5%인 ${won(cafe.paid)}을 뺍니다.</li>
-<li><b>카드로 받은 것</b><br>1.3%인 ${won(own.card)}을 뺍니다.</li>
+<li><b>카드로 받은 것</b><br>1.3%인 ${won(own.card)}을 뺍니다. 카드사가 떼는 수수료와 견주려면 <a href="/calc/card-fee">카드 수수료 계산기</a>를 보세요.</li>
 <li><b>직접 신고한 것</b><br>사장님이 홈택스에서 직접 신고하면 ${won(SELF)}을 더 뺍니다.</li>
 </ul>
 <p>그래서 낼 돈은 ${won(own.due)}입니다. 부가가치율은 하는 일마다 다릅니다.</p>

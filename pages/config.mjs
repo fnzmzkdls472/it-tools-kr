@@ -129,7 +129,7 @@ export const CHANGED = {
   '/calc/car-tax': '2026-12-31',
   '/calc/late-tax': '2027-01-01',
   '/calc/young-worker-tax': '2027-01-01',
-  '/calc/withholding': '2026-12-30',
+  '/calc/withholding': '2027-01-01',
   '/calc/annual-leave': '2026-12-30',
   '/calc/part-time-pay': '2027-01-01',
   '/calc/menu-cost': '2027-01-01',
