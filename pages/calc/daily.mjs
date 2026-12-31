@@ -100,7 +100,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/daily-worker-report">일용직 신고하는 법</a><a href="/guide/part-time-contract">알바 근로계약서 양식</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/excel/daily-workers">일용직 급여대장 엑셀 (무료)</a><a href="/guide/daily-worker-report">일용직 신고하는 법</a><a href="/guide/part-time-contract">알바 근로계약서 양식</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }
