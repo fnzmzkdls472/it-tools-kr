@@ -39,7 +39,7 @@ const questions = [
   ['고지서와 몇십 원 달라요', '10원 아래를 버리는 차례가 달라서 그럴 수 있습니다. 위택스에 나온 금액을 따르세요. 장애인용 차나 여러 자녀를 둔 집의 차처럼 깎아 주는 차는 이 계산에 들어 있지 않습니다.'],
 ];
 
-const calc = `<div class="calc">
+const calc = `<div class="calc float">
 <div class="ask">
 <fieldset class="kind cars"><legend>어떤 차인가요?</legend><div><label><input type="radio" name="kind" value="car" checked><span>승용차</span></label><label><input type="radio" name="kind" value="electric"><span>전기차</span></label><label><input type="radio" name="kind" value="truck"><span>화물차</span></label><label><input type="radio" name="kind" value="van"><span>승합차</span></label></div></fieldset>
 <div id="cc-field"><label class="line" for="cc"><span>배기량(cc)</span><span class="cell"><input id="cc" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="1998" aria-describedby="cc-say"></span></label><p class="say" id="cc-say" role="status"></p></div>

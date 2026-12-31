@@ -6,7 +6,7 @@ import { GUIDES } from './guides.mjs';
 import { COUNT, card } from './blanks.mjs';
 import { BUSINESS, ON_SALE, SHELF, SITE } from './config.mjs';
 import { dueTools, fixTools, payTools, sellTools } from './excel-tools.mjs';
-import { OWN, asset, esc, faq, faqLd, shell, won } from './lib.mjs';
+import { OWN, asset, esc, faq, faqLd, guideLinks, shell, won } from './lib.mjs';
 
 const D = JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf-8'));
 const SHOW = 6;
@@ -30,6 +30,17 @@ function sheet() {
 </div>`;
 }
 
+// 첫 화면이 길어서 계산기와 급여는 한참 내려가야 나온다. 철에 맞는 것 몇 개를 단추 바로 아래에 둔다. 철이 바뀌면 고친다
+const QUICK = [
+  ['/calc/part-time-pay', '알바 급여 계산'],
+  ['/calc/vat', '부가세 계산'],
+  ['/calc/withholding', '프리랜서 2.2%'],
+  ['/calc/car-tax', '자동차세 연납'],
+  ['/guide/part-time-contract', '근로계약서'],
+  ['/guide/january-2027-changes', '1월에 바뀐 것'],
+];
+const quick = () => `<nav class="quick" aria-label="바로 가기"><b>바로 가기</b><div>${QUICK.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}</div></nav>`;
+
 // 휴대폰 서류와 엑셀 목록의 한 줄
 const row = go => f => `<li><a class="row" href="${f.path}"><div><h3>${esc(f.name)}</h3><p>${esc(f.line)}</p><span class="take">${go}</span></div><dl class="io"><dt class="in">적는 것</dt><dd class="in">${esc(f.input)}</dd><dt class="to">나오는 것</dt><dd class="to">${esc(f.output)}</dd></dl></a></li>`;
 
@@ -41,11 +52,6 @@ function phones() {
 <ul class="rows brief" style="counter-reset:n ${PHONES.indexOf(list[0])}">${list.map(row('바로 쓰기')).join('')}</ul>`;
   }).join('\n');
 }
-
-// 안내 글은 앞의 여덟 개만 펴 두고 나머지는 접는다
-const OPEN = 8;
-const links = list => `<div class="links">${list.map(g => `<a href="/guide/${g.slug}">${esc(g.h1)}</a>`).join('')}</div>`;
-const guides = () => links(GUIDES.slice(0, OPEN)) + (GUIDES.length > OPEN ? `<details class="fold"><summary>나머지 ${GUIDES.length - OPEN}개 보기</summary>${links(GUIDES.slice(OPEN))}</details>` : '');
 
 const FAQ = [
   ['정말 무료인가요?', `네. 가게나 회사에서 쓰는 데 돈을 받지 않습니다. 회원 가입도 없습니다. 파일을 그대로 되파는 것만 하지 말아 주세요.${BUSINESS ? ` 돈을 받는 것은 쓰던 양식을 보내 주시면 만들어 드리는 <a href="/custom">맞춤 제작</a>${ON_SALE.length ? `과 ${ON_SALE.map(({ path, name, price }) => `<a href="${path}">${name}</a>(${won(price)}원)`).join(', ')} 파일` : ''}뿐입니다.${SHELF ? ' <a href="/phone/payroll">휴대폰 급여대장</a>은 한 달에 두 명까지 무료이고, 세 명부터는 급여 엑셀을 산 분이 씁니다.' : ''}` : ''}`],
@@ -91,9 +97,10 @@ export function home() {
   ? '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 대신합니다. 휴대폰에서 바로 쓰거나 엑셀로 받으세요. 가입하지 않고 무료로 쓰실 수 있습니다.'
   : '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 엑셀 파일 하나로 끝냅니다. 무료로 받아 컴퓨터의 엑셀에서 씁니다.'}</p>
 ${PHONES.length
-  ? `<div class="go on-phone"><a class="btn" href="${PHONES[1] ? '#phone' : PHONES[0].path}">휴대폰으로 바로 만들기</a><a class="btn line" href="${FILES[0].path}">엑셀 파일로 받기</a></div>
+  ? `<div class="go on-phone"><a class="btn" href="${PHONES[1] ? '#phone' : PHONES[0].path}">휴대폰으로 바로 만들기</a><a class="btn line" href="#files">엑셀 파일로 받기</a></div>
 <div class="go on-pc"><a class="btn" href="${FILES[0].path}">월말 거래명세서 엑셀 받기</a><a class="btn line" href="#phone">휴대폰에서 쓰기</a></div>`
   : `<div class="go"><a class="btn" href="${FILES[0].path}">월말 거래명세서 무료로 받기</a><a class="btn line" href="#files">엑셀 모두 보기</a></div>`}
+${quick()}
 </div>
 ${sheet()}
 </div></section>
@@ -132,19 +139,21 @@ ${sellTools(true)}
 </div></section>
 
 <section class="sec" id="calc"><div class="wrap two">
-<div><h2>부가세 바로 계산하기</h2>
-<p>금액만 적으면 공급가액과 부가세를 나눠 보여 줍니다.</p>
+<div><h2>계산기</h2>
+<div class="links">${CALCS.map(f => `<a href="${f.path}">${esc(f.name)}</a>`).join('')}<a href="/korean-salary-calculator">연봉 실수령액 계산기</a></div>
+</div>
+<div><h3>부가세 바로 계산하기</h3>
+<p style="margin-top:8px">금액만 적으면 공급가액과 부가세를 나눠 보여 줍니다.</p>
 <div class="calc"><div class="ask">
 <label class="big" for="amount">금액<span class="cell"><input id="amount" type="text" inputmode="numeric" autocomplete="off" value="1,100,000"></span></label>
 <fieldset class="kind"><legend>적은 금액에 부가세가 들어 있는지</legend><div><label><input type="radio" name="kind" value="in" checked><span>부가세 포함</span></label><label><input type="radio" name="kind" value="out"><span>부가세 별도</span></label></div></fieldset>
 </div><dl aria-live="polite"><dt>공급가액</dt><dd id="o-supply">1,000,000원</dd><dt>부가세</dt><dd id="o-vat">100,000원</dd><dt>합계</dt><dd id="o-total">1,100,000원</dd></dl></div>
-</div>
-<div><h3>다른 계산기와 도구</h3>
-<div class="links">${CALCS.map(f => `<a href="${f.path}">${esc(f.name)}</a>`).join('')}<a href="/korean-vat-calculator">부가세 계산기만 따로 열기</a><a href="/korean-business-number">사업자등록번호 형식 확인</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/percentage-calculator">퍼센트 계산기</a><a href="/korean-dday-calculator">디데이 계산기</a><a href="/image-to-pdf">사진 PDF 변환</a><a href="/qrcode-generator">QR코드 만들기</a><a href="/text-statistics">글자 수 세기</a><a href="/tools">도구 모두 보기</a></div>
+<h3 style="margin-top:44px">다른 도구</h3>
+<div class="links"><a href="/korean-vat-calculator">부가세 계산기만 따로 열기</a><a href="/korean-business-number">사업자등록번호 형식 확인</a><a href="/percentage-calculator">퍼센트 계산기</a><a href="/korean-dday-calculator">디데이 계산기</a><a href="/image-to-pdf">사진 PDF 변환</a><a href="/qrcode-generator">QR코드 만들기</a><a href="/text-statistics">글자 수 세기</a><a href="/tools">도구 모두 보기</a></div>
 </div>
 </div></section>
 
-${GUIDES.length ? `<section class="sec desk" id="guide"><div class="wrap"><h2>서류 쓰는 법</h2>${guides()}</div></section>\n` : ''}<section class="sec"><div class="wrap">
+${GUIDES.length ? `<section class="sec desk" id="guide"><div class="wrap"><h2>서류 쓰는 법</h2>${guideLinks(GUIDES)}</div></section>\n` : ''}<section class="sec"><div class="wrap">
 <h2>자주 묻는 것</h2>
 ${faq(FAQ)}
 </div></section>`,
