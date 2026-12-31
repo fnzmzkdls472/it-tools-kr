@@ -5,6 +5,7 @@ export const CALCS = [
   { path: '/calc/vat', name: '이번에 낼 부가세 어림하기', page: () => import('./calc/vat.mjs').then(m => m.page()) },
   { path: '/calc/withholding', name: '프리랜서 3.3%, 2.2% 계산기', page: () => import('./calc/withholding.mjs').then(m => m.page()) },
   { path: '/calc/part-time-pay', name: '알바 급여 계산기 (주휴수당, 4대보험)', page: () => import('./calc/wage.mjs').then(m => m.page()) },
+  { path: '/calc/daily-wage', name: '일용직 일당 세금 계산기', page: () => import('./calc/daily.mjs').then(m => m.page()) },
   { path: '/calc/menu-cost', name: '메뉴 원가 계산기 (원가율, 남는 돈)', page: () => import('./calc/menu-cost.mjs').then(m => m.page()) },
   { path: '/calc/severance-pay', name: '퇴직금 계산기', page: () => import('./calc/severance.mjs').then(m => m.page()) },
   { path: '/calc/year-end-settlement', name: '중도퇴사 연말정산 계산기', page: () => import('./calc/settlement.mjs').then(m => m.page()) },
