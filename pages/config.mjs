@@ -35,7 +35,7 @@ export const BUSINESS = OPEN ? readShop(FORMS) : null;
 
 // 돈을 받고 파는 엑셀. 돈을 받는 일은 결제를 맡는 곳(where)이 하고, url 은 그곳의 상품 쪽 주소다.
 // url 이 비어 있으면 알리는 쪽(pages/shelf.mjs, pages/shelf/menu-cost.mjs)은 '아직 팔지 않습니다' 라고 적히고, 검색에 나오지 않으며, 어디에서도 잇지 않는다.
-// 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL 과 SHELF_MENU_URL 은 열거나 닫았을 때의 모양을 시험할 때만 쓴다.
+// 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL, SHELF_MENU_URL, SHELF_TRADE_URL 은 열거나 닫았을 때의 모양을 시험할 때만 쓴다.
 // 파는 파일은 저장소에 없다. 잠근 것만 따로 둔 가지(FORMS)에 있고, 사신 분께 드리는 주소(/get/열쇠)에서 열린다(pages/shelf/get.mjs).
 const STAFF_PAY = {
   path: '/excel/staff-pay',
@@ -51,10 +51,18 @@ const MENU_COST = {
   where: '그로블',
   url: process.env.SHELF_MENU_URL ?? 'https://groble.im/products/upGUdR',
 };
-export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST] : []; // 알리는 쪽을 만드는 것 모두
+const TRADE_BOOK = {
+  path: '/excel/trade-book',
+  name: '납품·도매 거래처 장부 엑셀',
+  price: 19000,
+  where: '그로블',
+  url: process.env.SHELF_TRADE_URL ?? '', // 아직 팔지 않는다. 팔기 시작하면 상품 쪽 주소를 적는다
+};
+export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST, TRADE_BOOK] : []; // 알리는 쪽을 만드는 것 모두
 export const ON_SALE = SHELVES.filter(({ url }) => url); // 지금 파는 것
 export const SHELF = ON_SALE.find(item => item === STAFF_PAY) ?? null; // 파는 급여 엑셀. 팔지 않는 동안에는 null
 export const MENU = ON_SALE.find(item => item === MENU_COST) ?? null; // 파는 메뉴 원가 엑셀
+export const TRADE = ON_SALE.find(item => item === TRADE_BOOK) ?? null; // 파는 거래처 장부
 export const FILES_FROM = '2026년 12월 31일'; // 이용약관의 파는 파일 대목이 적용되는 날. 그 대목을 고치면 고친 날로 바꾼다
 
 // 네이버와 빙에 새 쪽을 알릴 때 쓰는 열쇠(IndexNow). 비밀번호가 아니라 공개하는 값이다.
@@ -96,6 +104,7 @@ export const CHANGED = {
   '/excel/payroll': '2026-12-30',
   '/excel/staff-pay': '2026-12-31',
   '/excel/menu-cost': '2026-12-31',
+  '/excel/trade-book': '2026-12-31',
   '/excel/schedule': '2026-12-28',
   '/calc/vat': '2026-12-31',
   '/calc/withholding': '2026-12-30',
