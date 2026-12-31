@@ -219,8 +219,16 @@
           "알바 급여 계산기 (주휴수당, 4대보험)"
         ],
         [
+          "/calc/overtime-pay",
+          "연장·야간·휴일수당 계산기"
+        ],
+        [
           "/calc/daily-wage",
           "일용직 일당 세금 계산기"
+        ],
+        [
+          "/calc/prorated-pay",
+          "중간 입사·퇴사 월급 계산기 (일할계산)"
         ],
         [
           "/calc/car-tax",
@@ -277,6 +285,22 @@
     [
       "/guide/shop-support-2027",
       "2027년 소상공인 지원금·정책자금 정리, 신청 시기와 신청하는 곳"
+    ],
+    [
+      "/guide/restaurant-food-cost",
+      "음식점 원가율 평균은 몇 %? 업종별 식재료비 비율과 메뉴 가격 정하는 법"
+    ],
+    [
+      "/guide/tax-invoice-deadline",
+      "세금계산서 발행 기한과 늦었을 때 가산세 2027"
+    ],
+    [
+      "/guide/corrected-tax-invoice",
+      "수정세금계산서 발행 사유별 작성일자와 기한, 반품·금액 오류"
+    ],
+    [
+      "/guide/collect-unpaid-invoice",
+      "외상값·미수금 받는 법, 소멸시효 3년과 내용증명·지급명령"
     ],
     [
       "/guide/vat-input-tax",
@@ -341,6 +365,10 @@
     [
       "/guide/under-five-employees",
       "5인 미만 사업장 근로기준법 2027, 주는 것과 안 주어도 되는 것 표"
+    ],
+    [
+      "/guide/seollal-bonus-tax",
+      "명절 상여금 세금 2027, 설 떡값과 선물에서 떼는 것"
     ],
     [
       "/guide/holiday-pay-seollal",
