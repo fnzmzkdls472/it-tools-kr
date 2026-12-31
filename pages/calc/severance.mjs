@@ -3,6 +3,7 @@
 // 고용노동부와 국세청의 답변은 검색으로 읽었다. 글에 나오는 금액은 여기서 계산하고 severance.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
 import { SHELF } from '../config.mjs';
+import { SOLD } from '../excel-tools.mjs';
 import { full } from '../phone/core/day.js';
 import { crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
@@ -152,7 +153,7 @@ ${tables(text)}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a><a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 줄 것</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 줄 것</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }

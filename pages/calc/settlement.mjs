@@ -4,6 +4,7 @@
 // 시행규칙 별지 제24호서식(1)의 작성방법(앞 직장의 결정세액, 1원 미만), 지방세법 제103조의15, 국고금관리법 제47조. 글에 나오는 금액은 여기서 계산하고 settlement.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
 import { SHELF } from '../config.mjs';
+import { SOLD } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { FULL, YEAR, law, table, won } from '../wage/pay.mjs';
@@ -171,7 +172,7 @@ ${tables(text)}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a><a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/monthly-wage-statement">간이지급명세서 내기</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/monthly-wage-statement">간이지급명세서 내기</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }

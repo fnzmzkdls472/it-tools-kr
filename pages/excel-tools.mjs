@@ -1,5 +1,5 @@
 // 엑셀 파일을 골라서 쓰는 도구들. 첫 화면, 무료 엑셀 쪽, 서로의 아래쪽에 같은 이름으로 나온다
-import { SHELF } from './config.mjs';
+import { MENU, SHELF } from './config.mjs';
 
 export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
@@ -33,8 +33,15 @@ export const BOOK = ['/phone/payroll', '휴대폰에서 달마다 급여 계산�
 export const SOLD = SHELF ? [[SHELF.path, `출퇴근만 적으면 되는 급여 엑셀 (${SHELF.price.toLocaleString('ko-KR')}원)`]] : [];
 // 같은 일을 손으로 하는 무료 엑셀(files.mjs 의 key)을 보는 분께 드리는 한 줄
 export function soldNote(keys) {
-  return SHELF && keys.some(key => ['payroll', 'attendance'].includes(key))
+  return SHELF && keys.some(key => ['payroll', 'attendance', 'schedule'].includes(key))
     ? `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 셈하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
+    : '';
+}
+
+// 음식점과 카페가 많이 보는 쪽에 드리는 한 줄. 파는 메뉴 원가 엑셀(config.mjs 의 MENU)과, 그 앞에 무료 계산기를 함께 알린다
+export function menuNote() {
+  return MENU
+    ? `<p class="tip">음식점이나 카페라면 <a href="/calc/menu-cost">메뉴 원가 계산기</a>로 메뉴 하나가 얼마 남는지 무료로 볼 수 있습니다. 메뉴가 많으면 <a href="${MENU.path}">${MENU.name}</a>(${MENU.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일은 무료입니다.</p>\n`
     : '';
 }
 

@@ -40,3 +40,11 @@ const { copy } = useCopy();
     </div>
   </c-card>
 </template>
+
+<style lang="less" scoped>
+/* 이모지가 천구백 개쯤이라, 화면에 들어온 칸만 그린다 */
+.c-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 70px;
+}
+</style>
