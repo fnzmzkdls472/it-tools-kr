@@ -29,6 +29,9 @@ import status from './guide/business-status-report.mjs';
 import input from './guide/vat-input-tax.mjs';
 import meal from './guide/meal-allowance-tax-free.mjs';
 import support from './guide/shop-support-2027.mjs';
+import yearend from './guide/year-end-settlement-for-shops.mjs';
+import young from './guide/young-worker-tax-cut.mjs';
+import left from './guide/insurance-when-staff-leaves.mjs';
 import hired from './guide/insurance-for-new-staff.mjs';
 import quote from './guide/how-to-write-quote.mjs';
 import work from './guide/work-completion-report.mjs';
@@ -90,6 +93,9 @@ export const GUIDES = [
   { ...statement, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-slip' }, // 이 둘은 급여대장의 '신고할 때 적을 것'으로 이어진다. 내는 날은 wage/report.mjs 에서 나온다. 해마다 12월에 YEAR 를, 신고서 서식이 바뀌면 칸 이름과 FORM 을 고친다
   { ...filing, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-tax' },
   { ...contract, date: '2026-12-31', files: ['payroll', 'schedule'], paper: 'hire', og: 'contract' }, // 양식은 scripts/blank-hire.mjs. 고용노동부의 표준근로계약서가 바뀌었는지 해마다 12월에 본다
+  { ...yearend, date: '2027-01-01', files: ['payroll'], og: 'year-end' }, // 해마다 12월에 국세청의 연말정산 안내를 보고 날짜와 달라지는 것을 고친다. 4월이 지나면 아래로 내린다
+  { ...left, date: '2027-01-01', files: ['payroll'], og: 'insurance-leave' }, // 상실사유 코드와 과태료(고용보험법 시행규칙 별지 제6호서식, 시행령 별표 3)가 바뀌었는지 해마다 본다
+  { ...young, date: '2027-01-01', files: ['payroll'], og: 'young-tax' }, // 조세특례제한법 시행령의 새 조문(권역)이 나오면 계산기(calc/young.mjs)와 함께 다시 본다
   { ...meal, date: '2027-01-01', files: ['payroll'], og: 'meal-tax' }, // 소득세법 제12조가 25만 원으로 바뀌면 글 맨 위에 적은 것들을 함께 고친다
   { ...hired, date: '2026-12-31', files: ['payroll'], og: 'insurance-new' }, // 급여대장의 '신고할 때 적을 것'으로 이어진다. 고용보험의 80만 원이 바뀌는지 해마다 12월에 본다
   { ...daily, date: '2026-12-31', files: ['payroll'], og: 'daily-report' }, // 떼는 돈은 calc/daily-calc.js. 신고서의 칸이 바뀌었는지 해마다 12월에 본다

@@ -380,6 +380,6 @@ describe('쪽의 글', () => {
     const laws = [...d.querySelectorAll('a[href*="law.go.kr"]')].map(a => decodeURI(a.getAttribute('href')).split('/법령/')[1]);
     expect(laws.length).toBeGreaterThan(12);
     laws.forEach(x => expect(x).toMatch(/^(소득세법|소득세법시행령|조세특례제한법)\/제\d+조(의\d+)?$/));
-    expect([...d.querySelectorAll('.links a')].map(a => a.getAttribute('href'))).toEqual(['/phone/payroll', ...(SHELF ? [SHELF.path] : []), '/guide/withholding-tax-return', '/guide/monthly-wage-statement', ...CALCS.map(c => c.path).filter(x => x !== '/calc/year-end-settlement'), '/tools']);
+    expect([...d.querySelectorAll('.links a')].map(a => a.getAttribute('href'))).toEqual(['/phone/payroll', ...(SHELF ? [SHELF.path] : []), '/guide/withholding-tax-return', '/guide/monthly-wage-statement', '/guide/year-end-settlement-for-shops', ...CALCS.map(c => c.path).filter(x => x !== '/calc/year-end-settlement'), '/tools']);
   });
 });

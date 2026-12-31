@@ -27,7 +27,7 @@ function back(pay, many, year = YEAR, filed = false) {
 
 const notFor = [
   ['의료비, 카드값, 월세 공제를 받을 직원', '여기에는 본인, 가족, 자녀, 국민연금, 건강·장기요양·고용보험료만 있습니다. 다른 공제가 있으면 홈택스에서 계산하세요. 그만두는 직원은 빠진 공제를 다음 해 5월에 종합소득세를 신고하면서 받을 수 있습니다.'],
-  ['중소기업 취업자 소득세 감면을 받는 직원', `감면은 넣지 않았습니다(${law('조세특례제한법/제30조', '조세특례제한법 제30조')}).`],
+  ['중소기업 취업자 소득세 감면을 받는 직원', `감면은 넣지 않았습니다(${law('조세특례제한법/제30조', '조세특례제한법 제30조')}). <a href="/calc/young-worker-tax">감면 계산기</a>를 보세요.`],
   ['하루씩 계약해서 일한 분', `일용직은 연말정산을 하지 않습니다. 급여를 줄 때 뗀 것으로 끝납니다(${tax('134조')}).`],
   ['3.3%나 2.2%를 떼던 프리랜서', '직원이 아니어서 이 계산을 하지 않습니다. 본인이 다음 해 5월에 종합소득세를 신고합니다.'],
   ['같은 때에 두 곳에서 급여를 받은 직원', `직원이 한 곳을 정하고, 그곳에서 두 급여를 더해 계산합니다(${tax('137조의2')}). 모르는 것은 126에 물어보세요.`],
@@ -172,7 +172,7 @@ ${tables(text)}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/monthly-wage-statement">간이지급명세서 내기</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/monthly-wage-statement">간이지급명세서 내기</a><a href="/guide/year-end-settlement-for-shops">직원 연말정산, 사장님이 하는 일</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }

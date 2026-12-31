@@ -215,6 +215,10 @@
           "중도퇴사 연말정산 계산기"
         ],
         [
+          "/calc/young-worker-tax",
+          "중소기업 취업자 소득세 감면 계산기"
+        ],
+        [
           "/calc/annual-leave",
           "연차 계산기"
         ],
@@ -273,6 +277,18 @@
     [
       "/guide/part-time-contract",
       "알바 근로계약서 양식(PDF) 2027, 단시간 근로자 쓰는 법과 예시"
+    ],
+    [
+      "/guide/year-end-settlement-for-shops",
+      "직원 연말정산 2027, 사장님이 하는 일과 날짜"
+    ],
+    [
+      "/guide/insurance-when-staff-leaves",
+      "4대보험 상실신고 기한과 방법 2027, 상실사유 코드와 이직확인서"
+    ],
+    [
+      "/guide/young-worker-tax-cut",
+      "중소기업 취업자 소득세 감면 신청, 사장님이 할 일과 대상 업종"
     ],
     [
       "/guide/meal-allowance-tax-free",

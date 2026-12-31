@@ -57,3 +57,36 @@ describe('식대 비과세', () => {
     expect((100e4 * 0.09 + 300e4 * 0.09) * 1.1).toBeCloseTo(396000); // 1,400만에서 1,500만, 5,000만에서 5,300만
   });
 });
+
+describe('직원 연말정산', () => {
+  const doc = page('year-end-settlement-for-shops');
+  it('표의 금액이 손으로 센 것과 같다', () => {
+    const [row] = lines(doc).filter(x => x.startsWith('250만'));
+    expect(row).toBe('250만 원 | +280,830원 | +60,410원 | -61,610원');
+    // 아무것도 안 내면 국민연금도 빼지 않는다: 1,875만에 6%와 15%, 근로소득세액공제는 74만까지, 뗀 것은 35,600원씩 열두 달
+    const whole = 840000 + (30e6 - 9750000 - 1500000 - 14e6) * 0.15;
+    const year = whole - Math.min(740000, 715000 + (whole - 1300000) * 0.3) - 130000;
+    expect(year).toBe(682500);
+    expect(Math.floor((year - 35600 * 12) / 10) * 10 + Math.floor((68250 - 3560 * 12) / 10) * 10).toBe(280830);
+  });
+  it('마감이 국세청 안내와 같다', () => {
+    const list = lines(doc);
+    expect(list[1]).toContain('1월 14일(목)');
+    expect(list.some(x => x.startsWith('3월 10일(수) | 원천세 신고(A04)와 지급명세서'))).toBe(true);
+  });
+});
+
+describe('4대보험 상실신고', () => {
+  it('상실일은 다음 날이고, 마감이 달력과 맞는다', () => {
+    const list = lines(page('insurance-when-staff-leaves'));
+    expect(list).toContain('1월 15일 | 1월 16일 | 2월 1일 | 2월 15일'); // 1월 30일이 토요일이다
+    expect(list).toContain('1월 31일 | 2월 1일 | 2월 15일 | 3월 15일');
+    expect(list).toContain('2월 28일 | 3월 1일 | 3월 15일 | 4월 15일');
+  });
+});
+
+describe('중소기업 취업자 감면', () => {
+  it('떼는 소득세가 간이세액표의 10%로 준다', () => {
+    expect(read(page('young-worker-tax-cut'))).toContain('달마다 떼는 소득세는 56,800원에서 5,680원으로 줄어듭니다');
+  });
+});
