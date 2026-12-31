@@ -35,7 +35,7 @@ const questions = [
   ['여기에 적은 내용이 이 사이트로 넘어오나요?', '아니요. 계산도 글도 지금 쓰는 휴대폰이나 컴퓨터 안에서만 만들고, 저장하지 않습니다. 화면을 닫으면 사라집니다.'],
 ];
 
-const calc = `<div class="calc vat">
+const calc = `<div class="calc vat float">
 <div class="ask">
 ${two('무엇을 볼까요?', 'kind', ['now', '지금 남은 연차'], ['quit', '그만둘 때 연차'])}
 ${day('hire', '입사일', '처음 일한 날입니다. 수습으로 일한 날부터 셉니다.', '', '1950-01-01')}
