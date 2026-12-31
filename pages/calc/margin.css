@@ -1,0 +1,4 @@
+/* 마진 계산 쪽에만 쓰는 모양. 나머지는 calc.css 에 있다 */
+@import "./calc.css";
+@import "./yes.css";
+.tool .calc .few dd{white-space:nowrap}
