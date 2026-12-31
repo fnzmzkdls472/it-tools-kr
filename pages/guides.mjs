@@ -81,8 +81,8 @@ import paper from './guide/paper-form-to-excel.mjs';
 // date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다, cook: 음식점과 카페가 많이 보는 글(끝에 메뉴 원가 계산기와 엑셀을 알린다)
 export const GUIDES = [
   { ...greetings, date: '2026-12-24', files: [], og: 'greeting' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 해마다 11월에 notice/words.js 의 YEAR 를 고치고 양 그림(2027년)을 그 해의 띠로 바꾼다
-  { ...january, date: '2026-12-23', changed: '2026-12-31', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
-  { ...simple, date: '2026-12-31', files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
+  { ...january, date: '2026-12-23', changed: '2027-01-01', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
+  { ...simple, date: '2026-12-31', changed: '2027-01-01', files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
   { ...support, date: '2027-01-01', files: [], cook: true, og: 'shop-support' }, // 사업마다의 공고가 나오는 1~3월에 날짜와 조건을 고친다. 두루누리도 그때 더한다
   { ...input, date: '2026-12-31', cook: true, files: ['ledger'], og: 'vat-input' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 의제매입세액의 한도(2027년 말까지)를 다시 본다
   { ...status, date: '2026-12-31', files: ['ledger', 'daily'], og: 'status-report' }, // 해마다 12월에 글의 YEAR 를 고치고, 2월이 지나면 급여 글 아래로 내린다
@@ -94,7 +94,7 @@ export const GUIDES = [
   { ...hired, date: '2026-12-31', files: ['payroll'], og: 'insurance-new' }, // 급여대장의 '신고할 때 적을 것'으로 이어진다. 고용보험의 80만 원이 바뀌는지 해마다 12월에 본다
   { ...daily, date: '2026-12-31', files: ['payroll'], og: 'daily-report' }, // 떼는 돈은 calc/daily-calc.js. 신고서의 칸이 바뀌었는지 해마다 12월에 본다
   { ...weekly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-weekly' }, // 여기부터 넷은 파는 급여 엑셀(/excel/staff-pay)로 이어지는 급여 글. 셈은 wage/pay.mjs 에 모아 두었다. 해마다 12월에 시급과 요율을 고친다
-  { ...monthly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-month' },
+  { ...monthly, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-month' },
   { ...over, date: '2026-12-31', files: ['payroll'], og: 'wage-age' }, // 요율은 wage/rates.js 에서 나온다. 국민연금 기여금이 오르는 해마다(1월) 다시 읽는다
   { ...under, date: '2026-12-29', changed: '2026-12-30', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
   { ...seollal, date: '2026-12-29', changed: '2026-12-30', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
