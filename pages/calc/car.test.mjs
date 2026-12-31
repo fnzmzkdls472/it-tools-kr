@@ -56,4 +56,11 @@ describe('자동차세 계산 쪽', () => {
     expect(text).toContain('2027년은 2월 1일(월)까지');
     expect(text).toContain('119,880원을 더해 519,480원입니다. 1월에 내면 495,700원이라 23,780원을 덜 냅니다');
   });
+  it('배기량을 리터로 적으면 cc로 적으라고 알리고 답을 감춘다', () => {
+    const p = openPage(html, '/calc/car-tax', '2027-01-04');
+    p.write('cc', '2.0');
+    expect([p.say('cc-say'), p.seen('out')]).toEqual(['배기량을 cc로 적어 주세요. 2.0이면 2000입니다.', false]);
+    p.write('cc', '1998');
+    expect([p.say('cc-say'), p.seen('out')]).toEqual(['', true]);
+  });
 });

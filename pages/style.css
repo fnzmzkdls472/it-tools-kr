@@ -50,6 +50,12 @@ h1{font-size:clamp(35px,10.1vw,60px);line-height:1.22;font-weight:800;letter-spa
 .btn.line{background:var(--paper);color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
 .btn.line:hover{background:var(--wash)}
 
+.quick{margin-top:24px}
+.quick b{font-size:15px}
+.quick div{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.quick a{display:flex;align-items:center;min-height:44px;padding:0 13px;background:var(--wash);color:var(--blue);font-size:15.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.quick a:hover{background:var(--line)}
+
 /* 눌러 보는 거래명세서 */
 .demo{min-width:0}
 .pick{border:0;padding:0;margin:0 0 14px}
@@ -268,6 +274,10 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .text .when{margin-top:34px;border-top:1px solid var(--line);padding-top:16px}
 .text .faq{margin-top:18px;max-width:none}
 .next{display:flex;flex-wrap:wrap;gap:12px;margin-top:46px}
+.early{margin-top:20px}
+.parts{max-width:700px;margin-top:20px;border-top:1px solid var(--line)}
+.parts ol{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.parts li a{display:flex;align-items:center;min-height:44px;padding:4px;font-size:16px;font-weight:600;line-height:1.45;text-decoration:none}
 .rows .row.one{grid-template-columns:minmax(0,1fr)}
 
 /* 엑셀 안내 글: 검사 도구로 가는 자리와 찾은 것의 그림 */
