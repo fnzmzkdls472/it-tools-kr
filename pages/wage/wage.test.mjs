@@ -256,7 +256,7 @@ describe.each(FOUR)('%s 글', (_, path, m) => {
 describe('갈리는 것과 찾지 못한 것', () => {
   it('저희가 세는 법이라고 적는다', () => {
     ['이 주를 딱 집어 말한 고용노동부의 글은 찾지 못했습니다', '저희는 10,700원으로 셈하고'].forEach(x => expect(read(WEEKLY)).toContain(x));
-    expect(read(MONTHLY)).toContain('고용보험의 80만 원과 1%는 2027년 1월 1일부터이고, 2026년 12월 29일 국무회의에서 정해졌습니다');
+    expect(read(MONTHLY)).toContain('고용보험의 80만 원과 1%는 2027년 1월 1일부터입니다');
   });
 });
 

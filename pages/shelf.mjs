@@ -1,13 +1,11 @@
-// 돈을 받고 파는 엑셀을 알리는 쪽. config.mjs 의 STAFF_PAY.url 이 비어 있으면 사는 단추 없이 '아직 팔지 않습니다' 라고 적힌다.
+// 돈을 받고 파는 급여 엑셀을 알리는 쪽. config.mjs 의 STAFF_PAY.url 이 비어 있으면 사는 단추 없이 '아직 팔지 않습니다' 라고 적힌다.
 // 파는 파일과 그것을 만드는 코드는 저장소 밖에 있다. 여기에 있는 것은 맛보기 파일(staff-pay-trial.xlsx)뿐이다.
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트와 말이 같은지 본다.
 import { readFileSync } from 'node:fs';
-import { MAIL, SHELF, SITE, SOON } from './config.mjs';
-import { asset, crumbLd, esc, faq, faqLd, mailto, shell, won } from './lib.mjs';
+import { faq, shell } from './lib.mjs';
+import { before, buying, figure, selling, table, ticks } from './shelf/parts.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
-const TRIAL = 'files/staff-pay-trial.xlsx';
-const kb = Math.round(readFileSync(new URL(`./assets/${TRIAL}`, import.meta.url)).length / 1024);
 
 const PICS = [
   ['paid-jan.png', '1월 출퇴근표. 세 사람이 날마다 출근한 시각, 퇴근한 시각, 쉰 분을 적는 칸 아래에 일한 시간이 나온다. 이하늘은 12일에 결근이라고 적혀 있다', '<b>출퇴근표</b> 달마다 적는 곳입니다. 정한 시간대로 일하는 분은 다르게 일한 날만 적으면 됩니다. 나머지는 파란 글로 채워 셉니다.'],
@@ -67,13 +65,6 @@ const RATES = [
   ['근로소득', '2026년 3월부터 쓰는 간이세액표'],
 ];
 
-// 이용약관에도 같은 글이 들어간다
-export const BACK = [
-  '파일을 받으시기 전에는 까닭을 묻지 않고 돌려드립니다.',
-  '파일을 받기 시작하시면 마음이 바뀐 것만으로는 돌려받으실 수 없습니다. 내려받는 파일이라 그렇습니다(전자상거래법 제17조 제2항 제5호). 그래서 맛보기 파일을 따로 드립니다. 먼저 열어 보고 정하세요.',
-  '파일이 여기 적은 것과 다르거나 컴퓨터의 엑셀 2010 이상에서 열리지 않으면, 받으신 뒤에도 모두 돌려드립니다. 받으신 날부터 3개월 안, 그 사실을 아신 날부터 30일 안에 알려 주세요.',
-];
-
 const FAQ = [
   ['직원이 5명이 안 되는데 쓸 수 있나요?', '네. 처음에 5명 미만인지 이상인지를 고릅니다. 5명 미만이면 연장, 밤, 휴일에 더 얹지 않고, 주휴수당은 그대로 셉니다. 곱하는 값은 직접 정하실 수도 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '두 사람, 1월 한 달까지만 적을 수 있습니다. 셈하는 방법과 나오는 서류는 파는 파일과 같습니다. 예시가 들어 있어서 바로 보실 수 있고, 지우고 가게의 것을 적어 보셔도 됩니다.'],
@@ -90,54 +81,27 @@ const FAQ = [
 // 결제를 맡는 곳의 상품 쪽에도 같은 글을 쓴다. 글을 고치면 그쪽도 고친다
 export const PARTS = { PICS, WIDE, STEPS, DOES, NOT, FIT, SKIP, FAQ };
 
-// 그림의 너비와 높이는 PNG 파일 머리에서 읽는다
-function size(name) {
-  const b = readFileSync(new URL(`./assets/img/${name}`, import.meta.url));
-  return `width="${b.readUInt32BE(16)}" height="${b.readUInt32BE(20)}"`;
-}
-// small: 휴대폰에서 대신 보일, 몇 칸만 크게 자른 그림. 누르면 어디서나 큰 그림이 열린다
-function figure([name, alt, cap, small], cls = '') {
-  const source = small ? `<source media="(max-width:640px)" srcset="${asset(`img/${small}`)}" ${size(small)}>` : '';
-  return `<figure${cls}><a class="shot" href="${asset(`img/${name}`)}"><picture>${source}<img src="${asset(`img/${name}`)}" ${size(name)} alt="${esc(alt)}" loading="lazy"></picture></a><figcaption>${cap}</figcaption></figure>`;
-}
-const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s => `<li>${s}</li>`).join('')}</ul>`;
-const table = rows => `<dl class="io" style="max-width:760px;margin-top:22px;background:#fff">${rows.map(([k, v]) => `<dt class="to">${k}</dt><dd style="font-weight:500">${v}</dd>`).join('')}</dl>`;
-
-export function staffPay() {
-  const { path, name, price, where, url } = SHELF ?? SOON;
-  const buy = SHELF
-    ? `<a class="btn" href="${esc(url)}">${won(price)}원에 사러 가기</a>
-<p>결제는 ${esc(where)}에서 합니다. 휴대폰에서 사셔도 되고, 파일은 컴퓨터의 엑셀에서 여시면 됩니다.</p>`
-    : '<p><b>아직 팔지 않습니다.</b> 맛보기 파일은 지금 받아 보실 수 있습니다.</p>';
-  const trial = `<a class="btn${SHELF ? ' line' : ''}" href="${asset(TRIAL)}" download="직원알바급여_2027_맛보기.xlsx">맛보기 파일 먼저 받기 (${kb}KB)</a>`;
+export function staffPay(item) {
   return shell({
     title: '알바·직원 급여 계산 엑셀 2027, 주휴수당부터 급여명세서까지 | too-liz',
     desc: '출근과 퇴근만 적으면 연장과 밤 시간, 주휴수당, 4대보험, 세금을 셈해 급여대장과 급여명세서, 이체 목록까지 나오는 엑셀입니다. 2027년 요율이 들어 있습니다. 맛보기 파일을 먼저 열어 보고 정하세요.',
-    path,
+    path: item.path,
     og: 'staff-pay',
     current: 'files',
-    noindex: !SHELF,
-    jsonld: !SHELF
-      ? []
-      : [
-          crumbLd(name, path),
-          { '@context': 'https://schema.org', '@type': 'Product', name, 'description': '출근과 퇴근만 적으면 급여대장과 급여명세서까지 나오는 2027년 급여 엑셀', 'image': ['paid-thumb.png', 'og-staff-pay.png'].map(file => SITE + asset(`img/${file}`)), 'offers': { '@type': 'Offer', 'price': String(price), 'priceCurrency': 'KRW', 'availability': 'https://schema.org/InStock', 'url': SITE + path } },
-          faqLd(FAQ),
-        ],
+    noindex: !item.url,
+    jsonld: selling(item, { about: '출근과 퇴근만 적으면 급여대장과 급여명세서까지 나오는 2027년 급여 엑셀', pictures: ['paid-thumb.png', 'og-staff-pay.png'], faq: FAQ }),
     script: app,
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">출퇴근만 적으면</span> <span class="out">급여명세서까지<br>나옵니다</span></h1>
 <p class="lead" style="margin-top:20px">직원과 알바의 급여를 셈하는 엑셀입니다. 주휴수당, 4대보험, 세금을 셈하고 급여대장, 급여명세서, 이체 목록이 이어서 나옵니다.</p>
 </div>
-<div class="get" style="margin-top:0" id="buy">
-<div><b style="font-size:18px">${esc(name)}</b><br><b class="num" style="font-size:36px;line-height:1.3;letter-spacing:-.02em">${won(price)}원</b></div>
-<p>부가세가 들어 있고 한 번만 내십니다. 빈 파일과 예시가 든 파일을 함께 드립니다. 직원은 20명까지 적습니다. <a href="#phone">휴대폰 급여대장</a>도 함께 쓰실 수 있습니다.</p>
-${buy}
-${trial}
-<p>맛보기는 두 사람, 1월 한 달까지 적을 수 있습니다. 쓰시는 엑셀에서 잘 열리는지 먼저 보세요.</p>
-<div class="send"><button class="btn line" type="button" data-share>이 화면을 컴퓨터로 보내기</button></div>
-</div>
+${buying(item, {
+  about: '빈 파일과 예시가 든 파일을 함께 드립니다. 직원은 20명까지 적습니다. <a href="#phone">휴대폰 급여대장</a>도 함께 쓰실 수 있습니다.',
+  trial: 'files/staff-pay-trial.xlsx',
+  save: '직원알바급여_2027_맛보기.xlsx',
+  taste: '맛보기는 두 사람, 1월 한 달까지 적을 수 있습니다.',
+})}
 </div></section>
 
 <section class="sec desk"><div class="wrap">
@@ -171,20 +135,14 @@ ${table(RATES)}
 ${faq(FAQ)}
 </div></section>
 
-<section class="sec" id="before"><div class="wrap">
-<h2>사시기 전에 보실 것</h2>
-${table([
-  ['파는 곳', '오토플로우(too-liz). <a href="/custom#seller">대표자, 주소, 전화번호 보기</a>'],
-  ['받으시는 것', '엑셀 파일(.xlsx) 두 개. 빈 파일과 예시가 든 파일입니다. 휴대폰 급여대장에도 2027년 12월 급여까지 한 달에 20명을 적으실 수 있습니다.'],
-  ['받는 방법', '결제하시면 파일 받는 주소를 바로 드립니다. 그 주소를 컴퓨터에서 여세요. 배송비는 없습니다.'],
-  ['필요한 것', '컴퓨터와 엑셀 2010 이상'],
-  ['쓰는 기간', '정해 두지 않았습니다. 2027년 1월부터 12월까지의 급여에 맞춘 파일입니다.'],
-  ['쓰는 곳', '사신 분의 가게와 회사. 가게가 여럿이면 복사해서 쓰셔도 됩니다. 다른 사람에게 주거나 다시 파는 것은 안 됩니다.'],
-  ['취소와 환불', BACK.join('<br>')],
-  ['물어볼 곳', `<a href="${mailto('급여 엑셀에 대해')}">${esc(MAIL)}</a>`],
-])}
-<p style="margin-top:16px">돈을 돌려드리는 날과 다툼이 생겼을 때 물어볼 곳은 <a href="/terms">이용약관</a>에 있습니다.</p>
-<div class="go"><a class="btn" href="#buy">${SHELF ? '사는 곳으로 가기' : '맛보기 받는 곳으로 가기'}</a></div>
-</div></section>`,
+${before(item, {
+  gets: '엑셀 파일(.xlsx) 두 개. 빈 파일과 예시가 든 파일입니다. 휴대폰 급여대장에도 2027년 12월 급여까지 한 달에 20명을 적으실 수 있습니다.',
+  rows: [
+    ['필요한 것', '컴퓨터와 엑셀 2010 이상'],
+    ['쓰는 기간', '정해 두지 않았습니다. 2027년 1월부터 12월까지의 급여에 맞춘 파일입니다.'],
+    ['쓰는 곳', '사신 분의 가게와 회사. 가게가 여럿이면 복사해서 쓰셔도 됩니다. 다른 사람에게 주거나 다시 파는 것은 안 됩니다.'],
+  ],
+  subject: '급여 엑셀에 대해',
+})}`,
   });
 }
