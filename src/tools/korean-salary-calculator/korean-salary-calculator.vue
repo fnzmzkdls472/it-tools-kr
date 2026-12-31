@@ -76,7 +76,7 @@ const description = computed(() => {
 - **건강보험** ${formatPercent(health)}. 한 달 ${formatWon(healthLimits.most)}까지만 뺍니다.
 - **장기요양보험** 건강보험료의 ${formatPercent(longTermCare)}
 - **고용보험** ${formatPercent(employment)}
-- **소득세** 1년 치 세금을 12로 나눈 금액
+- **소득세** 1년 치 세금을 12로 나눈 금액. 보험료 공제와 표준세액공제 13만원 가운데 세금이 적은 쪽으로 계산합니다.
 - **지방소득세** 소득세의 10%
 
 보험료율은 회사가 내는 몫을 뺀 근로자 몫입니다.

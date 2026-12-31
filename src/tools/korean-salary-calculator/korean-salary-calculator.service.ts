@@ -91,7 +91,7 @@ function earnedIncomeDeduction(grossForTax: number): number {
   return Math.min(d, 20_000_000);
 }
 
-// --- 종합소득세 누진세율 (2023년 소득부터 같음. 2027년에도 바뀐다는 발표 없음) ---
+// --- 종합소득세 누진세율 (2023년 소득부터 같음. 2026-12-29 에 정부가 1,500만원과 5,300만원으로 넓히겠다고 알렸지만 법은 아직 그대로) ---
 const TAX_BRACKETS = [
   { limit: 14_000_000, rate: 0.06, deduct: 0 },
   { limit: 50_000_000, rate: 0.15, deduct: 1_260_000 },
@@ -132,6 +132,9 @@ function earnedIncomeTaxCredit(calcTax: number, grossForTax: number): number {
   }
   return Math.min(credit, cap);
 }
+
+// 보험료 공제를 받지 않으면 세액에서 바로 빼 주는 돈 (소득세법 §59의4 ⑨). 연봉이 3,000만원쯤까지는 이쪽이 세금이 적다
+const STANDARD_CREDIT = 130_000;
 
 export interface SalaryResult {
   // 월 기준 (국민연금은 그해 마지막 상한으로 계산)
@@ -183,11 +186,11 @@ export function calculateSalary({ year, annualSalary, monthlyNonTax, dependents 
   const personalDeduction = 1_500_000 * deps; // 인적공제 (본인 포함)
   const pensionDeduction = annualPension; // 연금보험료공제 (국민연금 전액)
   const insuranceDeduction = (healthInsurance + longTermCare + employmentInsurance) * 12; // 보험료 특별소득공제
-  const taxBase = Math.max(0, earnedIncome - personalDeduction - pensionDeduction - insuranceDeduction);
-
-  const calcTax = calculatedTax(taxBase);
-  const credit = earnedIncomeTaxCredit(calcTax, grossForTax);
-  const annualIncomeTax = Math.max(0, Math.round(calcTax - credit));
+  const taxOf = (insurance: number, standardCredit: number) => {
+    const calcTax = calculatedTax(Math.max(0, earnedIncome - personalDeduction - pensionDeduction - insurance));
+    return Math.max(0, Math.round(calcTax - earnedIncomeTaxCredit(calcTax, grossForTax) - standardCredit));
+  };
+  const annualIncomeTax = Math.min(taxOf(insuranceDeduction, 0), taxOf(0, STANDARD_CREDIT)); // 둘 가운데 하나만 받는다
   const annualLocalTax = Math.round(annualIncomeTax * 0.1);
 
   const incomeTax = Math.round(annualIncomeTax / 12);
