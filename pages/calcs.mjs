@@ -3,6 +3,7 @@
 // page 는 () => import('./calc/이름.mjs').then(m => m.page()) 처럼 그때 불러온다. 까닭은 phones.mjs 에 있다.
 export const CALCS = [
   { path: '/calc/vat', name: '이번에 낼 부가세 어림하기', page: () => import('./calc/vat.mjs').then(m => m.page()) },
+  { path: '/calc/late-tax', name: '가산세 계산기 (늦은 부가세, 소득세, 원천세)', page: () => import('./calc/late.mjs').then(m => m.page()) },
   { path: '/calc/withholding', name: '프리랜서 3.3%, 2.2% 계산기', page: () => import('./calc/withholding.mjs').then(m => m.page()) },
   { path: '/calc/part-time-pay', name: '알바 급여 계산기 (주휴수당, 4대보험)', page: () => import('./calc/wage.mjs').then(m => m.page()) },
   { path: '/calc/daily-wage', name: '일용직 일당 세금 계산기', page: () => import('./calc/daily.mjs').then(m => m.page()) },

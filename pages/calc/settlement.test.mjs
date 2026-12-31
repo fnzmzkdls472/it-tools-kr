@@ -366,7 +366,7 @@ describe('쪽의 글', () => {
 
   it('계산이라는 말만 쓰고, 상담이 아니라고 적는다', () => {
     const d = doc();
-    d.querySelectorAll('script, style').forEach(x => x.remove());
+    d.querySelectorAll('script, style, .links').forEach(x => x.remove()); // 아래의 다른 도구 이름은 보지 않는다(가산세 계산기)
     const text = plain(d.body);
     expect(text).not.toMatch(/셈|유일|하나뿐|완벽|100%|틀림없|신고 대행|대신 신고|세무사는 못|과태료|가산세|불법/);
     expect(text).toContain('세무 상담이 아닙니다');
