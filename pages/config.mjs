@@ -103,6 +103,7 @@ export const CHANGED = {
   '/excel/schedule': '2026-12-31',
   '/calc/vat': '2026-12-31',
   '/calc/daily-wage': '2026-12-31',
+  '/calc/car-tax': '2026-12-31',
   '/calc/withholding': '2026-12-30',
   '/calc/annual-leave': '2026-12-30',
   '/calc/part-time-pay': '2026-12-31',
