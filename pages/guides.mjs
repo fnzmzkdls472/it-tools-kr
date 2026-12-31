@@ -28,6 +28,7 @@ import daily from './guide/daily-worker-report.mjs';
 import status from './guide/business-status-report.mjs';
 import input from './guide/vat-input-tax.mjs';
 import bonus from './guide/seollal-bonus-tax.mjs';
+import owed from './guide/collect-unpaid-invoice.mjs';
 import invoice from './guide/tax-invoice-deadline.mjs';
 import amend from './guide/corrected-tax-invoice.mjs';
 import meal from './guide/meal-allowance-tax-free.mjs';
@@ -92,6 +93,7 @@ export const GUIDES = [
   { ...support, date: '2027-01-01', files: [], cook: true, og: 'shop-support' }, // 사업마다의 공고가 나오는 1~3월에 날짜와 조건을 고친다. 두루누리도 그때 더한다
   { ...invoice, date: '2027-01-01', files: ['statement'], og: 'tax-invoice' }, // 달마다의 마감은 저절로 나온다. 해마다 12월에 8,000만 원과 200원 공제(2027년 말까지)가 바뀌었는지 본다
   { ...amend, date: '2027-01-01', files: ['statement'], og: 'tax-invoice-fix' },
+  { ...owed, date: '2027-01-01', files: ['statement'], og: 'unpaid-invoice' }, // 거래처 장부 엑셀로 이어지는 글. 송달료(POST)와 우체국 요금을 1월과 7월에 본다
   { ...input, date: '2026-12-31', cook: true, files: ['ledger'], og: 'vat-input' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 의제매입세액의 한도(2027년 말까지)를 다시 본다
   { ...status, date: '2026-12-31', files: ['ledger', 'daily'], og: 'status-report' }, // 해마다 12월에 글의 YEAR 를 고치고, 2월이 지나면 급여 글 아래로 내린다
   { ...apps, date: '2026-12-31', cook: true, files: ['ledger', 'daily'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다

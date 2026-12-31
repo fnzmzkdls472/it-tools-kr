@@ -195,6 +195,10 @@
           "알바 급여 계산기 (주휴수당, 4대보험)"
         ],
         [
+          "/calc/overtime-pay",
+          "연장·야간·휴일수당 계산기"
+        ],
+        [
           "/calc/daily-wage",
           "일용직 일당 세금 계산기"
         ],
@@ -265,6 +269,10 @@
     [
       "/guide/corrected-tax-invoice",
       "수정세금계산서 발행 사유별 작성일자와 기한, 반품·금액 오류"
+    ],
+    [
+      "/guide/collect-unpaid-invoice",
+      "외상값·미수금 받는 법, 소멸시효 3년과 내용증명·지급명령"
     ],
     [
       "/guide/vat-input-tax",
