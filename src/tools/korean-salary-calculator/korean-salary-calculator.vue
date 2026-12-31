@@ -58,7 +58,7 @@ const changedYear = [...SALARY_YEARS].reverse().find(y => YEAR_RATES[y].pensionB
 const [before, after] = YEAR_RATES[changedYear].pensionBases.map(({ max }) => formatManwon(max));
 
 const description = computed(() => {
-  const { pension, pensionBases, health, longTermCare, employment } = rates.value;
+  const { pension, pensionBases, health, healthLimits, longTermCare, employment } = rates.value;
   const { max: pensionMax } = pensionBases[pensionBases.length - 1];
 
   return `
@@ -73,7 +73,7 @@ const description = computed(() => {
 ## ${year.value}년에 월급에서 빼는 돈
 
 - **국민연금** ${formatPercent(pension)}. 월급 ${formatManwon(pensionMax)}까지만 계산합니다.
-- **건강보험** ${formatPercent(health)}
+- **건강보험** ${formatPercent(health)}. 한 달 ${formatWon(healthLimits.most)}까지만 뺍니다.
 - **장기요양보험** 건강보험료의 ${formatPercent(longTermCare)}
 - **고용보험** ${formatPercent(employment)}
 - **소득세** 1년 치 세금을 12로 나눈 금액

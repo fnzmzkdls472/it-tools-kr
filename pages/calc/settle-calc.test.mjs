@@ -1,6 +1,6 @@
 // 직원의 연말정산. 금액은 소득세법의 표를 보고 손으로 센 것이다
 import { describe, expect, it } from 'vitest';
-import { differ, yearTax } from './settle-calc.js';
+import { differ, monthly, yearTax } from './settle-calc.js';
 
 describe('한 해의 소득세', () => {
   it('차례대로 셈한다', () => {
@@ -61,6 +61,25 @@ describe('공제신고서를 낸 분', () => {
   it('남은 돈보다 많이 빼지 않는다', () => {
     // 600만: 공제 390만, 남은 210만에서 본인 150만을 빼면 60만
     expect(yearTax(6000000, { family: 2, pension: 300000, dues: 200000 })).toMatchObject({ off: { self: 1500000, family: 600000, pension: 0, dues: 0 }, base: 0, due: 0 });
+  });
+});
+
+describe('달마다 같은 급여를 받은 분에게서 그동안 뗀 것', () => {
+  it('국민연금은 그달의 상한과 하한으로 셈한다. 상한은 2026년 7월에 637만 원에서 659만 원이 되었다', () => {
+    const pension = (pay, many, last) => monthly({ pay, many, last, year: 2026 }).pension;
+    expect(pension(7000000, 6, 6)).toBe(302570 * 6); // 6,370,000의 4.75%
+    expect(pension(7000000, 6, 12)).toBe(313020 * 6); // 6,590,000의 4.75%
+    expect(pension(7000000, 12)).toBe(302570 * 6 + 313020 * 6); // 달을 적지 않으면 12월까지다
+    expect(pension(7000000, 2, 7)).toBe(302570 + 313020);
+    expect(pension(300000, 2, 7)).toBe(19000 + 19470); // 하한 40만 원과 41만 원
+    expect(pension(3000000, 12)).toBe(142500 * 12); // 상한과 하한 사이면 그대로다
+  });
+
+  it('마지막 달의 급여가 다르면 세금과 고용보험은 그 급여로 셈한다', () => {
+    const [whole, part] = [3000000, 1500000].map(end => monthly({ pay: 3000000, many: 3, last: 5, end, year: 2027 }));
+    expect(whole).toMatchObject({ won: 9000000, tax: 74350 * 3, local: 7430 * 3, pension: 450000 });
+    expect(part).toMatchObject({ won: 7500000, pension: 450000 }); // 국민연금은 신고한 급여로 뗀다
+    expect(whole.dues - part.dues).toBe(15000); // 고용보험 1%
   });
 });
 

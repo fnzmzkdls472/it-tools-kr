@@ -1,11 +1,11 @@
 // =========================================================================
 // 연봉 실수령액 추정
-// - 해마다 바뀌는 보험료율과 국민연금 상한은 pages/wage/numbers.js 에 있음. 새해에는 거기에 한 해를 더하고 SalaryYear 와 YEAR_RATES 에도 더함
+// - 해마다 바뀌는 보험료율과 국민연금, 건강보험의 상한은 pages/wage/numbers.js 에 있음. 새해에는 거기에 한 해를 더하고 SalaryYear 와 YEAR_RATES 에도 더함
 // - 소득세는 1년 치를 연말정산 방식으로 계산해 12로 나눔 (매달 떼는 간이세액표와 다름)
 // - 보험료는 원 단위로 반올림함 (실제 고지는 보통 10원 미만을 버림)
 // =========================================================================
 
-import { PENSION, YEARS, pensionAt } from '../../../pages/wage/numbers.js';
+import { HEALTH, PENSION, YEARS, pensionAt } from '../../../pages/wage/numbers.js';
 
 export type SalaryYear = 2026 | 2027;
 
@@ -20,6 +20,7 @@ interface YearRates {
   pension: number // 국민연금
   pensionBases: PensionBase[] // 상한과 하한은 해마다 7월에 바뀜
   health: number // 건강보험
+  healthLimits: { least: number; most: number } // 한 달 건강보험료의 하한과 상한. 급여가 아니라 보험료에 있음
   longTermCare: number // 장기요양보험. 건강보험료에 곱함
   employment: number // 고용보험(실업급여)
   notice?: string // 확정되지 않은 값이 있으면 화면에 띄울 말
@@ -48,6 +49,7 @@ function yearRates(year: SalaryYear, notice?: string): YearRates {
     pension: rate(pension),
     pensionBases: pensionBasesOf(year),
     health: rate(health),
+    healthLimits: HEALTH[year],
     longTermCare: rate(care),
     employment: rate(job),
     notice,
@@ -169,7 +171,8 @@ export function calculateSalary({ year, annualSalary, monthlyNonTax, dependents 
   }));
   const nationalPension = pensions[pensions.length - 1].amount;
   const annualPension = pensions.reduce((sum, { months, amount }) => sum + months * amount, 0);
-  const healthInsurance = Math.round(monthlyTaxable * rates.health);
+  const { least, most } = rates.healthLimits;
+  const healthInsurance = Math.min(Math.max(Math.round(monthlyTaxable * rates.health), least), most);
   const longTermCare = Math.round(healthInsurance * rates.longTermCare);
   const employmentInsurance = Math.round(monthlyTaxable * rates.employment);
   const insuranceMonthly = nationalPension + healthInsurance + longTermCare + employmentInsurance;

@@ -90,6 +90,16 @@ describe('korean-salary-calculator', () => {
       expect(calculate(2026, 6_000_000)).toMatchObject({ nationalPension: 19_475, incomeTax: 0, netMonthly: 465_623, netAnnual: 5_590_326 });
     });
 
+    it('건강보험료는 하한과 상한 안에서 계산하고, 장기요양보험료는 그 금액에 곱한다', () => {
+      // 월 과세 급여 300,000 x 3.595% = 10,785, 200,000 x 3.595% = 7,190 < 하한 10,080
+      expect(calculate(2026, 6_000_000)).toMatchObject({ healthInsurance: 10_785 });
+      expect(calculate(2026, 4_800_000)).toMatchObject({ healthInsurance: 10_080, longTermCare: 1_325 });
+      // 상한은 해마다 다름. 월 과세 급여가 2026년에는 127,725,730원, 2027년에는 131,176,356원쯤부터 걸림
+      expect(calculate(2026, 1_500_000_000)).toMatchObject({ healthInsurance: 4_486_560 }); // 124,800,000 x 3.595%
+      expect(calculate(2026, 2_000_000_000)).toMatchObject({ healthInsurance: 4_591_740, longTermCare: 603_355 });
+      expect(calculate(2027, 2_000_000_000)).toMatchObject({ healthInsurance: 4_715_790, longTermCare: 655_495 });
+    });
+
     it('비과세 식대가 있으면 그만큼 보험료와 세금이 줄어든다', () => {
       const withoutMeal = calculate(2026, 50_000_000, { monthlyNonTax: 0 });
 

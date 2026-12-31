@@ -58,11 +58,13 @@ export function differ(due, { tax: taken, local: takenLocal }) {
 }
 
 // 달마다 같은 급여를 받은 분에게서 그동안 뗀 것. 소득세는 간이세액표에서 가족 1명으로 찾고, 보험료는 그 급여로 신고한 것으로 본다
-// pay 월급, many 몇 달치, end 마지막 달에 준 급여. won 은 모두 준 급여, dues 는 건강보험료와 장기요양보험료와 고용보험료다. 요율을 모르는 해면 pension 과 dues 가 없다
-export function monthly({ pay, many, end = pay, year }) {
+// pay 월급, many 몇 달치, last 마지막 달(1~12), end 그달에 준 급여. won 은 모두 준 급여, dues 는 건강보험료와 장기요양보험료와 고용보험료다. 요율을 모르는 해면 pension 과 dues 가 없다
+// 국민연금의 상한과 하한은 7월에 바뀌므로 마지막 달부터 거꾸로 세어 달마다 그달의 것을 쓴다
+export function monthly({ pay, many, last = 12, end = pay, year }) {
   const known = year in YEARS;
-  const [each, final] = [pay, end].map(paid => (known ? cuts({ year, told: pay, paid }) : { tax: incomeTax(paid), local: tens(incomeTax(paid) / 10) }));
-  const all = key => each[key] * (many - 1) + final[key];
+  const of = (paid, month) => (known ? cuts({ year, month: `${year}-${String(Math.max(1, month)).padStart(2, '0')}`, told: pay, paid }) : { tax: incomeTax(paid), local: tens(incomeTax(paid) / 10) });
+  const list = Array.from({ length: many }, (_, back) => of(back ? pay : end, last - back));
+  const all = key => list.reduce((sum, x) => sum + x[key], 0);
   return {
     won: pay * (many - 1) + end,
     tax: all('tax'),

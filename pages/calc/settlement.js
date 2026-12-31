@@ -59,7 +59,7 @@ function run() {
   const end = typed('end');
   const pay = read.month.amount;
   const ready = same ? pay > 0 && months > 0 : read.sum.own;
-  const each = !same || !ready ? { won: read.sum.amount, tax: 0, local: 0 } : monthly({ pay, many: months, end, year });
+  const each = !same || !ready ? { won: read.sum.amount, tax: 0, local: 0 } : monthly({ pay, many: months, last: until, end, year });
   const [ownTax, ownLocal] = same ? [typed('tax'), typed('local')] : [typed('sum-tax'), typed('sum-local')];
   const here = { tax: ownTax ?? each.tax, local: ownLocal ?? (ownTax === undefined ? each.local : tens(ownTax / 10)) };
   const old = { won: read.old.amount, tax: read['old-tax'].amount };
