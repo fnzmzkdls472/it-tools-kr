@@ -1,7 +1,7 @@
 // 배달앱 수수료 계산 쪽. 칸의 움직임은 app.js, 셈과 요율의 근거는 app-calc.js 에 있다. 재료부터 적어 메뉴 하나를 보는 것은 메뉴 원가 계산기(menu-cost.mjs)다
 // 요율은 2028년 2월까지로 정해져 있지만 재협상과 상한제 이야기가 있다. 소식이 나오면 TIERS 와 이 글을 고친다
 import { CALCS } from '../calcs.mjs';
-import { menuNote } from '../excel-tools.mjs';
+import { menuNote, profitNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { priceFor, sell } from '../menu/cost.js';
 import { bundle } from '../phone/build.mjs';
@@ -67,7 +67,7 @@ const side = `<h2>주문 한 건에서 넷이 빠집니다</h2>
 <h2>재료부터 적어 보려면</h2>
 <p><a href="/calc/menu-cost">메뉴 원가 계산기</a>에 산 값과 쓰는 양을 적으면 한 그릇의 재료비가 나옵니다. 그 금액을 여기의 재료비에 적으세요.</p>
 <p>가게에서 받는 카드는 <a href="/calc/card-fee">카드 수수료 계산기</a>에서 봅니다.</p>
-${menuNote()}`;
+${profitNote()}${menuNote()}`;
 
 const text = `<h2 id="amount">얼마어치를 시키면 몇 %가 빠지나요?</h2>
 ${table(['음식값', '앱이 떼는 돈', '들어올 돈', '떼이는 몫'], [12000, 15000, 20000, 30000, 40000].map((price) => {
