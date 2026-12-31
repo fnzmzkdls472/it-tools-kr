@@ -1,12 +1,12 @@
 // 크몽 판매 글을 채우는 작은 도구. 따로 띄운 크롬 창(9333)의 크몽 쪽만 만진다.
 //   node kmong.mjs look                       지금 화면에 무엇이 있는지
 //   node kmong.mjs do "go /my-gigs" "click 12" "fill 4 @제목" "files 9 1-main.png"   차례로 하고 마지막 화면을 보여 준다
-//   node kmong.mjs register                   창을 띄우고 로그인을 기다렸다가 새 글을 끝까지 채워 임시 저장한 뒤, 다시 열어 listing.md 와 맞춰 본다
+//   node kmong.mjs register [초]               창을 띄우고 로그인을 기다렸다가 새 글을 끝까지 채워 임시 저장한 뒤, 다시 열어 listing.md 와 맞춰 본다
 //   node kmong.mjs send --submit              다시 맞춰 보고 모두 같으면 제출한다
 //   node kmong.mjs clean                      띄운 창을 닫고 이 폴더를 지운다
 // @제목 처럼 쓰면 files/listing.md 의 그 칸을 넣는다. 제출하는 단추는 --submit 을 붙여야 눌린다.
 import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OURS = process.env.KMONG_TEST ? /^http:\/\/127\.0\.0\.1:/ : /^https:\/\/([a-z-]+\.)?kmong\.com\//;
 const HOME = process.env.KMONG_TEST || 'https://kmong.com';
 const PORT = `http://127.0.0.1:${process.env.KMONG_PORT || 9333}`;
+// 만든 글의 주소. 창이 닫혔어도 같은 글을 이어서 채우거나 제출한다.
+const DRAFT = join(HERE, 'draft.txt');
+const EDIT = /\/my-gigs\/edit\/\d+/;
+const OPENS = ['register', 'send'];
 const LAST = /제출|판매\s*시작|승인\s*요청|심사\s*요청|등록\s*완료|탈퇴|삭제|결제|구매하기|출금/;
 const args = process.argv.slice(2);
 const submit = args.includes('--submit');
@@ -34,7 +38,7 @@ const part = name => {
 
 const pause = ms => new Promise(done => setTimeout(done, ms));
 const up = () => fetch(`${PORT}/json/version`).then(answer => answer.ok, () => false);
-if (verb === 'register' && !(await up())) {
+if (OPENS.includes(verb) && !(await up())) {
   const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const flags = (process.env.CHROME_FLAGS || '').split(' ').filter(Boolean);
   spawn(chrome, [`--remote-debugging-port=${new URL(PORT).port}`, `--user-data-dir=${join(HERE, 'chrome')}`, '--no-first-run', '--no-default-browser-check', '--window-size=1280,900', ...flags, `${HOME}/my-gigs`], { detached: true, stdio: 'ignore' }).unref();
@@ -47,7 +51,7 @@ if (verb === 'register' && !(await up())) {
 const browser = verb === 'clean' && !(await up()) ? null : await chromium.connectOverCDP(PORT);
 const find = () => (browser?.contexts() ?? []).flatMap(c => c.pages()).filter(p => OURS.test(p.url())).at(-1);
 let page = find();
-for (let i = 0; verb === 'register' && !page && i < 40; i++) {
+for (let i = 0; OPENS.includes(verb) && !page && i < 40; i++) {
   await pause(500);
   page = find();
 }
@@ -231,7 +235,7 @@ const button = name => page.locator('button,[role="button"],[role="option"]').fi
 async function login() {
   const all = () => browser.contexts().flatMap(c => c.pages()).filter(p => OURS.test(p.url()));
   const inside = () => all().find(p => new URL(p.url()).pathname.startsWith('/my-gigs'));
-  const end = Date.now() + 115 * 60000;
+  const end = Date.now() + Number(rest[0] || 420) * 1000;
   for (let i = 1; !inside(); i++) {
     if (Date.now() > end) {
       throw new Error('로그인을 기다리다 멈춤');
@@ -289,7 +293,8 @@ async function create(want) {
   }
   await pause(1200);
   await page.getByText('다음', { exact: true }).last().click();
-  await until('내용을 적는 화면', () => /\/my-gigs\/edit\/\d+/.test(page.url()), 25);
+  await until('내용을 적는 화면', () => EDIT.test(page.url()), 25);
+  writeFileSync(DRAFT, page.url());
   say(`만든 글: ${page.url().replace(HOME, '')}`);
 }
 
@@ -410,9 +415,18 @@ async function picture() {
   await page.screenshot({ path: join(HERE, 'shot.jpg'), type: 'jpeg', quality: 70, fullPage: true, clip });
 }
 
+async function reopen() {
+  await page.goto(readFileSync(DRAFT, 'utf8'), { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await until('만들어 둔 글', () => EDIT.test(page.url()), 10);
+}
+
 async function send(want) {
   if (!submit) {
     throw new Error('제출은 --submit 없이는 하지 않음');
+  }
+  if (!EDIT.test(page.url())) {
+    await login();
+    await reopen();
   }
   if ((await compare(want)).length) {
     throw new Error('listing.md 와 달라서 제출하지 않음');
@@ -437,7 +451,7 @@ async function send(want) {
 
 // 이 도구가 만든 것만 들어 있을 때 창을 닫고 폴더째 지운다.
 async function clean() {
-  const made = ['chrome', 'files', 'node_modules', 'kmong.mjs', 'setup.mjs', 'package.json', 'package-lock.json', 'shot.jpg'];
+  const made = ['chrome', 'files', 'node_modules', 'kmong.mjs', 'setup.mjs', 'package.json', 'package-lock.json', 'shot.jpg', 'draft.txt'];
   const want = wish();
   const extra = [
     ...readdirSync(HERE).filter(n => !made.includes(n)),
@@ -470,8 +484,8 @@ try {
     const want = wish();
     await login();
     say('로그인됨');
-    if (!/\/my-gigs\/edit\/\d+/.test(page.url())) {
-      await create(want);
+    if (!EDIT.test(page.url())) {
+      await (existsSync(DRAFT) ? reopen() : create(want));
     }
     await fillAll(want);
     bad = (await compare(want)).length ? 1 : 0;
