@@ -123,6 +123,7 @@ export const CHANGED = {
   '/calc/staff-cost': '2027-01-01',
   '/calc/delivery-app-fee': '2027-01-01',
   '/calc/margin': '2027-01-01',
+  '/calc/card-fee': '2027-01-01',
   '/calc/break-even': '2027-01-01',
   '/calc/prorated-pay': '2027-01-01',
   '/calc/car-tax': '2026-12-31',
