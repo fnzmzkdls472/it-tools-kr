@@ -29,7 +29,7 @@ const questions = [
 
 const money = (id, name, value) => `<label class="line" for="${id}"><span>${name}</span><span class="cell"><input id="${id}" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${n(value)}" aria-describedby="${id}-say"></span></label><p class="say" id="${id}-say" role="status"></p>`;
 const two = (legend, name, [a, b]) => `<fieldset class="kind"><legend>${legend}</legend><div><label><input type="radio" name="${name}" checked><span>${a}</span></label><label><input type="radio" name="${name}"><span>${b}</span></label></div></fieldset>`;
-const calc = `<div class="calc">
+const calc = `<div class="calc float">
 <div class="ask">
 ${two('무엇으로 주나요?', 'way', ['시급', '월급'])}
 <div id="wage-field">${money('wage', '시급', WAGE)}</div>

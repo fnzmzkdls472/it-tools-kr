@@ -32,7 +32,7 @@ const questions = [
 ];
 
 const date = (id, name) => `<div id="${id}-field"><label class="line" for="${id}"><span>${name}</span><span class="cell date"><b id="${id}-text" aria-hidden="true"></b><input id="${id}" type="date" min="${FROM}" max="${TO}"></span></label></div>`;
-const calc = `<div class="calc">
+const calc = `<div class="calc float">
 <div class="ask">
 <fieldset class="kind"><legend>어떤 달인가요?</legend><div><label><input type="radio" name="kind" value="in" checked><span>들어온 달</span></label><label><input type="radio" name="kind" value="out"><span>그만둔 달</span></label><label><input type="radio" name="kind" value="both"><span>둘 다</span></label></div></fieldset>
 ${date('from', '처음 나온 날')}
