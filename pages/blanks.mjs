@@ -16,7 +16,7 @@ export const GROUPS = [
   ['orders', '주문과 예약', ['rice', 'cake', 'flower', 'day']],
   ['notices', '붙이거나 나눠 주는 안내문', ['seol', 'closed', 'hours', 'away', 'rise', 'prices', 'tuition', 'rates', 'kids', 'unclaimed']],
   ['money', '마감과 지출', ['shift', 'till', 'month', 'expense']],
-  ['staff', '직원 근무, 휴가, 급여', ['schedule', 'clock', 'dayoff', 'leave', 'leaves', 'push', 'payslip', 'payroll']],
+  ['staff', '직원 근무, 휴가, 급여', ['hire', 'schedule', 'clock', 'dayoff', 'leave', 'leaves', 'push', 'payslip', 'payroll']],
   ['checks', '점검표', ['toilet', 'opening', 'unmanned', 'fridge', 'kitchen', 'vending', 'fire', 'facility', 'forklift', 'machines', 'empty']],
   ['safety', '현장 안전', ['tbm', 'risk', 'rule', 'lesson']],
   ['records', 'CCTV와 차량', ['sign', 'policy', 'log', 'car', 'diary']],
