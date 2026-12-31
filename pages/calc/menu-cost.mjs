@@ -204,7 +204,7 @@ ${many}${tables(text)}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/restaurant-food-cost">음식점 원가율 평균</a><a href="/guide/americano-cost">아메리카노 원가</a><a href="/excel/recipe">레시피표 엑셀 (무료)</a><a href="/excel/stock">재고 엑셀 (무료)</a><a href="/excel/daily-sales">매일 매출 적는 엑셀 (무료)</a><a href="/excel/ledger">매출과 지출 장부 (무료 엑셀)</a><a href="/phone/closing-report">하루 마감 정산</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/korean-vat-calculator">금액 하나에 든 부가세 계산기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/guide/restaurant-food-cost">음식점 원가율 평균</a><a href="/guide/americano-cost">아메리카노 원가</a><a href="/guide/popular-menu-cost">김밥, 떡볶이, 치킨 원가</a><a href="/excel/recipe">레시피표 엑셀 (무료)</a><a href="/excel/stock">재고 엑셀 (무료)</a><a href="/excel/daily-sales">매일 매출 적는 엑셀 (무료)</a><a href="/excel/ledger">매출과 지출 장부 (무료 엑셀)</a><a href="/phone/closing-report">하루 마감 정산</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/korean-vat-calculator">금액 하나에 든 부가세 계산기</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }
