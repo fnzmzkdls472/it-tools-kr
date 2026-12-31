@@ -93,8 +93,16 @@
           "견적서와 거래명세서"
         ],
         [
+          "/excel/receivables",
+          "미수금 관리대장"
+        ],
+        [
           "/excel/ledger",
           "매출과 지출 장부"
+        ],
+        [
+          "/excel/sales-purchase",
+          "매입매출장"
         ],
         [
           "/excel/daily-sales",
@@ -107,6 +115,10 @@
         [
           "/excel/stock",
           "재고장"
+        ],
+        [
+          "/excel/purchase-order",
+          "발주서"
         ],
         [
           "/excel/schedule",

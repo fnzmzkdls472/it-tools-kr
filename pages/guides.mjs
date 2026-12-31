@@ -87,7 +87,7 @@ export const GUIDES = [
   { ...january, date: '2026-12-23', changed: '2027-01-01', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...simple, date: '2026-12-31', changed: '2027-01-01', files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
   { ...support, date: '2027-01-01', files: [], cook: true, og: 'shop-support' }, // 사업마다의 공고가 나오는 1~3월에 날짜와 조건을 고친다. 두루누리도 그때 더한다
-  { ...input, date: '2026-12-31', cook: true, files: ['ledger'], og: 'vat-input' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 의제매입세액의 한도(2027년 말까지)를 다시 본다
+  { ...input, date: '2026-12-31', cook: true, files: ['ledger', 'sales-purchase'], og: 'vat-input' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 의제매입세액의 한도(2027년 말까지)를 다시 본다
   { ...status, date: '2026-12-31', files: ['ledger', 'daily'], og: 'status-report' }, // 해마다 12월에 글의 YEAR 를 고치고, 2월이 지나면 급여 글 아래로 내린다
   { ...apps, date: '2026-12-31', cook: true, files: ['ledger', 'daily'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다
   { ...statement, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-slip' }, // 이 둘은 급여대장의 '신고할 때 적을 것'으로 이어진다. 내는 날은 wage/report.mjs 에서 나온다. 해마다 12월에 YEAR 를, 신고서 서식이 바뀌면 칸 이름과 FORM 을 고친다
@@ -158,9 +158,9 @@ export const GUIDES = [
   { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
   { ...car, date: '2026-12-23', files: ['vehicle', 'ledger'], paper: ['car', 'diary'], og: 'vehicle-log' }, // 2027년 2월에 시행령이 바뀌었는지 보고 한도 글을 다시 읽는다
   { ...expense, date: '2026-12-23', files: ['ledger'], paper: 'expense', og: 'expense-report' },
-  { ...carry, date: '2026-12-23', changed: '2027-01-01', files: ['statement'] },
+  { ...carry, date: '2026-12-23', changed: '2027-01-01', files: ['statement', 'receivables'] },
   { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },
   { ...quote, date: '2026-12-23', files: ['quote'], paper: 'quote' },
   { ...work, date: '2026-12-23', files: [], paper: 'work' },
-  { ...stock, date: '2026-12-23', files: ['stock'] },
+  { ...stock, date: '2026-12-23', files: ['stock', 'purchase-order'] },
 ];
