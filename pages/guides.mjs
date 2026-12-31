@@ -24,6 +24,9 @@ import vat from './guide/vat-one-won-difference.mjs';
 import apps from './guide/delivery-app-vat.mjs';
 import simple from './guide/simple-vat-return.mjs';
 import contract from './guide/part-time-contract.mjs';
+import daily from './guide/daily-worker-report.mjs';
+import status from './guide/business-status-report.mjs';
+import input from './guide/vat-input-tax.mjs';
 import hired from './guide/insurance-for-new-staff.mjs';
 import quote from './guide/how-to-write-quote.mjs';
 import work from './guide/work-completion-report.mjs';
@@ -73,16 +76,19 @@ import paper from './guide/paper-form-to-excel.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
-// date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다
+// date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다, cook: 음식점과 카페가 많이 보는 글(끝에 메뉴 원가 계산기와 엑셀을 알린다)
 export const GUIDES = [
   { ...greetings, date: '2026-12-24', files: [], og: 'greeting' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 해마다 11월에 notice/words.js 의 YEAR 를 고치고 양 그림(2027년)을 그 해의 띠로 바꾼다
   { ...january, date: '2026-12-23', changed: '2026-12-31', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
   { ...simple, date: '2026-12-31', files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
-  { ...apps, date: '2026-12-31', files: ['ledger', 'daily'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다
+  { ...input, date: '2026-12-31', files: ['ledger'], og: 'vat-input' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 의제매입세액의 한도(2027년 말까지)를 다시 본다
+  { ...status, date: '2026-12-31', files: ['ledger', 'daily'], og: 'status-report' }, // 해마다 12월에 글의 YEAR 를 고치고, 2월이 지나면 급여 글 아래로 내린다
+  { ...apps, date: '2026-12-31', cook: true, files: ['ledger', 'daily'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다
   { ...statement, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-slip' }, // 이 둘은 급여대장의 '신고할 때 적을 것'으로 이어진다. 내는 날은 wage/report.mjs 에서 나온다. 해마다 12월에 YEAR 를, 신고서 서식이 바뀌면 칸 이름과 FORM 을 고친다
   { ...filing, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-tax' },
   { ...contract, date: '2026-12-31', files: ['payroll', 'schedule'], paper: 'hire', og: 'contract' }, // 양식은 scripts/blank-hire.mjs. 고용노동부의 표준근로계약서가 바뀌었는지 해마다 12월에 본다
   { ...hired, date: '2026-12-31', files: ['payroll'], og: 'insurance-new' }, // 급여대장의 '신고할 때 적을 것'으로 이어진다. 고용보험의 80만 원이 바뀌는지 해마다 12월에 본다
+  { ...daily, date: '2026-12-31', files: ['payroll'], og: 'daily-report' }, // 떼는 돈은 calc/daily-calc.js. 신고서의 칸이 바뀌었는지 해마다 12월에 본다
   { ...weekly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-weekly' }, // 여기부터 넷은 파는 급여 엑셀(/excel/staff-pay)로 이어지는 급여 글. 셈은 wage/pay.mjs 에 모아 두었다. 해마다 12월에 시급과 요율을 고친다
   { ...monthly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-month' },
   { ...over, date: '2026-12-31', files: ['payroll'], og: 'wage-age' }, // 요율은 wage/rates.js 에서 나온다. 국민연금 기여금이 오르는 해마다(1월) 다시 읽는다
@@ -94,7 +100,7 @@ export const GUIDES = [
   { ...tbm, date: '2026-12-24', files: [], paper: ['tbm', 'lesson'], og: 'safety' },
   { ...leave, date: '2026-12-24', files: ['leave'], paper: ['dayoff', 'push', 'leave', 'leaves'], og: 'leave-forms' }, // 1월과 2027년 6월 10일 앞에 근로기준법 시행령의 '나눠 쓰는 연차'(반일, 한 해 5일)가 확정되었는지 보고 글과 휴가 신청서를 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
-  { ...rise, date: '2026-12-24', files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다
+  { ...rise, date: '2026-12-24', changed: '2026-12-31', cook: true, files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다
   { ...deposits, date: '2026-12-25', files: [], og: 'excel-deposits' }, // 회비와 수강료를 받는 곳을 위한 글 둘. 통장과 명단 맞춰 보기(/excel/deposits)로 이어진다
   { ...dues, date: '2026-12-25', files: [], og: 'fee-message' },
   { ...payslips, date: '2026-12-26', changed: '2026-12-29', files: ['payroll'], og: 'excel-payslips' },
@@ -130,8 +136,8 @@ export const GUIDES = [
   { ...claim, date: '2026-12-24', files: [], paper: ['laundry', 'mending', 'repair'], og: 'claim-ticket' },
   { ...unclaimed, date: '2026-12-24', files: [], paper: 'unclaimed', og: 'claim-ticket' },
   { ...till, date: '2026-12-23', files: ['daily'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
-  { ...opening, date: '2026-12-24', files: [], paper: ['opening', 'unmanned', 'empty'], og: 'checklist' },
-  { ...food, date: '2026-12-24', files: [], paper: ['fridge', 'kitchen'], og: 'checklist' },
+  { ...opening, date: '2026-12-24', changed: '2026-12-31', cook: true, files: [], paper: ['opening', 'unmanned', 'empty'], og: 'checklist' },
+  { ...food, date: '2026-12-24', changed: '2026-12-31', cook: true, files: [], paper: ['fridge', 'kitchen'], og: 'checklist' },
   { ...toilet, date: '2026-12-24', files: [], paper: 'toilet', og: 'checklist' },
   { ...vending, date: '2026-12-24', files: [], paper: 'vending', og: 'checklist' }, // 별표 17 과 23 이 바뀌었는지 해마다 본다
   { ...facility, date: '2026-12-24', files: [], paper: 'facility', og: 'fire-check' }, // 양식이 바뀌면 pages/phone/fire/form.js 를 고친다. 해마다 별지 제10호서식의 개정일을 본다

@@ -37,11 +37,14 @@ export const BUSINESS = OPEN ? readShop(FORMS) : null;
 // url 이 비어 있으면 알리는 쪽(pages/shelf.mjs, pages/shelf/menu-cost.mjs)은 '아직 팔지 않습니다' 라고 적히고, 검색에 나오지 않으며, 어디에서도 잇지 않는다.
 // 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL, SHELF_MENU_URL, SHELF_TRADE_URL 은 열거나 닫았을 때의 모양을 시험할 때만 쓴다.
 // 파는 파일은 저장소에 없다. 잠근 것만 따로 둔 가지(FORMS)에 있고, 사신 분께 드리는 주소(/get/열쇠)에서 열린다(pages/shelf/get.mjs).
+// 그로블의 결제 화면에서 묻는 것과 낼 수 있는 방법(2026년 12월 31일에 결제 바로 앞까지 가서 봄). 그곳이 바뀌면 고친다
+const PAY = '휴대폰 번호를 확인하고 카드, 네이버페이, 카카오페이로 냅니다';
 const STAFF_PAY = {
   path: '/excel/staff-pay',
   name: '직원·알바 급여 엑셀 2027',
   price: 25000,
   where: '그로블',
+  pay: PAY,
   url: process.env.SHELF_URL ?? 'https://groble.im/products/t7ruUh',
 };
 const MENU_COST = {
@@ -49,6 +52,7 @@ const MENU_COST = {
   name: '음식점·카페 메뉴 원가 엑셀',
   price: 15000,
   where: '그로블',
+  pay: PAY,
   url: process.env.SHELF_MENU_URL ?? 'https://groble.im/products/upGUdR',
 };
 const TRADE_BOOK = {
@@ -56,6 +60,7 @@ const TRADE_BOOK = {
   name: '납품·도매 거래처 장부 엑셀',
   price: 19000,
   where: '그로블',
+  pay: PAY,
   url: process.env.SHELF_TRADE_URL ?? '', // 아직 팔지 않는다. 팔기 시작하면 상품 쪽 주소를 적는다
 };
 export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST, TRADE_BOOK] : []; // 알리는 쪽을 만드는 것 모두
@@ -88,7 +93,7 @@ export const CHANGED = {
   '/excel/daily-sales': '2026-12-31',
   '/excel/vehicle-log': '2026-12-23',
   '/excel/annual-leave': '2026-12-24',
-  '/excel/stock': '2026-12-23',
+  '/excel/stock': '2026-12-31',
   '/excel/check': '2026-12-26',
   '/excel/mask': '2026-12-24',
   '/excel/repair': '2026-12-24',
@@ -105,8 +110,9 @@ export const CHANGED = {
   '/excel/staff-pay': '2026-12-31',
   '/excel/menu-cost': '2026-12-31',
   '/excel/trade-book': '2026-12-31',
-  '/excel/schedule': '2026-12-28',
+  '/excel/schedule': '2026-12-31',
   '/calc/vat': '2026-12-31',
+  '/calc/daily-wage': '2026-12-31',
   '/calc/withholding': '2026-12-30',
   '/calc/annual-leave': '2026-12-30',
   '/calc/part-time-pay': '2026-12-31',
@@ -137,10 +143,13 @@ export const CHANGED = {
   '/korean-vat-calculator': '2026-12-23',
   '/korean-business-number': '2026-12-28',
   '/korean-rrn-validator': '2026-12-28',
+  '/korean-age-calculator': '2026-12-31',
+  '/text-statistics': '2026-12-31',
+  '/text-diff': '2026-12-31',
   '/korean-salary-calculator': '2026-12-31',
   '/percentage-calculator': '2026-12-23',
   '/qrcode-generator': '2026-12-23',
   '/wifi-qrcode-generator': '2026-12-23',
   '/image-to-pdf': '2026-12-23',
-  '/korean-dday-calculator': '2026-12-23',
+  '/korean-dday-calculator': '2026-12-31',
 };

@@ -3,7 +3,7 @@
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { before, buying, figure, selling, table, ticks } from './parts.mjs';
+import { before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf-8');
 
@@ -58,11 +58,26 @@ const FIT = [
   '거래명세서는 엑셀로 쓰고, 못 받은 돈은 공책에 따로 적는 가게',
 ];
 const SKIP = [
-  '한 달 치 거래명세서만 필요하시면 무료 <a href="/excel/monthly-statement">월말 거래명세서 엑셀</a>로 됩니다.',
+  '판 것만 적고 월말 거래명세서와 받을 돈만 보시면 무료 <a href="/excel/monthly-statement">월말 거래명세서 엑셀</a>로 됩니다.',
   '재고만 세시면 무료 <a href="/excel/stock">재고 관리 엑셀</a>로 됩니다.',
   '통장에 들어온 돈과 명단만 맞춰 보시면 <a href="/excel/deposits">통장 입금내역 맞춰 보기</a>가 무료입니다.',
   '품목 하나가 한 줄입니다. 한 해에 3,000줄을 넘게 적으시면 맞지 않습니다. 하루 열 줄이면 300일을 적습니다.',
   '맥, 한셀, 구글 시트, 휴대폰에서만 쓰실 분께는 권하지 않습니다. 윈도 컴퓨터의 엑셀에서만 확인했습니다.',
+];
+
+// 무료 엑셀 둘(files.mjs 의 statement, stock)과 견준 표. 어느 쪽이든 고치면 여기도 고친다
+const VERSUS = [
+  ['월말 거래명세서와 받을 돈', '나옵니다', '나옵니다'],
+  ['받을 돈이 며칠 지났는지', '없습니다', '30일, 60일, 90일로 나눕니다'],
+  ['사 온 것과 줄 돈', '없습니다', '함께 적고 거래처마다 나옵니다'],
+  ['재고', '다른 파일에 따로 적습니다', '사고판 것을 적으면 저절로 바뀝니다'],
+  ['남은 이익', '없습니다', '달, 품목, 거래처마다 나옵니다'],
+  ['매출 세액과 매입 세액', '없습니다', '기간을 골라 거래처마다 모읍니다'],
+];
+const HERO = [
+  ['자차분식', '받을 돈 <b>2,052,740원</b>'],
+  ['마바국수', '받을 돈 <b>1,852,730원</b>, 90일 넘은 돈 285,000원'],
+  ['너더포차', '받을 돈 <b>1,593,950원</b>'],
 ];
 
 const FAQ = [
@@ -92,6 +107,7 @@ export function tradeBook(item) {
 <div>
 <h1><span class="cell">거래만 적으면</span> <span class="out">못 받은 돈까지<br>나옵니다</span></h1>
 <p class="lead" style="margin-top:20px">납품하거나 도매로 파는 가게의 거래처 장부 엑셀입니다. 사고판 것을 한 줄씩 적으면 거래명세서, 받을 돈, 재고, 이익이 이어서 나옵니다.</p>
+<div class="peek">${table(HERO)}<p class="note">예시에 든 가게가 못 받은 돈입니다. 이름과 값은 지어낸 것입니다.</p></div>
 </div>
 ${buying(item, {
   about: '빈 파일과 예시가 든 파일을 함께 드립니다. 거래처는 150곳, 거래는 3,000줄까지 적습니다.',
@@ -107,7 +123,14 @@ ${buying(item, {
 <div class="pics">${PICS.map(p => figure(p)).join('')}${figure(SHEET, ' class="long"')}</div>
 </div></section>
 
-<section class="sec"><div class="wrap two">
+<section class="sec"><div class="wrap"><div class="text">
+<h2>무료 엑셀과 무엇이 다른가요</h2>
+<p>판 것만 적으시면 <a href="/excel/monthly-statement">무료 월말 거래명세서 엑셀</a>로 충분합니다. 사 온 것, 재고, 이익까지 한 번만 적고 보고 싶으실 때 이 파일을 쓰세요.</p>
+${versus(['무료 엑셀', '거래처 장부 엑셀'], VERSUS)}
+${toBuy(item)}
+</div></div></section>
+
+<section class="sec desk"><div class="wrap two">
 <div><h2>쓰는 순서</h2><ol class="steps">${STEPS.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
 <h3 style="margin-top:44px">이만큼 적을 수 있습니다</h3>
 ${table(ROOM)}</div>
@@ -115,12 +138,12 @@ ${table(ROOM)}</div>
 <h3 style="margin-top:38px">하지 않는 것</h3>${ticks(NOT, ' no')}</div>
 </div></section>
 
-<section class="sec desk"><div class="wrap two">
+<section class="sec"><div class="wrap two">
 <div><h2>이런 가게에 맞습니다</h2>${ticks(FIT)}</div>
 <div><h2>이런 분은 사지 않으셔도 됩니다</h2>${ticks(SKIP, ' no')}</div>
 </div></section>
 
-<section class="sec"><div class="wrap">
+<section class="sec desk"><div class="wrap">
 <h2>자주 묻는 것</h2>
 ${faq(FAQ)}
 </div></section>
