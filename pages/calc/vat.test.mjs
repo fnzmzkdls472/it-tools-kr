@@ -26,6 +26,8 @@ function fill(kind, cells, day, options) {
 const top = p => `${p.say('l-top')} ${p.say('o-top')}`;
 const words = p => [...p.$('why').children].map(x => x.textContent);
 const lines = p => [...p.$('lines').children].map(x => x.textContent);
+// 신고서에 적을 칸. '(3) 이름: 금액 40,000,000원, 세액 4,000,000원'
+const boxes = p => [...p.$('boxes').querySelectorAll('.box')].map(x => `${x.querySelector('dt').textContent}: ${[...x.querySelectorAll('button')].map(b => [...b.children].map(y => y.textContent).join(' ')).join(', ')}`);
 
 describe('처음 열었을 때', () => {
   it('고르는 단추와 예시만 보이고, 고르면 그쪽의 칸이 나온다', () => {
@@ -106,6 +108,17 @@ describe('일반과세자의 답', () => {
       '카드와 현금영수증: 55,000,000원',
       '부가세를 내고 산 것: 33,000,000원',
       '10월에 온 예정고지서: 800,000원',
+      '',
+      '신고서에 적을 칸 (직접 신고할 때)',
+      '(3) 과세 신용카드·현금영수증 발행분: 금액 50,000,000원, 세액 5,000,000원',
+      '(4) 과세 기타(정규영수증 외 매출분): 금액 10,000,000원, 세액 1,000,000원',
+      '(9) 매출 합계: 금액 60,000,000원, 세액 6,000,000원',
+      '(10) 세금계산서 수취분 일반매입: 금액 30,000,000원, 세액 3,000,000원',
+      '(19) 그 밖의 경감·공제세액: 세액 5,000원',
+      '(57) 전자신고 세액공제: 세액 5,000원',
+      '(20) 신용카드매출전표등 발행공제 등: 금액 55,000,000원, 세액 715,000원',
+      '(24) 예정고지세액: 세액 800,000원',
+      '(30) 납부할 세액: 세액 1,480,000원',
       '',
       '실제 신고 금액과 다를 수 있습니다.',
       'https://too-liz.com/calc/vat',
@@ -232,19 +245,17 @@ describe('기한과 글', () => {
     expect(document.querySelector('.calc a[href^="#"]').getAttribute('href')).toBe(`#${document.querySelector('.text h2').id}`);
   });
 
-  it('적은 것을 주소, 쪽 제목, 저장소, 콘솔, 바깥 어디에도 남기지 않는다', async () => {
+  it('적은 것은 이 창의 저장소에만 두고 주소, 쪽 제목, 콘솔, 바깥 어디에도 남기지 않는다', async () => {
     const p = fill('simple', { 's-job': '30', 's-sales': '87654321' });
     await p.press('copy');
     const { document, localStorage, sessionStorage, location } = p.window;
-    expect([location.href, document.cookie, localStorage.length, sessionStorage.length]).toEqual(['https://too-liz.com/calc/vat', '', 0, 0]);
+    expect([location.href, document.cookie, localStorage.length, Object.keys(sessionStorage)]).toEqual(['https://too-liz.com/calc/vat', '', 0, ['too-liz.vat']]);
     expect(p.noise).toEqual([]);
-    expect(html.slice(html.lastIndexOf('<script>'))).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|indexedDB|new Image|console\./);
+    expect(html.slice(html.lastIndexOf('<script>'))).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|indexedDB|new Image|console\./);
   });
 });
 
 describe('신고서에 적을 칸', () => {
-  const boxes = p => [...p.$('boxes').querySelectorAll('dt')].map(x => `${x.textContent}: ${x.nextElementSibling.innerHTML.replace('<br>', ', ')}`);
-
   it('일반과세자: 부가세를 뺀 금액과 세액을 칸마다 보여 주고, 나누어 적으면 칸이 나뉜다', () => {
     const p = fill('general', { 'g-sales': '66000000', 'g-card': '44000000', 'g-cost': '33000000', 'g-notice': '800000', 'g-food': '10900000' });
     expect(boxes(p)).toEqual([
@@ -254,9 +265,11 @@ describe('신고서에 적을 칸', () => {
       '(10) 세금계산서 수취분 일반매입: 금액 30,000,000원, 세액 3,000,000원',
       '(15) 그 밖의 공제매입세액: 금액 10,900,000원, 세액 900,000원',
       '(46) 의제매입세액: 금액 10,900,000원, 세액 900,000원',
+      '(19) 그 밖의 경감·공제세액: 세액 5,000원',
+      '(57) 전자신고 세액공제: 세액 5,000원',
       '(20) 신용카드매출전표등 발행공제 등: 금액 44,000,000원, 세액 572,000원',
       '(24) 예정고지세액: 세액 800,000원',
-      '(30) 납부할 세액: 세액 728,000원',
+      '(30) 납부할 세액: 세액 723,000원',
     ]);
     const before = top(p);
     p.write('g-invoice', '22000000');
@@ -293,24 +306,30 @@ describe('신고서에 적을 칸', () => {
 
   it('산 것이 더 많으면 환급받을 세액이다', () => {
     const p = fill('general', { 'g-sales': '11000000', 'g-cost': '22000000' });
-    expect(boxes(p).at(-1)).toBe('(30) 환급받을 세액: 세액 1,000,000원');
+    expect(boxes(p).at(-1)).toBe('(30) 환급받을 세액: 세액 1,005,000원');
   });
 
   it('간이과세자: 하는 일마다 칸이 다르고, 부가세가 든 금액을 적는다', () => {
     const p = fill('simple', { 's-job': '15', 's-sales': '80000000', 's-card': '60000000', 's-cost': '40000000' });
-    expect(p.seen('split')).toBe(false);
+    expect(['ask-invoice', 'ask-paper'].map(p.seen)).toEqual([true, false]);
     expect(boxes(p)).toEqual([
       '(5) 매출 (부가가치율 15%): 금액 80,000,000원, 세액 1,200,000원',
       '(15) 매입세금계산서등 수취세액공제: 금액 40,000,000원, 세액 200,000원',
+      '(19) 전자신고 세액공제: 세액 5,000원',
       '(22) 신용카드매출전표등 발행세액공제: 금액 60,000,000원, 세액 780,000원',
-      '(29) 차감 납부할 세액: 세액 220,000원',
+      '(29) 차감 납부할 세액: 세액 215,000원',
+      '신용카드와 현금영수증: 금액 60,000,000원',
+      '그 밖: 금액 20,000,000원',
     ]);
+    p.write('g-invoice', '11000000');
+    expect(boxes(p).slice(-3)).toEqual(['세금계산서를 끊은 것: 금액 11,000,000원', '신용카드와 현금영수증: 금액 60,000,000원', '그 밖: 금액 9,000,000원']);
     p.choose('s-job', '40');
     expect(boxes(p)[0]).toMatch(/^\(9\) /);
   });
 
   it('매출이 적어 내지 않는 간이과세자에게는 금액만 보여 준다', () => {
     const p = fill('simple', { 's-job': '30', 's-sales': '30000000' });
-    expect(boxes(p)).toEqual(['(8) 매출 (부가가치율 30%): 금액 30,000,000원']);
+    expect(boxes(p)).toEqual(['(8) 매출 (부가가치율 30%): 금액 30,000,000원', '그 밖: 금액 30,000,000원']);
+    expect(p.say('boxes-help')).toContain('낼 돈이 없는 가게도 매출은 적어서 신고합니다.');
   });
 });
