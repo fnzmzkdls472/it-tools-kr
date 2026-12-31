@@ -93,8 +93,16 @@
           "견적서와 거래명세서"
         ],
         [
+          "/excel/receivables",
+          "미수금 관리대장"
+        ],
+        [
           "/excel/ledger",
           "매출과 지출 장부"
+        ],
+        [
+          "/excel/sales-purchase",
+          "매입매출장"
         ],
         [
           "/excel/daily-sales",
@@ -107,6 +115,10 @@
         [
           "/excel/stock",
           "재고장"
+        ],
+        [
+          "/excel/purchase-order",
+          "발주서"
         ],
         [
           "/excel/schedule",
@@ -300,7 +312,7 @@
     ],
     [
       "/guide/year-end-settlement-for-shops",
-      "직원 연말정산 2027, 사장님이 하는 일과 날짜"
+      "직원 연말정산 하는 법 2027, 회사가 할 일과 일괄제공 신청 날짜"
     ],
     [
       "/guide/insurance-when-staff-leaves",
