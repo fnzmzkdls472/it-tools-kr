@@ -305,7 +305,7 @@ tools:
     description: 'IP 주소를 10진수, 2진수, 16진수, IPv6 표현으로 변환합니다.'
   text-statistics:
     title: '글자 수 세기'
-    description: '텍스트의 글자 수, 단어 수, 바이트 크기 등 통계를 보여줍니다.'
+    description: '글을 붙여 넣으면 글자 수를 공백까지 센 것과 공백을 뺀 것으로 나눠 보여 줍니다. 단어, 줄, 바이트도 셉니다.'
   text-to-nato-alphabet:
     title: 'NATO 음성기호 변환'
     description: '영문과 숫자, 한글을 적으면 알파, 브라보, 찰리처럼 전화나 무전으로 불러 주는 말로 바꿔 줍니다. A부터 Z까지의 표도 있습니다.'
