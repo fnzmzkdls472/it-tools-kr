@@ -1,0 +1,8 @@
+/* 중간 입사, 퇴사 월급 계산 쪽에만 쓰는 모양. 나머지는 calc.css 에 있다 */
+@import "./calc.css";
+.tool .week>div{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.tool .week label{min-width:0}
+.tool .week span{padding-left:0;padding-right:0;text-align:center}
+.tool .calc .few dd{white-space:nowrap}
+.calc .foot{padding:10px var(--side) 12px;color:var(--sub);font-size:14.5px;line-height:1.5}
+.tool .cuts{margin-top:36px}

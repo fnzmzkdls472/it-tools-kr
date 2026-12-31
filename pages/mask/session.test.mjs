@@ -206,6 +206,16 @@ describe('바꾸기', () => {
     expect(gone.filter(x => inside.includes(x))).toEqual([]);
   });
 
+  it.each([false, true])('뒤쪽 시트의 계좌번호가 앞쪽 시트의 글에 섞여 있어도 가린다(별표 %s)', async (star) => {
+    const { value, inside, made } = await coverSheets({
+      메모: { rows: [['날짜', '내용'], ['1/4', '잔금은 110-234-567891 로 보내기로 함'], ['1/5', '1002345678901 로 다시 보냄']] },
+      거래처: { rows: [['상호', '계좌번호'], ['예시상사', '예시은행 110-234-567891'], ['견본유통', 1002345678901]] },
+    }, { star });
+    expect(['110-234-567891', '1002345678901'].filter(x => inside.includes(x))).toEqual([]);
+    expect(value('B2', '메모')).toMatch(star ? /^잔금은 \*{3}-\*{3}-\*{2}7891 로 / : /^잔금은 000-000-\d{6} 로 /);
+    expect(made.left).toEqual([]);
+  });
+
   it('별표로 가리면 보여 준 그대로 가려진다', async () => {
     const { value, inside } = await coverSheets(book, { star: true });
     expect([value('B3'), value('C3'), value('D3')]).toEqual(['홍*동', '010-****-3450', '서울시 강남구 예시로 ***']);

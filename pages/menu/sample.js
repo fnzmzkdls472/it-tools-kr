@@ -1,7 +1,7 @@
-// 처음 열었을 때 보이는 메뉴. 지어낸 값이다
+// 처음 열었을 때 보이는 메뉴. 지어낸 값이다. 파는 엑셀의 예시(제육덮밥, 재료 아홉 가지)와 원가가 달라서 이름을 다르게 둔다
 const line = (name, paid, amount, unit, use, more = {}) => ({ name, known: false, paid, amount, unit, use, waste: '', taxed: false, out: false, sample: true, ...more });
 
-export const NAME = '제육덮밥';
+export const NAME = '제육정식';
 export const PRICE = '9,500';
 export const LINES = [
   line('돼지 앞다리살', '9,800', '1', 'kg', '150'),
