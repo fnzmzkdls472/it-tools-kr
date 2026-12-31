@@ -91,7 +91,7 @@ function earnedIncomeDeduction(grossForTax: number): number {
   return Math.min(d, 20_000_000);
 }
 
-// --- 종합소득세 누진세율 (2023년 소득부터 같음. 2027년에도 바뀐다는 발표 없음) ---
+// --- 종합소득세 누진세율 (2023년 소득부터 같음. 2026-12-29 에 정부가 1,500만원과 5,300만원으로 넓히겠다고 알렸지만 법은 아직 그대로) ---
 const TAX_BRACKETS = [
   { limit: 14_000_000, rate: 0.06, deduct: 0 },
   { limit: 50_000_000, rate: 0.15, deduct: 1_260_000 },
