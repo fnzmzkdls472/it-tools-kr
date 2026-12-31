@@ -37,11 +37,14 @@ export const BUSINESS = OPEN ? readShop(FORMS) : null;
 // url 이 비어 있으면 알리는 쪽(pages/shelf.mjs, pages/shelf/menu-cost.mjs)은 '아직 팔지 않습니다' 라고 적히고, 검색에 나오지 않으며, 어디에서도 잇지 않는다.
 // 결제를 맡는 곳에서 상품을 살펴보는 동안에도 상품 글에 적은 맛보기 주소는 열려야 해서 쪽은 늘 만든다. SHELF_URL 과 SHELF_MENU_URL 은 열거나 닫았을 때의 모양을 시험할 때만 쓴다.
 // 파는 파일은 저장소에 없다. 잠근 것만 따로 둔 가지(FORMS)에 있고, 사신 분께 드리는 주소(/get/열쇠)에서 열린다(pages/shelf/get.mjs).
+// 그로블의 결제 화면에서 묻는 것과 낼 수 있는 방법(2026년 12월 31일에 결제 바로 앞까지 가서 봄). 그곳이 바뀌면 고친다
+const PAY = '휴대폰 번호를 확인하고 카드, 네이버페이, 카카오페이로 냅니다';
 const STAFF_PAY = {
   path: '/excel/staff-pay',
   name: '직원·알바 급여 엑셀 2027',
   price: 25000,
   where: '그로블',
+  pay: PAY,
   url: process.env.SHELF_URL ?? 'https://groble.im/products/t7ruUh',
 };
 const MENU_COST = {
@@ -49,6 +52,7 @@ const MENU_COST = {
   name: '음식점·카페 메뉴 원가 엑셀',
   price: 15000,
   where: '그로블',
+  pay: PAY,
   url: process.env.SHELF_MENU_URL ?? 'https://groble.im/products/upGUdR',
 };
 export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST] : []; // 알리는 쪽을 만드는 것 모두

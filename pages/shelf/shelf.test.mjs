@@ -174,7 +174,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     OURS.forEach((name) => {
       const html = closed[name];
       expect(html).toContain('name="robots" content="noindex');
-      expect(html).not.toMatch(/그로블|groble|사러 가기|사는 곳으로|InStock/i);
+      expect(html).not.toMatch(/그로블|groble|네이버페이|사러 가기|사는 곳으로|InStock/i);
       expect(texts(html)).toContain('아직 팔지 않습니다');
       expect(html).toMatch(/href="\/s\/files\/(?:staff-pay|menu-cost)-trial\.xlsx\?v=[0-9a-f]{8}" download=/);
       expect(open[name]).not.toContain('noindex');
@@ -233,6 +233,8 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       const say = texts(html);
       expect(html).toContain(`href="${shop}"`);
       [price, '부가세가 들어 있고', '파는 곳', '받으시는 것', '받는 방법', '배송비는 없습니다', '필요한 것', '쓰는 기간', '쓰는 곳', '취소와 환불', '제17조 제2항 제5호', '3개월 안', '30일 안', '맛보기 파일', '물어볼 곳'].forEach(word => expect(say).toContain(word));
+      expect(html.split(`href="${shop}"`)).toHaveLength(4); // 맨 위, 무료와 견준 표 아래, 맨 아래
+      ['네이버페이', '무엇이 다른가요', '받으신 뒤에도 모두 돌려드립니다'].forEach(word => expect(say).toContain(word));
       expect(html).toContain('href="/custom#seller"');
       expect(html).toContain('href="/terms"');
       expect(html).toMatch(new RegExp(`href="/s/files/${trial}\\.xlsx\\?v=[0-9a-f]{8}" download="${save}\\.xlsx"`));
