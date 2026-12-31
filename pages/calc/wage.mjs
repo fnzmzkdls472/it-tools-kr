@@ -158,8 +158,8 @@ ${faq(questions.map(([q, a]) => [q, keep(a)]))}`.replace(/(src|srcset)="(img\/[^
 export async function page() {
   const [script, ...css] = await Promise.all([bundle('../calc/wage.js'), ...['calc', 'vat', 'refund', 'wage'].map(x => bundle(`../calc/${x}.css`))]);
   return shell({
-    title: `알바 급여 계산기 ${YEAR}, 주휴수당과 4대보험 뗀 실수령액`,
-    desc: `시급과 나오는 요일, 하루 시간을 고르면 그달 달력으로 알바 급여를 계산합니다. ${YEAR}년 최저시급 ${won(WAGE)}, 주휴수당, 4대보험, 소득세까지 나오고 결근한 날은 날짜를 눌러 뺍니다. 급여명세서도 휴대폰에서 바로 보냅니다.`,
+    title: `주휴수당·알바 급여 계산기 ${YEAR}, 4대보험 뗀 실수령액`,
+    desc: `시급과 나오는 요일, 하루 시간을 고르면 그달 주휴수당과 알바 급여가 나옵니다. ${YEAR}년 최저시급 ${won(WAGE)}, 4대보험, 소득세까지 계산하고 결근한 날은 날짜를 눌러 뺍니다. 급여명세서도 휴대폰에서 바로 보냅니다.`,
     path: PATH,
     og: 'part-time-pay',
     current: 'calc',

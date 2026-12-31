@@ -37,7 +37,7 @@ export default {
       id: 'table',
       h2: '한 주에 얼마인가요?',
       html: `${table(['한 주 시간', '주휴 시간', '주휴수당', '그 주에 줄 돈'], HOURS.map(x => [`${x}시간`, `${restHours(x)}시간`, `<b>${won(restPay(x))}</b>`, won(weekPay(x))]), `${YEAR}년 최저시급 ${won(WAGE)}으로 셈했습니다. 시급이 더 높으면 주휴 시간에 그 시급을 곱하세요. 보험료와 세금을 떼기 전 금액입니다. 한 달이면 얼마이고 얼마를 떼는지는 <a href="/guide/part-time-monthly-pay">알바 월급 표</a>에 있습니다.`)}
-<p class="go"><a class="btn line" href="/calc/part-time-pay">요일과 시간으로 한 달 급여 계산하기</a></p>
+<p class="go"><a class="btn line" href="/calc/part-time-pay">주휴수당 계산기로 한 달 급여 계산하기</a></p>
 <ul>
 <li><b>왜 5로 나누나요?</b><br>하루 8시간씩 닷새 일하는 사람이 하루치인 8시간을 받는 것에 맞춘 것입니다. 한 주에 이틀이나 사흘만 나와도 5로 나눕니다(${RULING}). 하루 8시간씩 이틀이면 16시간이니 8시간이 아니라 3.2시간입니다.</li>
 <li><b>40시간을 넘게 일해도</b><br>8시간까지입니다. 40시간을 넘은 시간은 넣지 않습니다.</li>
