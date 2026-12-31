@@ -121,6 +121,10 @@
           "발주서"
         ],
         [
+          "/excel/recipe",
+          "레시피표"
+        ],
+        [
           "/excel/schedule",
           "근무표"
         ],
@@ -129,8 +133,16 @@
           "연차 관리대장"
         ],
         [
+          "/excel/staff-list",
+          "직원 명부"
+        ],
+        [
           "/excel/payroll",
           "급여대장과 임금명세서"
+        ],
+        [
+          "/excel/daily-workers",
+          "일용직 급여대장"
         ],
         [
           "/excel/attendance",
