@@ -35,6 +35,9 @@ import fake from './guide/part-time-freelancer-tax.mjs';
 import kin from './guide/family-on-payroll.mjs';
 import coffee from './guide/americano-cost.mjs';
 import last from './guide/pay-after-quitting.mjs';
+import fire30 from './guide/dismissal-notice-pay.mjs';
+import leaving from './guide/part-time-severance.mjs';
+import dishes from './guide/popular-menu-cost.mjs';
 import plate from './guide/restaurant-food-cost.mjs';
 import amend from './guide/corrected-tax-invoice.mjs';
 import meal from './guide/meal-allowance-tax-free.mjs';
@@ -100,8 +103,11 @@ export const GUIDES = [
   { ...fake, date: '2027-01-01', files: ['payroll'], og: 'part-time-tax' }, // 급여 엑셀로 이어지는 글. 고용노동부의 새 감독 결과(보통 3월, 7월)가 나오면 숫자를 바꾼다
   { ...kin, date: '2027-01-01', files: ['payroll'], og: 'family-staff' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 배우자 공제의 급여 기준(750만 원)과 세율을 본다
   { ...last, date: '2027-01-01', files: ['payroll'], og: 'pay-after-quitting' }, // 급여 엑셀로 이어지는 글
+  { ...fire30, date: '2027-01-01', files: ['payroll'], og: 'dismissal-notice' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 금액이 저절로 바뀌고, 그림(og)의 금액만 새로 만든다
+  { ...leaving, date: '2027-01-01', files: ['payroll'], og: 'part-time-severance' }, // 급여 엑셀로 이어지는 글. 위와 같다
   { ...trial, date: '2027-01-01', files: ['payroll'], og: 'probation-pay' }, // 급여 엑셀로 이어지는 글. 제목의 금액은 해마다 1월에 바뀐다
   { ...coffee, date: '2027-01-01', files: ['recipe'], cook: true, og: 'americano-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 산 값은 지어낸 보기다
+  { ...dishes, date: '2027-01-01', files: ['recipe'], cook: true, og: 'popular-menu-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 산 값은 지어낸 보기다
   { ...plate, date: '2027-01-01', files: ['recipe'], cook: true, og: 'food-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 외식업체 경영실태조사가 3월 말쯤 새로 나오면 숫자를 바꾼다
   { ...invoice, date: '2027-01-01', files: ['sales-purchase', 'statement'], og: 'tax-invoice' }, // 달마다의 마감은 저절로 나온다. 해마다 12월에 8,000만 원과 200원 공제(2027년 말까지)가 바뀌었는지 본다
   { ...amend, date: '2027-01-01', files: ['statement'], og: 'tax-invoice-fix' },
