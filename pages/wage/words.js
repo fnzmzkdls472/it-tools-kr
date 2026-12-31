@@ -16,12 +16,15 @@ const add = list => list.reduce((a, b) => a + b, 0);
 const named = (x, what) => (Array.isArray(x) ? x : [{ what, won: x }]).filter(one => one.won > 0).map(one => ({ ...one, what: one.what || what }));
 
 // 마지막 급여에 넣은 연말정산. 뗀 돈으로 적으니 돌려주는 것은 0보다 작다
+// 급여에 넣은 연말정산을 하나로 더한 것. 2월에 그만두는 분은 지난해 것(yearly)과 올해 것(settle)이 함께 있을 수 있다. 없으면 undefined
+export const againOf = ({ settle, yearly }) => (settle && yearly ? { tax: settle.tax + yearly.tax, local: settle.local + yearly.local, sum: settle.sum + yearly.sum } : settle ?? yearly ?? undefined);
 const again = ({ tax, local }) => [['연말정산 소득세', tax], ['연말정산 지방소득세', local]].filter(([, n]) => n);
 
 // 급여가 나온 셈. [이름, 어떻게 나왔는지, 금액, 합계인지]
 // way: 'hour' 시급, 'month' 월급, 'sum' 금액을 직접 적음. part: 달의 일부만 다녔으면 [다닌 날, 그달의 날]. fix: 고지서 금액으로 고친 것 { pension: 금액 }
-// settle: 그만두는 달의 급여에 넣은 연말정산 { tax, local, sum } (돌려주는 것은 0보다 작다). 휴대폰 급여대장에만 있다
-export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, taxed, told, out, fix = {}, settle, kind, rate, late, age = 0, family, net }) {
+// settle: 그만두는 달의 급여에 넣은 연말정산 { tax, local, sum } (돌려주는 것은 0보다 작다). yearly 는 2월 급여에 넣은 지난해 것이고 모양이 같다. 휴대폰 급여대장에만 있다
+export function linesOf({ month, year, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, taxed, told, out, fix = {}, settle: leaving, yearly, kind, rate, late, age = 0, family, net }) {
+  const settle = againOf({ settle: leaving, yearly });
   const rates = YEARS[year];
   const { least, most } = pensionAt(month);
   const cut = (key, name, how) => out[key] > 0 && [name, key in fix ? '고지서 금액으로 고친 것' : how, -out[key]];
@@ -110,7 +113,8 @@ export function lowWage({ wage, year, packed, who: { hours, split } }) {
 
 // 급여명세서 한 장에 적을 것(payslip/draw.js 의 모양). who: { name, shop, payday }, foot: 맨 아래 작은 글씨를 누르면 열릴 곳. false 면 넣지 않는다
 // 월급이면 one 은 한 시간 몫(통상시급), full 은 월급에 들어 있는 한 달 시간이다
-export function slipOf({ month, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, out, settle, net, night, wage, packed, one, full }, { name, shop, payday, foot = '/calc/part-time-pay', example = false }) {
+export function slipOf({ month, way = 'hour', items, sums, meal, monthly, part, plus, minus, gross, out, settle: leaving, yearly, net, night, wage, packed, one, full }, { name, shop, payday, foot = '/calc/part-time-pay', example = false }) {
+  const settle = againOf({ settle: leaving, yearly });
   const takes = named(minus, '미리 준 돈');
   const extra = items.some(x => x.key !== 'base');
   return {

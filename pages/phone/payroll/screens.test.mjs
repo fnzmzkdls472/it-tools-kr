@@ -1847,3 +1847,81 @@ it('보관하려고 복사한 글을 다시 넣으면 그대로 돌아온다', a
   await settle();
   expect(JSON.stringify(store.data)).toBe(before);
 });
+
+describe('2월에 하는 지난해 연말정산', () => {
+  const sky = one('이하늘', { from: '2026-12', way: 'month', pay: 2500000, meal: 200000, hours: hours(8, 8, 8, 8, 8, 0, 0) }, { first: '2024-03-04' });
+  const look = () => clear([...document.querySelectorAll('#app p, #app dl, #app .p-num, #app h2, #app small')].filter(x => !x.closest('[hidden]')).map(words).join(' '));
+  const yearly = () => entry('이하늘', '2027-02')?.yearly;
+  const total = () => clear([...document.querySelectorAll('.total dd')].filter(seen).map(words).join());
+  afterAll(() => vi.setSystemTime(new Date('2027-02-03T10:00:00')));
+
+  it('계산한 금액을 적어 2월 급여에 넣으면 실수령액과 원천세 신고가 바뀐다', async () => {
+    vi.setSystemTime(new Date('2027-03-02T10:00:00'));
+    await start([sky, one('새사람', {}, { first: '2027-01-05' })]);
+    expect(buttons().map(words)).toContain('지난해 연말정산1명 가운데 1명을 아직 넣지 않았습니다');
+    await tap('이하늘');
+    expect(title()).toBe('이하늘 2월 급여');
+    const before = net();
+    await tap('지난해 연말정산 넣기');
+    expect([title(), look().includes('2026년에 준 급여를 적으세요.')]).toEqual(['이하늘 지난해 연말정산', true]);
+    await tap('계산한 금액 적기');
+    type('2026년에 준 급여', '30,000,000');
+    type('세금이 안 붙는 돈', '2,400,000');
+    expect(look()).toContain('돌려주거나 더 뗄 소득세를 적으세요.');
+    type('소득세', '150,000');
+    expect(total()).toBe('165,000원');
+    await tap('2월 급여에 넣기');
+    expect([yearly(), said()]).toEqual([{ on: true, own: true, won: 30000000, free: 2400000, tax: -150000 }, '2월 급여에 넣었습니다.']);
+    await tap('원천세 신고');
+    expect(look()).toContain('귀속연월2027년 2월 (연말정산을 한 달) 지급연월2027년 2월 (연말정산을 한 달)');
+    expect(clear(app().textContent)).toContain('근로소득, 연말정산 (A04)인원1명복사총지급액32,400,000원복사소득세-150,000원');
+    expect(look()).toContain('2월분 급여를 3월에 주어도 연말정산은 2월 말일에 한 것으로 봅니다(소득세법 제134조).');
+    await goBack();
+    await goBack();
+    const won = text => Number(text.replace(/\D/g, ''));
+    expect(won(net()) - won(before)).toBe(165000);
+    expect(look()).toContain('지난해 연말정산으로 돌려줄 세금 165,000원을 넣었습니다.');
+    await tap('지난해 연말정산 보기', '빼기');
+    expect(yearly().on).toBeUndefined();
+    await tap('되돌리기');
+    expect(yearly().on).toBe(true);
+  });
+
+  it('공제신고서를 내지 않은 분은 여기서 계산하고, 보낼 글을 복사한다', async () => {
+    vi.setSystemTime(new Date('2027-03-02T10:00:00'));
+    await start([sky]);
+    await tap('지난해 연말정산', '이하늘');
+    type('2026년에 준 급여', '30,000,000');
+    type('2026년에 뗀 소득세', '1,000,000');
+    const pay = total();
+    expect(pay).toMatch(/^[\d,]+원$/);
+    expect(look()).toContain('본인 공제와 표준세액공제만 넣은 금액입니다(소득세법 제137조).');
+    await tap('직원에게 보낼 글');
+    expect(sent.copied).toContain('이하늘 님, 2026년 세금을 다시 계산했습니다(지난해 연말정산).');
+    expect(sent.copied).toContain(`돌려드리는 세금: ${pay}`);
+    await tap('2월 급여에 넣기');
+    await goBack();
+    expect(look()).toContain('돌려줄 세금');
+    await goBack();
+    expect(buttons().map(words).some(x => x.startsWith('지난해 연말정산1명 모두 2월 급여에 넣었습니다'))).toBe(true);
+  });
+
+  it('아직 넣지 않은 분은 2월 급여의 원천세 신고에서도 알린다', async () => {
+    vi.setSystemTime(new Date('2027-03-12T10:00:00'));
+    await start([sky]);
+    go('report', { key: 'tax:2027-02' });
+    await settle();
+    expect(look()).toContain('지난해에도 다닌 분은 2월분 급여를 줄 때 연말정산을 합니다. 아직 넣지 않았습니다: 이하늘.');
+    await tap('이하늘');
+    expect(title()).toBe('이하늘 지난해 연말정산');
+  });
+
+  it('할 일이 없는 분의 화면은 까닭만 나온다', async () => {
+    vi.setSystemTime(new Date('2027-03-02T10:00:00'));
+    await start([one('새사람', {}, { first: '2027-01-05' })]);
+    go('yearend', { id: '새사람' });
+    await settle();
+    expect(look()).toContain('지난해에도 다닌 분만 합니다.');
+    expect(buttons().map(words).join()).not.toContain('넣기');
+  });
+});

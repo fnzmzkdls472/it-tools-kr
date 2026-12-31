@@ -8,6 +8,7 @@ import { linesOf } from '../../wage/words.js';
 import { LINES, MANY, MAX, at, edges, entryOf, isIn, join, reckon, takesOf } from './model.js';
 import { DAYS, bigWon, called, doing, doneText, gone, link, moneyRow, monthNav, nameOf, redraw, screen, termsText, won } from './parts.js';
 import { settleTip } from './settle.js';
+import { unyeared } from './yearly.js';
 import { paperName } from './slip.js';
 import { editPerson, month, personOf, setMonth, store, write } from './state.js';
 
@@ -165,6 +166,8 @@ export function who({ id }) {
             now.settle && h('p.small', now.settle.sum ? `연말정산으로 ${now.settle.sum > 0 ? '더 뗄' : '돌려줄'} 세금 ${won(Math.abs(now.settle.sum))}을 넣었습니다. ` : '연말정산을 했습니다. 돌려주거나 더 뗄 세금은 없습니다. ', button('button', '연말정산 보기', () => go('settle', { id }))),
           ]
         : [],
+      now.yearly && h('p.small', now.yearly.sum ? `지난해 연말정산으로 ${now.yearly.sum > 0 ? '더 뗄' : '돌려줄'} 세금 ${won(Math.abs(now.yearly.sum))}을 넣었습니다. ` : '지난해 연말정산을 했습니다. 돌려주거나 더 뗄 세금은 없습니다. ', button('button', '지난해 연말정산 보기', () => go('yearend', { id }))),
+      unyeared(store.data, personOf(id), when) && h('p.small', '지난해에도 다닌 분이면 2월 급여를 줄 때 연말정산을 합니다. ', button('button', '지난해 연말정산 넣기', () => go('yearend', { id }))),
       tip && h('div.notice.tip', h('p', tip)),
     ].filter(Boolean));
     days && days.draw();

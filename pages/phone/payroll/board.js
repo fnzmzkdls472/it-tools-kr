@@ -10,7 +10,10 @@ import { isIn, monthOf, newPerson, newTerms, raise, since } from './model.js';
 import { plan } from './plan.js';
 import { reportWord } from './report.js';
 import { alarm, bigWon, called, comeBack, doneText, link, mine, monthNav, moveOut, nameOf, tell, won } from './parts.js';
+import { FEB, staying, yearWord } from './yearly.js';
 import { dropBlank, edit, month, setMonth, store } from './state.js';
+
+const yearText = (data, when) => when === FEB() && staying(data, when).length > 0 && link('지난해 연말정산', yearWord(data), () => go('yearend', {}));
 
 export function add() {
   dropBlank();
@@ -113,6 +116,7 @@ export function board() {
       : '적은 것은 이 휴대폰에만 있습니다. 잃어버리지 않게 보관해 두세요.'), button('button.btn.line', '적은 것 보관하기', () => go('keep'))),
     h('div.more',
       leavers(data),
+      yearText(data, when),
       link('출퇴근 기록에서 시간 가져오기', clock.word(when), () => clock.open()),
       link('근무표에서 시간 가져오기', plan.word(when), () => plan.open()),
       rows.length > 0 && link('명세서 모두 한 파일로', '인쇄해서 나눠 드릴 때', () => go('all', {})),

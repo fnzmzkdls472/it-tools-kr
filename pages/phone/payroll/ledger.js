@@ -5,7 +5,7 @@ import { BROAD, FLAT, SIDE, bind } from '../core/bind.js';
 import { BLUE, INK, LINE, SUB, WASH } from '../core/stack.js';
 import { HEAD, gap, row } from '../core/table.js';
 import { timeText } from '../../wage/month.js';
-import { monthOf as monthText, won } from '../../wage/words.js';
+import { againOf, monthOf as monthText, won } from '../../wage/words.js';
 import { LINES, monthOf } from './model.js';
 
 const total = list => list.reduce((a, b) => a + b, 0);
@@ -24,8 +24,8 @@ export function gridOf(data, month) {
       meal: now.meal,
       plus: total(now.plus.map(x => x.won)),
       ...Object.fromEntries(Object.keys(LINES).map(key => [key, now.out[key]])),
-      again: now.settle?.tax,
-      againLocal: now.settle?.local,
+      again: againOf(now)?.tax,
+      againLocal: againOf(now)?.local,
       minus: total(now.minus.map(x => x.won)),
     },
   }));
@@ -39,9 +39,9 @@ export function gridOf(data, month) {
   };
 }
 
-// 소득 종류마다 더한 표에는 달마다 떼는 세금만 있다. 그만둔 분의 연말정산을 넣었으면 그 말을 적는다
+// 소득 종류마다 더한 표에는 달마다 떼는 세금만 있다. 연말정산을 넣었으면 그 말을 적는다
 export function againText(rows) {
-  const some = rows.filter(({ now }) => now.settle?.sum).map(({ person, now }) => ({ name: person.name || '이름 없음', sum: now.settle.sum }));
+  const some = rows.filter(({ now }) => againOf(now)?.sum).map(({ person, now }) => ({ name: person.name || '이름 없음', sum: againOf(now).sum }));
   const who = some.length > 2 ? `${some[0].name} 외 ${some.length - 1}명, 모두 ${won(total(some.map(x => x.sum)))}` : some.map(x => `${x.name} ${won(x.sum)}`).join(', ');
   return who && `소득 종류마다 더한 소득세와 지방소득세에는 연말정산으로 돌려주거나 더 뗀 세금(${who})을 넣지 않았습니다.`;
 }
