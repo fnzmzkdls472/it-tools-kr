@@ -80,7 +80,7 @@ export default {
 <tr><td class="r">4,000,000원</td><td class="r">153,110원</td><td class="r">765,550원</td></tr>
 </tbody>
 </table>
-<p>그만두는 직원에게는 14일 안에 줍니다(${law('36', '근로기준법 제36조')}). 다니고 있는 직원은 연차가 끝난 다음 날부터 받을 수 있습니다. 서로 합의하면 돈 대신 다음 해로 넘길 수도 있습니다. 회사가 혼자 정할 수는 없습니다(<a href="https://www.law.go.kr/LSW/cgmExpcInfoP.do?cgmExpcDatSeq=22560&amp;mode=2&amp;ofiClsCd=350101">노동부 해석</a>).</p>`,
+<p>그만두는 직원에게는 14일 안에 줍니다(${law('36', '근로기준법 제36조')}). 날짜 세는 법은 <a href="/guide/pay-after-quitting">퇴사한 직원 월급</a>에 있습니다. 다니고 있는 직원은 연차가 끝난 다음 날부터 받을 수 있습니다. 서로 합의하면 돈 대신 다음 해로 넘길 수도 있습니다. 회사가 혼자 정할 수는 없습니다(<a href="https://www.law.go.kr/LSW/cgmExpcInfoP.do?cgmExpcDatSeq=22560&amp;mode=2&amp;ofiClsCd=350101">노동부 해석</a>).</p>`,
     },
     {
       h2: '연차 대장에는 무엇을 적나요?',

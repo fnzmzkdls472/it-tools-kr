@@ -124,11 +124,11 @@ export const GUIDES = [
   { ...under, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
   { ...bonus, date: '2027-01-01', files: ['payroll'], og: 'seollal-bonus' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 8월에 추석 글로 고친다
   { ...seollal, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
-  { ...payslip, date: '2026-12-26', changed: '2026-12-30', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
+  { ...payslip, date: '2026-12-26', changed: '2027-01-01', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
   { ...proof, date: '2026-12-25', files: [], paper: 'proof', og: 'tuition' }, // 연말정산 철이 지나면(3월) 학원 양식(enroll) 아래로 내린다. 해마다 12월에 글의 YEAR 와 보기 그림의 해를 고친다
   { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
   { ...tbm, date: '2026-12-24', files: [], paper: ['tbm', 'lesson'], og: 'safety' },
-  { ...leave, date: '2026-12-24', files: ['leave'], paper: ['dayoff', 'push', 'leave', 'leaves'], og: 'leave-forms' }, // 1월과 2027년 6월 10일 앞에 근로기준법 시행령의 '나눠 쓰는 연차'(반일, 한 해 5일)가 확정되었는지 보고 글과 휴가 신청서를 고친다
+  { ...leave, date: '2026-12-24', changed: '2027-01-01', files: ['leave'], paper: ['dayoff', 'push', 'leave', 'leaves'], og: 'leave-forms' }, // 1월과 2027년 6월 10일 앞에 근로기준법 시행령의 '나눠 쓰는 연차'(반일, 한 해 5일)가 확정되었는지 보고 글과 휴가 신청서를 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
   { ...rise, date: '2026-12-24', changed: '2027-01-01', cook: true, files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다
   { ...deposits, date: '2026-12-25', files: [], og: 'excel-deposits' }, // 회비와 수강료를 받는 곳을 위한 글 둘. 통장과 명단 맞춰 보기(/excel/deposits)로 이어진다
