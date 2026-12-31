@@ -1,0 +1,6 @@
+/* 한 달 손익 쪽에만 쓰는 모양. 나머지는 calc.css 에 있다 */
+@import "./calc.css";
+@import "./yes.css";
+.tool .calc .few dd{white-space:nowrap}
+.tool .calc .few dt{display:block}
+.tool .calc .few dt small{display:block;color:var(--sub);font-size:14px;font-weight:400}
