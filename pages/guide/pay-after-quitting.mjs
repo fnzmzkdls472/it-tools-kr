@@ -34,7 +34,7 @@ ${table(['마지막으로 일한 날', '늦어도 주는 날'], DAYS.map(x => [s
 <li><b>마지막 달 급여</b><br>한 달을 다 안 채웠으면 일한 만큼입니다. <a href="/calc/prorated-pay">중간 퇴사 월급 계산기</a>에서 봅니다.</li>
 <li><b>연장, 야간, 휴일수당과 주휴수당</b><br>그만두기 전까지 생긴 것을 모두 줍니다.</li>
 <li><b>남은 연차</b><br>직원이 5명 이상인 가게는 쓰지 못한 연차를 돈으로 줍니다. <a href="/calc/annual-leave">연차 계산기</a></li>
-<li><b>퇴직금</b><br>1년 이상, 한 주 15시간 이상 일했으면 줍니다. 급여 통장이 아니라 IRP 계좌로 보내는 것이 원칙입니다. <a href="/calc/severance-pay">퇴직금 계산기</a></li>
+<li><b>퇴직금</b><br>1년 이상, 한 주 15시간 이상 일했으면 줍니다. 급여 통장이 아니라 IRP 계좌로 보내는 것이 원칙입니다. <a href="/calc/severance-pay">퇴직금 계산기</a>, <a href="/guide/part-time-severance">알바 퇴직금 조건</a></li>
 </ul>
 <p>마지막 달에도 임금명세서를 줍니다. 세금은 <a href="/calc/year-end-settlement">중도퇴사 연말정산 계산기</a>에서, 4대보험은 <a href="/guide/insurance-when-staff-leaves">상실신고 글</a>에서 이어서 하시면 됩니다.</p>`,
     },
