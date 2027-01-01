@@ -2,8 +2,9 @@
 // 파는 파일과 그것을 만드는 코드는 저장소 밖에 있다. 여기에 있는 것은 맛보기 파일(staff-pay-trial.xlsx)뿐이다.
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트와 말이 같은지 본다.
 import { readFileSync } from 'node:fs';
+import { PROFIT } from './config.mjs';
 import { faq, shell } from './lib.mjs';
-import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './shelf/parts.mjs';
+import { GETS, also, before, buying, figure, moving, selling, table, ticks, toBuy, versus } from './shelf/parts.mjs';
 
 const app = ['./app.js', './shelf/tally.js', './shelf/bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -86,6 +87,7 @@ const FAQ = [
   ['직원이 5명이 안 되는데 쓸 수 있나요?', '네. 처음에 5명 미만인지 이상인지를 고릅니다. 5명 미만이면 연장, 밤, 휴일에 더 얹지 않고, 주휴수당은 그대로 셉니다. 곱하는 값은 직접 정하실 수도 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '두 사람, 1월 한 달까지만 적을 수 있습니다. 계산하는 방법과 나오는 서류는 파는 파일과 같습니다. 예시가 들어 있어서 바로 보실 수 있고, 지우고 가게의 것을 적어 보셔도 됩니다.'],
   GETS,
+  moving(' 해 중간에 바뀐 시간표만 자리가 달라 다시 적으셔야 합니다.'),
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 한셀, 구글 시트, 휴대폰의 엑셀에서는 모양이 다르거나 일부가 다르게 움직일 수 있습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['해가 바뀐 뒤 중간부터 써도 되나요?', '네. 쓰기 시작하는 달의 출퇴근표부터 적으면 됩니다. 월급인 분은 앞의 달도 적은 월급으로 미리 계산해 둡니다. 한 해를 모은 표를 쓰실 때는 앞의 달이 실제로 준 금액과 맞는지 봐 주세요.'],
   ['보험료율이나 세액표가 바뀌면 어떻게 하나요?', '설정에 몇 월부터 바뀌는지와 새 요율을 적으면 그달부터 새 요율로 셉니다. 간이세액표는 새 표를 붙여 넣어 바꿀 수 있고, 하는 법이 파일에 적혀 있습니다. 저희가 고친 파일을 내면, 사신 뒤에 받으신 주소에서 다시 받으실 수 있습니다.'],
@@ -138,7 +140,7 @@ ${buying(item, {
 <p>보험료와 세금을 고지서에서 보고 적으셔도 되면 <a href="/excel/payroll">무료 급여대장 엑셀</a>로 충분합니다. 출퇴근부터 저절로 계산하고 싶으실 때 이 파일을 쓰세요.</p>
 ${versus(['무료 급여대장 엑셀', '급여 엑셀 2027'], VERSUS)}
 ${toBuy(item, TRIAL)}
-</div></div></section>
+${also(PROFIT, '음식점과 카페에서 급여, 재료비, 월세를 모두 빼고 남는 돈은')}</div></div></section>
 
 <section class="sec desk"><div class="wrap two">
 <div><h2>쓰는 순서</h2><ol class="steps">${STEPS.map(s => `<li><span>${s}</span></li>`).join('')}</ol>

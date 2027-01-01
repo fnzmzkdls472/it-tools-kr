@@ -2,9 +2,9 @@
 // 파는 파일과 그것을 만드는 코드는 저장소 밖에 있다. 여기에 있는 것은 맛보기 파일(shop-profit-trial.xlsx)뿐이다.
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
-import { MENU } from '../config.mjs';
+import { MENU, SHELF } from '../config.mjs';
 import { faq, shell } from '../lib.mjs';
-import { GETS, also, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, also, before, buying, figure, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -90,6 +90,7 @@ const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에만 적습니다. 지출 항목은 목록에서 고르시면 됩니다. 다른 칸은 잠겨 있어서 수식이 지워지지 않습니다. 예시가 든 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '1월과 2월, 지출 60줄, 달마다 나가는 돈 12줄까지만 적을 수 있습니다. 계산하는 방법과 나오는 표는 파는 파일과 같습니다. 지어낸 가게의 숫자가 들어 있어서 바로 보실 수 있고, 지우고 가게의 것을 적어 보셔도 됩니다.'],
   GETS,
+  moving(),
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했고, 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['배달앱 수수료율을 몰라요.', '비워 두셔도 됩니다. 배달앱 정산 내역에 나온 뗀 돈을 한 달만 적으면 그 비율로 다른 달을 어림합니다. 달마다 적으면 어림 없이 그대로 뺍니다.'],
   ['해 중간부터 써도 되나요?', '네. 쓰기 시작한 달부터 적으면 됩니다. 앞의 달은 비워 두세요.'],
@@ -138,7 +139,7 @@ ${buying(item, {
 <p>들어온 돈과 나간 돈의 합계만 보시면 <a href="/excel/ledger">무료 매출과 지출 장부</a>로 충분합니다. 배달앱이 뗀 돈과 낼 부가세까지 빼고 보고 싶으실 때 이 파일을 쓰세요.</p>
 ${versus(['무료 엑셀', '손익 장부 엑셀'], VERSUS)}
 ${toBuy(item, TRIAL)}
-${also(MENU, '가게 전체가 아니라 메뉴 하나하나의 원가와 남는 돈은')}</div></div></section>
+${also(MENU, '가게 전체가 아니라 메뉴 하나하나의 원가와 남는 돈은')}${also(SHELF, '직원과 알바의 급여, 주휴수당, 4대보험은')}</div></div></section>
 
 <section class="sec desk"><div class="wrap two">
 <div><h2>쓰는 순서</h2><ol class="steps">${STEPS.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
