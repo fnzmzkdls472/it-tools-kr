@@ -69,7 +69,7 @@ const SHOP_PROFIT = {
   price: 19000,
   where: '그로블',
   pay: PAY,
-  url: process.env.SHELF_SHOP_URL ?? '', // 아직 팔지 않는다
+  url: process.env.SHELF_SHOP_URL ?? 'https://groble.im/products/t7dbUh',
 };
 export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST, TRADE_BOOK, SHOP_PROFIT] : []; // 알리는 쪽을 만드는 것 모두
 export const ON_SALE = SHELVES.filter(({ url }) => url); // 지금 파는 것
@@ -99,7 +99,7 @@ export const CHANGED = {
   '/excel/monthly-statement': '2027-01-01',
   '/excel/quote': '2026-12-23',
   '/excel/ledger': '2027-01-01',
-  '/excel/daily-sales': '2026-12-31',
+  '/excel/daily-sales': '2027-01-01',
   '/excel/vehicle-log': '2026-12-23',
   '/excel/annual-leave': '2026-12-24',
   '/excel/stock': '2027-01-01',
