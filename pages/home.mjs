@@ -84,6 +84,7 @@ const SELLS = {
   '/excel/menu-cost': ['menu-main.png', '매장, 포장, 배달마다 남는 돈'],
   '/excel/trade-book': ['trade-main.png', '거래명세서, 못 받은 돈, 재고'],
   '/excel/shop-profit': ['shop-main.png', '수수료와 부가세까지 빼고 남은 돈'],
+  '/excel/online-shop': ['online-main.png', '상품마다 남는 돈, 재고, 받을 정산'],
   '/excel/rent-book': ['rent-main.png', '호실마다 나눈 고지서, 밀린 돈'],
 };
 function sells() {
