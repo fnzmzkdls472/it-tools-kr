@@ -1,6 +1,6 @@
 // 주문 파일을 택배사 양식으로(/excel/orders), 송장번호 붙이기(/excel/tracking). 두 쪽이 도구 하나를 함께 쓴다. 파일은 쪽 안에서만 읽는다. 하는 일은 pages/ship 폴더에 있다
 import { BUSINESS, LINKED_PRICE, MERGED_PRICE } from './config.mjs';
-import { excelTools } from './excel-tools.mjs';
+import { excelTools, onlineNote } from './excel-tools.mjs';
 import { asset, crumbLd, esc, faq, faqLd, shell, won } from './lib.mjs';
 import { bundle } from './phone/build.mjs';
 
@@ -71,7 +71,7 @@ function versus(before, rows) {
 }
 // 유료 쪽과 다른 도구. 두 쪽의 아래에 같은 모양으로 붙는다
 function last(path) {
-  return `<section class="sec"><div class="wrap${BUSINESS ? ' two' : ''}">
+  return `<section class="sec"><div class="wrap">${onlineNote()}</div><div class="wrap${BUSINESS ? ' two' : ''}">
 ${BUSINESS
   ? `<div><h2>날마다 손으로 하는 일이 더 있다면</h2><p>공급처마다 나누어 보내는 발주서, 쇼핑몰마다 다른 수수료를 뺀 정산표, 주문이 들어올 때마다 줄어드는 재고표처럼 가게마다 다른 일은 엑셀로 만들어 드립니다. 서로 이어지는 시트는 ${won(LINKED_PRICE)}원부터, 여러 파일을 합치고 맞춰 보는 일은 ${won(MERGED_PRICE)}원부터입니다. 물어보시는 데는 돈이 들지 않습니다.</p><div class="go"><a class="btn" href="/custom/excel">엑셀 예시와 값 보기</a></div></div>
 `

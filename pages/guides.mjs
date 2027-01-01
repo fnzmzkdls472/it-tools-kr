@@ -99,7 +99,7 @@ import paper from './guide/paper-form-to-excel.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
-// date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), near: 싣지는 않지만 파는 엑셀의 한 줄을 고를 key, paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다, cook: 음식점과 카페가 많이 보는 글(끝에 메뉴 원가 계산기와 엑셀을 알린다)
+// online: 쇼핑몰에서 파는 분이 보는 글. 온라인 판매 장부 엑셀을 알린다, date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), near: 싣지는 않지만 파는 엑셀의 한 줄을 고를 key, paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다, cook: 음식점과 카페가 많이 보는 글(끝에 메뉴 원가 계산기와 엑셀을 알린다)
 export const GUIDES = [
   { ...greetings, date: '2026-12-24', files: [], og: 'greeting' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 해마다 11월에 notice/words.js 의 YEAR 를 고치고 양 그림(2027년)을 그 해의 띠로 바꾼다
   { ...january, date: '2026-12-23', changed: '2027-01-01', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
@@ -158,8 +158,8 @@ export const GUIDES = [
   { ...cost, date: '2026-12-29', files: [], og: 'custom-excel' }, // 맡기려는 분이 찾는 글. 다른 곳의 값은 한 해에 한 번 다시 찾아본다
   { ...schedule, date: '2026-12-23', changed: '2026-12-30', files: ['schedule'], paper: 'schedule', og: 'staff-schedule' }, // 해마다 12월에 양식의 해(scripts/blank-forms.mjs 의 YEAR)와 글의 2027년을 고친다
   { ...asking, date: '2026-12-24', files: [], og: 'parcel-orders' }, // 설 선물 주문을 받을 때 쓰는 글. 해마다 11월에 season 과 closed 의 날짜를 그 해의 설날에 맞춘다
-  { ...parcels, date: '2026-12-24', files: [], og: 'excel-orders' }, // 온라인에서 파는 가게를 위한 글 둘. 주문 옮기기(/excel/orders)와 송장번호 붙이기(/excel/tracking)로 이어진다
-  { ...tracking, date: '2026-12-24', files: [], og: 'excel-tracking' },
+  { ...parcels, date: '2026-12-24', changed: '2027-01-01', files: [], online: true, og: 'excel-orders' }, // 온라인에서 파는 가게를 위한 글 둘. 주문 옮기기(/excel/orders)와 송장번호 붙이기(/excel/tracking)로 이어진다
+  { ...tracking, date: '2026-12-24', changed: '2027-01-01', files: [], online: true, og: 'excel-tracking' },
   { ...broken, date: '2026-12-24', files: [], og: 'excel-repair' }, // 안 열리는 파일 살리기(/excel/repair)와 CSV 바꾸기(/excel/csv)로 이어지는 글 셋. 엑셀과 윈도우의 메뉴 이름이 바뀌었는지 해마다 본다
   { ...garbled, date: '2026-12-24', files: [], og: 'excel-csv' },
   { ...unsaved, date: '2026-12-24', files: [], og: 'excel-repair' },

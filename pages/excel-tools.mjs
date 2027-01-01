@@ -41,7 +41,7 @@ export function profitNote() {
     ? `<p class="tip">배달앱이 뗀 돈, 재료비, 월세, 낼 부가세까지 빼고 남는 돈을 보시려면 <a href="${PROFIT.path}">${PROFIT.name}</a>(${PROFIT.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
     : '';
 }
-// 파는 온라인 판매 장부(config.mjs 의 ONLINE)를 알리는 한 줄. 마진 계산기 곁에 나온다
+// 파는 온라인 판매 장부(config.mjs 의 ONLINE)를 알리는 한 줄. 마진 계산기와 쇼핑몰 주문을 다루는 도구, 글 곁에 나온다
 export function onlineNote() {
   return ONLINE
     ? `<p class="tip">스마트스토어나 쿠팡에서 여러 상품을 파신다면 수수료, 택배비, 광고비까지 빼고 상품마다 남는 돈과 재고를 보는 <a href="${ONLINE.path}">${ONLINE.name}</a>(${ONLINE.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
