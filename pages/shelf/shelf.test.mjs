@@ -229,12 +229,17 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
   it('급여 도구 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/staff-pay.html' && html.includes('/excel/staff-pay')).map(([name]) => name).sort();
     expect(near).toEqual([
+      'calc/annual-leave.html',
+      'calc/daily-wage.html',
       'calc/overtime-pay.html',
       'calc/part-time-pay.html',
       'calc/prorated-pay.html',
       'calc/severance-pay.html',
       'calc/staff-cost.html',
+      'calc/withholding.html',
       'calc/year-end-settlement.html',
+      'calc/young-worker-tax.html',
+      'excel/annual-leave.html',
       'excel/attendance.html',
       'excel/daily-workers.html',
       'excel/payroll.html',
@@ -242,9 +247,11 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'excel/schedule.html',
       'excel/staff-list.html',
       'excel/work-hours.html',
+      'guide/annual-leave-for-small-companies.html',
       'guide/daily-worker-report.html',
       'guide/dismissal-notice-pay.html',
       'guide/family-on-payroll.html',
+      'guide/fingerprint-attendance-excel.html',
       'guide/holiday-pay-seollal.html',
       'guide/how-to-make-staff-schedule.html',
       'guide/how-to-write-payslips.html',
@@ -270,6 +277,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'guide/young-worker-tax-cut.html',
       'index.html',
       'phone/payroll.html',
+      'phone/staff-schedule.html',
       'terms.html',
     ]);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toContain('25,000원'));
@@ -289,13 +297,16 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'guide/americano-cost.html',
       'guide/delivery-app-vat.html',
       'guide/food-shop-checklists.html',
+      'guide/how-to-balance-the-till.html',
       'guide/popular-menu-cost.html',
       'guide/price-change-notice-for-shops.html',
       'guide/restaurant-food-cost.html',
       'guide/shop-opening-closing-checklists.html',
       'guide/shop-support-2027.html',
+      'guide/simple-vat-return.html',
       'guide/vat-input-tax.html',
       'index.html',
+      'phone/closing-report.html',
       'terms.html',
     ]);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toContain('15,000원'));
@@ -305,22 +316,28 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/trade-book.html' && html.includes('/excel/trade-book')).map(([name]) => name).sort();
     expect(near).toEqual([
       'calc/margin.html',
+      'calc/vat.html',
       'excel/monthly-statement.html',
       'excel/purchase-order.html',
+      'excel/quote.html',
       'excel/receivables.html',
       'excel/sales-purchase.html',
       'excel/stock.html',
       'guide/carry-over-unpaid-balance.html',
       'guide/collect-unpaid-invoice.html',
       'guide/corrected-tax-invoice.html',
+      'guide/how-to-write-delivery-receipt.html',
       'guide/how-to-write-delivery-statement.html',
+      'guide/how-to-write-quote.html',
       'guide/minimum-stock-level.html',
+      'guide/ncr-forms-or-phone.html',
       'guide/tax-invoice-deadline.html',
       'guide/vat-input-tax.html',
       'guide/vat-one-won-difference.html',
       'index.html',
       'phone/delivery-receipt.html',
       'phone/monthly-statement.html',
+      'phone/quote.html',
       'terms.html',
     ]);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toContain('19,000원'));
@@ -328,7 +345,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('손익 장부는 매출을 적는 무료 엑셀을 쓰는 분 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/shop-profit.html' && html.includes('/excel/shop-profit')).map(([name]) => name).sort();
-    expect(near).toEqual(['calc/break-even.html', 'calc/card-fee.html', 'calc/delivery-app-fee.html', 'excel/cash-book.html', 'excel/daily-sales.html', 'excel/delivery-settlement.html', 'excel/ledger.html', 'guide/business-status-report.html', 'guide/delivery-app-vat.html', 'guide/how-to-balance-the-till.html', 'guide/how-to-write-expense-report.html', 'guide/simple-vat-return.html', 'index.html', 'terms.html']);
+    expect(near).toEqual(['calc/break-even.html', 'calc/card-fee.html', 'calc/delivery-app-fee.html', 'calc/vat.html', 'excel/cash-book.html', 'excel/daily-sales.html', 'excel/delivery-settlement.html', 'excel/ledger.html', 'guide/business-status-report.html', 'guide/delivery-app-vat.html', 'guide/how-to-balance-the-till.html', 'guide/how-to-write-expense-report.html', 'guide/simple-vat-return.html', 'index.html', 'terms.html']);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toMatch(/손익 장부 엑셀\s*\(19,000원\)/));
   });
 

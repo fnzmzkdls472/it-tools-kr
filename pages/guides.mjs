@@ -94,11 +94,11 @@ import paper from './guide/paper-form-to-excel.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
-// date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다, cook: 음식점과 카페가 많이 보는 글(끝에 메뉴 원가 계산기와 엑셀을 알린다)
+// date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), near: 싣지는 않지만 파는 엑셀의 한 줄을 고를 key, paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다, cook: 음식점과 카페가 많이 보는 글(끝에 메뉴 원가 계산기와 엑셀을 알린다)
 export const GUIDES = [
   { ...greetings, date: '2026-12-24', files: [], og: 'greeting' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 해마다 11월에 notice/words.js 의 YEAR 를 고치고 양 그림(2027년)을 그 해의 띠로 바꾼다
   { ...january, date: '2026-12-23', changed: '2027-01-01', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
-  { ...simple, date: '2026-12-31', changed: '2027-01-01', files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
+  { ...simple, date: '2026-12-31', changed: '2027-01-01', cook: true, files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
   { ...support, date: '2027-01-01', files: [], cook: true, og: 'shop-support' }, // 사업마다의 공고가 나오는 1~3월에 날짜와 조건을 고친다. 두루누리도 그때 더한다
   { ...fake, date: '2027-01-01', files: ['payroll'], og: 'part-time-tax' }, // 급여 엑셀로 이어지는 글. 고용노동부의 새 감독 결과(보통 3월, 7월)가 나오면 숫자를 바꾼다
   { ...kin, date: '2027-01-01', files: ['payroll'], og: 'family-staff' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 배우자 공제의 급여 기준(750만 원)과 세율을 본다
@@ -141,7 +141,7 @@ export const GUIDES = [
   { ...dues, date: '2026-12-25', files: [], og: 'fee-message' },
   { ...payslips, date: '2026-12-26', changed: '2026-12-29', files: ['payroll'], og: 'excel-payslips' },
   { ...hours, date: '2026-12-28', changed: '2026-12-29', files: ['attendance'], paper: 'clock', og: 'excel-hours' }, // 출퇴근 기록 세기(/excel/work-hours)로 이어지는 글 둘
-  { ...punches, date: '2026-12-28', files: [], og: 'excel-hours' },
+  { ...punches, date: '2026-12-28', changed: '2027-01-01', files: [], near: ['attendance'], og: 'excel-hours' },
   { ...resident, date: '2026-12-28', files: [], og: 'excel-numbers' }, // 번호 한꺼번에 검사하기(/excel/numbers)로 이어지는 글 둘. 1월부터 3월까지 지급명세서를 낼 때 많이 찾는다
   { ...numbers, date: '2026-12-28', files: [], og: 'excel-numbers' },
   { ...paper, date: '2026-12-29', files: [], og: 'custom-excel' }, // 종이 양식을 스스로 옮기려는 분이 찾는 글. 엑셀의 메뉴 이름이 바뀌었는지 해마다 본다
@@ -171,7 +171,7 @@ export const GUIDES = [
   { ...order, date: '2026-12-23', files: [], paper: ['rice', 'cake', 'flower', 'day'], og: 'order-form' },
   { ...claim, date: '2026-12-24', files: [], paper: ['laundry', 'mending', 'repair'], og: 'claim-ticket' },
   { ...unclaimed, date: '2026-12-24', files: [], paper: 'unclaimed', og: 'claim-ticket' },
-  { ...till, date: '2026-12-23', files: ['daily', 'cash-book'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
+  { ...till, date: '2026-12-23', changed: '2027-01-01', cook: true, files: ['daily', 'cash-book'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
   { ...opening, date: '2026-12-24', changed: '2026-12-31', cook: true, files: [], paper: ['opening', 'unmanned', 'empty'], og: 'checklist' },
   { ...food, date: '2026-12-24', changed: '2026-12-31', cook: true, files: ['recipe'], paper: ['fridge', 'kitchen'], og: 'checklist' },
   { ...toilet, date: '2026-12-24', files: [], paper: 'toilet', og: 'checklist' },
@@ -180,13 +180,13 @@ export const GUIDES = [
   { ...fire, date: '2026-12-24', files: [], paper: 'fire', og: 'checklist' },
   { ...forklift, date: '2026-12-24', files: [], paper: ['forklift', 'machines'], og: 'checklist' },
   { ...delivery, date: '2026-12-23', changed: '2027-01-01', files: ['quote', 'statement'], paper: 'delivery' },
-  { ...ncr, date: '2026-12-24', files: ['quote'], paper: ['delivery', 'quote', 'receipt', 'work'], og: 'forms' }, // 인쇄 값은 한 해에 한 번 다시 찾아본다
-  { ...receipt, date: '2026-12-23', files: [], paper: 'receipt', og: 'delivery-receipt' },
+  { ...ncr, date: '2026-12-24', changed: '2027-01-01', files: ['quote'], paper: ['delivery', 'quote', 'receipt', 'work'], og: 'forms' }, // 인쇄 값은 한 해에 한 번 다시 찾아본다
+  { ...receipt, date: '2026-12-23', changed: '2027-01-01', files: [], near: ['statement'], paper: 'receipt', og: 'delivery-receipt' },
   { ...car, date: '2026-12-23', files: ['vehicle', 'ledger'], paper: ['car', 'diary'], og: 'vehicle-log' }, // 2027년 2월에 시행령이 바뀌었는지 보고 한도 글을 다시 읽는다
   { ...expense, date: '2026-12-23', files: ['ledger'], paper: 'expense', og: 'expense-report' },
   { ...carry, date: '2026-12-23', changed: '2027-01-01', files: ['statement', 'receivables'] },
   { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },
-  { ...quote, date: '2026-12-23', files: ['quote'], paper: 'quote' },
+  { ...quote, date: '2026-12-23', changed: '2027-01-01', files: ['quote'], paper: 'quote' },
   { ...work, date: '2026-12-23', files: [], paper: 'work' },
   { ...stock, date: '2026-12-23', files: ['stock', 'purchase-order'] },
 ];
