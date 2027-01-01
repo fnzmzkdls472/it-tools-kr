@@ -4,7 +4,7 @@
 // 쇼핑몰의 수수료율은 자주 바뀌어서 적지 않는다. 쓰는 분이 판매자센터에서 보고 적는다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -93,6 +93,7 @@ const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에만 적습니다. 판 것, 사 온 것, 쓴 돈, 들어온 돈을 한 줄씩 적으시면 됩니다. 남는 돈과 재고는 저절로 나옵니다. 맛보기 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '상품 10개, 판매 40줄, 입고 20줄, 지출 15줄, 정산 10줄까지만 적을 수 있습니다. 계산하는 방법과 나오는 표는 파는 파일과 같습니다.'],
   GETS,
+  moving(),
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했습니다. 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['쇼핑몰에서 주문을 저절로 가져오나요?', '아니요. 직접 적으셔야 합니다. 주문이 많으면 하루치를 상품마다 묶어서 한 줄로 적으세요.'],
   ['수수료율은 들어 있나요?', '아니요. 직접 적으셔야 합니다. 쓰시는 쇼핑몰의 판매자센터에서 확인하고 적으세요.'],
