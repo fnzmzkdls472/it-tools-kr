@@ -109,6 +109,14 @@
           "일일 매출 마감표"
         ],
         [
+          "/excel/cash-book",
+          "금전출납부"
+        ],
+        [
+          "/excel/delivery-settlement",
+          "배달앱 정산표"
+        ],
+        [
           "/excel/vehicle-log",
           "업무용승용차 운행기록부"
         ],

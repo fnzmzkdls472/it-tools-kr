@@ -124,7 +124,7 @@ export const GUIDES = [
   { ...owed, date: '2027-01-01', files: ['receivables', 'statement'], og: 'unpaid-invoice' }, // 거래처 장부 엑셀로 이어지는 글. 송달료(POST)와 우체국 요금을 1월과 7월에 본다
   { ...input, date: '2026-12-31', cook: true, files: ['ledger', 'sales-purchase'], og: 'vat-input' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 의제매입세액의 한도(2027년 말까지)를 다시 본다
   { ...status, date: '2026-12-31', files: ['ledger', 'daily'], og: 'status-report' }, // 해마다 12월에 글의 YEAR 를 고치고, 2월이 지나면 급여 글 아래로 내린다
-  { ...apps, date: '2026-12-31', changed: '2027-01-01', cook: true, files: ['ledger', 'daily'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다
+  { ...apps, date: '2026-12-31', changed: '2027-01-01', cook: true, files: ['ledger', 'daily', 'delivery-settlement'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다
   { ...statement, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-slip' }, // 이 둘은 급여대장의 '신고할 때 적을 것'으로 이어진다. 내는 날은 wage/report.mjs 에서 나온다. 해마다 12월에 YEAR 를, 신고서 서식이 바뀌면 칸 이름과 FORM 을 고친다
   { ...filing, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-tax' },
   { ...contract, date: '2026-12-31', changed: '2027-01-01', files: ['payroll', 'schedule', 'staff-list'], paper: 'hire', og: 'contract' }, // 양식은 scripts/blank-hire.mjs. 고용노동부의 표준근로계약서가 바뀌었는지 해마다 12월에 본다
@@ -181,7 +181,7 @@ export const GUIDES = [
   { ...order, date: '2026-12-23', files: [], paper: ['rice', 'cake', 'flower', 'day'], og: 'order-form' },
   { ...claim, date: '2026-12-24', files: [], paper: ['laundry', 'mending', 'repair'], og: 'claim-ticket' },
   { ...unclaimed, date: '2026-12-24', files: [], paper: 'unclaimed', og: 'claim-ticket' },
-  { ...till, date: '2026-12-23', changed: '2027-01-01', cook: true, files: ['daily'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
+  { ...till, date: '2026-12-23', changed: '2027-01-01', cook: true, files: ['daily', 'cash-book'], paper: ['shift', 'till', 'month'], og: 'closing-report' },
   { ...opening, date: '2026-12-24', changed: '2026-12-31', cook: true, files: [], paper: ['opening', 'unmanned', 'empty'], og: 'checklist' },
   { ...food, date: '2026-12-24', changed: '2026-12-31', cook: true, files: ['recipe'], paper: ['fridge', 'kitchen'], og: 'checklist' },
   { ...toilet, date: '2026-12-24', files: [], paper: 'toilet', og: 'checklist' },
