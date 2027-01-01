@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { FILES } from './files.mjs';
+import { KNOW } from './files-know.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { PAPERS, putName } from './papers.mjs';
 import { BUSINESS } from './config.mjs';
 import { fixTools, menuNote, siteNote, soldNote } from './excel-tools.mjs';
-import { asset, crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
+import { asset, crumbLd, esc, faq, faqLd, mailto, shell, tables } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/files/${file}`, import.meta.url)).length / 1024)).toLocaleString('ko-KR')}KB`;
@@ -60,7 +61,12 @@ ${f.also ? `<p class="tip">${f.also}</p>\n` : ''}${soldNote([f.key])}${['daily',
 <p>예시가 든 파일의 화면입니다. ${f.made || '이름과 금액은'} 지어낸 것입니다. 그림을 누르면 따로 열립니다. 거기서 확대해서 보세요.</p>
 <div class="pics">${f.pics.map(picture).join('')}</div>
 </div></section>
-
+${KNOW[f.key] ? `
+<section class="sec" id="know"><div class="wrap">
+<h2>${esc(KNOW[f.key].h)}</h2>
+<div class="text" style="padding-bottom:0;margin-top:22px">${tables(KNOW[f.key].html)}</div>
+</div></section>
+` : ''}
 <section class="sec"><div class="wrap two">
 <div><h2>쓰는 순서</h2><p>굵은 글씨는 엑셀 아래쪽에 있는 시트 이름입니다.</p><ol class="steps">${['받은 파일을 컴퓨터에서 엽니다. 맨 위에 노란 띠가 나오면 편집 사용을 누릅니다.', ...f.steps].map(s => `<li><span>${s}</span></li>`).join('')}</ol></div>
 <div><h2>되는 일</h2><ul class="ticks">${f.does.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
