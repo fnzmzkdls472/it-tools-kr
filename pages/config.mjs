@@ -77,7 +77,7 @@ const CUSTOMER_BOOK = {
   price: 15000,
   where: '그로블',
   pay: PAY,
-  url: process.env.SHELF_CUSTOMER_URL ?? '', // 팔기 시작하면 상품 쪽 주소를 적는다
+  url: process.env.SHELF_CUSTOMER_URL ?? 'https://groble.im/products/qTwqSP',
 };
 export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST, TRADE_BOOK, SHOP_PROFIT, CUSTOMER_BOOK] : []; // 알리는 쪽을 만드는 것 모두
 export const ON_SALE = SHELVES.filter(({ url }) => url); // 지금 파는 것
@@ -130,8 +130,8 @@ export const CHANGED = {
   '/excel/work-hours': '2026-12-30',
   '/excel/attendance': '2026-12-30',
   '/excel/payroll': '2026-12-30',
-  '/excel/staff-pay': '2026-12-31',
-  '/excel/menu-cost': '2026-12-31',
+  '/excel/staff-pay': '2027-01-01',
+  '/excel/menu-cost': '2027-01-01',
   '/excel/trade-book': '2027-01-01',
   '/excel/shop-profit': '2027-01-01',
   '/excel/customer-book': '2027-01-01',

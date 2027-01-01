@@ -3,9 +3,9 @@
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림과 HERO 의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
-const app = ['../app.js', './tally.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
+const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
 const PICS = [
   ['customer-visit.png', '손님이 온 날, 이름, 메뉴, 쓴 권, 결제를 한 줄씩 적은 표. 권에서 뺀 것과 그날 남은 것은 저절로 나온다', '<b>방문</b> 손님이 올 때마다 한 줄을 적습니다. 손님, 메뉴, 권은 목록에서 고릅니다.'],
@@ -71,6 +71,7 @@ const VERSUS = [
   ['아직 안 쓴 권', '모두 더해 보기 어렵습니다', '모두 얼마, 몇 번인지 나옵니다'],
   ['하루에 받은 돈', '계산기로 더합니다', '결제 방법마다 나옵니다'],
 ];
+const TRIAL = { trial: 'files/customer-book-trial.xlsx', save: '고객장부_맛보기.xlsx' };
 const HERO = [
   ['김하나', '금액권 <b>160,000원</b> 남음'],
   ['이두리', '손 케어 <b>5번</b> 남음'],
@@ -80,6 +81,7 @@ const HERO = [
 const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에만 적습니다. 손님, 메뉴, 권은 목록에서 고르시면 됩니다. 다른 칸은 잠겨 있어서 수식이 지워지지 않습니다. 예시가 든 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '손님 20명, 권 판매 20줄, 방문 60줄까지만 적을 수 있습니다. 셈하는 방법과 나오는 표는 파는 파일과 같습니다. 지어낸 가게의 손님이 들어 있어서 바로 보실 수 있습니다.'],
+  GETS,
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했고, 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['이미 권을 쓰고 있는 손님은 어떻게 하나요?', '권 판매에 한 줄씩 적으시면 됩니다. 받은 돈은 0으로, 넣어 준 것은 지금 남은 금액이나 횟수로 적으면 거기서부터 이어집니다.'],
   ['남은 권이 있는데 같은 권을 또 사면요?', '남은 것을 합칩니다. 끝나는 날은 가장 늦은 날을 따릅니다. 따로 세고 싶으시면 권 이름을 다르게 적으세요.'],
@@ -107,10 +109,13 @@ export function customerBook(item) {
 <div class="peek">${table(HERO)}<p class="note">예시에 든 가게의 손님입니다. 이름과 숫자는 지어낸 것입니다.</p></div>
 </div>
 ${buying(item, {
-  about: '빈 파일과 예시가 든 파일을 함께 드립니다. 손님은 500명, 방문은 3,000줄까지 적습니다.',
-  trial: 'files/customer-book-trial.xlsx',
-  save: '고객장부_맛보기.xlsx',
-  taste: '맛보기는 손님 20명, 방문 60줄까지 적을 수 있습니다.',
+  about: [
+    '빈 파일과 예시가 든 파일, 두 개를 드립니다',
+    '손님 500명, 권 판매 600줄, 방문 3,000줄까지 적습니다',
+    '줄이 다 차면 빈 파일을 복사해 이어 쓰십니다',
+  ],
+  limit: '맛보기는 손님 20명, 권 판매 20줄, 방문 60줄까지 적을 수 있습니다.',
+  file: TRIAL,
 })}
 </div></section>
 
@@ -124,7 +129,7 @@ ${buying(item, {
 <h2>공책에 적는 것과 무엇이 다른가요</h2>
 <p>손님이 몇 분 안 되고 권을 팔지 않으시면 공책으로도 충분합니다. 권을 가진 손님이 늘어서 남은 것을 세기 번거로우실 때 이 파일을 쓰세요.</p>
 ${versus(['공책', '고객 장부 엑셀'], VERSUS)}
-${toBuy(item)}
+${toBuy(item, TRIAL)}
 </div></div></section>
 
 <section class="sec desk"><div class="wrap two">
@@ -153,6 +158,7 @@ ${before(item, {
     ['쓰는 곳', '사신 분의 가게. 다른 사람에게 주거나 다시 파는 것은 안 됩니다.'],
   ],
   subject: '1인샵 고객 장부 엑셀에 대해',
+  file: TRIAL,
 })}`,
   });
 }
