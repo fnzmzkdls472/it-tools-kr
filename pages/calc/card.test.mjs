@@ -30,13 +30,14 @@ describe('카드 수수료 쪽', () => {
     expect(p.say('why')).toContain('깎아 주는 돈이 많습니다');
     p.write('card', '2천만');
     pick('b');
-    expect([p.say('o-month'), p.seen('example')]).toEqual(['237,500원', false]); // 200,000 + 37,500
+    expect([p.say('o-month'), p.seen('example')]).toEqual(['200,000원', false]); // 적지 않은 체크카드의 예시는 섞지 않는다
+    expect([p.$('check').value, p.say('few').includes('체크카드')]).toEqual(['', false]);
     pick('d');
     expect([p.say('o-back'), p.seen('person')]).toEqual(['0원', false]);
     pick('etc');
-    expect([p.say('o-month'), p.seen('rate')]).toEqual(['550,000원', true]); // 2,500만 × 2.2%
+    expect([p.say('o-month'), p.seen('rate')]).toEqual(['440,000원', true]); // 2,000만 × 2.2%
     p.write('rate', '2');
-    expect(p.say('o-month')).toBe('500,000원');
+    expect(p.say('o-month')).toBe('400,000원');
     $off(p);
     expect(p.say('why')).toBe('법인이거나 사업자에게 파는 곳은 부가세 공제가 없습니다.');
     expect(p.noise).toEqual([]);

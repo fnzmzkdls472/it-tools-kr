@@ -156,7 +156,7 @@ describe('회원권', () => {
     put(p, { used: '여덟' });
     expect([p.say('used-say'), p.say('wait')]).toEqual(['숫자만 적어 주세요. 예: 30', '숫자를 다시 적어 주세요.']);
     put(p, { used: '20000' });
-    expect(p.say('used-say')).toBe('10,000보다 작은 수를 적어 주세요.');
+    expect(p.say('used-say')).toBe('9,999까지만 적을 수 있습니다.');
   });
 
   it('감춘 칸에 잘못 적은 것은 막지 않는다', () => {

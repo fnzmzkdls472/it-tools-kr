@@ -1,6 +1,6 @@
 // 중소기업 취업자 소득세 감면 계산 쪽의 움직임. 적은 것은 어디에도 저장하거나 보내지 않는다
 import { FROM, period, saving } from './young-calc.js';
-import { $, emptyDay, keepChoices, keepWords, moneyField, today, won } from './shared.js';
+import { $, emptyDay, keepChoices, keepWords, moneyField, today, tooSmall, won } from './shared.js';
 import { ZONES, townsOf, zoneOf } from './zones.js';
 
 const kinds = [...document.querySelectorAll('input[name=kind]')];
@@ -20,6 +20,7 @@ function run() {
   keep();
   const area = Number($('area').value || 0);
   const pay = typed();
+  pay.bad ||= tooSmall(pay, $('pay-say'), 2500000);
   const picked = start();
   const wait = !$('town-field').hidden && !$('town').value ? '일하는 곳의 시·군·구를 골라 주세요.' : pay.bad ? '월급을 다시 적어 주세요.' : '';
   $('wait').textContent = wait;

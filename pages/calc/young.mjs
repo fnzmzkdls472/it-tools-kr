@@ -1,6 +1,7 @@
 // 중소기업 취업자 소득세 감면 계산 쪽: 언제까지, 얼마를 덜 내는지. 칸의 움직임은 young.js, 셈은 young-calc.js, 시·군·구의 권역은 zones.js 에 있다
 // 근거: 조세특례제한법 제30조(2027-01-01 시행)와 부칙 제12조, 시행령 제27조, 별지 제11호서식(감면신청서), 행정안전부고시 제2026-66호의 별표, '2027년부터 이렇게 달라집니다' 17쪽
 // 2026년 12월 31일에는 시행령의 새 조문(권역, 일하는 곳을 옮겼을 때)이 아직 나오지 않았다. 나오면(2027년 2월쯤) 글과 zones.js 를 맞춰 본다
+import { soldNote } from '../excel-tools.mjs';
 import { CALCS } from '../calcs.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
@@ -59,7 +60,7 @@ ${table(['월급', '90%', '80%', '70%'], PAYS.map(pay => [`${pay / 1e4}만 원`,
 <h2 id="zones">우리 동네는 몇 권역인가요?</h2>
 <p>행정안전부가 ${law('행정규칙/지방우대지수운영및관리규정', '지방우대지수 운영 및 관리 규정')}(2026년 11월 3일)에서 전국 229곳을 네 권역으로 나누었습니다. 숫자가 클수록 더 도와주는 곳입니다.</p>
 <div class="zones">${table(['곳', '권역'], zoneRows, '고향사랑기부금을 깎아 주는 비율과 창업한 가게의 세금 감면도 2027년부터 이 권역을 씁니다.', 9)}</div>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keepWords(a)]))}`;
 
 export async function page() {

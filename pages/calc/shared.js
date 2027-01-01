@@ -174,6 +174,37 @@ export function decimal(text) {
   return s === '' ? 0 : /^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(s) ? Number(s) : Number.NaN;
 }
 
+// 250만 원을 만 원 단위로 250이라고 적는 분이 많다. 읽은 금액은 그대로 두고, 월급이나 매출로는 너무 적다고 알린다
+// moneyField 를 읽은 바로 뒤에 부른다. 셈을 보여 주면 안 될 만큼 적으면 true
+export function tooSmall({ amount, own }, say, example) {
+  const small = own && amount > 0 && amount < 1e4;
+  if (small) {
+    say.textContent = `원으로 적어 주세요. ${comma(example / 1e4)}만 원이면 ${comma(example)}입니다.`;
+  }
+  return small;
+}
+
+// 손님이 자기 금액을 적으면, 아직 적지 않은 칸의 예시를 비운다. 그래야 보이는 숫자와 셈이 같다. 적은 것을 지우면 예시가 돌아온다
+// 돌려주는 함수에는 손님 것인지와, 칸마다 손님이 적었거나 적는 중인지를 넣는다
+export function examplesOf(inputs) {
+  const first = inputs.map(input => input.defaultValue);
+  return (own, touched) => inputs.forEach((input, i) => {
+    const text = own ? '' : first[i];
+    if (!touched[i] && input.defaultValue !== text) {
+      input.defaultValue = text;
+      input.value = text;
+      input.placeholder = own ? '0' : '';
+    }
+  });
+}
+
+// 8.001 미만은 8까지, 32 미만은 31까지다. 소수점을 적는 칸의 30 미만은 29.9도 되니 그대로 말한다
+function tooMany(most, kind) {
+  return kind === whole || most % 1
+    ? `${comma(Math.ceil(most) - 1)}까지만 적을 수 있습니다.`
+    : `${comma(most)}보다 작은 수를 적어 주세요.`;
+}
+
 // 횟수나 날수를 적는 칸. 빈칸으로 시작한다. '30회'처럼 단위를 붙여 적어도 읽는다
 // 돌려주는 함수는 { n: 적은 수(빈칸이면 0), own: 적었는지, bad: 못 쓰는 수인지 } 를 준다
 export function countField(input, say, most, change, kind = whole) {
@@ -195,7 +226,7 @@ export function countField(input, say, most, change, kind = whole) {
   return () => {
     const n = read();
     const bad = !(n < most);
-    say.textContent = Number.isNaN(n) ? `숫자만 적어 주세요. 예: ${kind === whole ? 30 : 3.5}` : bad ? `${comma(most)}보다 작은 수를 적어 주세요.` : '';
+    say.textContent = Number.isNaN(n) ? `숫자만 적어 주세요. 예: ${kind === whole ? 30 : 3.5}` : bad ? tooMany(most, kind) : '';
     say.classList.toggle('bad', bad);
     return { n: bad ? 0 : n, own: !bad && input.value.trim() !== '', bad };
   };
