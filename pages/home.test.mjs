@@ -44,6 +44,24 @@ describe('첫 화면', () => {
     expect(hrefs('.quick a').filter(to => !all.includes(to))).toEqual([]);
     expect(hrefs('#calc .links a').slice(0, CALCS.length)).toEqual(CALCS.map(f => f.path));
   });
+
+  it('스레드, 인스타, 유튜브에서 온 손님에게만 맨 위에 급여 도구 셋을 편다', () => {
+    const shown = (referrer, search = '', userAgent = 'Mozilla/5.0') => {
+      const w = new JSDOM(home(), { url: `https://too-liz.com/${search}`, referrer, userAgent, runScripts: 'outside-only' }).window;
+      w.eval(w.document.querySelector('.came + script').textContent);
+      return !w.document.querySelector('.came').hidden;
+    };
+    for (const from of ['https://l.threads.com/', 'https://www.threads.net/', 'https://l.instagram.com/', 'https://m.youtube.com/', 'android-app://com.instagram.barcelona/']) {
+      expect([from, shown(from)]).toEqual([from, true]);
+    }
+    for (const from of ['', 'https://www.google.com/', 'https://search.naver.com/', 'https://too-liz.com/guide', 'https://notthreads.com/', 'https://threads.com.example.org/']) {
+      expect([from, shown(from || undefined)]).toEqual([from, false]);
+    }
+    expect(shown(undefined, '?utm_source=ig')).toBe(true);
+    const first = document.querySelector('.hero .came');
+    expect(first.compareDocumentPosition(document.querySelector('h1')) & 4).toBe(4);
+    expect(hrefs('.came a')).toEqual(['/calc/part-time-pay', '/phone/payroll', '/excel/staff-pay']);
+  });
 });
 
 describe('긴 안내 글', () => {

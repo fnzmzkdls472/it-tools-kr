@@ -50,6 +50,13 @@ h1{font-size:clamp(35px,10.1vw,60px);line-height:1.22;font-weight:800;letter-spa
 .btn.line{background:var(--paper);color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
 .btn.line:hover{background:var(--wash)}
 
+.came{display:grid;gap:8px;margin-bottom:30px}
+.came[hidden]{display:none}
+.came b{font-size:18px}
+.came a{display:block;padding:10px 14px;background:var(--paper);border:2px solid var(--blue);border-radius:3px;text-decoration:none}
+.came a:hover{background:var(--wash)}
+.came strong{display:block;color:var(--blue);font-size:17px}
+.came span{color:var(--ink);font-size:15px}
 .quick{margin-top:24px}
 .quick b{font-size:15px}
 .quick div{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
