@@ -1,5 +1,5 @@
 // 엑셀 파일을 골라서 쓰는 도구들. 첫 화면, 무료 엑셀 쪽, 서로의 아래쪽에 같은 이름으로 나온다
-import { CUSTOMER, MENU, ONLINE, PROFIT, SHELF, TRADE } from './config.mjs';
+import { CUSTOMER, MENU, ONLINE, PROFIT, SHELF, SITES, TRADE } from './config.mjs';
 
 export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
@@ -52,6 +52,12 @@ export function onlineNote() {
 export function customerNote() {
   return CUSTOMER
     ? `<p class="tip">네일, 미용, 피부관리처럼 혼자 손님을 받으신다면 손님마다 남은 금액권과 횟수권, 다시 올 때를 보는 <a href="${CUSTOMER.path}">${CUSTOMER.name}</a>(${CUSTOMER.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
+    : '';
+}
+// 파는 현장 장부(config.mjs 의 SITES)를 알리는 한 줄. 무료 견적서 엑셀 곁에 나온다
+export function siteNote() {
+  return SITES
+    ? `<p class="tip">인테리어나 시공 일이라면 견적서에 현장마다 쓴 돈, 받을 돈, 남는 돈까지 이어서 보는 <a href="${SITES.path}">${SITES.name}</a>(${SITES.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
     : '';
 }
 // 같은 일을 손으로 하는 무료 엑셀(files.mjs 의 key)을 보는 분께 드리는 한 줄
