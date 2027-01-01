@@ -33,7 +33,7 @@ export default {
         ['최저임금', `${YEAR}년은 한 시간에 ${won(WAGE)} 이상`],
         ['주휴수당', '한 주에 15시간 이상 일하기로 하고 정한 날에 모두 나온 주. <a href="/guide/weekly-holiday-pay">시간별 표</a>'],
         ['근로계약서', `시급, 일하는 시간, 쉬는 날을 <a href="/guide/part-time-contract">계약서</a>에 적어 한 장을 줍니다(${law('근로기준법/제17조', '제17조')})`],
-        ['임금명세서', '급여를 줄 때마다 한 장. <a href="/guide/how-to-write-payslips">쓰는 법과 빈 양식</a>'],
+        ['임금명세서', '급여를 줄 때마다 한 장. <a href="/guide/how-to-write-payslips">쓰는 법과 빈 양식</a>, <a href="/excel/payslip-form">무료 엑셀</a>'],
         ['쉬는 시간', `4시간 일하면 30분, 8시간이면 1시간 이상. 딱 4시간인 날은 직원이 쉬지 않겠다고 먼저 말하면 안 주어도 됩니다(${law('근로기준법/제54조', '제54조')})`],
         ['퇴직금', `1년 이상 일하고 그만둘 때. 한 주에 15시간 이상 일하기로 한 분(${law('근로자퇴직급여보장법/제4조', '퇴직급여법 제4조')}). <a href="/calc/severance-pay">퇴직금 계산기</a>, <a href="/guide/part-time-severance">알바 퇴직금 조건</a>`],
         ['해고 예고', `3개월 이상 일한 분은 30일 전에 알립니다. 못 알렸으면 30일분의 통상임금을 줍니다(${law('근로기준법/제26조', '제26조')}). <a href="/guide/dismissal-notice-pay">해고예고수당</a>`],
