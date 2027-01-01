@@ -6,7 +6,7 @@ import { asked, f, help, next, probe } from '../check/probe.mjs';
 export default {
   slug: 'excel-error-meanings',
   title: '엑셀 오류 뜻과 고치는 법: #N/A, #VALUE!, #REF!, #DIV/0!, #####',
-  desc: '#N/A, #VALUE!, #REF!, #DIV/0!, #NAME?, #NUM!, ##### 같은 엑셀 오류가 무슨 뜻이고 어떻게 고치는지 표로 정리했습니다. 오류가 여러 칸에 번졌을 때 처음 시작한 칸을 찾는 방법도 있습니다.',
+  desc: '#N/A, #VALUE!, #REF!, #DIV/0!, #NAME?, #NUM!, ##### 같은 엑셀 오류가 무슨 뜻이고 어떻게 고치는지 표로 봅니다. 오류가 여러 칸에 번졌을 때 처음 시작한 칸을 찾는 방법도 있습니다.',
   h1: '엑셀 오류 표시의 뜻과 고치는 법',
   lead: '#N/A나 #VALUE!는 엑셀이 왜 계산하지 못했는지 알려 주는 표시입니다. 오류는 그 칸을 보는 다른 칸으로 번집니다. 그래서 여러 칸이 한꺼번에 오류여도 처음 시작한 칸만 고치면 됩니다.',
   top: probe({ name: 'error', height: 470, cut: true, alt: '검사 결과. #N/A가 띄어쓰기 때문에 E29 칸에서 시작되었고, 고칠 식은 TRIM을 넣은 VLOOKUP이라고 알려 줍니다' }, '엑셀 파일을 고르면 오류가 처음 시작한 칸과 까닭, 바꿀 식을 보여 드립니다.'),
