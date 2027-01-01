@@ -74,7 +74,8 @@ export default {
 <li>아픈 곳과 먹는 약 같은 건강 정보도 따로 동의를 받습니다(${privacy('23')}). 그만둔 아이의 건강 칸은 검게 칠해 지우세요.</li>
 <li>주민등록번호는 받지 않습니다(${privacy('24의2')}).</li>
 </ul>
-<p>두 양식의 아래쪽에 표시하는 칸이 나뉘어 있습니다. 사진만 따로 받으려면 <a href="/guide/photo-and-privacy-consent-forms">초상권 동의서 양식</a>을 쓰세요.</p>`,
+<p>두 양식의 아래쪽에 표시하는 칸이 나뉘어 있습니다. 사진만 따로 받으려면 <a href="/guide/photo-and-privacy-consent-forms">초상권 동의서 양식</a>을 쓰세요.</p>
+<p>받은 원서를 한 파일에 모아 두려면 <a href="/excel/member-list">회원관리 엑셀</a>(무료)에 옮겨 적으세요.</p>`,
     },
   ],
   faq: [

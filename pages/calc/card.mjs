@@ -107,7 +107,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/excel/daily-sales">일일 매출 엑셀</a><a href="/guide/vat-input-tax">부가세에서 빼는 매입세액</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/excel/daily-sales">일일 매출 엑셀</a><a href="/guide/vat-input-tax">부가세에서 빼는 매입세액</a><a href="/excel/margin-calculator">마진 계산기 엑셀 (무료)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }

@@ -119,7 +119,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/excel/ledger">매출과 지출 장부</a><a href="/excel/daily-sales">하루 매출 엑셀</a><a href="/guide/monthly-sales-profit">월매출별 남는 돈</a><a href="/guide/rent-to-sales-ratio">월세는 매출의 몇 %가 맞나</a><a href="/guide/labor-cost-ratio">인건비는 매출의 몇 %가 맞나</a><a href="/guide/restaurant-food-cost">음식점 원가율 평균</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/excel/ledger">매출과 지출 장부</a><a href="/excel/daily-sales">하루 매출 엑셀</a><a href="/excel/monthly-profit">월별 손익계산서 엑셀 (무료)</a><a href="/excel/margin-calculator">마진 계산기 엑셀 (무료)</a><a href="/guide/monthly-sales-profit">월매출별 남는 돈</a><a href="/guide/rent-to-sales-ratio">월세는 매출의 몇 %가 맞나</a><a href="/guide/labor-cost-ratio">인건비는 매출의 몇 %가 맞나</a><a href="/guide/restaurant-food-cost">음식점 원가율 평균</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }

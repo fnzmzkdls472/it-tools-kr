@@ -131,7 +131,7 @@ export const GUIDES = [
   { ...amend, date: '2027-01-01', files: ['statement'], og: 'tax-invoice-fix' },
   { ...owed, date: '2027-01-01', files: ['receivables', 'statement'], og: 'unpaid-invoice' }, // 거래처 장부 엑셀로 이어지는 글. 송달료(POST)와 우체국 요금을 1월과 7월에 본다
   { ...input, date: '2026-12-31', cook: true, files: ['ledger', 'sales-purchase'], og: 'vat-input' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 의제매입세액의 한도(2027년 말까지)를 다시 본다
-  { ...status, date: '2026-12-31', files: ['ledger', 'daily'], og: 'status-report' }, // 해마다 12월에 글의 YEAR 를 고치고, 2월이 지나면 급여 글 아래로 내린다
+  { ...status, date: '2026-12-31', changed: '2027-01-01', files: ['ledger', 'daily', 'simple-ledger'], og: 'status-report' }, // 해마다 12월에 글의 YEAR 를 고치고, 2월이 지나면 급여 글 아래로 내린다
   { ...apps, date: '2026-12-31', changed: '2027-01-01', cook: true, files: ['ledger', 'daily', 'delivery-settlement'], og: 'app-vat' }, // 부가세 계산기(/calc/vat)로 이어지는 글. 신고 철(1월, 7월) 앞에 앱의 메뉴 이름과 서식의 칸 번호를 다시 본다. 철이 지나면 급여 글 아래로 내린다
   { ...statement, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-slip' }, // 이 둘은 급여대장의 '신고할 때 적을 것'으로 이어진다. 내는 날은 wage/report.mjs 에서 나온다. 해마다 12월에 YEAR 를, 신고서 서식이 바뀌면 칸 이름과 FORM 을 고친다
   { ...filing, date: '2026-12-30', changed: '2026-12-31', files: ['payroll'], og: 'report-tax' },
@@ -181,7 +181,7 @@ export const GUIDES = [
   { ...gyms, date: '2026-12-24', files: ['member-list'], paper: ['rates', 'kids'], og: 'gym-price' },
   { ...join, date: '2026-12-23', changed: '2027-01-01', files: ['member-list'], paper: ['join', 'pt', 'refund', 'rates'], og: 'signup' }, // 새해에 등록이 몰리는 철이라 위에 둔다
   { ...tablet, date: '2026-12-29', files: [], og: 'custom-sign' }, // 종이로 받던 동의서와 가입서를 태블릿으로. 전자계약 서비스의 값은 한 해에 한 번 다시 찾아본다
-  { ...enroll, date: '2026-12-23', changed: '2026-12-25', files: [], paper: ['dojang', 'academy'], og: 'signup' },
+  { ...enroll, date: '2026-12-23', changed: '2027-01-01', files: [], paper: ['dojang', 'academy'], og: 'signup' },
   { ...cctv, date: '2026-12-23', files: [], paper: ['sign', 'policy', 'log'], og: 'shop-notice' },
   { ...pets, date: '2026-12-23', files: [], paper: ['pet', 'hotel'], og: 'consent-form' },
   { ...shops, date: '2026-12-23', changed: '2027-01-01', files: ['customer-list'], paper: ['beauty', 'gym', 'class'], og: 'consent-form' },

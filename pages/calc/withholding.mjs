@@ -109,7 +109,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links">${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 신고, 직접 할 때 적는 것</a><a href="/guide/monthly-wage-statement">간이지급명세서 내는 날과 적는 법</a><a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/numbers">신고하기 전에 주민등록번호 한꺼번에 검사하기</a><a href="/excel/ledger">준 돈을 적어 두는 장부 (무료 엑셀)</a><a href="/korean-vat-calculator">부가세 계산기</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links">${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/excel/simple-ledger">간편장부 엑셀 (무료)</a><a href="/guide/simple-ledger-rules">간편장부 대상자 기준</a><a href="/guide/withholding-tax-return">원천세 신고, 직접 할 때 적는 것</a><a href="/guide/monthly-wage-statement">간이지급명세서 내는 날과 적는 법</a><a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/numbers">신고하기 전에 주민등록번호 한꺼번에 검사하기</a><a href="/excel/ledger">준 돈을 적어 두는 장부 (무료 엑셀)</a><a href="/korean-vat-calculator">부가세 계산기</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }
