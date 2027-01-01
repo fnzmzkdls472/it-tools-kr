@@ -1,11 +1,12 @@
 // 카드 수수료 쪽의 움직임. 적은 것은 어디에도 저장하거나 보내지 않는다
 import { COMMON, cardFee } from './card-calc.js';
-import { $, countField, decimal, keepChoices, moneyField, won } from './shared.js';
+import { $, countField, decimal, examplesOf, keepChoices, moneyField, won } from './shared.js';
 
 const tiers = [...document.querySelectorAll('input[name=tier]')];
 const keep = keepChoices([...tiers, $('person')]);
 const typedCard = moneyField($('card'), $('card-say'), 1e10, run);
 const typedCheck = moneyField($('check'), $('check-say'), 1e10, run);
+const examples = examplesOf([$('card'), $('check')]);
 const typedRate = countField($('rate'), $('rate-say'), 10, run, text => decimal(text.replace(/\s*[%％]\s*$/, '')));
 
 function run() {
@@ -15,21 +16,24 @@ function run() {
   const big = tier === 'd';
   $('person-field').hidden = big;
   const [card, check, rate] = [typedCard(), typedCheck(), typedRate()];
+  const touched = [card, check].map(x => x.own || x.bad);
+  const own = touched.some(Boolean);
+  examples(own, touched);
   $('out').hidden = card.bad || check.bad || (tier === 'etc' && rate.bad);
   if ($('out').hidden) {
     return;
   }
-  const p = cardFee({ card: card.amount, check: check.amount, tier, rate: rate.own ? rate.n : COMMON, person: !big && $('person').checked });
-  $('example').hidden = card.own || check.own;
+  const p = cardFee({ card: own && !card.own ? 0 : card.amount, check: own && !check.own ? 0 : check.amount, tier, rate: rate.own ? rate.n : COMMON, person: !big && $('person').checked });
+  $('example').hidden = own;
   $('o-month').textContent = won(p.month);
   $('o-back').textContent = won(p.back);
   const lines = [
-    [`신용카드 ${p.rates.card}%`, won(p.a)],
-    [`체크카드 ${p.rates.check}%`, won(p.b)],
+    p.a && [`신용카드 ${p.rates.card}%`, won(p.a)],
+    p.b && [`체크카드 ${p.rates.check}%`, won(p.b)],
     ['통장에 들어오는 돈', won(p.sales - p.month)],
     ['수수료 1년치', won(p.year)],
   ];
-  $('few').innerHTML = lines.map(([name, text]) => `<dt>${name}</dt><dd>${text}</dd>`).join('');
+  $('few').innerHTML = lines.filter(Boolean).map(([name, text]) => `<dt>${name}</dt><dd>${text}</dd>`).join('');
   $('why').textContent = why(p, big);
 }
 

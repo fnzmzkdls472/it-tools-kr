@@ -1,6 +1,6 @@
 // 직원 인건비 쪽의 움직임. 적은 것은 어디에도 저장하거나 보내지 않는다
 import { WORKS, hire } from './hire-calc.js';
-import { $, keepChoices, moneyField, won } from './shared.js';
+import { $, keepChoices, moneyField, tooSmall, won } from './shared.js';
 
 const keep = keepChoices([$('work'), $('retire')]);
 const typedPay = moneyField($('pay'), $('pay-say'), 1e8, run);
@@ -12,7 +12,7 @@ function run() {
   if (meal.bad && $('meal-say').textContent.includes('적은 금액')) {
     $('meal-say').textContent = '세금이 붙지 않는 식대는 한 달 20만 원까지입니다. 넘는 돈은 월급에 더해 적으세요.';
   }
-  $('out').hidden = pay.bad || meal.bad;
+  $('out').hidden = tooSmall(pay, $('pay-say'), 2500000) || pay.bad || meal.bad;
   if ($('out').hidden) {
     return;
   }
