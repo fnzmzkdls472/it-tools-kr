@@ -3,7 +3,7 @@
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { GETS, before, buying, figure, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, film, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -130,6 +130,7 @@ ${buying(item, {
 <section class="sec desk"><div class="wrap">
 <h2>이렇게 나옵니다</h2>
 <p>예시가 든 파일의 숫자입니다. 현장과 금액은 지어낸 것입니다. 그림을 누르면 크게 보입니다.</p>
+${film('howto-site', '단가표로 견적을 내고 공사하면서 쓴 돈을 적어 현장 손익을 보는 화면', '<b>쓰는 모습</b> 견적을 내고, 쓴 돈을 적어 현장에서 남는 돈을 보는 데까지입니다. 소리 없는 1분 영상입니다.')}
 <div class="pics">${PICS.map(p => figure(p)).join('')}${figure(SHEET, ' class="long"')}</div>
 </div></section>
 

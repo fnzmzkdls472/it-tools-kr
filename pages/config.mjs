@@ -128,15 +128,9 @@ export const CHANGED = {
   '/custom/phone': '2026-12-23',
   '/custom/sign': '2026-12-24',
   '/custom/excel': '2026-12-25',
-<<<<<<< HEAD
-  '/terms': '2026-12-31',
-  '/privacy': '2027-01-01',
-  '/phone/monthly-statement': '2026-12-23',
-=======
   '/terms': '2027-01-01',
   '/privacy': '2027-01-01',
   '/phone/monthly-statement': '2027-01-01',
->>>>>>> origin/main
   '/phone/work-report': '2026-12-23',
   '/excel/monthly-statement': '2027-01-01',
   '/excel/quote': '2027-01-01',

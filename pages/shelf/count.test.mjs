@@ -4,14 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { count, today } from './count.js';
 
 const HERE = 'https://too-liz.com';
-<<<<<<< HEAD
-const ask = (body, headers = {}, method = 'POST') => ({
-  url: `${HERE}/api/count`,
-  method,
-  headers: new Headers({ 'origin': HERE, 'user-agent': 'Mozilla/5.0', ...headers }),
-  text: async () => body,
-});
-=======
 function ask(body, headers = {}, method = 'POST') {
   return {
     url: `${HERE}/api/count`,
@@ -20,7 +12,6 @@ function ask(body, headers = {}, method = 'POST') {
     text: async () => body,
   };
 }
->>>>>>> origin/main
 function store() {
   const rows = [];
   return { rows, prepare: sql => ({ bind: (...values) => ({ run: async () => rows.push({ sql, values }) }) }) };
@@ -69,11 +60,7 @@ describe('화면', () => {
   // 시험마다 새 문서에서 돌려 앞의 시험이 남지 않게 한다
   const open = (path) => {
     const page = document.implementation.createHTMLDocument('');
-<<<<<<< HEAD
-    page.body.innerHTML = '<a data-buy href="#x"><b>사러 가기</b></a><a href="#buy">맛보기</a>';
-=======
     page.body.innerHTML = '<a data-buy href="#x"><b>사러 가기</b></a><a href="#buy">위로</a><a download href="#f">맛보기</a>';
->>>>>>> origin/main
     // eslint-disable-next-line no-new-func
     new Function('document', 'location', 'navigator', script)(page, new URL(path, HERE), { webdriver: false, sendBeacon: sent });
     return page;
@@ -81,22 +68,14 @@ describe('화면', () => {
   const press = (node, type = 'click', button = 0) => node.dispatchEvent(new MouseEvent(type, { bubbles: true, button }));
   beforeEach(() => sent.mockReset());
 
-<<<<<<< HEAD
-  it('열면 한 번, 사는 단추를 누르면 한 번 알린다', () => {
-=======
   it('열면 한 번, 맛보기나 사는 단추를 누르면 한 번 알린다', () => {
->>>>>>> origin/main
     const page = open('/excel/staff-pay');
     press(page.querySelector('b'));
     press(page.querySelector('a[href="#buy"]'));
     press(page.querySelector('b'), 'auxclick', 1);
     press(page.querySelector('b'), 'auxclick', 2);
-<<<<<<< HEAD
-    expect(sent.mock.calls).toEqual([['/api/count', 'staff-pay view'], ['/api/count', 'staff-pay buy'], ['/api/count', 'staff-pay buy']]);
-=======
     press(page.querySelector('a[download]'));
     expect(sent.mock.calls).toEqual([['/api/count', 'staff-pay view'], ['/api/count', 'staff-pay buy'], ['/api/count', 'staff-pay buy'], ['/api/count', 'staff-pay trial']]);
->>>>>>> origin/main
   });
 
   it('주소 끝에 ?t=1 이 있으면 시험이라고 알린다', () => {

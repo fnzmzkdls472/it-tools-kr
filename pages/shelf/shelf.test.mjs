@@ -455,13 +455,8 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       const say = texts(html);
       expect(html).toContain(`href="${shop}"`);
       [price, '부가세가 들어 있고', '파는 곳', '받으시는 것', '받는 방법', '배송비는 없습니다', '필요한 것', '쓰는 기간', '쓰는 곳', '취소와 환불', '제17조 제2항 제5호', '3개월 안', '30일 안', '맛보기 파일', '물어볼 곳'].forEach(word => expect(say).toContain(word));
-<<<<<<< HEAD
-      expect(html.split(`href="${shop}"`)).toHaveLength(4); // 맨 위, 무료와 견준 표 아래, 맨 아래
-      expect(html.split('data-buy href=')).toHaveLength(4); // 셋 다 눌린 횟수를 센다
-=======
       expect(html.split(`href="${shop}"`)).toHaveLength(5); // 맨 위, 무료와 견준 표 아래, 맨 아래, 휴대폰에서 아래에 붙는 것
       expect(html.split('data-buy href=')).toHaveLength(5); // 넷 다 눌린 횟수를 센다
->>>>>>> origin/main
       expect(html).toContain('/api/count');
       ['네이버페이', '무엇이 다른가요', '받으신 뒤에도 모두 돌려드립니다'].forEach(word => expect(say).toContain(word));
       expect(html).toContain('href="/custom#seller"');
