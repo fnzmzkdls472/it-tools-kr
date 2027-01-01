@@ -140,7 +140,7 @@ ${money('g-asset-paper', '카드나 현금영수증으로 산 것', '바로 위�
 <div class="go"><button class="btn" id="send" type="button" hidden>글로 보내기</button><button class="btn" id="copy" type="button">글 복사하기</button></div>
 <p class="say" id="said" role="status"></p>
 <textarea class="letter" id="by-hand" rows="9" readonly hidden aria-label="결과 글"></textarea>
-<h2>다음에 할 일</h2>
+${profitNote()}<h2>다음에 할 일</h2>
 <ul class="ticks"><li id="file"><b>${korean(due)}(${weekday(due)})까지</b> 홈택스에서 직접 신고하고 내거나 세무사에게 맡기세요. 낼 돈이 없어도 신고는 합니다.</li><li>다음부터는 <a href="/excel/ledger">매출과 지출 장부(무료 엑셀)</a>에 적어 두세요. 여기에 적을 숫자를 저절로 더해 줍니다.</li></ul>
 </div>
 <div id="example">
@@ -151,7 +151,7 @@ ${money('g-asset-paper', '카드나 현금영수증으로 산 것', '바로 위�
 
 const text = `<h2 id="not">이 계산기가 안 맞는 분</h2>
 <ul class="ticks no">${notFor.map(([who, why]) => `<li><b>${who}</b><br>${keep(why)}</li>`).join('')}</ul>
-${profitNote()}${soldNote(['statement'])}<h2>자주 묻는 것</h2>
+${soldNote(['statement'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}
 <p class="when">근거: 부가가치세법 <a href="https://www.law.go.kr/법령/부가가치세법/제37조">제37조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제42조">제42조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제46조">제46조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제63조">제63조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제69조">제69조</a>. 직접 전자신고할 때 빼는 5,000원은 조세특례제한법 <a href="https://www.law.go.kr/법령/조세특례제한법/제104조의8">제104조의8</a>과 시행령 <a href="https://www.law.go.kr/법령/조세특례제한법시행령/제104조의5">제104조의5</a>, 함께 내는 서류는 부가가치세법 시행령 <a href="https://www.law.go.kr/법령/부가가치세법시행령/제91조">제91조</a>와 시행규칙 <a href="https://www.law.go.kr/법령/부가가치세법시행규칙/제74조">제74조</a>. 2026년 12월 31일에 확인했습니다. 칸 번호는 부가가치세법 시행규칙 별지 제21호서식과 제44호서식(2026년 3월 20일 개정)을 보고 적었습니다.</p>`;
 

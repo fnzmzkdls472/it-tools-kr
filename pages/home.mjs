@@ -117,7 +117,12 @@ ${phones()}
 <h2>무료로 받는 엑셀</h2>
 <p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>
 <ul class="rows brief">${FILES.map(row('파일 받으러 가기')).join('')}</ul>
-<h3 style="margin-top:44px">쓰던 엑셀에 탈이 났나요?</h3>
+${ON_SALE.length
+? `<h3 style="margin-top:44px">한 파일로 끝내고 싶으시면</h3>
+<p style="margin-top:8px">저희가 만들어 파는 엑셀입니다. 맛보기 파일은 무료로 받아 보실 수 있습니다.</p>
+<div class="links">${ON_SALE.map(({ path, name, price }) => `<a href="${path}">${name} (${won(price)}원)</a>`).join('')}</div>
+`
+: ''}<h3 style="margin-top:44px">쓰던 엑셀에 탈이 났나요?</h3>
 <p style="margin-top:8px">합계가 안 맞거나, 안 열리거나, 한글이 깨지는 파일을 고르면 그 자리에서 봐 드립니다. 파일은 어디로도 올라가지 않습니다.</p>
 ${fixTools(true)}
 <h3 style="margin-top:44px">직원에게 월급을 주시나요?</h3>
