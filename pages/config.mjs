@@ -101,7 +101,7 @@ const SITE_BOOK = {
   price: 19000,
   where: '그로블',
   pay: PAY,
-  url: process.env.SHELF_SITE_URL ?? '',
+  url: process.env.SHELF_SITE_URL ?? 'https://groble.im/products/Z4NkhC',
 };
 export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST, TRADE_BOOK, SHOP_PROFIT, ONLINE_SHOP, RENT_BOOK, CUSTOMER_BOOK, SITE_BOOK] : []; // 알리는 쪽을 만드는 것 모두
 export const ON_SALE = SHELVES.filter(({ url }) => url); // 지금 파는 것
