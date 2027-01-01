@@ -107,7 +107,7 @@ const FAQ = [
 
 export function onlineShop(item) {
   return shell({
-    title: '스마트스토어 쿠팡 마진 계산 엑셀, 재고·정산까지 온라인 판매 장부 | too-liz',
+    title: '스마트스토어 쿠팡 마진 계산기 엑셀, 재고·정산까지 온라인 판매 장부 | too-liz',
     desc: '판 것을 적으면 수수료, 원가, 택배비, 광고비, 부가세까지 빼고 남는 돈과 재고, 아직 못 받은 정산이 나오는 온라인 판매 장부 엑셀입니다. 맛보기 파일은 무료입니다.',
     path: item.path,
     og: 'online-shop',

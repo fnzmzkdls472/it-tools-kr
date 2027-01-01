@@ -97,7 +97,7 @@ const FAQ = [
 
 export function menuCost(item) {
   return shell({
-    title: '음식점·카페 메뉴 원가 계산 엑셀, 원가율과 배달 남는 돈까지 | too-liz',
+    title: '식당·카페 원가계산 엑셀 양식, 메뉴마다 원가율과 배달 남는 돈까지 | too-liz',
     desc: '재료를 산 값과 쓰는 양을 적으면 메뉴마다 원가와 원가율, 매장·포장·배달로 팔 때 남는 돈이 나오는 엑셀입니다. 재료 300개와 메뉴 100개까지 한 파일로 봅니다. 맛보기 파일을 먼저 열어 보고 정하세요.',
     path: item.path,
     og: 'menu-excel',

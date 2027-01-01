@@ -101,7 +101,7 @@ const FAQ = [
 
 export function rentBook(item) {
   return shell({
-    title: '상가 관리비 고지서 엑셀, 월세와 밀린 돈까지 | too-liz',
+    title: '상가 관리비 고지서 양식 엑셀, 월세와 밀린 돈까지 | too-liz',
     desc: '전기료, 수도료, 청소비를 적으면 호실마다 나눠 관리비 고지서가 나오고, 월세와 밀린 돈, 계약 끝나는 날까지 보는 상가 건물주용 엑셀입니다. 맛보기 파일은 무료입니다.',
     path: item.path,
     og: 'rent-book',
