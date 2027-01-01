@@ -30,6 +30,9 @@ const taste = ({ trial, save }, text, cls = 'btn line') => `<a class="${cls}" hr
 // 사는 단추와 맛보기 단추. 누르면 위로 돌아가지 않고 바로 받는다. 아직 팔지 않으면 맛보기만
 export const toBuy = ({ price, url }, file) => `<div class="go">${url ? `<a class="btn" data-buy href="${esc(url)}">${won(price)}원에 사러 가기</a>` : ''}${taste(file, '무료 맛보기 받기', url ? 'btn line' : 'btn')}</div>`;
 
+// 손님이 같은 다른 파는 엑셀. 그것을 팔지 않으면 나오지 않는다
+export const also = (other, what) => other ? `<p class="tip">${what} <a href="${other.path}">${esc(other.name)}</a>(${won(other.price)}원)로 봅니다.</p>\n` : '';
+
 // 좁은 화면 아래에 붙어 있는 값과 단추. 다른 사는 단추가 보이는 동안에는 숨는다(bar.js)
 export function bar({ price, url }, file) {
   return url

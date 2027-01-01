@@ -2,8 +2,9 @@
 // 파는 파일과 그것을 만드는 코드는 저장소 밖에 있다. 여기에 있는 것은 맛보기 파일(menu-cost-trial.xlsx)뿐이다.
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
+import { PROFIT } from '../config.mjs';
 import { faq, shell } from '../lib.mjs';
-import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, also, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -131,7 +132,7 @@ ${buying(item, {
 <p>메뉴 한두 개만 보시면 <a href="/calc/menu-cost">무료 메뉴 원가 계산기</a>로 충분합니다. 메뉴가 여럿이고 재료값이 자주 바뀔 때 이 파일을 쓰세요.</p>
 ${versus(['무료 계산기', '메뉴 원가 엑셀'], VERSUS)}
 ${toBuy(item, TRIAL)}
-</div></div></section>
+${also(PROFIT, '메뉴 하나가 아니라 가게 전체에서 월세와 인건비까지 빼고 남는 돈은')}</div></div></section>
 
 <section class="sec desk"><div class="wrap two">
 <div><h2>쓰는 순서</h2><ol class="steps">${STEPS.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
