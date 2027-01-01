@@ -3,9 +3,9 @@
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
-const app = ['../app.js', './tally.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
+const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
 const PICS = [
   ['trade-rows.png', '거래 여섯 줄을 적은 표. 날짜, 구분, 거래처, 품목, 수량은 노란 칸이고 단가와 합계는 저절로 나온다. 12월 18일 가나식당에 식용유 3통을 판 줄은 단가 47,500원, 합계 156,750원이다', '<b>거래</b> 날마다 적는 곳입니다. 거래처와 품목은 목록에서 고르고, 판 것과 사 온 것을 한곳에 이어서 적습니다.'],
@@ -75,6 +75,7 @@ const VERSUS = [
   ['남은 이익', '없습니다', '달, 품목, 거래처마다 나옵니다'],
   ['매출 세액과 매입 세액', '다른 파일에 금액을 따로 적습니다', '기간을 골라 거래처마다 모읍니다'],
 ];
+const TRIAL = { trial: 'files/trade-book-trial.xlsx', save: '거래처장부_맛보기.xlsx' };
 const HERO = [
   ['자차분식', '받을 돈 <b>2,052,740원</b>'],
   ['마바국수', '받을 돈 <b>1,852,730원</b>, 90일 넘은 돈 285,000원'],
@@ -84,6 +85,7 @@ const HERO = [
 const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에만 적습니다. 거래처와 품목은 목록에서 고르시면 됩니다. 다른 칸은 잠겨 있어서 수식이 지워지지 않습니다. 예시가 든 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '거래처 6곳, 품목 10개, 거래 60줄까지만 적을 수 있습니다. 계산하는 방법과 나오는 표는 파는 파일과 같습니다. 지어낸 가게의 거래가 들어 있어서 바로 보실 수 있고, 지우고 가게의 것을 적어 보셔도 됩니다.'],
+  GETS,
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했고, 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['해 중간부터 써도 되나요?', '네. 쓰기 시작하는 날의 못 받은 돈, 못 준 돈, 남은 재고를 처음에 한 번 적으시면 거기서부터 이어집니다.'],
   ['해가 바뀌거나 줄이 다 차면 어떻게 하나요?', '빈 파일을 하나 더 복사해 새로 시작하시면 됩니다. \'넘기기\' 시트에 거래처, 남은 돈, 재고가 옮겨 붙이기 좋게 모여 있습니다. 다시 사실 필요는 없습니다.'],
@@ -107,14 +109,17 @@ export function tradeBook(item) {
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">거래만 적으면</span> <span class="out">못 받은 돈까지<br>나옵니다</span></h1>
-<p class="lead" style="margin-top:20px">납품하거나 도매로 파는 가게의 거래처 장부 엑셀입니다. 사고판 것을 한 줄씩 적으면 거래명세서, 받을 돈, 재고, 이익이 이어서 나옵니다.</p>
+<p class="lead" style="margin-top:20px">누가 얼마를 언제부터 안 갚았는지 공책을 뒤지지 않아도 됩니다. 사고판 것을 한 줄씩 적으면 거래명세서, 재고, 이익까지 이어지는 납품·도매 가게의 엑셀입니다.</p>
 <div class="peek">${table(HERO)}<p class="note">예시에 든 가게가 못 받은 돈입니다. 이름과 값은 지어낸 것입니다.</p></div>
 </div>
 ${buying(item, {
-  about: '빈 파일과 예시가 든 파일을 함께 드립니다. 거래처는 150곳, 거래는 3,000줄까지 적습니다.',
-  trial: 'files/trade-book-trial.xlsx',
-  save: '거래처장부_맛보기.xlsx',
-  taste: '맛보기는 거래처 6곳, 거래 60줄까지 적을 수 있습니다.',
+  about: [
+    '빈 파일과 예시가 든 파일, 두 개를 드립니다',
+    '거래처 150곳, 거래 3,000줄까지 적습니다',
+    '해가 바뀌면 빈 파일을 복사해 이어 쓰십니다',
+  ],
+  limit: '맛보기는 거래처 6곳, 거래 60줄까지 적을 수 있습니다.',
+  file: TRIAL,
 })}
 </div></section>
 
@@ -128,7 +133,7 @@ ${buying(item, {
 <h2>무료 엑셀과 무엇이 다른가요</h2>
 <p>판 것만 적으시면 <a href="/excel/monthly-statement">무료 월말 거래명세서 엑셀</a>로 충분합니다. 사 온 것, 재고, 이익까지 한 번만 적고 보고 싶으실 때 이 파일을 쓰세요.</p>
 ${versus(['무료 엑셀', '거래처 장부 엑셀'], VERSUS)}
-${toBuy(item)}
+${toBuy(item, TRIAL)}
 </div></div></section>
 
 <section class="sec desk"><div class="wrap two">
@@ -157,6 +162,7 @@ ${before(item, {
     ['쓰는 곳', '사신 분의 가게와 회사. 다른 사람에게 주거나 다시 파는 것은 안 됩니다.'],
   ],
   subject: '거래처 장부 엑셀에 대해',
+  file: TRIAL,
 })}`,
   });
 }

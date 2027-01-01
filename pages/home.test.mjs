@@ -2,7 +2,7 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { CALCS } from './calcs.mjs';
-import { BUSINESS } from './config.mjs';
+import { BUSINESS, ON_SALE } from './config.mjs';
 import { FILES } from './files.mjs';
 import { guide } from './guide.mjs';
 import { GUIDES } from './guides.mjs';
@@ -30,6 +30,11 @@ describe('첫 화면', () => {
     expect(hrefs('#files .row')).toEqual(FILES.map(f => f.path));
     expect(hrefs('#guide a')).toEqual(GUIDES.map(g => `/guide/${g.slug}`));
     expect(document.querySelector('#guide summary').textContent).toBe(`나머지 ${GUIDES.length - 8}개 보기`);
+  });
+
+  it('파는 엑셀은 모두 값과 함께 나온다', () => {
+    expect(hrefs('#sell a')).toEqual(ON_SALE.map(item => item.path));
+    expect([...document.querySelectorAll('#sell strong')].map(x => x.textContent)).toEqual(ON_SALE.map(item => `${item.price.toLocaleString('ko-KR')}원`));
   });
 
   it('좁은 화면의 머리 메뉴에는 계산기가 남고, 바로 가기는 모두 있는 쪽이다', () => {

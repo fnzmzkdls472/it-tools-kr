@@ -183,7 +183,17 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .tip{margin-top:20px;background:var(--yellow);border-left:4px solid var(--blue);padding:13px 16px;font-size:16px;line-height:1.6;max-width:560px}
 .tip a{font-weight:700}
 .get p{font-size:15px;color:var(--sub);line-height:1.6}
-.peek{display:none}
+.get .ticks{margin-top:0;gap:5px;font-size:16px}
+.get .send p{margin-top:8px}
+.sure{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;margin:2px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;line-height:1.6}
+.sure dt{font-weight:700}
+.sure dd{margin:0;color:var(--sub)}
+/* 파는 쪽의 좁은 화면 아래에 붙는 값과 단추(shelf/bar.js) */
+.buybar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;padding:8px var(--pad) max(8px,env(safe-area-inset-bottom));background:var(--paper);border-top:2px solid var(--blue)}
+.buybar[hidden]{display:none}
+.buybar b{margin-right:auto;font-size:18px;white-space:nowrap}
+.buybar .btn{min-height:46px;padding:6px 14px;font-size:16px;white-space:nowrap}
+body:has(.buybar){padding-bottom:70px}
 .pics{display:grid;gap:26px;margin-top:26px}
 .pics figcaption{margin-top:10px;font-size:16px;color:var(--sub);line-height:1.6}
 .pics figcaption b{color:var(--ink)}
@@ -222,6 +232,12 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .shelf a:hover b{color:var(--blue);text-decoration:underline;text-underline-offset:.2em}
 @media (min-width:640px){.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
 @media (min-width:900px){.shelf{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* 첫 화면의 파는 엑셀 */
+.sell img{aspect-ratio:4/3}
+.sell b{padding-bottom:3px}
+.sell span{padding:0 11px;font-size:15px;line-height:1.5;color:var(--sub)}
+.sell strong{margin-top:auto;padding:8px 11px 12px;font-size:18px}
+@media (min-width:640px) and (max-width:899px){.sell{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .slips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
 .slips>div{display:flex;flex-direction:column;border:2px solid var(--blue)}
 .slips a{display:grid;gap:4px;align-content:start;padding:10px;color:var(--ink);font-size:16px;line-height:1.4;text-decoration:none}
@@ -320,7 +336,9 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
   .rows .price{justify-self:end;padding-right:22px}
   .rows>li{grid-template-columns:48px minmax(0,1fr)}
   .rows>li::before{padding-top:30px}
-  .peek{display:block;max-width:460px}
+  .peek{max-width:460px}
+  .buybar{display:none}
+  body:has(.buybar){padding-bottom:0}
   .pics{grid-template-columns:1fr 1fr;gap:34px;align-items:start}
   .pics .tall{grid-row:span 2}
   .pics .long{grid-column:1/-1}
