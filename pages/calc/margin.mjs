@@ -1,7 +1,7 @@
 // 마진율 계산 쪽. 칸의 움직임은 margin.js, 셈과 근거는 margin-calc.js 에 있다. 재료를 나눠 적는 음식은 메뉴 원가 계산기(menu-cost.mjs)다
 // 오픈마켓의 수수료 요율은 자주 바뀌고 공식 안내를 확인하지 못해 적지 않는다. 손님이 정산 내역을 보고 적는다
 import { CALCS } from '../calcs.mjs';
-import { menuNote, soldNote } from '../excel-tools.mjs';
+import { menuNote, onlineNote, soldNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { law, table, won } from '../wage/pay.mjs';
@@ -60,7 +60,7 @@ ${pick('부가세', 'tax', [['plain', '일반과세자'], ['easy', '간이과세
 
 const side = `<h2>이렇게 셈합니다</h2>
 <ul class="ticks"><li><b>마진율</b><br>(판매가 - 원가) ÷ 판매가입니다. 7,000원에 사서 10,000원에 팔면 30%입니다.</li><li><b>판매가</b><br>원가 ÷ (1 - 마진율)입니다. 7,000 ÷ 0.7은 10,000원입니다.</li><li><b>수수료가 있으면</b><br>원가 ÷ (1 - 마진율 - 수수료율)입니다.</li><li><b>부가세</b><br>일반과세자는 판 것의 부가세에서 산 것의 부가세를 빼고 냅니다(${law('부가가치세법/제38조', '부가가치세법 제38조')}). 남는 돈에서는 뺐습니다.</li></ul>
-<h2>음식을 만들어 판다면</h2>
+${onlineNote()}<h2>음식을 만들어 판다면</h2>
 <p>재료가 여럿이면 <a href="/calc/menu-cost">메뉴 원가 계산기</a>가 맞습니다. 배달앱으로 파는 것은 <a href="/calc/delivery-app-fee">배달앱 수수료 계산기</a>에서 봅니다.</p>
 ${menuNote()}`;
 
