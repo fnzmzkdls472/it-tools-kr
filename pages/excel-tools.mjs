@@ -45,7 +45,7 @@ export function soldNote(keys) {
   if (SHELF && keys.some(key => ['payroll', 'attendance', 'schedule', 'daily-workers', 'staff-list'].includes(key))) {
     return `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 셈하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
   }
-  if (PROFIT && ['ledger', 'daily'].includes(keys[0])) { // 매출을 적는 일이 먼저인 쪽에만
+  if (PROFIT && ['ledger', 'daily', 'cash-book', 'delivery-settlement'].includes(keys[0])) { // 매출을 적는 일이 먼저인 쪽에만
     return profitNote();
   }
   return '';
