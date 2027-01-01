@@ -1,4 +1,5 @@
 // 택배 주문 모으기. 화면들을 모아 시작한다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { refresh, start } from '../core/ui.js';
 import { begin, home } from './home.js';

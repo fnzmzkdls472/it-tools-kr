@@ -32,6 +32,9 @@ export function wrap(str, w, width) {
 // 줄들을 쪽에 나눈다. 돌려주는 값은 쪽마다 [첫 줄, 끝 줄 다음]
 // room(쪽, 마지막인지): 그 쪽에서 줄이 쓸 수 있는 높이. 마지막 쪽에는 합계가 들어가서 더 좁다
 // keep: 합계만 혼자 넘어가지 않게, 다음 쪽에 적어도 이만큼은 줄을 남긴다
+// 서류의 작은 글씨를 눌러 들어온 것을 셀 수 있게 우리 주소에 표시를 붙인다(lib.mjs 의 CAME). 누구의 서류인지는 담기지 않는다
+export const marked = url => (/^https:\/\/too-liz\.com(?:\/[^?#]*)?$/.test(url) ? `${url}?from=doc` : url);
+
 export function paginate(heights, room, keep = 2) {
   const pages = [];
   let from = 0;
@@ -115,7 +118,7 @@ export function paper(ctx, width, sheet = A4) {
     if (style.link) { // 작은 글도 손가락으로 누를 수 있게 넉넉히 잡는다
       const wide = Math.max(...lines.map(part => measure(part, size, bold))) + 8;
       const high = Math.max(h, 10);
-      links.push([{ left: at - 4, center: at - wide / 2, right: at + 4 - wide }[align], y + (h - high) / 2, wide, high, style.link]);
+      links.push([{ left: at - 4, center: at - wide / 2, right: at + 4 - wide }[align], y + (h - high) / 2, wide, high, marked(style.link)]);
     }
   }
 

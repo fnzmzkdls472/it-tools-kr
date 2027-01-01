@@ -1,4 +1,5 @@
 // 휴대폰 점검표: 점검할 것을 정해 두고, 눌러서 점검하면 한 달 표가 된다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { go, refresh, start } from '../core/ui.js';
 import { check } from './check.js';

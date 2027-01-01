@@ -1,4 +1,5 @@
 // 휴대폰 차량 운행일지. 화면들을 모아 시작한다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { refresh, start } from '../core/ui.js';
 import { thisMonth } from './board.js';

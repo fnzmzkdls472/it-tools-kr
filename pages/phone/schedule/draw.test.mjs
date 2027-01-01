@@ -78,7 +78,7 @@ describe('사람이 많아도', () => {
       const names = ctx.drawn.map(({ str }) => str).join('').replace(/ /g, '');
       data.people.forEach(({ name }) => expect(names).toContain(name));
       expect(names).toContain(`${'가'.repeat(20)}근무표2/2`);
-      expect(brush.links.map(link => link[4])).toEqual(Array(2).fill('https://too-liz.com/phone/staff-schedule'));
+      expect(brush.links.map(link => link[4])).toEqual(Array(2).fill('https://too-liz.com/phone/staff-schedule?from=doc'));
     });
   }
 });

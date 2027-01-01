@@ -1,4 +1,5 @@
 // 급여대장을 넣고, 읽은 것을 보고, 계산방법을 채우고, 직원마다 한 장씩 보내거나 받는 화면. 파일에서 온 글은 모두 글자로만 넣는다
+import '../phone/core/count.js';
 import { HANDED } from '../ask/rules.js';
 import { dropping } from '../check/drop.js';
 import { rowsOf } from '../deposit/paste.js';

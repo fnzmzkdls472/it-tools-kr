@@ -47,7 +47,7 @@ describe('명세서', () => {
       sheet(p, sums(example, '2026-12').get('0'), { ...me, foot }).forEach(page => page());
       return p.links.map(([, y,, h, url]) => [y > 275 && y + h < 297, url]);
     };
-    expect(links(true)).toEqual([[true, 'https://too-liz.com/phone/monthly-statement']]);
+    expect(links(true)).toEqual([[true, 'https://too-liz.com/phone/monthly-statement?from=doc']]);
     expect(links(false)).toEqual([]);
   });
 

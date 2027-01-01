@@ -1,4 +1,5 @@
 // 휴대폰 동의서. 화면들을 모아 시작한다
+import '../core/count.js';
 import { go, refresh, start } from '../core/ui.js';
 import { form, setup } from './form.js';
 import { guest, resting, thanks } from './guest.js';

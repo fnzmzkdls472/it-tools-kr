@@ -1,4 +1,5 @@
 // 휴대폰 세탁·수리 접수증(맡은 물건 접수증). 화면들을 모아 시작한다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { refresh, start } from '../core/ui.js';
 import { begin, home } from './home.js';

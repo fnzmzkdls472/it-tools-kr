@@ -1,4 +1,5 @@
 // 휴대폰 가게 안내문 만들기. 화면들을 모아 시작한다
+import '../core/count.js';
 import { go, refresh, start } from '../core/ui.js';
 import { begin, home, pick } from './home.js';
 import { keep } from './keep.js';
