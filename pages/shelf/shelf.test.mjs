@@ -354,7 +354,24 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('손익 장부는 매출을 적는 무료 엑셀을 쓰는 분 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/shop-profit.html' && html.includes('/excel/shop-profit')).map(([name]) => name).sort();
-    expect(near).toEqual(['calc/break-even.html', 'calc/card-fee.html', 'calc/delivery-app-fee.html', 'calc/vat.html', 'excel/daily-sales.html', 'excel/ledger.html', 'excel/menu-cost.html', 'guide/business-status-report.html', 'guide/delivery-app-vat.html', 'guide/how-to-balance-the-till.html', 'guide/how-to-write-expense-report.html', 'guide/simple-vat-return.html', 'index.html', 'terms.html']);
+    expect(near).toEqual([
+      'calc/break-even.html',
+      'calc/card-fee.html',
+      'calc/delivery-app-fee.html',
+      'calc/vat.html',
+      'excel/cash-book.html',
+      'excel/daily-sales.html',
+      'excel/delivery-settlement.html',
+      'excel/ledger.html',
+      'excel/menu-cost.html',
+      'guide/business-status-report.html',
+      'guide/delivery-app-vat.html',
+      'guide/how-to-balance-the-till.html',
+      'guide/how-to-write-expense-report.html',
+      'guide/simple-vat-return.html',
+      'index.html',
+      'terms.html',
+    ]);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toMatch(/손익 장부 엑셀\s*\(19,000원\)/));
   });
 

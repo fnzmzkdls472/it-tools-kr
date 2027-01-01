@@ -116,6 +116,8 @@ export const CHANGED = {
   '/excel/sales-purchase': '2027-01-01',
   '/excel/purchase-order': '2027-01-01',
   '/excel/recipe': '2027-01-01',
+  '/excel/cash-book': '2027-01-01',
+  '/excel/delivery-settlement': '2027-01-01',
   '/excel/staff-list': '2027-01-01',
   '/excel/daily-workers': '2027-01-01',
   '/excel/check': '2026-12-26',
