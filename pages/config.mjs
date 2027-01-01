@@ -110,6 +110,7 @@ export const MENU = ON_SALE.find(item => item === MENU_COST) ?? null; // 파는 
 export const TRADE = ON_SALE.find(item => item === TRADE_BOOK) ?? null; // 파는 거래처 장부
 export const PROFIT = ON_SALE.find(item => item === SHOP_PROFIT) ?? null; // 파는 손익 장부
 export const ONLINE = ON_SALE.find(item => item === ONLINE_SHOP) ?? null; // 파는 온라인 판매 장부
+export const RENTS = ON_SALE.find(item => item === RENT_BOOK) ?? null; // 파는 월세·관리비 장부
 export const CUSTOMER = ON_SALE.find(item => item === CUSTOMER_BOOK) ?? null; // 파는 1인샵 고객 장부
 export const SITES = ON_SALE.find(item => item === SITE_BOOK) ?? null; // 파는 현장 장부
 export const FILES_FROM = '2026년 12월 31일'; // 이용약관의 파는 파일 대목이 적용되는 날. 그 대목을 고치면 고친 날로 바꾼다
@@ -153,6 +154,8 @@ export const CHANGED = {
   '/excel/stocktake': '2027-01-01',
   '/excel/member-list': '2027-01-01',
   '/excel/customer-list': '2027-01-01',
+  '/excel/rent-ledger': '2027-01-01',
+  '/excel/freelancer-payslip': '2027-01-01',
   '/excel/check': '2026-12-26',
   '/excel/mask': '2026-12-24',
   '/excel/repair': '2026-12-24',

@@ -1,5 +1,5 @@
 // 엑셀 파일을 골라서 쓰는 도구들. 첫 화면, 무료 엑셀 쪽, 서로의 아래쪽에 같은 이름으로 나온다
-import { CUSTOMER, MENU, ONLINE, PROFIT, SHELF, SITES, TRADE } from './config.mjs';
+import { CUSTOMER, MENU, ONLINE, PROFIT, RENTS, SHELF, SITES, TRADE } from './config.mjs';
 
 export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
@@ -54,6 +54,12 @@ export function customerNote() {
     ? `<p class="tip">네일, 미용, 피부관리처럼 혼자 손님을 받으신다면 손님마다 남은 금액권과 횟수권, 다시 올 때를 보는 <a href="${CUSTOMER.path}">${CUSTOMER.name}</a>(${CUSTOMER.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
     : '';
 }
+// 파는 월세·관리비 장부(config.mjs 의 RENTS)를 알리는 한 줄. 무료 월세 관리대장과 상가 관리비 글 곁에 나온다
+export function rentNote() {
+  return RENTS
+    ? `<p class="tip">상가 건물이라 전기료, 수도료, 청소비를 세입자마다 나누고 14개 항목이 적힌 고지서까지 보내야 한다면 <a href="${RENTS.path}">${RENTS.name}</a>(${RENTS.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
+    : '';
+}
 // 파는 현장 장부(config.mjs 의 SITES)를 알리는 한 줄. 무료 견적서 엑셀 곁에 나온다
 export function siteNote() {
   return SITES
@@ -65,7 +71,7 @@ export function soldNote(keys) {
   if (TRADE && keys.some(key => ['statement', 'stock', 'receivables', 'sales-purchase', 'purchase-order', 'quote'].includes(key))) {
     return `<p class="tip">거래명세서, 못 받은 돈, 재고, 이익을 한 파일에서 보시려면 <a href="${TRADE.path}">${TRADE.name}</a>(${TRADE.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
   }
-  if (SHELF && keys.some(key => ['payroll', 'payslip-form', 'attendance', 'schedule', 'daily-workers', 'staff-list', 'leave'].includes(key))) {
+  if (SHELF && keys.some(key => ['payroll', 'payslip-form', 'freelancer-payslip', 'attendance', 'schedule', 'daily-workers', 'staff-list', 'leave'].includes(key))) {
     return `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 계산하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
   }
   if (PROFIT && ['ledger', 'daily', 'cash-book', 'simple-ledger', 'profit-sheet', 'stocktake', 'delivery-settlement'].includes(keys[0])) { // 매출을 적는 일이 먼저인 쪽에만
@@ -73,6 +79,9 @@ export function soldNote(keys) {
   }
   if (['member-list', 'customer-list'].includes(keys[0])) {
     return customerNote();
+  }
+  if (keys[0] === 'rent-ledger') {
+    return rentNote();
   }
   if (keys[0] === 'margin-calculator') {
     return onlineNote();
