@@ -158,7 +158,7 @@ tools:
     description: 'YAML 문자열을 사람이 읽기 쉬운 형식으로 정렬합니다.'
   eta-calculator:
     title: '걸리는 시간 계산기'
-    description: '할 일의 개수와 지금까지의 속도로 모두 걸리는 시간과 끝나는 때를 계산합니다.'
+    description: '할 일의 개수와 지금까지의 속도로 예상 소요 시간과 끝나는 때를 계산합니다.'
   roman-numeral-converter:
     title: '로마 숫자 변환기'
     description: '로마 숫자를 숫자로, 숫자를 로마 숫자로 변환합니다.'
