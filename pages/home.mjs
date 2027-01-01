@@ -41,6 +41,19 @@ const QUICK = [
 ];
 const quick = () => `<nav class="quick" aria-label="바로 가기"><b>바로 가기</b><div>${QUICK.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}</div></nav>`;
 
+// 스레드, 인스타, 유튜브의 프로필 주소로 온 손님은 급여 글을 보고 온 분이 많다. 그때만 맨 위에 급여 도구 셋을 펴고, 검색으로 온 손님의 화면은 그대로 둔다.
+// 어디서 왔는지는 이 화면에서만 보고 어디로도 보내지 않는다. 그리기 전에 정해야 화면이 밀리지 않아서 바로 뒤에 짧은 스크립트를 둔다
+const CAME = [
+  ['/calc/part-time-pay', '알바 급여 계산기', '요일과 시간만 적으면 한 달 급여'],
+  ['/phone/payroll', '휴대폰 급여대장', SHELF ? '명세서까지 바로, 두 명까지 무료' : '명세서까지 휴대폰에서 바로'],
+  ON_SALE.some(x => x.path === '/excel/staff-pay') ? ['/excel/staff-pay', '급여 엑셀 맛보기', '무료로 받아 먼저 열어 보세요'] : ['/excel/payroll', '급여대장 엑셀', '무료로 받아 컴퓨터에서'],
+];
+const SHOW_CAME = '{let h=\'\';try{h=new URL(document.referrer).hostname}catch(e){}if(/(^|\\.)(threads\\.(com|net)|instagram\\.com|youtube\\.com|youtu\\.be)$|^com\\.(instagram|google\\.android\\.youtube)/.test(h)||/Barcelona|Instagram/.test(navigator.userAgent)||/[?&]utm_source=(ig|instagram|threads|youtube)\\b/.test(location.search))document.querySelector(\'.came\').hidden=false}';
+function came() {
+  return `<nav class="came" aria-label="직원 급여 도구" hidden><b>직원 급여 때문에 오셨나요?</b>${CAME.map(([to, name, line]) => `<a href="${to}"><strong>${name}</strong><span>${line}</span></a>`).join('')}</nav>
+<script>${SHOW_CAME}</script>`;
+}
+
 // 휴대폰 서류와 엑셀 목록의 한 줄
 const row = go => f => `<li><a class="row" href="${f.path}"><div><h3>${esc(f.name)}</h3><p>${esc(f.line)}</p><span class="take">${go}</span></div><dl class="io"><dt class="in">적는 것</dt><dd class="in">${esc(f.input)}</dd><dt class="to">나오는 것</dt><dd class="to">${esc(f.output)}</dd></dl></a></li>`;
 
@@ -116,6 +129,7 @@ export function home() {
     script: app,
     body: `<section class="hero"><div class="wrap">
 <div>
+${came()}
 <h1><span class="cell">노란 칸만 적으세요</span> <span class="out">나머지는 저절로 채워집니다</span></h1>
 <p class="lead" style="margin-top:20px">${PHONES.length
   ? '월말마다 거래처별로 나누고, 옮겨 적고, 더하던 일을 대신합니다. 휴대폰에서 바로 쓰거나 엑셀로 받으세요. 가입하지 않고 무료로 쓰실 수 있습니다.'
