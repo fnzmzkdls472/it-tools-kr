@@ -77,7 +77,7 @@ const RENT_BOOK = {
   price: 19000,
   where: '그로블',
   pay: PAY,
-  url: process.env.SHELF_RENT_URL ?? '', // 팔기 시작하면 상품 쪽 주소를 적는다
+  url: process.env.SHELF_RENT_URL ?? 'https://groble.im/products/kHKHFx',
 };
 export const SHELVES = BUSINESS ? [STAFF_PAY, MENU_COST, TRADE_BOOK, SHOP_PROFIT, RENT_BOOK] : []; // 알리는 쪽을 만드는 것 모두
 export const ON_SALE = SHELVES.filter(({ url }) => url); // 지금 파는 것
