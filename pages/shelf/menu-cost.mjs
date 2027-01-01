@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { PROFIT, SHELF } from '../config.mjs';
 import { faq, shell } from '../lib.mjs';
-import { GETS, also, before, buying, figure, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, also, before, buying, figure, film, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -125,6 +125,7 @@ ${buying(item, {
 <section class="sec desk"><div class="wrap">
 <h2>이렇게 나옵니다</h2>
 <p>예시가 든 파일의 숫자입니다. 가게와 메뉴, 값은 지어낸 것입니다. 그림을 누르면 크게 보입니다.</p>
+${film('howto-menu', '재료와 메뉴를 적어 남는 돈을 보고 재료값을 바꿔 보는 화면', '<b>쓰는 모습</b> 재료와 메뉴를 적고, 재료값이 올랐을 때를 보는 데까지입니다. 맛보기 파일로 찍은 소리 없는 1분 영상입니다.')}
 <div class="pics">${PICS.map(p => figure(p)).join('')}${figure(SHEET, ' class="long"')}</div>
 </div></section>
 

@@ -4,7 +4,7 @@
 // 법 이야기의 근거: 상가건물 임대차보호법 제19조의2, 같은 법 시행령 제8조와 별표 1(2026년 5월 12일 시행. 그 뒤에 맺거나 갱신한 계약부터)
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { GETS, before, buying, figure, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, film, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -129,6 +129,7 @@ ${buying(item, {
 <section class="sec desk"><div class="wrap">
 <h2>이렇게 나옵니다</h2>
 <p>예시가 든 파일의 숫자입니다. 건물과 이름, 금액은 지어낸 것입니다. 그림을 누르면 크게 보입니다.</p>
+${film('howto-rent', '관리비와 계량기 숫자를 적어 고지서를 만들고 들어온 돈을 적는 화면', '<b>쓰는 모습</b> 관리비를 적어 고지서가 나오고, 들어온 돈을 적는 데까지입니다. 소리 없는 1분 14초 영상입니다.')}
 <div class="pics">${PICS.map(p => figure(p)).join('')}${figure(SHEET, ' class="long"')}</div>
 </div></section>
 

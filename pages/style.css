@@ -194,6 +194,10 @@ h3{font-size:21px;line-height:1.4;letter-spacing:-.02em;font-weight:800}
 .buybar b{margin-right:auto;font-size:18px;white-space:nowrap}
 .buybar .btn{min-height:46px;padding:6px 14px;font-size:16px;white-space:nowrap}
 body:has(.buybar){padding-bottom:70px}
+.film{margin-top:26px;max-width:860px}
+.film video{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#efefe9}
+.film figcaption{margin-top:10px;font-size:16px;color:var(--sub);line-height:1.6}
+.film figcaption b{color:var(--ink)}
 .pics{display:grid;gap:26px;margin-top:26px}
 .pics figcaption{margin-top:10px;font-size:16px;color:var(--sub);line-height:1.6}
 .pics figcaption b{color:var(--ink)}

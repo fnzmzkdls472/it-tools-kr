@@ -20,6 +20,8 @@ export function figure([name, alt, cap, small], cls = '') {
   const source = small ? `<source media="(max-width:640px)" srcset="${asset(`img/${small}`)}" ${size(small)}>` : '';
   return `<figure${cls}><a class="shot" href="${asset(`img/${name}`)}"><picture>${source}<img src="${asset(`img/${name}`)}" ${size(name)} alt="${esc(alt)}" loading="lazy"></picture></a><figcaption>${cap}</figcaption></figure>`;
 }
+// 파일을 쓰는 모습을 찍은 소리 없는 영상(img/<name>.mp4)과 멈춰 있을 때의 그림(img/<name>.jpg). 누르기 전에는 영상을 받지 않는다
+export const film = (name, label, cap) => `<figure class="film"><video controls muted playsinline preload="none" width="1280" height="720" poster="${asset(`img/${name}.jpg`)}" src="${asset(`img/${name}.mp4`)}" aria-label="${esc(label)}"></video><figcaption>${cap}</figcaption></figure>`;
 // 결제하고 받는 일. 파는 쪽마다 함께 쓴다
 export const GETS = ['결제하면 파일을 언제 받나요?', '바로 받으십니다. 결제하시면 파일 받는 주소를 드립니다. 주소를 적어 두시면 나중에 같은 곳에서 다시 받으실 수 있습니다.'];
 // 맛보기와 파는 파일은 시트 이름과 노란 칸의 자리가 같다(2027-01-01 네 가지를 칸마다 맞춰 봄. 급여만 바뀐 시간표의 자리가 다르다). 파일을 고치면 다시 본다
