@@ -37,6 +37,7 @@ import coffee from './guide/americano-cost.mjs';
 import last from './guide/pay-after-quitting.mjs';
 import fire30 from './guide/dismissal-notice-pay.mjs';
 import leaving from './guide/part-time-severance.mjs';
+import books from './guide/simple-ledger-rules.mjs';
 import which from './guide/ledger-or-payslip.mjs';
 import differ from './guide/statement-or-tax-invoice.mjs';
 import uninsured from './guide/part-time-no-insurance.mjs';
@@ -114,6 +115,7 @@ export const GUIDES = [
   { ...fire30, date: '2027-01-01', files: ['payroll'], og: 'dismissal-notice' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 금액이 저절로 바뀌고, 그림(og)의 금액만 새로 만든다
   { ...leaving, date: '2027-01-01', files: ['payroll'], og: 'part-time-severance' }, // 급여 엑셀로 이어지는 글. 위와 같다
   { ...uninsured, date: '2027-01-01', files: ['payroll'], og: 'no-insurance' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 80만 원 기준을 본다. 보기의 금액은 저절로 바뀐다
+  { ...books, date: '2027-01-01', files: ['simple-ledger', 'ledger'], og: 'simple-ledger-rules' }, // 5월 종합소득세 앞에 많이 찾는다. 4월에 위로 올리고, 해마다 1월에 시행령 제208조의 금액과 글의 해를 본다
   { ...which, date: '2027-01-01', files: ['payroll', 'payslip-form'], og: 'ledger-or-payslip' }, // 급여 엑셀로 이어지는 글
   { ...differ, date: '2027-01-01', files: ['statement', 'sales-purchase'], og: 'statement-or-invoice' }, // 거래처 장부로 이어지는 글
   { ...unwritten, date: '2027-01-01', files: ['payroll'], og: 'no-contract-fine' }, // 급여 엑셀로 이어지는 글

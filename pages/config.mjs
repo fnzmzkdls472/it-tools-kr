@@ -147,6 +147,8 @@ export const CHANGED = {
   '/excel/staff-list': '2027-01-01',
   '/excel/daily-workers': '2027-01-01',
   '/excel/payslip-form': '2027-01-01',
+  '/excel/margin-calculator': '2027-01-01',
+  '/excel/simple-ledger': '2027-01-01',
   '/excel/check': '2026-12-26',
   '/excel/mask': '2026-12-24',
   '/excel/repair': '2026-12-24',
