@@ -102,7 +102,7 @@ const FAQ = [
 
 export function siteBook(item) {
   return shell({
-    title: '인테리어 견적서 엑셀, 공사 현장별 지출·수금·남는 돈까지 | too-liz',
+    title: '인테리어 견적서 양식 엑셀, 공사 현장별 지출·수금·남는 돈까지 | too-liz',
     desc: '품목과 수량을 적으면 견적서와 내역서가 나오고, 현장마다 쓴 돈, 받을 돈, 남는 돈까지 이어지는 인테리어·시공 엑셀입니다. 매크로가 없습니다. 맛보기 파일은 무료입니다.',
     path: item.path,
     og: 'site-book',

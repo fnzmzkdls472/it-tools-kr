@@ -95,7 +95,7 @@ const FAQ = [
 
 export function customerBook(item) {
   return shell({
-    title: '1인샵 고객관리 엑셀, 회원권·정액권 잔액과 매출 | too-liz',
+    title: '미용실·1인샵 고객관리 엑셀, 회원권·정액권 잔액과 매출 | too-liz',
     desc: '손님이 올 때마다 한 줄씩 적으면 남은 금액권과 횟수권, 다시 올 손님, 하루 매출이 나오는 네일·미용·피부관리 1인샵 엑셀입니다. 맛보기 파일을 먼저 열어 보고 정하세요.',
     path: item.path,
     og: 'customer-book',
