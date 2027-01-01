@@ -32,7 +32,12 @@ import owed from './guide/collect-unpaid-invoice.mjs';
 import invoice from './guide/tax-invoice-deadline.mjs';
 import trial from './guide/probation-pay.mjs';
 import fake from './guide/part-time-freelancer-tax.mjs';
+import kin from './guide/family-on-payroll.mjs';
+import coffee from './guide/americano-cost.mjs';
 import last from './guide/pay-after-quitting.mjs';
+import fire30 from './guide/dismissal-notice-pay.mjs';
+import leaving from './guide/part-time-severance.mjs';
+import dishes from './guide/popular-menu-cost.mjs';
 import plate from './guide/restaurant-food-cost.mjs';
 import amend from './guide/corrected-tax-invoice.mjs';
 import meal from './guide/meal-allowance-tax-free.mjs';
@@ -96,8 +101,13 @@ export const GUIDES = [
   { ...simple, date: '2026-12-31', changed: '2027-01-01', files: ['ledger', 'daily'], og: 'simple-vat' }, // 간이과세자의 신고는 해마다 1월에 한 번이다. 금액과 날짜는 calc/vat-calc.js 에서 나온다. 12월에 홈택스의 메뉴 이름과 서식을 다시 보고, 2월에 급여 글 아래로 내린다
   { ...support, date: '2027-01-01', files: [], cook: true, og: 'shop-support' }, // 사업마다의 공고가 나오는 1~3월에 날짜와 조건을 고친다. 두루누리도 그때 더한다
   { ...fake, date: '2027-01-01', files: ['payroll'], og: 'part-time-tax' }, // 급여 엑셀로 이어지는 글. 고용노동부의 새 감독 결과(보통 3월, 7월)가 나오면 숫자를 바꾼다
+  { ...kin, date: '2027-01-01', files: ['payroll'], og: 'family-staff' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 배우자 공제의 급여 기준(750만 원)과 세율을 본다
   { ...last, date: '2027-01-01', files: ['payroll'], og: 'pay-after-quitting' }, // 급여 엑셀로 이어지는 글
+  { ...fire30, date: '2027-01-01', files: ['payroll'], og: 'dismissal-notice' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 금액이 저절로 바뀌고, 그림(og)의 금액만 새로 만든다
+  { ...leaving, date: '2027-01-01', files: ['payroll'], og: 'part-time-severance' }, // 급여 엑셀로 이어지는 글. 위와 같다
   { ...trial, date: '2027-01-01', files: ['payroll'], og: 'probation-pay' }, // 급여 엑셀로 이어지는 글. 제목의 금액은 해마다 1월에 바뀐다
+  { ...coffee, date: '2027-01-01', files: ['recipe'], cook: true, og: 'americano-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 산 값은 지어낸 보기다
+  { ...dishes, date: '2027-01-01', files: ['recipe'], cook: true, og: 'popular-menu-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 산 값은 지어낸 보기다
   { ...plate, date: '2027-01-01', files: ['recipe'], cook: true, og: 'food-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 외식업체 경영실태조사가 3월 말쯤 새로 나오면 숫자를 바꾼다
   { ...invoice, date: '2027-01-01', files: ['sales-purchase', 'statement'], og: 'tax-invoice' }, // 달마다의 마감은 저절로 나온다. 해마다 12월에 8,000만 원과 200원 공제(2027년 말까지)가 바뀌었는지 본다
   { ...amend, date: '2027-01-01', files: ['statement'], og: 'tax-invoice-fix' },
@@ -113,18 +123,18 @@ export const GUIDES = [
   { ...young, date: '2027-01-01', files: ['payroll'], og: 'young-tax' }, // 조세특례제한법 시행령의 새 조문(권역)이 나오면 계산기(calc/young.mjs)와 함께 다시 본다
   { ...meal, date: '2027-01-01', files: ['payroll'], og: 'meal-tax' }, // 소득세법 제12조가 25만 원으로 바뀌면 글 맨 위에 적은 것들을 함께 고친다
   { ...hired, date: '2026-12-31', changed: '2027-01-01', files: ['payroll', 'staff-list'], og: 'insurance-new' }, // 급여대장의 '신고할 때 적을 것'으로 이어진다. 고용보험의 80만 원이 바뀌는지 해마다 12월에 본다
-  { ...daily, date: '2026-12-31', files: ['daily-workers', 'payroll'], og: 'daily-report' }, // 떼는 돈은 calc/daily-calc.js. 신고서의 칸이 바뀌었는지 해마다 12월에 본다
+  { ...daily, date: '2026-12-31', changed: '2027-01-01', files: ['daily-workers', 'payroll'], og: 'daily-report' }, // 떼는 돈은 calc/daily-calc.js. 신고서의 칸이 바뀌었는지 해마다 12월에 본다
   { ...weekly, date: '2026-12-29', changed: '2026-12-31', files: ['payroll'], og: 'wage-weekly' }, // 여기부터 넷은 파는 급여 엑셀(/excel/staff-pay)로 이어지는 급여 글. 셈은 wage/pay.mjs 에 모아 두었다. 해마다 12월에 시급과 요율을 고친다
   { ...monthly, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-month' },
   { ...over, date: '2026-12-31', files: ['payroll'], og: 'wage-age' }, // 요율은 wage/rates.js 에서 나온다. 국민연금 기여금이 오르는 해마다(1월) 다시 읽는다
   { ...under, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
   { ...bonus, date: '2027-01-01', files: ['payroll'], og: 'seollal-bonus' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 8월에 추석 글로 고친다
   { ...seollal, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
-  { ...payslip, date: '2026-12-26', changed: '2026-12-30', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
+  { ...payslip, date: '2026-12-26', changed: '2027-01-01', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
   { ...proof, date: '2026-12-25', files: [], paper: 'proof', og: 'tuition' }, // 연말정산 철이 지나면(3월) 학원 양식(enroll) 아래로 내린다. 해마다 12월에 글의 YEAR 와 보기 그림의 해를 고친다
   { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
   { ...tbm, date: '2026-12-24', files: [], paper: ['tbm', 'lesson'], og: 'safety' },
-  { ...leave, date: '2026-12-24', files: ['leave'], paper: ['dayoff', 'push', 'leave', 'leaves'], og: 'leave-forms' }, // 1월과 2027년 6월 10일 앞에 근로기준법 시행령의 '나눠 쓰는 연차'(반일, 한 해 5일)가 확정되었는지 보고 글과 휴가 신청서를 고친다
+  { ...leave, date: '2026-12-24', changed: '2027-01-01', files: ['leave'], paper: ['dayoff', 'push', 'leave', 'leaves'], og: 'leave-forms' }, // 1월과 2027년 6월 10일 앞에 근로기준법 시행령의 '나눠 쓰는 연차'(반일, 한 해 5일)가 확정되었는지 보고 글과 휴가 신청서를 고친다
   { ...closing, date: '2026-12-23', files: [], paper: ['seol', 'closed', 'hours', 'away'], og: 'shop-notice' }, // 해마다 11월에 설날 양식의 해를 고친다. 글의 날짜는 holidays.js 에서 나온다
   { ...rise, date: '2026-12-24', changed: '2027-01-01', cook: true, files: [], paper: ['rise', 'prices', 'tuition'], og: 'shop-price' }, // 새해와 새 학기 앞에 많이 바꾼다
   { ...deposits, date: '2026-12-25', files: [], og: 'excel-deposits' }, // 회비와 수강료를 받는 곳을 위한 글 둘. 통장과 명단 맞춰 보기(/excel/deposits)로 이어진다
