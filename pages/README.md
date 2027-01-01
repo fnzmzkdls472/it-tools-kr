@@ -39,6 +39,7 @@
 - `shelf.mjs`: 파는 엑셀을 알리는 쪽. `config.mjs` 의 `STAFF_PAY.url`(결제를 맡는 곳의 상품 쪽 주소)이 비어 있으면 '아직 팔지 않습니다'라고 적히고, 검색에 나오지 않고, 어디에서도 잇지 않습니다. 맛보기는 그때도 받을 수 있습니다. 연 모양을 보려면 `SHELF_URL=https://… node scripts/pages.mjs` 로 짓습니다.
 - `shelf/trade-book.mjs`: 파는 거래처 장부를 알리는 쪽. 팔기 시작하면 `config.mjs` 의 `TRADE_BOOK.url` 에 상품 쪽 주소를 적습니다.
 - `shelf/shop-profit.mjs`: 음식점과 카페의 손익 장부를 알리는 쪽. 팔기 시작하면 `config.mjs` 의 `SHOP_PROFIT.url` 에 상품 쪽 주소를 적습니다.
+- `shelf/customer-book.mjs`: 혼자 손님을 받는 가게의 고객 장부를 알리는 쪽. 팔기 시작하면 `config.mjs` 의 `CUSTOMER_BOOK.url` 에 상품 쪽 주소를 적습니다.
 - `shelf/`: 사신 분이 파일을 받는 쪽(`/get/열쇠`). 파는 일을 그만두어도 남깁니다.
 - 파는 파일과 열쇠는 저장소에 넣지 않습니다. `scripts/shelf-pack.mjs` 로 잠근 것만 따로 둔 가지에 넣습니다. 고친 파일을 낼 때 전에 쓴 열쇠를 주면 받는 주소가 그대로입니다.
 - `assets/files/staff-pay-trial.xlsx` 는 맛보기입니다.
