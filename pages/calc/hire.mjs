@@ -1,6 +1,6 @@
 // 직원 한 명을 쓰는 데 드는 돈을 셈하는 쪽. 칸의 움직임은 hire.js, 셈과 산재보험료율의 근거는 hire-calc.js 에 있다. 시간으로 주는 알바는 알바 급여 계산기(wage.mjs)다
 import { CALCS } from '../calcs.mjs';
-import { SOLD } from '../excel-tools.mjs';
+import { SOLD, soldNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { ASK, FULL, RATES, YEAR, law, table, won } from '../wage/pay.mjs';
@@ -62,7 +62,7 @@ ${table(['업종', '산재보험료율', '월급 250만 원이면'], WORKS.map((
 <p>고용노동부가 <a href="https://www.moel.go.kr/info/lawinfo/lawmaking/view.do?bbs_seq=20261200937">2027년도 사업종류별 산재보험료율</a>에 정해 둔 것입니다. 우리 가게가 어느 업종으로 들어 있는지는 근로복지공단(1588-0075)에서 알려 줍니다.</p>
 <h2 id="not">넣지 않은 것</h2>
 <ul class="ticks no"><li><b>연장, 야간, 휴일수당</b><br><a href="/calc/overtime-pay">연장·야간·휴일수당 계산기</a>에서 따로 봅니다. 수당에도 보험료가 붙습니다.</li><li><b>쓰지 못한 연차의 돈</b><br>직원이 5명 이상인 가게만 해당합니다.</li><li><b>밥값, 옷, 교육</b><br>가게마다 달라서 넣지 않았습니다.</li><li><b>아주 작은 부담금</b><br>산재보험료와 함께 나오는 임금채권부담금 같은 것은 넣지 않았습니다.</li></ul>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}
 ${ASK}`;
 
