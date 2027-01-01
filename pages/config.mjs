@@ -120,7 +120,7 @@ export const CHANGED = {
   '/excel/payslips': '2026-12-30',
   '/excel/numbers': '2026-12-28',
   '/excel/work-hours': '2026-12-30',
-  '/excel/attendance': '2026-12-30',
+  '/excel/attendance': '2027-01-01',
   '/excel/payroll': '2027-01-01',
   '/excel/staff-pay': '2027-01-01',
   '/excel/menu-cost': '2027-01-01',
