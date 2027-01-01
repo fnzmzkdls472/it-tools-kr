@@ -17,18 +17,18 @@ describe('무료 급여대장 엑셀', () => {
   it('명세서 시트가 아니라 급여대장 시트를 먼저 보인다. 사람 수와 합계, 시간이 모두 나온다', async () => {
     const packs = await ours('payroll-sample.xlsx');
     const [pack] = packs;
-    expect([pack.sheet, pack.month, pack.payday, pack.firm, pack.people.length, pack.asks, pack.loose]).toEqual(['급여대장', '2026-03', '2026-04-10', '별빛국밥', 6, [], []]);
-    expect(['gross', 'cuts', 'net'].map(key => pack.people.reduce((sum, x) => sum + x.made[key], 0))).toEqual([11867420, 1270860, 10596560]);
+    expect([pack.sheet, pack.month, pack.payday, pack.firm, pack.people.length, pack.asks, pack.loose]).toEqual(['급여대장', '2027-03', '2027-04-09', '별빛국밥', 6, [], []]);
+    expect(['gross', 'cuts', 'net'].map(key => pack.people.reduce((sum, x) => sum + x.made[key], 0))).toEqual([11830920, 1328530, 10502390]);
     const slip = slipOf(pack.people[3], { month: pack.month }, itemsOf(pack.people));
     expect(slip.facts).toEqual(expect.arrayContaining([['성명', '최나무'], ['부서', '홀 평일 알바']]));
-    expect(slip.ways[0]).toEqual(['시간급', '84시간 × 11,000원', 924000]);
+    expect(slip.ways[0]).toEqual(['시간급', '88시간 × 11,000원', 968000]);
     expect(packs.length).toBe(1); // 같은 금액이 든 다른 시트는 고르게 하지 않는다
   }, 20000);
   it('그분만 준 날이 다르다고 메모 앞에 적힌 것을 그분의 지급일로 읽는다', async () => {
     const { sheets } = await readFile(open('payroll-sample.xlsx'), { name: 'payroll-sample.xlsx' });
-    const more = sheets.map(x => x.name === '급여대장' ? { ...x, rows: x.rows.map(cells => cells.map(y => String(y).startsWith('가불금은') ? `준 날 2026-03-20 / ${y}` : y)) } : x);
+    const more = sheets.map(x => x.name === '급여대장' ? { ...x, rows: x.rows.map(cells => cells.map(y => String(y).startsWith('가불금은') ? `준 날 2027-03-19 / ${y}` : y)) } : x);
     const [pack] = read(more);
-    expect([pack.payday, pack.people.map(x => x.payday)]).toEqual(['2026-04-10', ['2026-04-10', '2026-04-10', '2026-04-10', '2026-04-10', '2026-03-20', '2026-04-10']]);
+    expect([pack.payday, pack.people.map(x => x.payday)]).toEqual(['2027-04-09', ['2027-04-09', '2027-04-09', '2027-04-09', '2027-04-09', '2027-03-19', '2027-04-09']]);
   }, 20000);
   it('고칠 줄이 있어 빠진 직원이 있다고 적혀 있으면 몇 줄인지 안다', async () => {
     const { sheets } = await readFile(open('payroll-sample.xlsx'), { name: 'payroll-sample.xlsx' });
