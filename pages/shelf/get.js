@@ -103,7 +103,7 @@ function draw(key, { name, files, steps, changes }) {
     h('h2', '고친 것'),
     h('ul.ticks', changes.map(([day, text]) => h('li', h('b', `${day} `), text))),
     h('h2', '잘 안 되면'),
-    h('p', '열리지 않거나 적은 것과 다르면 메일로 알려 주세요. ', mail(`${name}에 대해`), hasPay({ files }) ? ' 직원의 이름과 계좌는 지우고 보내 주세요.' : ' 알리고 싶지 않은 내용은 지우고 보내 주세요.'));
+    h('p', '열리지 않거나 적은 것과 다르면 메일로 알려 주세요. 쓰시다 막힌 곳이나 써 보신 말씀도 반갑게 받습니다. ', mail(`${name}에 대해`), hasPay({ files }) ? ' 직원의 이름과 계좌는 지우고 보내 주세요.' : ' 알리고 싶지 않은 내용은 지우고 보내 주세요.'));
 }
 
 async function start() {
