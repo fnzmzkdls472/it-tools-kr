@@ -152,6 +152,12 @@ export async function pages() {
   return list;
 }
 
+// 영상에 크게 적어 손으로 치게 하는 짧은 주소. 대문자로 치거나 끝에 / 를 붙여도 열린다. 나중에 가는 곳을 바꿀 수 있게 302 로 보내고, 온 횟수는 from 표시로 센다(lib.mjs 의 CAME)
+function short(name, to) {
+  return [...name].reduce((all, c) => all.flatMap(x => [x + c, x + c.toUpperCase()]), ['/'])
+    .flatMap(path => [path, `${path}/`]).map(path => `${path} ${to}?from=${name} 302`);
+}
+
 export async function buildPages(toolRoutes = []) {
   const tools = await readTools();
   await cp(join(root, 'pages', 'assets'), join(dist, 's'), { recursive: true });
@@ -179,6 +185,7 @@ export async function buildPages(toolRoutes = []) {
   // 200 줄은 지우면 안 된다. 예전 사이트가 /이름 을 /이름/ 으로 영구 이동시켜서, 왔던 손님의 브라우저는 지금도 / 를 붙여 온다.
   // 이것을 다시 /이름 으로 돌려보내면 끝없이 돌아 쪽이 열리지 않는다. 그래서 / 가 붙은 주소에서도 같은 화면을 그대로 내준다.
   const moved = [
+    ...short('pay', '/calc/part-time-pay'),
     '/f/* /f 200',
     '/get/* /get 200',
     ...SHELVES.map(({ path }) => `${path}/ ${path} 200`),
