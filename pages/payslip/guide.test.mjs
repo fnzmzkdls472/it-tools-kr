@@ -21,7 +21,7 @@ import { itemsOf, slipOf } from './desk.js';
 import { packsOf } from './pay.js';
 
 const payslips = sheet.default;
-const [TOOL, BOOK] = ['/excel/payslips', '/excel/payroll'];
+const [TOOL, BOOK, FORM] = ['/excel/payslips', '/excel/payroll', '/excel/payslip-form'];
 const { BASE, CHECK, HEAD, ITEM, LEDGER, LOWER, PAGE, PAID, PAID_NEW, SLIP, SUMS, TITLES, TOTAL, WAY, ZERO, toCut } = sheet;
 const written = text => text.replaceAll('\u00A0', ' ').replaceAll('\u2060', '').trim();
 const won = n => `${n.toLocaleString('ko-KR')}원`;
@@ -31,6 +31,7 @@ beforeAll(async () => {
   GUIDES.forEach(g => docs.set(guidePath(g), new JSDOM(guide(g)).window.document));
   docs.set(TOOL, new JSDOM(await excelPayslips()).window.document);
   docs.set(BOOK, new JSDOM(excel(FILES.find(x => x.path === BOOK))).window.document);
+  docs.set(FORM, new JSDOM(excel(FILES.find(x => x.path === FORM))).window.document);
 });
 const of = one => docs.get(guidePath(one));
 function read(page) { // 눈에 보이는 글만. 쪽 안의 스타일과 스크립트는 뺀다

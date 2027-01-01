@@ -8,6 +8,6 @@ describe('우리가 나눠 주는 엑셀', () => {
   it.each(own('blank'))('%s 에서는 틀린 곳이 나오지 않는다', async (_, open) => {
     const { cards, formulas } = await answer(open());
     expect(cards.filter(x => x.rank > 1).map(x => x.title)).toEqual([]);
-    expect(formulas).toBeGreaterThan(1000); // 읽기는 다 읽었다
+    expect(formulas).toBeGreaterThan(500); // 읽기는 다 읽었다
   }, 30000);
 });

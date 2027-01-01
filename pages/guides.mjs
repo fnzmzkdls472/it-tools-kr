@@ -37,6 +37,9 @@ import coffee from './guide/americano-cost.mjs';
 import last from './guide/pay-after-quitting.mjs';
 import fire30 from './guide/dismissal-notice-pay.mjs';
 import leaving from './guide/part-time-severance.mjs';
+import which from './guide/ledger-or-payslip.mjs';
+import differ from './guide/statement-or-tax-invoice.mjs';
+import uninsured from './guide/part-time-no-insurance.mjs';
 import unwritten from './guide/no-contract-fine.mjs';
 import idle from './guide/temporary-closing-pay.mjs';
 import labor from './guide/labor-cost-ratio.mjs';
@@ -110,6 +113,9 @@ export const GUIDES = [
   { ...last, date: '2027-01-01', files: ['payroll'], og: 'pay-after-quitting' }, // 급여 엑셀로 이어지는 글
   { ...fire30, date: '2027-01-01', files: ['payroll'], og: 'dismissal-notice' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 금액이 저절로 바뀌고, 그림(og)의 금액만 새로 만든다
   { ...leaving, date: '2027-01-01', files: ['payroll'], og: 'part-time-severance' }, // 급여 엑셀로 이어지는 글. 위와 같다
+  { ...uninsured, date: '2027-01-01', files: ['payroll'], og: 'no-insurance' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 80만 원 기준을 본다. 보기의 금액은 저절로 바뀐다
+  { ...which, date: '2027-01-01', files: ['payroll', 'payslip-form'], og: 'ledger-or-payslip' }, // 급여 엑셀로 이어지는 글
+  { ...differ, date: '2027-01-01', files: ['statement', 'sales-purchase'], og: 'statement-or-invoice' }, // 거래처 장부로 이어지는 글
   { ...unwritten, date: '2027-01-01', files: ['payroll'], og: 'no-contract-fine' }, // 급여 엑셀로 이어지는 글
   { ...idle, date: '2027-01-01', files: ['payroll'], og: 'temporary-closing' }, // 급여 엑셀로 이어지는 글. 표의 금액은 해마다 저절로 바뀐다
   { ...profit, date: '2027-01-01', files: ['ledger', 'daily'], cook: true, og: 'monthly-profit' }, // 손익을 보는 글. 손익 장부 엑셀을 팔기 시작하면 여기서 잇는다. 3월 말에 조사가 새로 나오면 8.7% 를 고친다
@@ -140,7 +146,7 @@ export const GUIDES = [
   { ...under, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-five' }, // 5명 미만까지 넓히는 법이 국회를 통과했는지 달마다 본다
   { ...bonus, date: '2027-01-01', files: ['payroll'], og: 'seollal-bonus' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 8월에 추석 글로 고친다
   { ...seollal, date: '2026-12-29', changed: '2027-01-01', files: ['payroll'], og: 'wage-seollal' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다
-  { ...payslip, date: '2026-12-26', changed: '2027-01-01', files: ['payroll'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
+  { ...payslip, date: '2026-12-26', changed: '2027-01-01', files: ['payroll', 'payslip-form'], paper: ['payslip', 'payroll'], og: 'excel-payslips' }, // 급여대장으로 임금명세서 만들기(/excel/payslips)로 이어진다. 별표 1과 별표 7, 최저임금보다 높은 예의 시급을 해마다 본다
   { ...proof, date: '2026-12-25', files: [], paper: 'proof', og: 'tuition' }, // 연말정산 철이 지나면(3월) 학원 양식(enroll) 아래로 내린다. 해마다 12월에 글의 YEAR 와 보기 그림의 해를 고친다
   { ...risk, date: '2026-12-24', files: [], paper: ['risk', 'rule'], og: 'safety' }, // 과태료가 2027년 1월 1일(50명 이상)과 2028년 1월 1일(50명 미만)에 시작한다
   { ...tbm, date: '2026-12-24', files: [], paper: ['tbm', 'lesson'], og: 'safety' },
