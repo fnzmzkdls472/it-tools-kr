@@ -78,6 +78,26 @@ function own() {
 `;
 }
 
+// 돈을 받고 파는 엑셀. 파는 것만 나온다(config.mjs 의 ON_SALE). 그림은 소개 쪽의 대표 그림이다
+const SELLS = {
+  '/excel/staff-pay': ['paid-thumb.png', '주휴수당, 4대보험, 명세서까지'],
+  '/excel/menu-cost': ['menu-main.png', '매장, 포장, 배달마다 남는 돈'],
+  '/excel/trade-book': ['trade-main.png', '거래명세서, 못 받은 돈, 재고'],
+  '/excel/shop-profit': ['shop-main.png', '수수료와 부가세까지 빼고 남은 돈'],
+};
+function sells() {
+  const one = ({ path, name, price }) => {
+    const [file, line] = SELLS[path];
+    return `<li><a href="${path}"><img src="${asset(`img/${file}`)}" width="400" height="300" alt="" loading="lazy"><b>${esc(name)}</b><span>${line}</span><strong>${won(price)}원</strong></a></li>`;
+  };
+  return `<section class="sec" id="sell"><div class="wrap">
+<h2>계산까지 맡기는 엑셀</h2>
+<p>무료 엑셀로 모자랄 때 쓰시는 파일입니다. 한 번만 내시고, 맛보기는 무료로 먼저 열어 보실 수 있습니다.</p>
+<ul class="shelf sell">${ON_SALE.map(one).join('')}</ul>
+</div></section>
+`;
+}
+
 export function home() {
   return shell({
     title: '거래명세서, 견적서, 급여대장, 근무표, 장부 엑셀 양식 무료 다운로드',
@@ -112,7 +132,7 @@ ${PHONES.length
 ${phones()}
 </div></section>
 `
-  : ''}${BUSINESS ? own() : ''}
+  : ''}${BUSINESS ? own() : ''}${ON_SALE.length ? sells() : ''}
 <section class="sec${PHONES.length && !BUSINESS ? ' after' : ''}" id="files"><div class="wrap">
 <h2>무료로 받는 엑셀</h2>
 <p>매크로가 없는 보통 엑셀 파일입니다. 예시가 든 파일로 먼저 보고, 빈 파일로 시작하세요.</p>

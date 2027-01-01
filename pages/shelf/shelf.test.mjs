@@ -199,10 +199,11 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     expect(tradeOnly['excel/trade-book.html']).toBe(open['excel/trade-book.html']);
     [payOnly, menuOnly, tradeOnly].forEach(list => expect(others(list)).not.toMatch(/shop-profit|손익 장부 엑셀/));
     expect(others(shopOnly)).not.toMatch(/staff-pay|excel\/menu-cost|trade-book/);
-    expect(shopOnly['excel/shop-profit.html']).toBe(open['excel/shop-profit.html']);
+    const alone = html => html.replace(/<p class="tip">.*?<\/p>\n/g, ''); // 둘 다 팔 때는 서로 잇는다
+    expect(shopOnly['excel/shop-profit.html']).toBe(alone(open['excel/shop-profit.html']));
     expect(texts(others(menuOnly))).not.toContain('급여 엑셀을'); // 이미 사신 분이 여는 화면의 말은 코드 안에 남는다
     expect(payOnly['excel/staff-pay.html']).toBe(open['excel/staff-pay.html']);
-    expect(menuOnly['excel/menu-cost.html']).toBe(open['excel/menu-cost.html']);
+    expect(menuOnly['excel/menu-cost.html']).toBe(alone(open['excel/menu-cost.html']));
     const paid = list => texts(list['index.html']).replace(/\s+/g, ' ').match(/돈을 받는 것은 (.*?)뿐입니다\.(.*?)적은 내용이/).slice(1).map(s => s.trim());
     const custom = '쓰던 양식을 보내 주시면 만들어 드리는 맞춤 제작';
     expect(paid(closed)[0]).toBe(custom);
@@ -293,6 +294,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'calc/menu-cost.html',
       'excel/daily-sales.html',
       'excel/recipe.html',
+      'excel/shop-profit.html',
       'excel/stock.html',
       'guide/americano-cost.html',
       'guide/delivery-app-vat.html',
@@ -345,7 +347,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('손익 장부는 매출을 적는 무료 엑셀을 쓰는 분 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/shop-profit.html' && html.includes('/excel/shop-profit')).map(([name]) => name).sort();
-    expect(near).toEqual(['calc/break-even.html', 'calc/card-fee.html', 'calc/delivery-app-fee.html', 'calc/vat.html', 'excel/daily-sales.html', 'excel/ledger.html', 'guide/business-status-report.html', 'guide/delivery-app-vat.html', 'guide/how-to-balance-the-till.html', 'guide/how-to-write-expense-report.html', 'guide/simple-vat-return.html', 'index.html', 'terms.html']);
+    expect(near).toEqual(['calc/break-even.html', 'calc/card-fee.html', 'calc/delivery-app-fee.html', 'calc/vat.html', 'excel/daily-sales.html', 'excel/ledger.html', 'excel/menu-cost.html', 'guide/business-status-report.html', 'guide/delivery-app-vat.html', 'guide/how-to-balance-the-till.html', 'guide/how-to-write-expense-report.html', 'guide/simple-vat-return.html', 'index.html', 'terms.html']);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toMatch(/손익 장부 엑셀\s*\(19,000원\)/));
   });
 
@@ -361,8 +363,8 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       const say = texts(html);
       expect(html).toContain(`href="${shop}"`);
       [price, '부가세가 들어 있고', '파는 곳', '받으시는 것', '받는 방법', '배송비는 없습니다', '필요한 것', '쓰는 기간', '쓰는 곳', '취소와 환불', '제17조 제2항 제5호', '3개월 안', '30일 안', '맛보기 파일', '물어볼 곳'].forEach(word => expect(say).toContain(word));
-      expect(html.split(`href="${shop}"`)).toHaveLength(4); // 맨 위, 무료와 견준 표 아래, 맨 아래
-      expect(html.split('data-buy href=')).toHaveLength(4); // 셋 다 눌린 횟수를 센다
+      expect(html.split(`href="${shop}"`)).toHaveLength(5); // 맨 위, 무료와 견준 표 아래, 맨 아래, 휴대폰에서 아래에 붙는 것
+      expect(html.split('data-buy href=')).toHaveLength(5); // 넷 다 눌린 횟수를 센다
       expect(html).toContain('/api/count');
       ['네이버페이', '무엇이 다른가요', '받으신 뒤에도 모두 돌려드립니다'].forEach(word => expect(say).toContain(word));
       expect(html).toContain('href="/custom#seller"');
