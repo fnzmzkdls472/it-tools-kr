@@ -1,7 +1,7 @@
 // 연장, 야간, 휴일수당 계산 쪽. 칸의 움직임은 over.js, 셈은 over-calc.js 에 있다. 한 달을 달력으로 세는 것은 알바 급여 계산기(wage.mjs)다
 // 근거: 근로기준법 제50조, 제53조, 제54조, 제56조, 제57조, 시행령 제6조, 제30조, 별표 1. 1시간 단위의 배수는 HOUR 에서 셈한다
 import { CALCS } from '../calcs.mjs';
-import { SOLD } from '../excel-tools.mjs';
+import { SOLD, soldNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { ASK, WAGE, YEAR, law, table, won } from '../wage/pay.mjs';
@@ -79,7 +79,7 @@ ${table(['월급', '시급', '연장', '밤의 연장'], SALARY.map((pay) => {
 <li><b>짧게 일하는 알바</b><br>한 주 20시간 일하기로 한 분이 더 일하면 8시간이 안 되어도 절반을 더 얹습니다. 5명 이상인 가게의 이야기입니다.</li>
 <li><b>명세서에 한 줄로 적기</b><br>연장, 야간, 휴일은 시간과 금액을 나눠 적어야 합니다. <a href="/guide/how-to-write-payslips">임금명세서 쓰는 법</a></li>
 </ul>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keepWords(a)]))}
 ${ASK}`;
 

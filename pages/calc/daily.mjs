@@ -1,4 +1,5 @@
 // 일당 계산 쪽: 하루씩 부른 일용직에게 줄 돈과 다음 달에 할 신고. 칸의 움직임은 daily.js, 셈은 daily-calc.js 에 있다
+import { soldNote } from '../excel-tools.mjs';
 import { CALCS } from '../calcs.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
@@ -67,7 +68,7 @@ ${table(['하루 일당', '소득세와 지방세', '고용보험료', '보낼 �
 <p>일당 200,000원이면 50,000원의 2.7%인 1,350원이 소득세이고 지방소득세가 130원입니다. 근거는 ${law('소득세법/제47조', '소득세법 제47조')}, ${law('소득세법/제59조', '제59조')}, ${law('소득세법/제86조', '제86조')}입니다.</p>
 <h2 id="together-text">모아서 주면 세금이 생기기도 합니다</h2>
 <p>일당 180,000원의 소득세는 하루 810원입니다. 1,000원이 안 되니 그날그날 주면 떼지 않습니다. 닷새치를 한 번에 주면 4,050원이라 뗍니다. 그래서 닷새 동안 보낼 돈이 ${won(single.net)}에서 ${won(five.net)}으로 달라집니다.</p>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keepWords(a)]))}`;
 
 export async function page() {

@@ -1,4 +1,5 @@
 // 부가세 어림 쪽: 적는 칸과, 검색으로 온 사람이 읽을 글. 칸의 움직임은 vat.js, 셈과 기간은 vat-calc.js 에 있다
+import { profitNote, soldNote } from '../excel-tools.mjs';
 import { CALCS } from '../calcs.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { full, korean, weekday } from '../phone/core/day.js';
@@ -150,7 +151,7 @@ ${money('g-asset-paper', '카드나 현금영수증으로 산 것', '바로 위�
 
 const text = `<h2 id="not">이 계산기가 안 맞는 분</h2>
 <ul class="ticks no">${notFor.map(([who, why]) => `<li><b>${who}</b><br>${keep(why)}</li>`).join('')}</ul>
-<h2>자주 묻는 것</h2>
+${profitNote()}${soldNote(['statement'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}
 <p class="when">근거: 부가가치세법 <a href="https://www.law.go.kr/법령/부가가치세법/제37조">제37조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제42조">제42조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제46조">제46조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제63조">제63조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제69조">제69조</a>. 직접 전자신고할 때 빼는 5,000원은 조세특례제한법 <a href="https://www.law.go.kr/법령/조세특례제한법/제104조의8">제104조의8</a>과 시행령 <a href="https://www.law.go.kr/법령/조세특례제한법시행령/제104조의5">제104조의5</a>, 함께 내는 서류는 부가가치세법 시행령 <a href="https://www.law.go.kr/법령/부가가치세법시행령/제91조">제91조</a>와 시행규칙 <a href="https://www.law.go.kr/법령/부가가치세법시행규칙/제74조">제74조</a>. 2026년 12월 31일에 확인했습니다. 칸 번호는 부가가치세법 시행규칙 별지 제21호서식과 제44호서식(2026년 3월 20일 개정)을 보고 적었습니다.</p>`;
 

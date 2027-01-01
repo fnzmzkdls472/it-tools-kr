@@ -33,17 +33,21 @@ export const BOOK = ['/phone/payroll', '휴대폰에서 달마다 급여 계산�
 export const SOLD = SHELF ? [[SHELF.path, `출퇴근만 적으면 되는 급여 엑셀 (${SHELF.price.toLocaleString('ko-KR')}원)`]] : [];
 // 파는 거래처 장부. 거래처에 서류를 보내는 휴대폰 도구 곁에 나온다
 export const TRADES = TRADE ? [[TRADE.path, `거래처마다 못 받은 돈과 재고까지 보는 장부 엑셀 (${TRADE.price.toLocaleString('ko-KR')}원)`]] : [];
+// 파는 메뉴 원가 엑셀. 음식점이 날마다 여는 휴대폰 도구 곁에 나온다
+export const MENUS = MENU ? [[MENU.path, `메뉴마다 얼마 남는지 보는 원가 엑셀 (${MENU.price.toLocaleString('ko-KR')}원)`]] : [];
 // 파는 손익 장부(config.mjs 의 PROFIT)를 알리는 한 줄. 매출을 적는 무료 엑셀과 손익분기점, 배달앱·카드 수수료 계산기 곁에 나온다
-export const profitNote = () => (PROFIT
-  ? `<p class="tip">배달앱이 뗀 돈, 재료비, 월세, 낼 부가세까지 빼고 남는 돈을 보시려면 <a href="${PROFIT.path}">${PROFIT.name}</a>(${PROFIT.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
-  : '');
+export function profitNote() {
+  return PROFIT
+    ? `<p class="tip">배달앱이 뗀 돈, 재료비, 월세, 낼 부가세까지 빼고 남는 돈을 보시려면 <a href="${PROFIT.path}">${PROFIT.name}</a>(${PROFIT.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
+    : '';
+}
 // 같은 일을 손으로 하는 무료 엑셀(files.mjs 의 key)을 보는 분께 드리는 한 줄
 export function soldNote(keys) {
-  if (TRADE && keys.some(key => ['statement', 'stock', 'receivables', 'sales-purchase', 'purchase-order'].includes(key))) {
+  if (TRADE && keys.some(key => ['statement', 'stock', 'receivables', 'sales-purchase', 'purchase-order', 'quote'].includes(key))) {
     return `<p class="tip">거래명세서, 못 받은 돈, 재고, 이익을 한 파일에서 보시려면 <a href="${TRADE.path}">${TRADE.name}</a>(${TRADE.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
   }
-  if (SHELF && keys.some(key => ['payroll', 'attendance', 'schedule', 'daily-workers', 'staff-list'].includes(key))) {
-    return `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 셈하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
+  if (SHELF && keys.some(key => ['payroll', 'attendance', 'schedule', 'daily-workers', 'staff-list', 'leave'].includes(key))) {
+    return `<p class="tip">주휴수당, 4대보험, 세금까지 저절로 계산하는 <a href="${SHELF.path}">${SHELF.name}</a>(${SHELF.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`;
   }
   if (PROFIT && ['ledger', 'daily'].includes(keys[0])) { // 매출을 적는 일이 먼저인 쪽에만
     return profitNote();

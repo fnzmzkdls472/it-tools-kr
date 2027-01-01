@@ -1,4 +1,5 @@
 // 근무표 쪽: 검색으로 온 사람이 읽을 글과, 도구가 들어갈 자리
+import { SOLD } from '../excel-tools.mjs';
 import { SHELF } from '../config.mjs';
 import { able, asked, beside, formPage, order, ourForm } from './page.mjs';
 
@@ -54,7 +55,7 @@ export function staffSchedule(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/phone/payroll', '급여 계산과 명세서까지, 휴대폰 급여대장'], ['/calc/part-time-pay', '알바 급여 계산기, 주휴수당과 떼는 돈까지'], ['/guide/how-to-make-staff-schedule', '근무표 만드는 법과 2027년 빈 양식'], ['/excel/schedule', '컴퓨터에서 쓰는 월간 근무표 엑셀'], ['/guide/annual-leave-for-small-companies', '휴가 신청서 양식과 연차 관리'], ['/excel/payroll', '시간을 적으면 명세서까지 나오는 급여대장 엑셀'], ['/phone/closing-report', '가게 문 닫을 때 쓰는 마감 정산표'], ['/phone/checklist', '화장실 청소, 오픈과 마감 점검표'], ['/phone/shop-notice', '문에 붙이는 휴무 안내문'], ['/phone/consent-form', '손님에게 서명받는 동의서'], ['/phone/risk-assessment', '직원을 쓰는 곳이 하는 위험성평가표'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/withholding', '프리랜서 원천징수 계산기']]),
+      beside([...SOLD, ['/phone/payroll', '급여 계산과 명세서까지, 휴대폰 급여대장'], ['/calc/part-time-pay', '알바 급여 계산기, 주휴수당과 떼는 돈까지'], ['/guide/how-to-make-staff-schedule', '근무표 만드는 법과 2027년 빈 양식'], ['/excel/schedule', '컴퓨터에서 쓰는 월간 근무표 엑셀'], ['/guide/annual-leave-for-small-companies', '휴가 신청서 양식과 연차 관리'], ['/excel/payroll', '시간을 적으면 명세서까지 나오는 급여대장 엑셀'], ['/phone/closing-report', '가게 문 닫을 때 쓰는 마감 정산표'], ['/phone/checklist', '화장실 청소, 오픈과 마감 점검표'], ['/phone/shop-notice', '문에 붙이는 휴무 안내문'], ['/phone/consent-form', '손님에게 서명받는 동의서'], ['/phone/risk-assessment', '직원을 쓰는 곳이 하는 위험성평가표'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것'], ['/calc/withholding', '프리랜서 원천징수 계산기']]),
     ],
   }, made);
 }
