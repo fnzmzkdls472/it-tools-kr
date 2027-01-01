@@ -37,6 +37,11 @@ import coffee from './guide/americano-cost.mjs';
 import last from './guide/pay-after-quitting.mjs';
 import fire30 from './guide/dismissal-notice-pay.mjs';
 import leaving from './guide/part-time-severance.mjs';
+import unwritten from './guide/no-contract-fine.mjs';
+import idle from './guide/temporary-closing-pay.mjs';
+import labor from './guide/labor-cost-ratio.mjs';
+import profit from './guide/monthly-sales-profit.mjs';
+import rent from './guide/rent-to-sales-ratio.mjs';
 import dishes from './guide/popular-menu-cost.mjs';
 import plate from './guide/restaurant-food-cost.mjs';
 import amend from './guide/corrected-tax-invoice.mjs';
@@ -105,6 +110,11 @@ export const GUIDES = [
   { ...last, date: '2027-01-01', files: ['payroll'], og: 'pay-after-quitting' }, // 급여 엑셀로 이어지는 글
   { ...fire30, date: '2027-01-01', files: ['payroll'], og: 'dismissal-notice' }, // 급여 엑셀로 이어지는 글. 해마다 1월에 금액이 저절로 바뀌고, 그림(og)의 금액만 새로 만든다
   { ...leaving, date: '2027-01-01', files: ['payroll'], og: 'part-time-severance' }, // 급여 엑셀로 이어지는 글. 위와 같다
+  { ...unwritten, date: '2027-01-01', files: ['payroll'], og: 'no-contract-fine' }, // 급여 엑셀로 이어지는 글
+  { ...idle, date: '2027-01-01', files: ['payroll'], og: 'temporary-closing' }, // 급여 엑셀로 이어지는 글. 표의 금액은 해마다 저절로 바뀐다
+  { ...profit, date: '2027-01-01', files: ['ledger', 'daily'], cook: true, og: 'monthly-profit' }, // 손익을 보는 글. 손익 장부 엑셀을 팔기 시작하면 여기서 잇는다. 3월 말에 조사가 새로 나오면 8.7% 를 고친다
+  { ...labor, date: '2027-01-01', files: ['payroll'], og: 'labor-ratio' }, // 급여 엑셀로 이어지는 글. 비율은 음식점 원가율 글에서 가져온다
+  { ...rent, date: '2027-01-01', files: ['ledger'], cook: true, og: 'rent-ratio' }, // 비율은 음식점 원가율 글에서 가져온다
   { ...trial, date: '2027-01-01', files: ['payroll'], og: 'probation-pay' }, // 급여 엑셀로 이어지는 글. 제목의 금액은 해마다 1월에 바뀐다
   { ...coffee, date: '2027-01-01', files: ['recipe'], cook: true, og: 'americano-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 산 값은 지어낸 보기다
   { ...dishes, date: '2027-01-01', files: ['recipe'], cook: true, og: 'popular-menu-cost' }, // 메뉴 원가 엑셀로 이어지는 글. 산 값은 지어낸 보기다
