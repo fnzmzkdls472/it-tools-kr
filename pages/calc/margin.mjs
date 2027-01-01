@@ -56,6 +56,7 @@ ${pick('부가세', 'tax', [['plain', '일반과세자'], ['easy', '간이과세
 <dl class="few" id="few"></dl>
 </div>
 </div>
+<p class="tip">상품이 여럿이면 <a href="/excel/margin-calculator">마진 계산기 엑셀</a>(무료)에 줄줄이 적고, 몰마다 얼마 남는지 견주어 보세요.</p>
 <p class="note">금액은 모두 부가세를 넣은 것으로 적으세요. 월세와 인건비는 넣지 않았습니다. 적은 것은 저장하지 않습니다.</p>`;
 
 const side = `<h2>이렇게 셈합니다</h2>
@@ -106,7 +107,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/excel/statement">거래명세서 엑셀</a><a href="/excel/stock">재고 엑셀</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/excel/margin-calculator">마진 계산기 엑셀</a><a href="/excel/statement">거래명세서 엑셀</a><a href="/excel/stock">재고 엑셀</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }

@@ -396,6 +396,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'excel/delivery-settlement.html',
       'excel/ledger.html',
       'excel/menu-cost.html',
+      'excel/simple-ledger.html',
       'excel/staff-pay.html',
       'guide/business-status-report.html',
       'guide/delivery-app-vat.html',
@@ -403,6 +404,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'guide/how-to-write-expense-report.html',
       'guide/monthly-sales-profit.html',
       'guide/rent-to-sales-ratio.html',
+      'guide/simple-ledger-rules.html',
       'guide/simple-vat-return.html',
       'index.html',
       'terms.html',
@@ -412,7 +414,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('온라인 판매 장부는 마진 계산기와 쇼핑몰 주문을 다루는 쪽에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/online-shop.html' && html.includes('/excel/online-shop')).map(([name]) => name).sort();
-    expect(near).toEqual(['calc/margin.html', 'excel/orders.html', 'excel/tracking.html', 'guide/match-tracking-numbers-in-excel.html', 'guide/order-file-to-courier-form.html', 'index.html', 'terms.html']);
+    expect(near).toEqual(['calc/margin.html', 'excel/margin-calculator.html', 'excel/orders.html', 'excel/tracking.html', 'guide/match-tracking-numbers-in-excel.html', 'guide/order-file-to-courier-form.html', 'index.html', 'terms.html']);
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toMatch(/온라인 판매 장부 엑셀\s*\(19,000원\)/));
   });
 

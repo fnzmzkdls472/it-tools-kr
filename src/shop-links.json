@@ -113,8 +113,16 @@
           "금전출납부"
         ],
         [
+          "/excel/simple-ledger",
+          "간편장부"
+        ],
+        [
           "/excel/delivery-settlement",
           "배달앱 정산표"
+        ],
+        [
+          "/excel/margin-calculator",
+          "마진 계산기"
         ],
         [
           "/excel/vehicle-log",
@@ -341,6 +349,10 @@
     [
       "/guide/part-time-no-insurance",
       "알바 4대보험 안 들면 어떻게 되나요? 지난 보험료와 과태료"
+    ],
+    [
+      "/guide/simple-ledger-rules",
+      "간편장부 대상자 기준과 쓰는 법, 2027년 5월 종합소득세 신고"
     ],
     [
       "/guide/ledger-or-payslip",
