@@ -245,6 +245,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'excel/daily-workers.html',
       'excel/menu-cost.html',
       'excel/payroll.html',
+      'excel/payslip-form.html',
       'excel/payslips.html',
       'excel/schedule.html',
       'excel/shop-profit.html',

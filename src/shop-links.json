@@ -149,6 +149,10 @@
           "급여대장과 임금명세서"
         ],
         [
+          "/excel/payslip-form",
+          "급여명세서"
+        ],
+        [
           "/excel/daily-workers",
           "일용직 급여대장"
         ],
