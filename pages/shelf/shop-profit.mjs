@@ -3,9 +3,9 @@
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
-const app = ['../app.js', './tally.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
+const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
 const PICS = [
   ['shop-days.png', '12월 15일부터 20일까지 하루 한 줄씩 적은 표. 홀 카드, 홀 현금, 배달앱 가, 배달앱 나, 포장 전화가 노란 칸이고 하루 합계는 저절로 나온다. 18일 금요일은 1,918,000원이다', '<b>매일 매출</b> 날마다 적는 곳입니다. 날짜와 요일은 미리 들어 있어서 판 금액만 적습니다.'],
@@ -76,6 +76,7 @@ const VERSUS = [
   ['월말에 남은 재료', '없습니다', '재료비에서 뺍니다'],
   ['본전과 바꿔 보기', '없습니다', '있습니다'],
 ];
+const TRIAL = { trial: 'files/shop-profit-trial.xlsx', save: '손익장부_맛보기.xlsx' };
 const HERO = [
   ['매출', '<b>43,054,000원</b>'],
   ['배달앱과 카드가 뗀 돈', '5,003,213원'],
@@ -87,6 +88,7 @@ const HERO = [
 const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에만 적습니다. 지출 항목은 목록에서 고르시면 됩니다. 다른 칸은 잠겨 있어서 수식이 지워지지 않습니다. 예시가 든 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '1월과 2월, 지출 60줄, 달마다 나가는 돈 12줄까지만 적을 수 있습니다. 계산하는 방법과 나오는 표는 파는 파일과 같습니다. 지어낸 가게의 숫자가 들어 있어서 바로 보실 수 있고, 지우고 가게의 것을 적어 보셔도 됩니다.'],
+  GETS,
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했고, 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['배달앱 수수료율을 몰라요.', '비워 두셔도 됩니다. 배달앱 정산 내역에 나온 뗀 돈을 한 달만 적으면 그 비율로 다른 달을 어림합니다. 달마다 적으면 어림 없이 그대로 뺍니다.'],
   ['해 중간부터 써도 되나요?', '네. 쓰기 시작한 달부터 적으면 됩니다. 앞의 달은 비워 두세요.'],
@@ -110,14 +112,17 @@ export function shopProfit(item) {
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">매출과 지출을 적으면</span> <span class="out">진짜 남은 돈이<br>나옵니다</span></h1>
-<p class="lead" style="margin-top:20px">음식점과 카페의 손익 장부 엑셀입니다. 배달앱과 카드가 뗀 돈, 재료비, 인건비, 월세, 낼 부가세까지 빼고 달마다 얼마가 남는지 보여 줍니다.</p>
+<p class="lead" style="margin-top:20px">많이 판 것 같은데 통장에는 왜 없을까요? 배달앱과 카드가 뗀 돈, 재료비, 인건비, 월세, 낼 부가세까지 빼고 달마다 얼마가 남는지 보여 주는 음식점·카페 엑셀입니다.</p>
 <div class="peek">${table(HERO)}<p class="note">예시에 든 식당의 12월입니다. 가게와 금액은 지어낸 것입니다.</p></div>
 </div>
 ${buying(item, {
-  about: '빈 파일과 예시가 든 파일을 함께 드립니다. 한 해 치를 적고, 해가 바뀌면 빈 파일을 복사해 이어 씁니다.',
-  trial: 'files/shop-profit-trial.xlsx',
-  save: '손익장부_맛보기.xlsx',
-  taste: '맛보기는 1월과 2월, 지출 60줄까지 적을 수 있습니다.',
+  about: [
+    '빈 파일과 예시가 든 파일, 두 개를 드립니다',
+    '날마다 판 돈과 지출 2,000줄까지, 한 해 치를 적습니다',
+    '해가 바뀌면 빈 파일을 복사해 이어 쓰십니다',
+  ],
+  limit: '맛보기는 1월과 2월, 지출 60줄까지 적을 수 있습니다.',
+  file: TRIAL,
 })}
 </div></section>
 
@@ -131,7 +136,7 @@ ${buying(item, {
 <h2>무료 엑셀과 무엇이 다른가요</h2>
 <p>들어온 돈과 나간 돈의 합계만 보시면 <a href="/excel/ledger">무료 매출과 지출 장부</a>로 충분합니다. 배달앱이 뗀 돈과 낼 부가세까지 빼고 보고 싶으실 때 이 파일을 쓰세요.</p>
 ${versus(['무료 엑셀', '손익 장부 엑셀'], VERSUS)}
-${toBuy(item)}
+${toBuy(item, TRIAL)}
 </div></div></section>
 
 <section class="sec desk"><div class="wrap two">
@@ -160,6 +165,7 @@ ${before(item, {
     ['쓰는 곳', '사신 분의 가게와 회사. 다른 사람에게 주거나 다시 파는 것은 안 됩니다.'],
   ],
   subject: '손익 장부 엑셀에 대해',
+  file: TRIAL,
 })}`,
   });
 }

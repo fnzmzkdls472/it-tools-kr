@@ -3,9 +3,9 @@
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
-const app = ['../app.js', './tally.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
+const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
 const PICS = [
   ['menu-ingredients.png', '재료 여섯 가지의 산 값, 산 양, 버리는 몫을 적은 노란 칸 옆에 하나의 값이 나온 표. 양파는 1g에 1.26원, 덮밥 용기는 1개에 209.09원이다', '<b>재료</b> 산 값과 산 양을 한 번 적어 두면 모든 메뉴에서 골라 씁니다. 용기와 수저 같은 포장재도 여기에 적습니다.'],
@@ -71,6 +71,7 @@ const VERSUS = [
   ['재료값이 오르면', '메뉴마다 다시 계산합니다', '새 값만 적으면 그 재료를 쓰는 메뉴가 모두 바뀝니다'],
   ['휴대폰', '됩니다', '컴퓨터의 엑셀에서만 씁니다'],
 ];
+const TRIAL = { trial: 'files/menu-cost-trial.xlsx', save: '메뉴원가표_맛보기.xlsx' };
 const HERO = [
   ['매장', '9,500원에 팔면 <b>6,118원</b>'],
   ['포장', '9,500원에 팔면 <b>5,727원</b>'],
@@ -80,6 +81,7 @@ const HERO = [
 const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에 이름과 숫자를 적고, 몇 칸은 목록에서 고르시면 됩니다. 다른 칸은 잠겨 있어서 수식이 지워지지 않습니다. 잘못 적은 칸은 빨간 글로 알려 줍니다. 예시가 든 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '재료 30개, 미리 만드는 것 5가지, 메뉴 5개까지만 적을 수 있습니다. 계산하는 방법과 나오는 표는 파는 파일과 같습니다. 지어낸 가게의 메뉴 셋이 들어 있어서 바로 보실 수 있고, 지우고 가게의 것을 적어 보셔도 됩니다.'],
+  GETS,
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했고, 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['적을 때 멈추지는 않나요?', '파일을 열고 처음 한 칸을 적을 때 몇 초 멈출 수 있습니다. 메뉴 100개를 한꺼번에 계산하기 때문입니다. 그다음부터는 바로 바뀝니다.'],
   ['배달앱을 두 개 넘게 쓰는데 따로 계산되나요?', '아니요. 배달은 한 가지로 계산합니다. 주문이 가장 많은 앱의 수수료를 적어 주세요. 다른 앱도 보고 싶으시면 파일을 하나 복사해 그 앱의 수수료로 바꿔 보시면 됩니다.'],
@@ -104,14 +106,17 @@ export function menuCost(item) {
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">재료값을 적으면</span> <span class="out">메뉴마다<br>남는 돈이 나옵니다</span></h1>
-<p class="lead" style="margin-top:20px">음식점과 카페의 메뉴 원가를 계산하는 엑셀입니다. 같은 메뉴라도 매장, 포장, 배달로 팔 때 남는 돈이 달라서 셋을 따로 보여 줍니다.</p>
+<p class="lead" style="margin-top:20px">잘 팔리는 메뉴가 꼭 많이 남는 메뉴는 아닙니다. 매장, 포장, 배달로 팔 때 얼마가 남는지, 값을 올린다면 얼마를 받아야 하는지 보여 주는 음식점·카페 엑셀입니다.</p>
 <div class="peek">${table(HERO)}<p class="note">예시에 든 제육덮밥 하나를 팔 때 남는 돈입니다. 값은 지어낸 것입니다.</p></div>
 </div>
 ${buying(item, {
-  about: '빈 파일과 예시가 든 파일을 함께 드립니다. 재료는 300개, 메뉴는 100개까지 적습니다.',
-  trial: 'files/menu-cost-trial.xlsx',
-  save: '메뉴원가표_맛보기.xlsx',
-  taste: '맛보기는 재료 30개, 메뉴 5개까지 적을 수 있습니다.',
+  about: [
+    '빈 파일과 예시가 든 파일, 두 개를 드립니다',
+    '재료 300개, 메뉴 100개까지 적습니다',
+    '해가 바뀌어도 다시 사지 않고 그대로 쓰십니다',
+  ],
+  limit: '맛보기는 재료 30개, 메뉴 5개까지 적을 수 있습니다.',
+  file: TRIAL,
 })}
 </div></section>
 
@@ -125,7 +130,7 @@ ${buying(item, {
 <h2>무료 계산기와 무엇이 다른가요</h2>
 <p>메뉴 한두 개만 보시면 <a href="/calc/menu-cost">무료 메뉴 원가 계산기</a>로 충분합니다. 메뉴가 여럿이고 재료값이 자주 바뀔 때 이 파일을 쓰세요.</p>
 ${versus(['무료 계산기', '메뉴 원가 엑셀'], VERSUS)}
-${toBuy(item)}
+${toBuy(item, TRIAL)}
 </div></div></section>
 
 <section class="sec desk"><div class="wrap two">
@@ -154,6 +159,7 @@ ${before(item, {
     ['쓰는 곳', '사신 분의 가게. 다른 사람에게 주거나 다시 파는 것은 안 됩니다.'],
   ],
   subject: '메뉴 원가 엑셀에 대해',
+  file: TRIAL,
 })}`,
   });
 }
