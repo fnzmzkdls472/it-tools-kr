@@ -132,9 +132,13 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/guide/tuition-payment-certificate', text: '아이 학원비를 연말정산에 올릴 때 내는 교육비납입증명서' },
   ],
   '/percentage-calculator': [
+    { href: '/calc/margin', text: '마진율 계산기: 사 온 값에서 얼마를 받아야 하는지, 부가세와 수수료까지 빼고' },
     { href: '/calc/menu-cost', text: '메뉴 원가율과 받아야 할 판매가 계산하기' },
     { href: '/phone/shop-notice#price', text: '값을 5%, 10% 올리면 얼마인지 보고, 가격 변경 안내문까지 만들기' },
-    { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
+    { href: '/excel/margin-calculator', text: '상품마다 마진율과 남는 돈을 보는 무료 엑셀 받기' },
+    { href: '/calc/card-fee', text: '카드 수수료 계산기: 몇 %를 떼고 들어오는지' },
+    { href: '/calc/delivery-app-fee', text: '배달앱 수수료 계산기: 주문 한 건에서 남는 돈' },
+    { href: '/guide/labor-cost-ratio', text: '인건비는 매출의 몇 %가 맞는지' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
   ],
   '/wifi-qrcode-generator': [

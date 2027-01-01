@@ -221,7 +221,7 @@ export const CHANGED = {
   '/text-statistics': '2026-12-31',
   '/text-diff': '2026-12-31',
   '/korean-salary-calculator': '2026-12-31',
-  '/percentage-calculator': '2026-12-23',
+  '/percentage-calculator': '2027-01-01',
   '/qrcode-generator': '2026-12-23',
   '/wifi-qrcode-generator': '2026-12-23',
   '/image-to-pdf': '2026-12-23',
