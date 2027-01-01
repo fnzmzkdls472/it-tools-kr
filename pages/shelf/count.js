@@ -10,7 +10,9 @@ export const PAPERS = ['monthly-statement', 'quote', 'work-report', 'delivery-re
 const DONE = ['send', 'save', 'came'];
 // 영상에 적은 짧은 주소(scripts/pages.mjs 의 short)로 들어온 횟수(came)만 센다
 const SHORTS = ['pay'];
-const known = (item, what) => (ITEMS.includes(item) && WHATS.includes(what)) || (PAPERS.includes(item) && DONE.includes(what)) || (SHORTS.includes(item) && what === 'came');
+// 알바 급여 계산기에서 계산을 해 본 것(calc)과 급여 엑셀 소개로 넘어간 것(excel). 짧은 주소로 온 사람은 pay 로 따로 센다(calc/wage.js)
+const CALC = ['part-time-pay', 'pay'];
+const known = (item, what) => (ITEMS.includes(item) && WHATS.includes(what)) || (PAPERS.includes(item) && DONE.includes(what)) || (SHORTS.includes(item) && what === 'came') || (CALC.includes(item) && ['calc', 'excel'].includes(what));
 const ADD = 'INSERT INTO daily (day, item, what, test, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT DO UPDATE SET n = n + 1';
 
 const reply = status => new Response(null, { status, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });

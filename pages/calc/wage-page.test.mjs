@@ -52,6 +52,53 @@ function open(day = '2026-12-30', options) {
   };
 }
 
+describe('한 주와 한 달 평균', () => {
+  it('영상에서 말한 금액이 적는 칸 바로 아래에 나온다', () => {
+    const p = open();
+    expect(p.say('week-say')).toBe('떼기 전 한 주 192,600원(주휴수당 32,100원 포함), 한 달 평균 836,893원입니다.');
+    p.check('vary');
+    p.write('h5', '4');
+    expect(p.say('week-say')).toMatch(/^떼기 전 한 주 149,800원, 한 달 평균 /);
+    const full = open();
+    full.check('on5', false);
+    ['on0', 'on2', 'on4'].forEach(id => full.check(id));
+    full.write('hours', '8');
+    expect(full.say('week-say')).toBe('떼기 전 한 주 513,600원(주휴수당 85,600원 포함), 한 달 평균 2,236,300원입니다.');
+    full.write('hours', '9');
+    full.check('five');
+    expect(full.say('week-say')).toBe(''); // 연장수당이 붙는 한 주는 여기서 말하지 않는다
+  });
+});
+
+describe('세기', () => {
+  const counted = (came) => {
+    const p = open('2027-01-06');
+    const sent = [];
+    p.window.navigator.sendBeacon = (to, text) => sent.push(`${to} ${text}`);
+    if (came) {
+      p.window.document.documentElement.dataset.came = came;
+    }
+    return { p, sent };
+  };
+  it('열기만 하면 세지 않고, 계산을 해 보면 한 번만 금액 없이 센다', () => {
+    const { p, sent } = counted();
+    p.write('name', '정바다');
+    expect(sent).toEqual([]);
+    p.write('hours', '6');
+    p.write('wage', '12000');
+    p.tap('1월 11일');
+    expect(sent).toEqual(['/api/count part-time-pay calc']);
+  });
+  it('짧은 주소로 온 사람은 따로 세고, 급여 엑셀로 넘어간 것을 센다', () => {
+    const { p, sent } = counted('pay');
+    p.check('on0');
+    const link = p.all('a[href="/excel/staff-pay"]');
+    expect(link.length).toBeGreaterThan(1);
+    link.forEach(a => a.dispatchEvent(new p.window.MouseEvent('click', { bubbles: true, cancelable: true })));
+    expect(sent).toEqual(['/api/count pay calc', '/api/count pay excel']);
+  });
+});
+
 describe('처음 열었을 때', () => {
   it('2027년 1월의 예시를 셈해 두었다', () => {
     const p = open();

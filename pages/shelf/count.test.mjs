@@ -35,10 +35,13 @@ describe('받는 쪽', () => {
     expect((await count(ask('home came'), db)).status).toBe(204);
     expect((await count(ask('pay came'), db)).status).toBe(204);
     expect((await count(ask('pay send'), db)).status).toBe(400);
+    expect((await count(ask('pay calc'), db)).status).toBe(204);
+    expect((await count(ask('part-time-pay excel test'), db)).status).toBe(204);
+    expect((await count(ask('payroll calc'), db)).status).toBe(400);
     expect((await count(ask('staff-schedule view'), db)).status).toBe(400);
     expect((await count(ask('staff-pay send'), db)).status).toBe(400);
     expect((await count(ask('123 send'), db)).status).toBe(400);
-    expect(db.rows.map(r => r.values.slice(1))).toEqual([['staff-schedule', 'send', 0], ['payroll', 'save', 1], ['home', 'came', 0], ['pay', 'came', 0]]);
+    expect(db.rows.map(r => r.values.slice(1))).toEqual([['staff-schedule', 'send', 0], ['payroll', 'save', 1], ['home', 'came', 0], ['pay', 'came', 0], ['pay', 'calc', 0], ['part-time-pay', 'excel', 1]]);
   });
 
   it('휴대폰 서류는 모두 셀 수 있고, 가장 긴 말도 길이 제한 안에 든다', () => {
@@ -80,7 +83,7 @@ describe('표시가 붙은 주소', () => {
       const sent = vi.fn();
       const history = { state: null, replaceState: vi.fn() };
       // eslint-disable-next-line no-new-func
-      new Function('location', 'navigator', 'history', CAME)(new URL(path, HERE), { webdriver: false, sendBeacon: sent }, history);
+      new Function('location', 'navigator', 'history', 'document', CAME)(new URL(path, HERE), { webdriver: false, sendBeacon: sent }, history, { documentElement: { dataset: {} } });
       return [sent.mock.calls.map(call => call[1]), history.replaceState.mock.calls.map(call => call[2])];
     };
     expect(open('/calc/part-time-pay?from=pay')).toEqual([['pay came'], ['/calc/part-time-pay']]);
