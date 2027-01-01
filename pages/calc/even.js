@@ -1,23 +1,26 @@
 // 한 달 손익 쪽의 움직임. 적은 것은 어디에도 저장하거나 보내지 않는다
 import { AVERAGE, DAYS, month } from './even-calc.js';
-import { $, countField, keepChoices, moneyField, won } from './shared.js';
+import { $, countField, examplesOf, keepChoices, moneyField, tooSmall, won } from './shared.js';
 
 const keep = keepChoices([$('taxed')]);
 const KEYS = ['sales', 'food', 'staff', 'rent', 'etc', 'fee', 'each'];
 const typed = Object.fromEntries(KEYS.map(key => [key, moneyField($(key), $(`${key}-say`), 1e11, run)]));
 const typedDays = countField($('days'), $('days-say'), 32, run);
+const examples = examplesOf(KEYS.map(key => $(key)));
 const NAMES = { food: '재료비', fee: '카드, 배달앱 수수료', staff: '직원 인건비', rent: '월세', etc: '그 밖' };
 const minus = n => (n < 0 ? `-${won(-n)}` : won(n));
 const show = x => `${(Math.round(x * 1000) / 10).toLocaleString('ko-KR')}%`;
 
-// 손님이 하나라도 적으면 예시를 섞지 않는다. 적지 않은 칸은 0 으로 센다
+// 손님이 매출을 적으면 예시를 섞지 않는다. 적지 않은 칸은 비우고 0 으로 센다
 function run() {
   keep();
   const read = Object.fromEntries(KEYS.map(key => [key, typed[key]()]));
   const days = typedDays();
   const own = read.sales.own;
+  const small = tooSmall(read.sales, $('sales-say'), 22e6);
+  examples(own || read.sales.bad, KEYS.map(key => read[key].own || read[key].bad));
   const amounts = Object.fromEntries(KEYS.map(key => [key, own && !read[key].own ? 0 : read[key].amount]));
-  $('out').hidden = days.bad || KEYS.some(key => read[key].bad);
+  $('out').hidden = small || days.bad || KEYS.some(key => read[key].bad);
   if ($('out').hidden) {
     return;
   }

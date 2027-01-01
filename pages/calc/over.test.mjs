@@ -59,6 +59,14 @@ describe('연장, 야간, 휴일수당 쪽', () => {
     expect([p.say('o-top'), p.say('why')]).toEqual(['96,300원', '4명까지인 가게는 더 얹지 않고 일한 시간만큼만 줍니다.']);
     expect(p.noise).toEqual([]);
   });
+  it('최저시급보다 적으면 알린다', () => {
+    const p = open();
+    p.write('wage', '9000');
+    expect([p.seen('out'), p.say('wage-say')]).toEqual([true, '2027년 최저시급 10,700원보다 적습니다.']);
+    p.write('wage', '10700');
+    p.write('days', '400');
+    expect([p.say('wage-say'), p.say('days-say')]).toEqual(['', '31까지만 적을 수 있습니다.']);
+  });
   it('월급과 쉬는 날', () => {
     const p = open();
     radio(p, 'way', 1);
