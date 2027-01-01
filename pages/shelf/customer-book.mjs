@@ -3,7 +3,7 @@
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림과 HERO 의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -82,6 +82,7 @@ const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에만 적습니다. 손님, 메뉴, 권은 목록에서 고르시면 됩니다. 다른 칸은 잠겨 있어서 수식이 지워지지 않습니다. 예시가 든 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '손님 20명, 권 판매 20줄, 방문 60줄까지만 적을 수 있습니다. 셈하는 방법과 나오는 표는 파는 파일과 같습니다. 지어낸 가게의 손님이 들어 있어서 바로 보실 수 있습니다.'],
   GETS,
+  moving(),
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했고, 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['이미 권을 쓰고 있는 손님은 어떻게 하나요?', '권 판매에 한 줄씩 적으시면 됩니다. 받은 돈은 0으로, 넣어 준 것은 지금 남은 금액이나 횟수로 적으면 거기서부터 이어집니다.'],
   ['남은 권이 있는데 같은 권을 또 사면요?', '남은 것을 합칩니다. 끝나는 날은 가장 늦은 날을 따릅니다. 따로 세고 싶으시면 권 이름을 다르게 적으세요.'],
