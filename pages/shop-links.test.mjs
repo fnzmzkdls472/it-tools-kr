@@ -2,8 +2,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { shopLinks, written } from '../scripts/shop-links.mjs';
-import { guidesFor, inSearch, shopGroups, shopPaid } from '../src/shop-links.ts';
-import { BUSINESS } from './config.mjs';
+import { guidesFor, inSearch, shopGroups, shopPaid, shopSold } from '../src/shop-links.ts';
+import { BUSINESS, ON_SALE } from './config.mjs';
 import { GUIDES } from './guides.mjs';
 import { guidePath, story } from './guide.mjs';
 
@@ -21,8 +21,8 @@ describe('옛 도구 쪽에서 새 쪽으로 가는 링크', () => {
   });
 
   it('같은 주소를 두 번 적지 않는다', () => {
-    const { groups, guides, paid } = shopLinks();
-    const paths = [...groups.flatMap(g => g.links), ...guides, ...paid.links].map(([path]) => path);
+    const { groups, guides, paid, sold } = shopLinks();
+    const paths = [...groups.flatMap(g => g.links), ...guides, ...paid.links, ...sold.links].map(([path]) => path);
     expect(new Set(paths).size).toBe(paths.length);
     expect(shopGroups).toHaveLength(4);
     expect(paths.every(path => /^\/[a-z0-9/-]+$/.test(path))).toBe(true);
@@ -32,6 +32,12 @@ describe('옛 도구 쪽에서 새 쪽으로 가는 링크', () => {
     expect(shopPaid.title).toContain('(유료)');
     expect(shopPaid.links.map(([path]) => path)).toEqual(BUSINESS ? ['/custom/phone', '/custom/sign', '/custom/excel'] : []);
     expect(shopGroups.flatMap(g => g.links).filter(([path]) => path.startsWith('/custom'))).toEqual([]);
+  });
+
+  it('파는 엑셀은 파는 것만, 유료라는 말과 값을 적어 따로 둔다', () => {
+    expect(shopSold.title).toContain('유료');
+    expect(shopSold.links.map(([path]) => path)).toEqual(ON_SALE.map(({ path }) => path));
+    expect(shopSold.links.every(([, name]) => /\d원\)$/.test(name))).toBe(true);
   });
 
   it('한 쪽에는 서로 다른 글 여섯을 보이고, 검색에 남는 쪽들만으로도 모든 글이 이어진다', () => {

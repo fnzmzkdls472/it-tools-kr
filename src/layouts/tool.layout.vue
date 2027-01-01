@@ -132,9 +132,13 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
     { href: '/guide/tuition-payment-certificate', text: '아이 학원비를 연말정산에 올릴 때 내는 교육비납입증명서' },
   ],
   '/percentage-calculator': [
+    { href: '/calc/margin', text: '마진율 계산기: 사 온 값에서 얼마를 받아야 하는지, 부가세와 수수료까지 빼고' },
     { href: '/calc/menu-cost', text: '메뉴 원가율과 받아야 할 판매가 계산하기' },
     { href: '/phone/shop-notice#price', text: '값을 5%, 10% 올리면 얼마인지 보고, 가격 변경 안내문까지 만들기' },
-    { href: '/phone/quote', text: '휴대폰에서 견적서와 거래명세서 만들기' },
+    { href: '/excel/margin-calculator', text: '상품마다 마진율과 남는 돈을 보는 무료 엑셀 받기' },
+    { href: '/calc/card-fee', text: '카드 수수료 계산기: 몇 %를 떼고 들어오는지' },
+    { href: '/calc/delivery-app-fee', text: '배달앱 수수료 계산기: 주문 한 건에서 남는 돈' },
+    { href: '/guide/labor-cost-ratio', text: '인건비는 매출의 몇 %가 맞는지' },
     { href: '/excel/quote', text: '견적서와 거래명세서를 함께 만드는 무료 엑셀 받기' },
   ],
   '/wifi-qrcode-generator': [
@@ -151,7 +155,8 @@ const nextLinks: Record<string, { href: string; text: string }[]> = {
   ],
 };
 const links = computed(() => nextLinks[route.path] ?? []);
-const TOP = 3; // 도구 위에는 셋까지만 둔다. 더 있으면 휴대폰에서 도구가 아래로 밀리니 나머지는 도구 아래에 둔다
+const TOP = 3; // 도구 위에는 셋까지만 둔다. 나머지는 도구 아래에 둔다
+// 휴대폰에서는 셋도 많아서 적는 칸이 첫 화면 밖으로 밀린다. 하나만 위에 두고 둘은 도구 아래에 보인다(.wide 와 .narrow)
 
 // 카카오톡 안에서는 파일이 받아지지 않는 일이 있어, 파일을 받는 도구에 다른 브라우저로 여는 줄을 둔다. 카카오톡에서만 보인다(index.html 이 표시해 둔다)
 const kakaoLink = computed(() => ['/image-to-pdf', '/qrcode-generator', '/wifi-qrcode-generator'].includes(route.path)
@@ -183,7 +188,7 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
           {{ toolDescription }}
         </div>
 
-        <a v-for="link in links.slice(0, TOP)" :key="link.href" class="excel-link" :href="link.href">{{ link.text }}</a>
+        <a v-for="(link, i) in links.slice(0, TOP)" :key="link.href" class="excel-link" :class="{ wide: i > 0 }" :href="link.href">{{ link.text }}</a>
         <a v-if="kakaoLink" class="excel-link kakao-link" :href="kakaoLink">카카오톡 안에서는 파일이 받아지지 않을 수 있습니다. 여기를 눌러 다른 브라우저로 여세요.</a>
       </div>
     </div>
@@ -192,8 +197,8 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
       <slot />
     </div>
 
-    <nav v-if="links.length > TOP" class="tool-more" aria-label="이어서 쓰는 것">
-      <a v-for="link in links.slice(TOP)" :key="link.href" class="excel-link" :href="link.href">{{ link.text }}</a>
+    <nav v-if="links.length > 1" class="tool-more" :class="{ narrow: links.length <= TOP }" aria-label="이어서 쓰는 것">
+      <a v-for="(link, i) in links.slice(1)" :key="link.href" class="excel-link" :class="{ narrow: i < TOP - 1 }" :href="link.href">{{ link.text }}</a>
     </nav>
   </BaseLayout>
 </template>
@@ -270,6 +275,24 @@ const toolDescription = computed<string>(() => t(`tools.${i18nKey.value}.descrip
     }
 
     .kakao-link {
+      display: none;
+    }
+  }
+}
+
+.narrow {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .narrow {
+    display: block;
+  }
+
+  .tool-layout .tool-header {
+    padding: 14px 0 22px;
+
+    .wide {
       display: none;
     }
   }

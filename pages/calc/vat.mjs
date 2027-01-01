@@ -1,4 +1,5 @@
 // 부가세 어림 쪽: 적는 칸과, 검색으로 온 사람이 읽을 글. 칸의 움직임은 vat.js, 셈과 기간은 vat-calc.js 에 있다
+import { profitNote, soldNote } from '../excel-tools.mjs';
 import { CALCS } from '../calcs.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { full, korean, weekday } from '../phone/core/day.js';
@@ -70,7 +71,7 @@ ${yes('no-credit', '카드 몫 1.3%를 못 빼는 가게예요')}
 </div>`;
 
 const calc = `<p class="tip" id="late" hidden>신고 기한인 ${full(due)}이 지났습니다. 아직 안 하셨으면 지금이라도 하세요. 늦으면 더 붙는 돈이 있어 이 금액보다 많이 냅니다. 이 계산기는 ${year}년에 판 것만 맞습니다.</p>
-<div class="calc vat">
+<div class="calc vat float">
 <p class="emptied" id="emptied" role="status" hidden><span>모두 지웠습니다.</span><button type="button" id="undo">되돌리기</button></p>
 <div class="ask">
 <fieldset class="kind"><legend>어느 쪽이세요?</legend><div><label><input type="radio" name="kind" id="general"><span>일반과세자</span></label><label><input type="radio" name="kind" id="simple"><span>간이과세자</span></label></div></fieldset>
@@ -139,7 +140,7 @@ ${money('g-asset-paper', '카드나 현금영수증으로 산 것', '바로 위�
 <div class="go"><button class="btn" id="send" type="button" hidden>글로 보내기</button><button class="btn" id="copy" type="button">글 복사하기</button></div>
 <p class="say" id="said" role="status"></p>
 <textarea class="letter" id="by-hand" rows="9" readonly hidden aria-label="결과 글"></textarea>
-<h2>다음에 할 일</h2>
+${profitNote()}<h2>다음에 할 일</h2>
 <ul class="ticks"><li id="file"><b>${korean(due)}(${weekday(due)})까지</b> 홈택스에서 직접 신고하고 내거나 세무사에게 맡기세요. 낼 돈이 없어도 신고는 합니다.</li><li>다음부터는 <a href="/excel/ledger">매출과 지출 장부(무료 엑셀)</a>에 적어 두세요. 여기에 적을 숫자를 저절로 더해 줍니다.</li></ul>
 </div>
 <div id="example">
@@ -150,7 +151,7 @@ ${money('g-asset-paper', '카드나 현금영수증으로 산 것', '바로 위�
 
 const text = `<h2 id="not">이 계산기가 안 맞는 분</h2>
 <ul class="ticks no">${notFor.map(([who, why]) => `<li><b>${who}</b><br>${keep(why)}</li>`).join('')}</ul>
-<h2>자주 묻는 것</h2>
+${soldNote(['statement'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}
 <p class="when">근거: 부가가치세법 <a href="https://www.law.go.kr/법령/부가가치세법/제37조">제37조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제42조">제42조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제46조">제46조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제63조">제63조</a>, <a href="https://www.law.go.kr/법령/부가가치세법/제69조">제69조</a>. 직접 전자신고할 때 빼는 5,000원은 조세특례제한법 <a href="https://www.law.go.kr/법령/조세특례제한법/제104조의8">제104조의8</a>과 시행령 <a href="https://www.law.go.kr/법령/조세특례제한법시행령/제104조의5">제104조의5</a>, 함께 내는 서류는 부가가치세법 시행령 <a href="https://www.law.go.kr/법령/부가가치세법시행령/제91조">제91조</a>와 시행규칙 <a href="https://www.law.go.kr/법령/부가가치세법시행규칙/제74조">제74조</a>. 2026년 12월 31일에 확인했습니다. 칸 번호는 부가가치세법 시행규칙 별지 제21호서식과 제44호서식(2026년 3월 20일 개정)을 보고 적었습니다.</p>`;
 
@@ -184,7 +185,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/${SIMPLE_GUIDE}">간이과세자 부가세 신고하는 법, 무실적까지</a><a href="/guide/${APP_GUIDE}">배달앱 매출 부가세 신고, 어느 칸에 적나</a><a href="/korean-vat-calculator">금액 하나에 든 부가세 계산기</a><a href="/excel/ledger">매출과 지출 장부 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/excel/simple-ledger">간편장부 엑셀 (무료)</a><a href="/guide/simple-ledger-rules">간편장부 대상자 기준</a><a href="/guide/${SIMPLE_GUIDE}">간이과세자 부가세 신고하는 법, 무실적까지</a><a href="/guide/${APP_GUIDE}">배달앱 매출 부가세 신고, 어느 칸에 적나</a><a href="/guide/vat-input-tax">매입세액 공제 되는 것과 안 되는 것</a><a href="/korean-vat-calculator">금액 하나에 든 부가세 계산기</a><a href="/excel/ledger">매출과 지출 장부 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}${more}${own}</style>\n</head>`);
 }

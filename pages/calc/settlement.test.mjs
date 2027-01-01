@@ -366,7 +366,7 @@ describe('쪽의 글', () => {
 
   it('계산이라는 말만 쓰고, 상담이 아니라고 적는다', () => {
     const d = doc();
-    d.querySelectorAll('script, style').forEach(x => x.remove());
+    d.querySelectorAll('script, style, .links').forEach(x => x.remove()); // 아래의 다른 도구 이름은 보지 않는다(가산세 계산기)
     const text = plain(d.body);
     expect(text).not.toMatch(/셈|유일|하나뿐|완벽|100%|틀림없|신고 대행|대신 신고|세무사는 못|과태료|가산세|불법/);
     expect(text).toContain('세무 상담이 아닙니다');
@@ -380,6 +380,6 @@ describe('쪽의 글', () => {
     const laws = [...d.querySelectorAll('a[href*="law.go.kr"]')].map(a => decodeURI(a.getAttribute('href')).split('/법령/')[1]);
     expect(laws.length).toBeGreaterThan(12);
     laws.forEach(x => expect(x).toMatch(/^(소득세법|소득세법시행령|조세특례제한법)\/제\d+조(의\d+)?$/));
-    expect([...d.querySelectorAll('.links a')].map(a => a.getAttribute('href'))).toEqual(['/phone/payroll', ...(SHELF ? [SHELF.path] : []), '/guide/withholding-tax-return', '/guide/monthly-wage-statement', ...CALCS.map(c => c.path).filter(x => x !== '/calc/year-end-settlement'), '/tools']);
+    expect([...d.querySelectorAll('.links a')].map(a => a.getAttribute('href'))).toEqual(['/phone/payroll', ...(SHELF ? [SHELF.path] : []), '/guide/withholding-tax-return', '/guide/monthly-wage-statement', '/guide/year-end-settlement-for-shops', '/guide/insurance-when-staff-leaves', ...CALCS.map(c => c.path).filter(x => x !== '/calc/year-end-settlement'), '/tools']);
   });
 });

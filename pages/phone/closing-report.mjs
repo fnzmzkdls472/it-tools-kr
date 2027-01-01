@@ -1,4 +1,5 @@
 // 마감 정산표 쪽: 검색으로 온 사람이 읽을 글과, 도구가 들어갈 자리
+import { MENUS } from '../excel-tools.mjs';
 import { BUSINESS } from '../config.mjs';
 import { able, asked, beside, formPage, onePhone, order } from './page.mjs';
 
@@ -56,7 +57,7 @@ export function closingReport(made) {
       order(steps),
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-balance-the-till', '시재 점검표 빈 양식과 시재가 안 맞을 때 볼 것'], ['/excel/daily-sales', '컴퓨터에서 쓰는 일일 매출 마감표 엑셀'], ['/phone/checklist#close', '문 닫을 때 할 일은 마감 체크리스트'], ['/phone/staff-schedule', '알바 근무표'], ['/phone/shop-notice', '휴무 안내문과 영업시간 안내문'], ['/phone/claim-ticket', '세탁소와 수리점의 접수증'], ['/phone/expense-report', '영수증을 모으는 지출결의서'], ['/excel/ledger', '매출 매입 장부 엑셀'], ['/calc/menu-cost', '메뉴마다 원가율과 남는 돈 계산하기'], ['/calc/vat', '이번에 낼 부가세 어림하기'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것']]),
+      beside([...MENUS, ['/guide/how-to-balance-the-till', '시재 점검표 빈 양식과 시재가 안 맞을 때 볼 것'], ['/excel/daily-sales', '컴퓨터에서 쓰는 일일 매출 마감표 엑셀'], ['/phone/checklist#close', '문 닫을 때 할 일은 마감 체크리스트'], ['/phone/staff-schedule', '알바 근무표'], ['/phone/shop-notice', '휴무 안내문과 영업시간 안내문'], ['/phone/claim-ticket', '세탁소와 수리점의 접수증'], ['/phone/expense-report', '영수증을 모으는 지출결의서'], ['/excel/ledger', '매출 매입 장부 엑셀'], ['/calc/menu-cost', '메뉴마다 원가율과 남는 돈 계산하기'], ['/calc/vat', '이번에 낼 부가세 어림하기'], ['/guide/january-2027-changes', '2027년 1월에 작은 가게가 바꿀 것']]),
     ],
   }, made);
 }

@@ -31,12 +31,12 @@ export const OWN = BUSINESS ? `쓰던 종이 양식을 사진으로 보내 주�
 export const OWN_SIGN = BUSINESS ? `쓰던 동의서나 회원가입서를 사진으로 보내 주시면, 휴대폰이나 태블릿에서 적고 서명받게 만들어 드립니다. ${deal}` : '';
 
 // 글자를 크게 키워 메뉴가 세 줄이 되면 화면을 많이 가리므로, 그때는 따라다니지 않게 한다(머리 바로 뒤의 짧은 코드).
-// 좁은 화면에서도 한 줄에 들어가야 한다. 넷이 되면 계산기는 넓은 화면에만 둔다
+// 좁은 화면에서도 한 줄에 들어가야 한다. 넷이 되면 마지막 것(맞춤 제작)은 넓은 화면에만 둔다. 좁은 화면에서도 아래 메뉴와 첫 화면에서 이어진다
 const NAV = [
   ...(PHONES.length ? [['/#phone', '휴대폰 서류', 'phone']] : []),
   ['/#files', PHONES.length ? '엑셀' : '무료 엑셀', 'files'],
-  ...(BUSINESS ? [['/custom', '맞춤 제작', 'custom']] : []),
   ['/#calc', '계산기', 'calc'],
+  ...(BUSINESS ? [['/custom', '맞춤 제작', 'custom']] : []),
 ];
 
 // 스레드나 카카오톡 같은 앱 안에서는 파일 단추가 듣지 않는다. 파일을 받는 쪽마다 저절로 들어가, 휴대폰의 브라우저로 내보낸다
@@ -127,6 +127,11 @@ ${seller}</body>
 </html>
 `;
 }
+
+// 안내 글의 목록. 앞의 여덟 개만 펴 두고 나머지는 접는다
+const OPEN = 8;
+const rowsOf = list => `<div class="links">${list.map(g => `<a href="/guide/${g.slug}">${esc(g.h1)}</a>`).join('')}</div>`;
+export const guideLinks = list => rowsOf(list.slice(0, OPEN)) + (list.length > OPEN ? `<details class="fold"><summary>나머지 ${list.length - OPEN}개 보기</summary>${rowsOf(list.slice(OPEN))}</details>` : '');
 
 export function faq(items) {
   return `<div class="faq">${items.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join('')}</div>`;

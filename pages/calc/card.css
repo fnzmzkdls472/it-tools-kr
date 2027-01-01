@@ -1,0 +1,6 @@
+/* 카드 수수료 쪽에만 쓰는 모양. 나머지는 calc.css 에 있다 */
+@import "./calc.css";
+@import "./yes.css";
+.tool .calc .few dd{white-space:nowrap}
+.tool .calc .tiers>div{display:grid;grid-template-columns:1fr 1fr}
+.tool .calc .tiers label:last-child{grid-column:1/-1}

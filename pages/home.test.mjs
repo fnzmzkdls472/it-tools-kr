@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
+import { CALCS } from './calcs.mjs';
+import { BUSINESS, ON_SALE } from './config.mjs';
 import { FILES } from './files.mjs';
+import { guide } from './guide.mjs';
 import { GUIDES } from './guides.mjs';
 import { home } from './home.mjs';
 import { PHONES } from './phones.mjs';
@@ -27,5 +30,31 @@ describe('첫 화면', () => {
     expect(hrefs('#files .row')).toEqual(FILES.map(f => f.path));
     expect(hrefs('#guide a')).toEqual(GUIDES.map(g => `/guide/${g.slug}`));
     expect(document.querySelector('#guide summary').textContent).toBe(`나머지 ${GUIDES.length - 8}개 보기`);
+  });
+
+  it('파는 엑셀은 모두 값과 함께 나온다', () => {
+    expect(hrefs('#sell a')).toEqual(ON_SALE.map(item => item.path));
+    expect([...document.querySelectorAll('#sell strong')].map(x => x.textContent)).toEqual(ON_SALE.map(item => `${item.price.toLocaleString('ko-KR')}원`));
+  });
+
+  it('좁은 화면의 머리 메뉴에는 계산기가 남고, 바로 가기는 모두 있는 쪽이다', () => {
+    const menu = hrefs('.top nav a');
+    expect(menu.at(BUSINESS ? -2 : -1)).toBe('/#calc'); // 넷이면 마지막 것이 좁은 화면에서 빠진다(style.css)
+    const all = [...PHONES, ...FILES, ...CALCS].map(f => f.path).concat(GUIDES.map(g => `/guide/${g.slug}`));
+    expect(hrefs('.quick a').filter(to => !all.includes(to))).toEqual([]);
+    expect(hrefs('#calc .links a').slice(0, CALCS.length)).toEqual(CALCS.map(f => f.path));
+  });
+});
+
+describe('긴 안내 글', () => {
+  it('차례의 줄마다 가는 곳이 하나씩 있고, 앞의 도구 단추는 있는 쪽으로 간다', () => {
+    const all = [...PHONES, ...FILES, ...CALCS].map(f => f.path);
+    for (const g of GUIDES) {
+      const d = new JSDOM(guide(g)).window.document;
+      const to = [...d.querySelectorAll('.parts a')].map(a => a.getAttribute('href').slice(1));
+      expect(to.length > 0).toBe(g.blocks.length >= 6);
+      expect(to.filter(id => d.querySelectorAll(`[id="${id}"]`).length !== 1)).toEqual([]);
+      expect(!g.early || all.includes(g.early[0])).toBe(true);
+    }
   });
 });

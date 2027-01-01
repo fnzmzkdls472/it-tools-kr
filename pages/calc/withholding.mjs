@@ -1,4 +1,5 @@
 // 원천징수 계산 쪽: 계산하는 칸과, 검색으로 온 사람이 읽을 글. 칸의 움직임은 withholding.js 에 있다
+import { soldNote } from '../excel-tools.mjs';
 import { CALCS } from '../calcs.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
@@ -11,8 +12,8 @@ const keep = html => html.replace(/[\d.]+%[가-힣]+|\d+월 \d+일[가-힣]*|[\d
 
 // 규칙의 근거는 법 조문이다: 소득세법 제127조부터 제129조, 제144조의5, 제156조, 제164조의3, 같은 법 시행령 제149조의3과 제184조
 const notFor = [
-  ['직원처럼 일하는 분', '정한 시간에 나와 사장님이 시키는 대로 일하면, 계약서에 프리랜서라고 적고 3.3%를 떼어도 직원으로 볼 수 있습니다. 그러면 4대 보험료와 수당을 나중에 한꺼번에 내야 할 수 있습니다. 헷갈리면 고용노동부(국번 없이 1350)에 물어보세요.'],
-  ['직원 월급과 일용직 일당', '계산이 다릅니다. 시급으로 일하는 직원은 <a href="/calc/part-time-pay">알바 급여 계산기</a>를, 월급이거나 여러 분이면 <a href="/phone/payroll">휴대폰 급여대장</a>을 쓰세요.'],
+  ['직원처럼 일하는 분', '정한 시간에 나와 사장님이 시키는 대로 일하면, 계약서에 프리랜서라고 적고 3.3%를 떼어도 직원으로 볼 수 있습니다. 그러면 4대 보험료와 수당을 나중에 한꺼번에 내야 할 수 있습니다. 맞는 일과 틀린 일은 <a href="/guide/part-time-freelancer-tax">알바를 3.3%로 하면</a>에 나누어 두었습니다. 헷갈리면 고용노동부(국번 없이 1350)에 물어보세요.'],
+  ['직원 월급과 일용직 일당', '계산이 다릅니다. 하루만 부른 분은 <a href="/calc/daily-wage">일용직 일당 계산기</a>를 쓰세요. 시급으로 일하는 직원은 <a href="/calc/part-time-pay">알바 급여 계산기</a>를, 월급이거나 여러 분이면 <a href="/phone/payroll">휴대폰 급여대장</a>을 쓰세요.'],
   ['세금계산서를 받는 거래', '부가세 10%가 붙은 세금계산서를 받으면 떼지 않습니다. 부가세가 없는 계산서를 주는 강사나 프리랜서에게는 사업자등록이 있어도 뗍니다.'],
   ['세금계산서를 줄 수 없는 간이과세자', '부가세가 붙는 일을 해 준 것이면 떼지 않습니다. 어느 쪽인지 헷갈리면 126에 물어보세요.'],
   ['해외에 사는 분', '한국에서 일하면 보통 22%를 떼고, 해외에서만 일하면 떼지 않는 때가 많습니다. 보내기 전에 126에 물어보세요.'],
@@ -75,7 +76,7 @@ const text = `<h2 id="not">이 계산기를 쓰면 안 되는 때</h2>
 <p>${keep('보험 모집, 방문판매, 음료품 배달 판매는 3.3%로 남습니다. 의료보건 일도 정부가 정하는 범위에서 3.3%로 남습니다. 해당할 것 같으면 126에 물어보세요. 음식 배달은 여기에 들지 않습니다.')}</p>
 <p>보험 모집, 방문판매, 음료품 배달은 지난해에 한 일의 돈을 해가 바뀐 뒤에 주어도 간이지급명세서를 1월 말일까지 냅니다.</p>
 <p class="when">${keep('근거: <a href="https://www.law.go.kr/법령/소득세법/제129조">소득세법 제129조</a>와 부칙 제16조(2026년 12월 22일 공포). 2026년 안에 눌러 보면 바뀌기 전 글(100분의 3)이 나올 수 있습니다.')}</p>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}`;
 
 export async function page() {
@@ -108,7 +109,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links">${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 신고, 직접 할 때 적는 것</a><a href="/guide/monthly-wage-statement">간이지급명세서 내는 날과 적는 법</a><a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/numbers">신고하기 전에 주민등록번호 한꺼번에 검사하기</a><a href="/excel/ledger">준 돈을 적어 두는 장부 (무료 엑셀)</a><a href="/korean-vat-calculator">부가세 계산기</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links">${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/excel/freelancer-payslip">프리랜서 급여명세서 엑셀 (무료)</a><a href="/excel/simple-ledger">간편장부 엑셀 (무료)</a><a href="/guide/simple-ledger-rules">간편장부 대상자 기준</a><a href="/guide/withholding-tax-return">원천세 신고, 직접 할 때 적는 것</a><a href="/guide/monthly-wage-statement">간이지급명세서 내는 날과 적는 법</a><a href="/guide/january-2027-changes">2027년 1월에 작은 가게가 바꿀 것</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/numbers">신고하기 전에 주민등록번호 한꺼번에 검사하기</a><a href="/excel/ledger">준 돈을 적어 두는 장부 (무료 엑셀)</a><a href="/korean-vat-calculator">부가세 계산기</a><a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }

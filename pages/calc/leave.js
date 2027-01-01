@@ -1,6 +1,6 @@
 // 연차 계산 쪽의 움직임. 적은 것은 어디에도 저장하거나 보내지 않는다
 import { date, full, korean, moveDay, parts } from '../phone/core/day.js';
-import { $, countField, dayField, decimal, emptyDay, keepWords, letterButtons, moneyField, openFilled, won } from './shared.js';
+import { $, countField, dayField, decimal, emptyDay, keepWords, letterButtons, moneyField, openFilled, tooSmall, won } from './shared.js';
 import { FULL, LIMIT, after, leave, monthHours, pay, pools, push, total, yearly } from './leave-calc.js';
 
 const FILE = 'https://too-liz.com/calc/annual-leave';
@@ -70,6 +70,7 @@ function run() {
   const own = { day: hours.day(), week: hours.week() };
   const used = spent();
   const wage = { month: wages.month(), hour: wages.hour() };
+  wage.month.bad ||= tooSmall(wage.month, $('month-say'), 2500000);
   // 한 칸만 적었으면 하루는 8시간, 한 주는 닷새로 본다
   const time = { day: own.day.n || FULL.day, week: own.week.n || (own.day.n ? own.day.n * 5 : FULL.week) };
   const who = { hire: from, fiscal, hours: time };

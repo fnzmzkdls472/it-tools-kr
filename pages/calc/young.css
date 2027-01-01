@@ -1,0 +1,6 @@
+/* 중소기업 취업자 감면 계산 쪽에만 쓰는 모양. 나머지는 calc.css 에 있다 */
+@import "./calc.css";
+.tool .cell select{width:100%;min-height:52px;padding:6px 12px;border:0;border-radius:0;background:var(--yellow);box-shadow:inset 0 0 0 1px var(--gold);color:inherit;font:inherit;font-size:18px;font-weight:700;text-overflow:ellipsis}
+.tool .few dt{line-height:1.4}
+.tool #why p+p{margin-top:8px}
+.zones td{line-height:1.7}

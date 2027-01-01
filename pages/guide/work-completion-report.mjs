@@ -78,5 +78,6 @@ export default {
   ],
   next: { href: '/phone/work-report', text: '휴대폰에서 작업확인서 만들기' },
   phone: null,
+  site: true,
   law: false,
 };

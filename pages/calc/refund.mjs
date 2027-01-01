@@ -2,6 +2,7 @@
 // 읽고 쓴 것(2026년 12월): 방문판매 등에 관한 법률 제2조 제10호, 제30·31·32·52조, 시행규칙 제22조, 공정거래위원회 고시 제2019-9호, 체육시설의 설치·이용에 관한 법률 시행령 제21조의3,
 // 여신전문금융업법 제19조 ④, 전자상거래법 제17조. 별표 3의2 와 고시의 별표는 원문이 열리지 않아 생활법령정보와 소비자24, 한국소비자원의 글을 검색으로 읽었다
 import { CALCS } from '../calcs.mjs';
+import { customerNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { count, day, money } from './parts.mjs';
@@ -37,7 +38,7 @@ const questions = [
 
 const months = `<div class="months" role="group" aria-label="몇 개월짜리인지">${[1, 3, 6, 12].map(n => `<button type="button" data-months="${n}" aria-pressed="false">${n}개월</button>`).join('')}</div>`;
 
-const calc = `<div class="calc vat">
+const calc = `<div class="calc vat float">
 <div class="ask">
 <fieldset class="kind"><legend>어떤 회원권인가요?</legend><div><label><input type="radio" name="kind" id="days"><span>기간제</span></label><label><input type="radio" name="kind" id="times"><span>횟수제</span></label></div></fieldset>
 <p class="help" id="kind-help">헬스장, 태권도장처럼 언제까지 쓰는 것은 기간제, PT나 필라테스처럼 몇 번 쓰는 것은 횟수제입니다.</p>
@@ -128,8 +129,8 @@ ${text}
 </div></div></section>
 
 <section class="sec"><div class="wrap">
-<h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/membership-contract-forms">회원가입서와 PT 계약서 양식</a><a href="/guide/price-notice-for-gyms">가게 안에 붙일 가격표시제 양식</a><a href="/calc/academy-refund">학원비 환불금 계산기</a><a href="/phone/consent-form">동의서 만들고 서명받기</a><a href="/guide/closing-notice-for-shops">휴무 안내문 양식과 문구</a>${CALCS.filter(c => ![PATH, '/calc/academy-refund'].includes(c.path)).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+${customerNote()}<h2>함께 쓰는 도구</h2>
+<div class="links"><a href="/excel/member-list">회원관리 엑셀 (무료)</a><a href="/excel/customer-list">고객관리 엑셀 (무료)</a><a href="/guide/membership-contract-forms">회원가입서와 PT 계약서 양식</a><a href="/guide/price-notice-for-gyms">가게 안에 붙일 가격표시제 양식</a><a href="/calc/academy-refund">학원비 환불금 계산기</a><a href="/phone/consent-form">동의서 만들고 서명받기</a><a href="/guide/closing-notice-for-shops">휴무 안내문 양식과 문구</a>${CALCS.filter(c => ![PATH, '/calc/academy-refund'].includes(c.path)).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}${more}${own}</style>\n</head>`);
 }

@@ -3,7 +3,7 @@
 // 고용노동부와 국세청의 답변은 검색으로 읽었다. 글에 나오는 금액은 여기서 계산하고 severance.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
 import { SHELF } from '../config.mjs';
-import { SOLD } from '../excel-tools.mjs';
+import { SOLD, soldNote } from '../excel-tools.mjs';
 import { full } from '../phone/core/day.js';
 import { crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
@@ -27,7 +27,7 @@ const notFor = [
 ];
 
 const questions = [
-  ['알바도 퇴직금이 있나요?', `있습니다. 한 주에 15시간 이상 일하기로 하고 1년을 채웠으면 직원과 같습니다(${quit(4)}). 짧게 일하면 하루치가 그만큼 작아집니다.`],
+  ['알바도 퇴직금이 있나요?', `있습니다. 한 주에 15시간 이상 일하기로 하고 1년을 채웠으면 직원과 같습니다(${quit(4)}). 짧게 일하면 하루치가 그만큼 작아집니다. 1년을 나눠 계약한 때와 시간별 금액은 <a href="/guide/part-time-severance">알바 퇴직금 조건</a>에 있습니다.`],
   ['직원이 5명이 안 되는 가게도 주나요?', `줍니다. 직원이 한 명이어도 같습니다. 5명이 안 되는 가게는 2010년 12월 1일부터이고, 2012년까지의 몫은 절반, 2013년부터는 모두입니다(${law('근로자퇴직급여보장법', '퇴직급여법 부칙 제8조')}). 2012년이나 그보다 먼저 나온 분을 고르면 묻는 칸이 하나 더 나옵니다.`],
   ['1년에서 며칠 모자라면 없나요?', `법으로는 없습니다. 4월 1일에 처음 나왔으면 다음 해 3월 31일까지 일해야 1년입니다. 3월 31일까지 일하고 그만두면 퇴직금이 있습니다(${answer('202502170249596320337', '노동부 답변')}).`],
   ['계약서를 해마다 새로 썼는데요?', `쉬지 않고 이어서 일했으면 모두 더합니다. 처음 나온 날을 그대로 고르세요(${answer('202401101402526091000', '노동부 답변')}). 수습으로 일한 기간도 들어갑니다(${easy('cciNo=1&amp;cnpClsNo=2', '생활법령정보')}).`],
@@ -40,7 +40,7 @@ const questions = [
   ['헷갈리면 어디에 물어보나요?', '퇴직금은 고용노동부(국번 없이 1350), 세금은 국세상담센터(국번 없이 126)에 물어보세요. 고용노동부에도 <a href="https://www.moel.go.kr/retirementpayCal.do">퇴직금 계산기</a>가 있습니다.'],
 ];
 
-const calc = `<div class="calc vat">
+const calc = `<div class="calc vat float">
 <div class="ask">
 ${day('first', '처음 나온 날', '수습으로 일한 날부터 셉니다.', '', '1950-01-01')}
 ${day('last', '마지막으로 일한 날', '고르지 않으면 오늘입니다.')}
@@ -120,7 +120,7 @@ ${table(['한 주 시간', '하루치', '1년 일하면', '2년 일하면'], wor
 <h2 id="book">급여대장에 적어 두었으면</h2>
 <p><a href="/phone/payroll">휴대폰 급여대장</a>에 적은 직원은 마지막 날만 고르세요. 마지막 석 달의 급여가 저절로 들어가 퇴직금이 나옵니다. 보냈다고 적으면 원천세 신고에 적을 숫자에도 들어가고, 마지막 급여와 4대보험 상실 신고를 언제까지 하는지도 함께 보입니다. 마지막 급여를 줄 때 하는 연말정산도 계산해서, 돌려줄 세금을 급여에 넣을 수 있습니다.${SHELF ? ' 두 명까지 무료입니다.' : ''}</p>
 <p class="go"><a class="btn line" href="/phone/payroll">휴대폰 급여대장 열기</a></p>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}`;
 
 export async function page() {
@@ -153,7 +153,7 @@ ${tables(text)}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 줄 것</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/insurance-when-staff-leaves">4대보험 상실신고와 이직확인서</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 줄 것</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }

@@ -33,7 +33,7 @@ const questions = [
   ['3.3%만 떼고 주면 안 되나요?', '3.3%는 직원이 아니라 프리랜서에게 돈을 줄 때 떼는 세금이고, 2027년 1월 1일에 보내는 돈부터는 2.2%입니다. 정한 시간에 나와서 시키는 일을 하면 계약서에 프리랜서라고 적었어도 직원으로 볼 수 있습니다. <a href="/guide/part-time-monthly-pay#free">알바에게 3.3%만 떼면 안 되는 까닭</a>을 먼저 읽어 보세요.'],
   ['공단 고지서와 금액이 달라요', '고지서에 나온 금액이 맞습니다. 공단은 신고한 급여로 계산하고, 나이나 들어온 날에 따라 빠지는 보험도 있습니다. \'가게와 일하는 분에 맞추기\'를 펴서 공단에 신고한 한 달 급여를 적으면 더 가깝게 나옵니다.'],
   ['직원이 5명이 안 되는데 밤이나 휴일에 일하면 더 주나요?', '법으로는 더 얹지 않아도 됩니다. 일한 시간만큼 시급대로 줍니다. 5월 1일 노동절은 5명이 안 되어도 유급으로 쉬는 날입니다. <a href="/guide/under-five-employees">5명이 안 되는 가게가 지킬 것</a>에 모아 두었습니다.'],
-  ['수습 기간에는 시급을 90%만 줘도 되나요?', `1년 이상 일하기로 계약한 분만, 처음 3개월까지입니다. ${YEAR}년이면 한 시간에 9,630원입니다. 주방 보조나 청소처럼 고용노동부가 정한 단순노무는 처음부터 ${won(WAGE)} 이상을 줍니다(${law('최저임금법/제5조', '최저임금법 제5조')}).`],
+  ['수습 기간에는 시급을 90%만 줘도 되나요?', `1년 이상 일하기로 계약한 분만, 처음 3개월까지입니다. ${YEAR}년이면 한 시간에 9,630원입니다. 주방 보조나 청소처럼 고용노동부가 정한 단순노무는 처음부터 ${won(WAGE)} 이상을 줍니다(${law('최저임금법/제5조', '최저임금법 제5조')}). 하는 일마다 되는지는 <a href="/guide/probation-pay">수습 급여 90%</a>에 있습니다.`],
   ['여기에 적은 내용이 이 사이트로 넘어오나요?', '아니요. 계산도 명세서도 지금 쓰는 휴대폰이나 컴퓨터 안에서만 만듭니다. 적은 것은 이 창에만 남아 있어서, 창을 닫으면 사라집니다. 급여대장에 넣은 것은 그 휴대폰이나 컴퓨터의 브라우저에 남습니다.'],
   ['헷갈리면 어디에 물어보나요?', '여기 나온 금액은 어림이고 노무 상담이나 세무 상담이 아닙니다. 급여와 수당은 고용노동부(국번 없이 1350), 세금은 국세상담센터(국번 없이 126)에 물어보세요.'],
 ];
@@ -114,7 +114,8 @@ const mine = `<div id="made">
 <p class="wait">이분을 휴대폰 급여대장에 넣으면 다음 달에는 다르게 일한 날만 고치면 됩니다. 이체할 돈도 함께 나옵니다.</p>
 <div class="go"><a class="btn" id="to-book" href="/phone/payroll#calc">급여대장에 넣기</a><button class="btn line" id="anew" type="button">다른 분 계산하기</button></div>
 <p class="note">다른 분을 계산하면 달력에 고친 것과 이름을 비웁니다. 시급과 요일, 가게 이름은 그대로 둡니다.</p>
-</div>`;
+</div>
+${SHELF ? `<p class="tip">직원이 여럿이면 출근과 퇴근만 적어 20명까지 급여대장과 명세서가 나오는 <a href="${SHELF.path}">${SHELF.name}</a>(${won(SHELF.price)})도 있습니다. 맛보기 파일은 무료입니다.</p>` : ''}`;
 
 const rules = [
   ['일한 몫', '그달 달력에서 나오는 요일을 세어 시간과 시급을 곱합니다. 고친 날은 고친 시간으로 셉니다.'],
@@ -127,7 +128,7 @@ const rules = [
 const limits = [
   ['주마다 시간이 다른 분', '날짜마다 시간을 고치면 일한 몫은 맞게 나옵니다. 주휴수당은 위에서 고른 한 주 시간으로 보므로, 넉 주를 더해 60시간 이상인지 <a href="/guide/weekly-holiday-pay#shift">따로 세어 보고</a> 주휴 칸을 눌러 고치세요.'],
   ['월급이나 일당으로 정한 분', '시급으로 주는 분만 계산합니다. 월급은 <a href="/phone/payroll">휴대폰 급여대장</a>에서 계산합니다.'],
-  ['하루나 며칠만 쓰는 일용직', '세금을 떼는 방법이 다릅니다. 하루 15만 원까지는 소득세가 없고 고용보험료만 뗍니다. <a href="/guide/part-time-monthly-pay#day">하루만 쓰는 알바</a>'],
+  ['하루나 며칠만 쓰는 일용직', '세금을 떼는 방법이 다릅니다. 하루 15만 원까지는 소득세가 없고 고용보험료만 뗍니다. <a href="/calc/daily-wage">일용직 일당 계산기</a>'],
   ['산재보험료와 퇴직금', '산재보험료는 사장님이 내고 업종마다 달라서 넣지 않았습니다. 1년 이상 일하고 그만두면 <a href="/calc/severance-pay">퇴직금 계산기</a>에서 따로 계산하세요.'],
   ['연말정산', '달마다 떼는 소득세는 어림한 금액이라 그만두는 달이나 다음 해 2월에 다시 계산합니다. 얼마를 돌려줄지는 <a href="/calc/year-end-settlement">중도퇴사 연말정산 계산기</a>에서 나옵니다.'],
 ];
@@ -189,7 +190,7 @@ ${tables(text)}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a><a href="/guide/weekly-holiday-pay">주휴수당 시간별 표</a><a href="/guide/part-time-monthly-pay">알바 월급과 4대보험 표</a><a href="/guide/withholding-tax-return">뗀 세금 신고하는 법</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 지킬 것</a><a href="/guide/holiday-pay-seollal">설날에 일한 수당</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/work-hours">출퇴근 기록에서 일한 시간 세기</a><a href="/excel/payslips">급여대장으로 명세서 한꺼번에 만들기</a><a href="/excel/payroll">급여대장 (무료 엑셀)</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a><a href="/guide/weekly-holiday-pay">주휴수당 시간별 표</a><a href="/guide/part-time-monthly-pay">알바 월급과 4대보험 표</a><a href="/guide/withholding-tax-return">뗀 세금 신고하는 법</a><a href="/guide/under-five-employees">5명이 안 되는 가게가 지킬 것</a><a href="/guide/no-contract-fine">근로계약서를 안 썼을 때</a><a href="/guide/temporary-closing-pay">손님이 없어 쉬게 할 때 휴업수당</a><a href="/guide/holiday-pay-seollal">설날에 일한 수당</a><a href="/phone/staff-schedule">알바 근무표 만들기</a><a href="/excel/work-hours">출퇴근 기록에서 일한 시간 세기</a><a href="/excel/payslips">급여대장으로 명세서 한꺼번에 만들기</a><a href="/excel/payslip-form">급여명세서 (무료 엑셀)</a><a href="/excel/payroll">급여대장 (무료 엑셀)</a><a href="/guide/part-time-no-insurance">알바 4대보험 안 들면</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/korean-salary-calculator">연봉 실수령액 계산기</a><a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }

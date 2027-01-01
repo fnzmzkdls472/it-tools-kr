@@ -32,7 +32,7 @@ const questions = [
   ['여기에 적은 내용이 이 사이트로 넘어오나요?', '아니요. 계산도 글도 지금 쓰는 휴대폰이나 컴퓨터 안에서만 만들고, 저장하지 않습니다. 화면을 닫으면 사라집니다.'],
 ];
 
-const calc = `<div class="calc vat">
+const calc = `<div class="calc vat float">
 <div class="ask">
 ${money('fee', '한 달 교습비', '재료비, 차량비처럼 함께 낸 돈도 더하세요.', '240,000')}
 ${count('all', '그만두는 달의 수업', '번', '한 달에 모두 몇 번인지 적으세요. 수업마다 길이가 다르면 시간으로 적으세요.', '12')}
@@ -116,7 +116,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/guide/enrollment-forms-for-academies">학원 수강신청서와 태권도 입관원서 양식</a><a href="/guide/tuition-payment-certificate">연말정산에 내는 교육비납입증명서</a><a href="/guide/price-change-notice-for-shops#academy">교습비 변경 안내 양식과 문구</a><a href="/calc/refund">회원권 환불금 계산기</a><a href="/guide/photo-and-privacy-consent-forms">초상권 동의서와 개인정보 동의서 양식</a><a href="/phone/consent-form">동의서 만들고 서명받기</a>${CALCS.filter(c => ![PATH, '/calc/refund'].includes(c.path)).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/excel/member-list">회원관리 엑셀 (무료)</a><a href="/guide/enrollment-forms-for-academies">학원 수강신청서와 태권도 입관원서 양식</a><a href="/guide/tuition-payment-certificate">연말정산에 내는 교육비납입증명서</a><a href="/guide/business-status-report">학원이 2월에 하는 사업장 현황신고</a><a href="/guide/price-change-notice-for-shops#academy">교습비 변경 안내 양식과 문구</a><a href="/calc/refund">회원권 환불금 계산기</a><a href="/guide/photo-and-privacy-consent-forms">초상권 동의서와 개인정보 동의서 양식</a><a href="/phone/consent-form">동의서 만들고 서명받기</a>${CALCS.filter(c => ![PATH, '/calc/refund'].includes(c.path)).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}${more}${own}</style>\n</head>`);
 }

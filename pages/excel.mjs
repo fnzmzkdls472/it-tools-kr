@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { FILES } from './files.mjs';
+import { KNOW } from './files-know.mjs';
 import { PHONES } from './phones.mjs';
 import { GUIDES } from './guides.mjs';
 import { PAPERS, putName } from './papers.mjs';
 import { BUSINESS } from './config.mjs';
-import { fixTools, menuNote, soldNote } from './excel-tools.mjs';
-import { asset, crumbLd, esc, faq, faqLd, mailto, shell } from './lib.mjs';
+import { fixTools, menuNote, siteNote, soldNote } from './excel-tools.mjs';
+import { asset, crumbLd, esc, faq, faqLd, mailto, shell, tables } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
 const size = file => `${Math.max(1, Math.round(readFileSync(new URL(`./assets/files/${file}`, import.meta.url)).length / 1024)).toLocaleString('ko-KR')}KB`;
@@ -51,7 +52,7 @@ ${phone ? `<p class="tip on-phone">휴대폰만 쓰시면 엑셀 없이 <a href=
 <div class="send"><button class="btn line" type="button" data-share>이 화면을 컴퓨터로 보내기</button>
 <p style="margin-top:10px">카카오톡에서 나에게 보내면 컴퓨터에서 열어 받을 수 있습니다. 휴대폰에서 파일이 받아지지 않을 때도 이렇게 하세요.</p></div>
 </div>
-${f.also ? `<p class="tip">${f.also}</p>\n` : ''}${soldNote([f.key])}${['daily', 'stock'].includes(f.key) ? menuNote() : ''}${f.papers ? `<div class="papers"><p>손으로 적어 쓰려면 빈 양식을 인쇄하세요.</p><ul>${f.papers.map(k => `<li><a href="${asset(`files/${PAPERS[k].file}`)}">${esc(PAPERS[k].name)} (PDF)</a>${putName(k) && ` <a href="/forms#${k}">${putName(k)}</a>`}</li>`).join('')}</ul></div>` : ''}
+${f.also ? `<p class="tip">${f.also}</p>\n` : ''}${soldNote([f.key])}${['daily', 'stock', 'recipe'].includes(f.key) ? menuNote() : ''}${f.key === 'quote' ? siteNote() : ''}${f.papers ? `<div class="papers"><p>손으로 적어 쓰려면 빈 양식을 인쇄하세요.</p><ul>${f.papers.map(k => `<li><a href="${asset(`files/${PAPERS[k].file}`)}">${esc(PAPERS[k].name)} (PDF)</a>${putName(k) && ` <a href="/forms#${k}">${putName(k)}</a>`}</li>`).join('')}</ul></div>` : ''}
 </div>
 </div>
 
@@ -60,7 +61,12 @@ ${f.also ? `<p class="tip">${f.also}</p>\n` : ''}${soldNote([f.key])}${['daily',
 <p>예시가 든 파일의 화면입니다. ${f.made || '이름과 금액은'} 지어낸 것입니다. 그림을 누르면 따로 열립니다. 거기서 확대해서 보세요.</p>
 <div class="pics">${f.pics.map(picture).join('')}</div>
 </div></section>
-
+${KNOW[f.key] ? `
+<section class="sec" id="know"><div class="wrap">
+<h2>${esc(KNOW[f.key].h)}</h2>
+<div class="text" style="padding-bottom:0;margin-top:22px">${tables(KNOW[f.key].html)}</div>
+</div></section>
+` : ''}
 <section class="sec"><div class="wrap two">
 <div><h2>쓰는 순서</h2><p>굵은 글씨는 엑셀 아래쪽에 있는 시트 이름입니다.</p><ol class="steps">${['받은 파일을 컴퓨터에서 엽니다. 맨 위에 노란 띠가 나오면 편집 사용을 누릅니다.', ...f.steps].map(s => `<li><span>${s}</span></li>`).join('')}</ol></div>
 <div><h2>되는 일</h2><ul class="ticks">${f.does.map(s => `<li>${esc(s)}</li>`).join('')}</ul>

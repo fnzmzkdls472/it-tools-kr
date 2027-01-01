@@ -4,7 +4,7 @@
 // 시행규칙 별지 제24호서식(1)의 작성방법(앞 직장의 결정세액, 1원 미만), 지방세법 제103조의15, 국고금관리법 제47조. 글에 나오는 금액은 여기서 계산하고 settlement.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
 import { SHELF } from '../config.mjs';
-import { SOLD } from '../excel-tools.mjs';
+import { SOLD, soldNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { FULL, YEAR, law, table, won } from '../wage/pay.mjs';
@@ -27,7 +27,7 @@ function back(pay, many, year = YEAR, filed = false) {
 
 const notFor = [
   ['의료비, 카드값, 월세 공제를 받을 직원', '여기에는 본인, 가족, 자녀, 국민연금, 건강·장기요양·고용보험료만 있습니다. 다른 공제가 있으면 홈택스에서 계산하세요. 그만두는 직원은 빠진 공제를 다음 해 5월에 종합소득세를 신고하면서 받을 수 있습니다.'],
-  ['중소기업 취업자 소득세 감면을 받는 직원', `감면은 넣지 않았습니다(${law('조세특례제한법/제30조', '조세특례제한법 제30조')}).`],
+  ['중소기업 취업자 소득세 감면을 받는 직원', `감면은 넣지 않았습니다(${law('조세특례제한법/제30조', '조세특례제한법 제30조')}). <a href="/calc/young-worker-tax">감면 계산기</a>를 보세요.`],
   ['하루씩 계약해서 일한 분', `일용직은 연말정산을 하지 않습니다. 급여를 줄 때 뗀 것으로 끝납니다(${tax('134조')}).`],
   ['3.3%나 2.2%를 떼던 프리랜서', '직원이 아니어서 이 계산을 하지 않습니다. 본인이 다음 해 5월에 종합소득세를 신고합니다.'],
   ['같은 때에 두 곳에서 급여를 받은 직원', `직원이 한 곳을 정하고, 그곳에서 두 급여를 더해 계산합니다(${tax('137조의2')}). 모르는 것은 126에 물어보세요.`],
@@ -46,7 +46,7 @@ const questions = [
   ['헷갈리면 어디에 물어보나요?', '국세상담센터(국번 없이 126)에 물어보세요. 지방소득세는 가게가 있는 시·군·구청의 세무과에 물어보세요.'],
 ];
 
-const calc = `<div class="calc vat">
+const calc = `<div class="calc vat float">
 <div class="ask">
 <div class="pair">${two('언제 하는 연말정산인가요?', 'when', ['leaving', '그만둘 때'], ['february', '2월에, 지난해 것'])}</div>
 <div id="last-field">${day('last', '마지막으로 일한 날', '고르지 않으면 오늘입니다.', '', '2026-01-01')}</div>
@@ -139,7 +139,7 @@ ${table(['월급', '3달', '6달', '9달'], rows, `${YEAR}년 1월부터 일하�
 <h2 id="book">급여대장에 적어 두었으면</h2>
 <p><a href="/phone/payroll">휴대폰 급여대장</a>에 적은 직원은 마지막 날만 고르세요. 달마다 준 급여와 뗀 세금으로 저절로 계산하고, 누르면 마지막 급여와 명세서에 넣습니다. 원천세 신고에 적을 숫자, 퇴직금, 4대보험 상실 신고를 언제까지 하는지도 함께 나옵니다.${SHELF ? ' 두 명까지 무료입니다.' : ''}</p>
 <p class="go"><a class="btn line" href="/phone/payroll">휴대폰 급여대장 열기</a></p>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}`;
 
 export async function page() {
@@ -172,7 +172,7 @@ ${tables(text)}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/monthly-wage-statement">간이지급명세서 내기</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/withholding-tax-return">원천세 직접 신고하기</a><a href="/guide/monthly-wage-statement">간이지급명세서 내기</a><a href="/guide/year-end-settlement-for-shops">직원 연말정산, 사장님이 하는 일</a><a href="/guide/insurance-when-staff-leaves">4대보험 상실신고와 이직확인서</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css.join('')}</style>\n</head>`);
 }

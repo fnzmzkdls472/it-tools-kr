@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CALCS } from '../pages/calcs.mjs';
-import { BUSINESS } from '../pages/config.mjs';
+import { BUSINESS, ON_SALE } from '../pages/config.mjs';
 import { DUES, FIX_LINKS, PAY, SELL_LINKS } from '../pages/excel-tools.mjs';
 import { FILES } from '../pages/files.mjs';
 import { guidePath } from '../pages/guide.mjs';
@@ -24,6 +24,8 @@ export function shopLinks() {
       { title: '계산기와 빈 양식', links: [...named(CALCS), ['/forms', '인쇄할 빈 양식 모음']] },
     ],
     guides: GUIDES.map(g => [guidePath(g), g.title]),
+    // 파는 엑셀. 옛 도구 쪽을 검색 로봇이 가장 자주 다시 보므로, 여기에서 파는 엑셀의 소개 쪽으로도 이어 둔다. 값을 함께 적어 무료인 것과 헷갈리지 않게 한다
+    sold: { title: '사서 쓰는 엑셀 (유료, 맛보기는 무료)', links: ON_SALE.map(({ path, name, price }) => [path, `${name} (${price.toLocaleString('ko-KR')}원)`]) },
     // 돈을 받는 일은 무료로 쓰는 것과 섞지 않고 맨 끝에 따로 둔다
     paid: { title: '맡기시면 만들어 드립니다 (유료)', links: BUSINESS ? [['/custom/phone', '쓰던 종이 양식을 휴대폰에서'], ['/custom/sign', '손님에게 서명받는 화면'], ['/custom/excel', '엑셀 만들고 고치기']] : [] },
   };

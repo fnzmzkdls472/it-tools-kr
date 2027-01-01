@@ -93,12 +93,40 @@
           "견적서와 거래명세서"
         ],
         [
+          "/excel/receivables",
+          "미수금 관리대장"
+        ],
+        [
           "/excel/ledger",
           "매출과 지출 장부"
         ],
         [
+          "/excel/sales-purchase",
+          "매입매출장"
+        ],
+        [
           "/excel/daily-sales",
           "일일 매출 마감표"
+        ],
+        [
+          "/excel/cash-book",
+          "금전출납부"
+        ],
+        [
+          "/excel/simple-ledger",
+          "간편장부"
+        ],
+        [
+          "/excel/monthly-profit",
+          "월별 손익계산서"
+        ],
+        [
+          "/excel/delivery-settlement",
+          "배달앱 정산표"
+        ],
+        [
+          "/excel/margin-calculator",
+          "마진 계산기"
         ],
         [
           "/excel/vehicle-log",
@@ -109,6 +137,34 @@
           "재고장"
         ],
         [
+          "/excel/stocktake",
+          "재고 조사표"
+        ],
+        [
+          "/excel/purchase-order",
+          "발주서"
+        ],
+        [
+          "/excel/recipe",
+          "레시피표"
+        ],
+        [
+          "/excel/rent-ledger",
+          "월세 관리대장"
+        ],
+        [
+          "/excel/freelancer-payslip",
+          "프리랜서 급여명세서"
+        ],
+        [
+          "/excel/member-list",
+          "회원관리"
+        ],
+        [
+          "/excel/customer-list",
+          "고객관리"
+        ],
+        [
           "/excel/schedule",
           "근무표"
         ],
@@ -117,8 +173,20 @@
           "연차 관리대장"
         ],
         [
+          "/excel/staff-list",
+          "직원 명부"
+        ],
+        [
           "/excel/payroll",
           "급여대장과 임금명세서"
+        ],
+        [
+          "/excel/payslip-form",
+          "급여명세서"
+        ],
+        [
+          "/excel/daily-workers",
+          "일용직 급여대장"
         ],
         [
           "/excel/attendance",
@@ -183,6 +251,10 @@
           "이번에 낼 부가세 어림하기"
         ],
         [
+          "/calc/late-tax",
+          "가산세 계산기 (늦은 부가세, 소득세, 원천세)"
+        ],
+        [
           "/calc/withholding",
           "프리랜서 3.3%, 2.2% 계산기"
         ],
@@ -191,8 +263,44 @@
           "알바 급여 계산기 (주휴수당, 4대보험)"
         ],
         [
+          "/calc/staff-cost",
+          "직원 인건비 계산기 (사장님 몫 4대보험)"
+        ],
+        [
+          "/calc/overtime-pay",
+          "연장·야간·휴일수당 계산기"
+        ],
+        [
+          "/calc/daily-wage",
+          "일용직 일당 세금 계산기"
+        ],
+        [
+          "/calc/prorated-pay",
+          "중간 입사·퇴사 월급 계산기 (일할계산)"
+        ],
+        [
+          "/calc/car-tax",
+          "자동차세 연납 계산기"
+        ],
+        [
           "/calc/menu-cost",
           "메뉴 원가 계산기 (원가율, 남는 돈)"
+        ],
+        [
+          "/calc/break-even",
+          "손익분기점 계산기 (한 달에 남는 돈)"
+        ],
+        [
+          "/calc/margin",
+          "마진 계산기 (마진율, 판매가)"
+        ],
+        [
+          "/calc/card-fee",
+          "카드 수수료 계산기 (영세·중소 가맹점)"
+        ],
+        [
+          "/calc/delivery-app-fee",
+          "배달앱 수수료 계산기 (배민, 쿠팡이츠)"
         ],
         [
           "/calc/severance-pay",
@@ -201,6 +309,10 @@
         [
           "/calc/year-end-settlement",
           "중도퇴사 연말정산 계산기"
+        ],
+        [
+          "/calc/young-worker-tax",
+          "중소기업 취업자 소득세 감면 계산기"
         ],
         [
           "/calc/annual-leave",
@@ -235,6 +347,106 @@
       "간이과세자 부가세 신고 방법, 4,800만 원 미만과 무실적 (2027년 1월)"
     ],
     [
+      "/guide/shop-support-2027",
+      "2027년 소상공인 지원금·정책자금 정리, 신청 시기와 신청하는 곳"
+    ],
+    [
+      "/guide/part-time-freelancer-tax",
+      "알바 3.3% 떼도 되나요? 4대보험 대신 프리랜서로 하면 (2027년 2.2%)"
+    ],
+    [
+      "/guide/family-on-payroll",
+      "배우자·가족을 직원으로 쓸 때, 급여 비용 처리와 4대보험 (2027년)"
+    ],
+    [
+      "/guide/pay-after-quitting",
+      "퇴사한 직원 월급, 언제까지 줘야 하나요? (14일, 연 20% 이자)"
+    ],
+    [
+      "/guide/dismissal-notice-pay",
+      "해고예고수당 계산 2027, 알바도 30일 전에 알려야 하나요?"
+    ],
+    [
+      "/guide/part-time-severance",
+      "알바 퇴직금 조건, 1년과 주 15시간 세는 법 (2027년 금액표)"
+    ],
+    [
+      "/guide/part-time-no-insurance",
+      "알바 4대보험 안 들면 어떻게 되나요? 지난 보험료와 과태료"
+    ],
+    [
+      "/guide/simple-ledger-rules",
+      "간편장부 대상자 기준과 쓰는 법, 2027년 5월 종합소득세 신고"
+    ],
+    [
+      "/guide/shop-maintenance-fee",
+      "상가 관리비 내역 공개 의무, 14개 항목과 내역서 쓰는 법 (2026년 5월부터)"
+    ],
+    [
+      "/guide/ledger-or-payslip",
+      "급여대장과 급여명세서 차이, 알바 한 명이어도 둘 다 필요한가요?"
+    ],
+    [
+      "/guide/statement-or-tax-invoice",
+      "거래명세서와 세금계산서 차이, 둘 다 끊어야 하나요?"
+    ],
+    [
+      "/guide/no-contract-fine",
+      "근로계약서 안 썼을 때 벌금은? 알바 미작성, 지금 쓰는 법"
+    ],
+    [
+      "/guide/temporary-closing-pay",
+      "휴업수당 계산 2027, 손님 없어 직원을 쉬게 하면 얼마 주나요?"
+    ],
+    [
+      "/guide/monthly-sales-profit",
+      "월매출 3,000만 원이면 얼마 남나요? 음식점, 카페 순수익 계산"
+    ],
+    [
+      "/guide/labor-cost-ratio",
+      "인건비 비율은 매출의 몇 %가 맞나요? 음식점, 카페 평균과 계산법"
+    ],
+    [
+      "/guide/rent-to-sales-ratio",
+      "가게 월세는 매출의 몇 %가 적당한가요? 월세별 필요 매출 표"
+    ],
+    [
+      "/guide/probation-pay",
+      "수습기간 급여 90% 되는 직원, 안 되는 직원 (2027년 시급 9,630원)"
+    ],
+    [
+      "/guide/americano-cost",
+      "아메리카노 원가 계산, 한 잔에 얼마 남나 (원두 1kg 값으로 보는 표)"
+    ],
+    [
+      "/guide/popular-menu-cost",
+      "김밥, 떡볶이, 치킨 원가 계산: 한 줄, 1인분, 한 마리에 얼마 남나"
+    ],
+    [
+      "/guide/restaurant-food-cost",
+      "음식점 원가율 평균은 몇 %? 업종별 식재료비 비율과 메뉴 가격 정하는 법"
+    ],
+    [
+      "/guide/tax-invoice-deadline",
+      "세금계산서 발행 기한과 늦었을 때 가산세 2027"
+    ],
+    [
+      "/guide/corrected-tax-invoice",
+      "수정세금계산서 발행 사유별 작성일자와 기한, 반품·금액 오류"
+    ],
+    [
+      "/guide/collect-unpaid-invoice",
+      "외상값·미수금 받는 법, 소멸시효 3년과 내용증명·지급명령"
+    ],
+    [
+      "/guide/vat-input-tax",
+      "부가세 매입세액 공제 불공제 항목표, 카드·차·식대까지"
+    ],
+    [
+      "/guide/business-status-report",
+      "사업장현황신고 방법 2027, 학원·면세사업자 기한과 가산세"
+    ],
+    [
       "/guide/delivery-app-vat",
       "배달앱 부가세 신고 방법, 배민·쿠팡이츠·요기요 매출 적는 칸 (2027년 1월)"
     ],
@@ -251,8 +463,28 @@
       "알바 근로계약서 양식(PDF) 2027, 단시간 근로자 쓰는 법과 예시"
     ],
     [
+      "/guide/year-end-settlement-for-shops",
+      "직원 연말정산 하는 법 2027, 회사가 할 일과 일괄제공 신청 날짜"
+    ],
+    [
+      "/guide/insurance-when-staff-leaves",
+      "4대보험 상실신고 기한과 방법 2027, 상실사유 코드와 이직확인서"
+    ],
+    [
+      "/guide/young-worker-tax-cut",
+      "중소기업 취업자 소득세 감면 신청, 사장님이 할 일과 대상 업종"
+    ],
+    [
+      "/guide/meal-allowance-tax-free",
+      "식대 비과세 25만원 언제부터? 2027년 1월 급여는 아직 20만원"
+    ],
+    [
       "/guide/insurance-for-new-staff",
       "4대보험 취득신고 방법과 기한 2027, 알바 고용보험 80만 원 기준"
+    ],
+    [
+      "/guide/daily-worker-report",
+      "일용직 신고 방법 2027, 근로내용확인신고와 지급명세서 기한"
     ],
     [
       "/guide/weekly-holiday-pay",
@@ -269,6 +501,10 @@
     [
       "/guide/under-five-employees",
       "5인 미만 사업장 근로기준법 2027, 주는 것과 안 주어도 되는 것 표"
+    ],
+    [
+      "/guide/seollal-bonus-tax",
+      "명절 상여금 세금 2027, 설 떡값과 선물에서 떼는 것"
     ],
     [
       "/guide/holiday-pay-seollal",
@@ -492,7 +728,7 @@
     ],
     [
       "/guide/carry-over-unpaid-balance",
-      "전월 미수금 적는 법, 월말 거래명세서 석 달 치 예시"
+      "거래명세서 전월 미수금 적는 법, 거래처 미수금 석 달 치 예시"
     ],
     [
       "/guide/vat-one-won-difference",
@@ -511,6 +747,43 @@
       "재고 최소 수량 정하는 법, 몇 개 남았을 때 주문할까"
     ]
   ],
+  "sold": {
+    "title": "사서 쓰는 엑셀 (유료, 맛보기는 무료)",
+    "links": [
+      [
+        "/excel/staff-pay",
+        "직원·알바 급여 엑셀 2027 (25,000원)"
+      ],
+      [
+        "/excel/menu-cost",
+        "음식점·카페 메뉴 원가 엑셀 (15,000원)"
+      ],
+      [
+        "/excel/trade-book",
+        "납품·도매 거래처 장부 엑셀 (19,000원)"
+      ],
+      [
+        "/excel/shop-profit",
+        "음식점·카페 손익 장부 엑셀 (19,000원)"
+      ],
+      [
+        "/excel/online-shop",
+        "온라인 판매 장부 엑셀 (19,000원)"
+      ],
+      [
+        "/excel/rent-book",
+        "상가 월세·관리비 장부 엑셀 (19,000원)"
+      ],
+      [
+        "/excel/customer-book",
+        "1인샵 고객 장부 엑셀 (15,000원)"
+      ],
+      [
+        "/excel/site-book",
+        "인테리어·시공 현장 장부 엑셀 (19,000원)"
+      ]
+    ]
+  },
   "paid": {
     "title": "맡기시면 만들어 드립니다 (유료)",
     "links": [
