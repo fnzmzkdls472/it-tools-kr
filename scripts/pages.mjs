@@ -28,6 +28,7 @@ import { inOrder } from '../pages/moved.mjs';
 import { staffPay } from '../pages/shelf.mjs';
 import { getPage } from '../pages/shelf/get.mjs';
 import { menuCost } from '../pages/shelf/menu-cost.mjs';
+import { rentBook } from '../pages/shelf/rent-book.mjs';
 import { shopProfit } from '../pages/shelf/shop-profit.mjs';
 import { tradeBook } from '../pages/shelf/trade-book.mjs';
 import { placeForms } from './forms.mjs';
@@ -133,7 +134,7 @@ export async function pages() {
   list.push(['excel/work-hours.html', await excelHours()]);
   list.push(['f.html', await phone.openPage()]); // 맞춤 제작한 양식을 여는 쪽. 번호가 달라도 이것 하나다. 새로 맡지 않을 때에도 손님 양식은 열려야 한다
   list.push(['get.html', await getPage()]); // 사신 파일을 받는 쪽. 열쇠가 달라도 이것 하나다. 파는 일을 그만두어도 사신 분은 다시 받을 수 있어야 한다
-  const shelf = { '/excel/staff-pay': staffPay, '/excel/menu-cost': menuCost, '/excel/trade-book': tradeBook, '/excel/shop-profit': shopProfit };
+  const shelf = { '/excel/staff-pay': staffPay, '/excel/menu-cost': menuCost, '/excel/trade-book': tradeBook, '/excel/shop-profit': shopProfit, '/excel/rent-book': rentBook };
   SHELVES.forEach(item => list.push([`${item.path.slice(1)}.html`, shelf[item.path](item)])); // 팔지 않는 동안에는 검색에 나오지 않고 사이트맵에도 없다
   if (BUSINESS) {
     const { custom } = await import('../pages/custom.mjs');
