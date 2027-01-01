@@ -121,7 +121,7 @@ export const CHANGED = {
   '/excel/numbers': '2026-12-28',
   '/excel/work-hours': '2026-12-30',
   '/excel/attendance': '2026-12-30',
-  '/excel/payroll': '2026-12-30',
+  '/excel/payroll': '2027-01-01',
   '/excel/staff-pay': '2026-12-31',
   '/excel/menu-cost': '2026-12-31',
   '/excel/trade-book': '2027-01-01',
