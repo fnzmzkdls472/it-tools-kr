@@ -34,8 +34,11 @@ describe('손익분기점 쪽', () => {
   it('예시로 시작하고, 매출을 적으면 적은 것만 센다', () => {
     const p = open();
     expect([p.say('l-top'), p.say('o-top'), p.say('o-even'), p.seen('example')]).toEqual(['한 달에 남는 돈', '5,200,000원', '11,964,913원', true]);
+    p.write('sales', '3000');
+    expect([p.seen('out'), p.say('sales-say')]).toEqual([false, '원으로 적어 주세요. 2,200만 원이면 22,000,000입니다.']);
     p.write('sales', '11000000');
     expect([p.say('o-top'), p.seen('example')]).toEqual(['10,000,000원', false]);
+    expect(['food', 'staff', 'rent', 'etc', 'fee'].map(id => p.$(id).value)).toEqual(['', '', '', '', '']); // 적지 않은 칸에 예시를 남기지 않는다
     p.write('food', '4000000');
     p.write('staff', '5000000');
     p.write('rent', '2000000');

@@ -4,7 +4,7 @@
 // 시행규칙 별지 제24호서식(1)의 작성방법(앞 직장의 결정세액, 1원 미만), 지방세법 제103조의15, 국고금관리법 제47조. 글에 나오는 금액은 여기서 계산하고 settlement.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
 import { SHELF } from '../config.mjs';
-import { SOLD } from '../excel-tools.mjs';
+import { SOLD, soldNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { FULL, YEAR, law, table, won } from '../wage/pay.mjs';
@@ -139,7 +139,7 @@ ${table(['월급', '3달', '6달', '9달'], rows, `${YEAR}년 1월부터 일하�
 <h2 id="book">급여대장에 적어 두었으면</h2>
 <p><a href="/phone/payroll">휴대폰 급여대장</a>에 적은 직원은 마지막 날만 고르세요. 달마다 준 급여와 뗀 세금으로 저절로 계산하고, 누르면 마지막 급여와 명세서에 넣습니다. 원천세 신고에 적을 숫자, 퇴직금, 4대보험 상실 신고를 언제까지 하는지도 함께 나옵니다.${SHELF ? ' 두 명까지 무료입니다.' : ''}</p>
 <p class="go"><a class="btn line" href="/phone/payroll">휴대폰 급여대장 열기</a></p>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}`;
 
 export async function page() {

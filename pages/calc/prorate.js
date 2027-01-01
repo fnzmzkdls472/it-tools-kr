@@ -3,7 +3,7 @@ import { comma } from '../phone/core/money.js';
 import { full, korean, weekday } from '../phone/core/day.js';
 import { lastDay } from '../phone/payroll/model.js';
 import { FROM, LIMIT, TO, prorate, restDay } from './prorate-calc.js';
-import { $, closeOnEnter, countField, decimal, emptyDay, keepChoices, letterButtons, moneyField, today, won } from './shared.js';
+import { $, closeOnEnter, countField, decimal, emptyDay, keepChoices, letterButtons, moneyField, today, tooSmall, won } from './shared.js';
 
 const kinds = [...document.querySelectorAll('input[name=kind]')];
 const works = [...document.querySelectorAll('input[name=work]')];
@@ -30,7 +30,9 @@ function run() {
   const kind = kinds.find(x => x.checked).value;
   $('from-field').hidden = kind === 'out';
   $('to-field').hidden = kind === 'in';
-  const { amount: monthly, own, bad } = typedPay();
+  const pay = typedPay();
+  const { amount: monthly, own } = pay;
+  const bad = tooSmall(pay, $('pay-say'), 2500000) || pay.bad;
   const typed = typedHours();
   const hours = typed.own && typed.n ? typed.n : 8;
   const week = works.filter(x => x.checked).map(x => x.value).join('');

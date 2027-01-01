@@ -1,4 +1,5 @@
 // 견적서 쪽: 검색으로 온 사람이 읽을 글과, 도구가 들어갈 자리
+import { TRADES } from '../excel-tools.mjs';
 import { asset } from '../lib.mjs';
 import { able, asked, beside, formPage, onePhone, order, ourForm } from './page.mjs';
 
@@ -66,7 +67,7 @@ export function quote(made) {
       turning,
       able(does, not),
       asked(questions),
-      beside([['/guide/how-to-write-quote', '견적서 쓰는 법'], ['/phone/work-report', '휴대폰 작업확인서'], ['/phone/monthly-statement', '휴대폰 월말 거래명세서']]),
+      beside([...TRADES, ['/guide/how-to-write-quote', '견적서 쓰는 법'], ['/phone/work-report', '휴대폰 작업확인서'], ['/phone/monthly-statement', '휴대폰 월말 거래명세서']]),
     ],
   }, made);
 }
