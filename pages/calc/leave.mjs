@@ -1,6 +1,7 @@
 // 연차 계산 쪽: 적는 칸과, 검색으로 온 사람이 읽을 글. 칸의 움직임은 leave.js, 계산은 leave-calc.js 에 있다
 // 읽고 쓴 것(2026년 12월 24일): 근로기준법 제11·18·36·42·49·55·60·61조(법률 제21784호), 시행령 제6조와 별표 1·2(대통령령 제36906호), 대법원 2021다227100(2021. 10. 14.).
 // 노동부의 해석은 빠른인터넷상담 답변과 보도자료를 검색으로 읽었다. 시행령 가운데 나눠 쓰는 단위(반일, 연 5일)는 입법예고안이다. 2026-12-31 에 공포된 시행령(제37054호)은 제59조만 고쳤다. 나눠 쓰는 단위는 아직 없다
+import { soldNote } from '../excel-tools.mjs';
 import { CALCS } from '../calcs.mjs';
 import { BUSINESS } from '../config.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
@@ -108,7 +109,7 @@ ${table}
 <h2>직원이 여럿이면</h2>
 <p>이름과 입사일만 적으면 모두의 남은 연차와 통지서를 줄 때가 한 장에 나오는 엑셀이 있습니다. 무료입니다.</p>
 <p class="go"><a class="btn" href="/excel/annual-leave">연차 관리대장 받기</a>${BUSINESS ? ' <a class="btn line" href="/custom/excel">우리 회사 규칙에 맞춰 맡기기</a>' : ''}</p>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}`;
 
 export async function page() {

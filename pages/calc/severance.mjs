@@ -3,7 +3,7 @@
 // 고용노동부와 국세청의 답변은 검색으로 읽었다. 글에 나오는 금액은 여기서 계산하고 severance.test.mjs 가 다시 맞춰 본다
 import { CALCS } from '../calcs.mjs';
 import { SHELF } from '../config.mjs';
-import { SOLD } from '../excel-tools.mjs';
+import { SOLD, soldNote } from '../excel-tools.mjs';
 import { full } from '../phone/core/day.js';
 import { crumbLd, esc, faq, faqLd, shell, tables } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
@@ -120,7 +120,7 @@ ${table(['한 주 시간', '하루치', '1년 일하면', '2년 일하면'], wor
 <h2 id="book">급여대장에 적어 두었으면</h2>
 <p><a href="/phone/payroll">휴대폰 급여대장</a>에 적은 직원은 마지막 날만 고르세요. 마지막 석 달의 급여가 저절로 들어가 퇴직금이 나옵니다. 보냈다고 적으면 원천세 신고에 적을 숫자에도 들어가고, 마지막 급여와 4대보험 상실 신고를 언제까지 하는지도 함께 보입니다. 마지막 급여를 줄 때 하는 연말정산도 계산해서, 돌려줄 세금을 급여에 넣을 수 있습니다.${SHELF ? ' 두 명까지 무료입니다.' : ''}</p>
 <p class="go"><a class="btn line" href="/phone/payroll">휴대폰 급여대장 열기</a></p>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}`;
 
 export async function page() {

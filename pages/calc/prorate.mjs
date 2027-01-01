@@ -1,7 +1,7 @@
 // 달 중간에 들어오거나 그만둔 직원의 월급(일할계산) 쪽. 칸의 움직임은 prorate.js, 셈은 prorate-calc.js 에 있다
 // 근거: 노동부 빠른인터넷상담 두 건(아래의 ASKED), 최저임금법 제6조, 근로기준법 제36조, 제55조, 국민연금법 제17조, 국민건강보험법 제69조
 import { CALCS } from '../calcs.mjs';
-import { SOLD } from '../excel-tools.mjs';
+import { SOLD, soldNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { FULL, WAGE, YEAR, answer, law, table, won } from '../wage/pay.mjs';
@@ -85,7 +85,7 @@ ${table(['셈', '금액'], [
 <p>이때는 최저시급으로 셈한 ${won(low.least)}을 줍니다. 위의 계산기는 둘을 견주어 많은 쪽을 보여 줍니다. 근거는 ${law('최저임금법/제6조', '최저임금법 제6조')}입니다.</p>
 <h2 id="absent">하루 빠진 날을 빼는 셈은 다릅니다</h2>
 <p>다니는 중에 하루 결근한 분은 시급으로 뺍니다. 하루 8시간씩 한 주 40시간 일하는 분이면 월급을 209시간으로 나눈 것이 시급입니다. 월급 ${won(PAYS[0])}이면 한 시간에 ${won(hour)}쯤이고, 하루치는 ${won(hour * 8)}쯤입니다. 그 주의 주휴수당도 주지 않아도 되어 하루치를 더 뺄 수 있습니다. 연차가 남아 있으면 연차로 쓰는 것이 서로 편합니다.</p>
-<h2>자주 묻는 것</h2>
+${soldNote(['payroll'])}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keepWords(a)]))}`;
 
 export async function page() {

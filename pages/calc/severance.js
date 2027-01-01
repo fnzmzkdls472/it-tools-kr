@@ -2,7 +2,7 @@
 import { full, korean, parts } from '../phone/core/day.js';
 import { timeText } from '../wage/month.js';
 import { YEARS } from '../wage/numbers.js';
-import { $, countField, dayField, decimal, emptyDay, keepWords, letterButtons, moneyField, openFilled, won } from './shared.js';
+import { $, countField, dayField, decimal, emptyDay, keepWords, letterButtons, moneyField, openFilled, tooSmall, won } from './shared.js';
 import { FULL, LEAST, LIMIT, PLAIN, isOld, quarter, severance } from './severance-calc.js';
 import { exact, letterOf, linesOf } from './severance-words.js';
 
@@ -69,6 +69,7 @@ function run() {
   $('old').hidden = !from || !isOld(from);
   months(to ? quarter(to) : []);
   const money = { month: wages.month(), hour: wages.hour(), bonus: bonus(), leave: leave() };
+  money.month.bad ||= tooSmall(money.month, $('month-say'), 2500000);
   const paid = boxes.map(read => read()).slice(0, shown.length);
   const wage = monthly ? money.month : money.hour;
   $('loose-line').hidden = !money.bonus.amount;
