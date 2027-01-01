@@ -2,9 +2,9 @@
 // 파는 파일과 그것을 만드는 코드는 저장소 밖에 있다. 여기에 있는 것은 맛보기 파일(menu-cost-trial.xlsx)뿐이다.
 // 되는 것과 하지 않는 것을 고칠 때는 엑셀의 '쓰는 법' 시트, 결제를 맡는 곳의 상품 글과 말이 같은지 본다. 그림의 숫자는 예시가 든 파일에서 읽은 것이다.
 import { readFileSync } from 'node:fs';
-import { PROFIT } from '../config.mjs';
+import { PROFIT, SHELF } from '../config.mjs';
 import { faq, shell } from '../lib.mjs';
-import { GETS, also, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, also, before, buying, figure, moving, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
 const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
@@ -83,6 +83,7 @@ const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에 이름과 숫자를 적고, 몇 칸은 목록에서 고르시면 됩니다. 다른 칸은 잠겨 있어서 수식이 지워지지 않습니다. 잘못 적은 칸은 빨간 글로 알려 줍니다. 예시가 든 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '재료 30개, 미리 만드는 것 5가지, 메뉴 5개까지만 적을 수 있습니다. 계산하는 방법과 나오는 표는 파는 파일과 같습니다. 지어낸 가게의 메뉴 셋이 들어 있어서 바로 보실 수 있고, 지우고 가게의 것을 적어 보셔도 됩니다.'],
   GETS,
+  moving(),
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했고, 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['적을 때 멈추지는 않나요?', '파일을 열고 처음 한 칸을 적을 때 몇 초 멈출 수 있습니다. 메뉴 100개를 한꺼번에 계산하기 때문입니다. 그다음부터는 바로 바뀝니다.'],
   ['배달앱을 두 개 넘게 쓰는데 따로 계산되나요?', '아니요. 배달은 한 가지로 계산합니다. 주문이 가장 많은 앱의 수수료를 적어 주세요. 다른 앱도 보고 싶으시면 파일을 하나 복사해 그 앱의 수수료로 바꿔 보시면 됩니다.'],
@@ -132,7 +133,7 @@ ${buying(item, {
 <p>메뉴 한두 개만 보시면 <a href="/calc/menu-cost">무료 메뉴 원가 계산기</a>로 충분합니다. 메뉴가 여럿이고 재료값이 자주 바뀔 때 이 파일을 쓰세요.</p>
 ${versus(['무료 계산기', '메뉴 원가 엑셀'], VERSUS)}
 ${toBuy(item, TRIAL)}
-${also(PROFIT, '메뉴 하나가 아니라 가게 전체에서 월세와 인건비까지 빼고 남는 돈은')}</div></div></section>
+${also(PROFIT, '메뉴 하나가 아니라 가게 전체에서 월세와 인건비까지 빼고 남는 돈은')}${also(SHELF, '직원과 알바의 급여, 주휴수당, 4대보험은')}</div></div></section>
 
 <section class="sec desk"><div class="wrap two">
 <div><h2>쓰는 순서</h2><ol class="steps">${STEPS.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
