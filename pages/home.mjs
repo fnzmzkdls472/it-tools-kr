@@ -87,6 +87,7 @@ const SELLS = {
   '/excel/online-shop': ['online-main.png', '상품마다 남는 돈, 재고, 받을 정산'],
   '/excel/rent-book': ['rent-main.png', '호실마다 나눈 고지서, 밀린 돈'],
   '/excel/customer-book': ['customer-main.png', '남은 금액권과 횟수권, 다시 올 손님'],
+  '/excel/site-book': ['site-main.png', '견적서, 쓴 돈, 덜 받은 돈, 남는 돈'],
 };
 function sells() {
   const one = ({ path, name, price }) => {

@@ -18,6 +18,7 @@ const PROFITER = 'https://www.groble.im/products/WWWW'; // 손익 장부를 파�
 const ONLINER = 'https://www.groble.im/products/VVVV'; // 온라인 판매 장부를 파는 곳
 const RENTER = 'https://www.groble.im/products/RRRR'; // 월세·관리비 장부를 파는 곳
 const CARER = 'https://www.groble.im/products/UUUU'; // 고객 장부를 파는 곳
+const BUILDER = 'https://www.groble.im/products/SSSS'; // 현장 장부를 파는 곳
 const COOK = 'https://www.groble.im/products/YYYY'; // 메뉴 원가 엑셀을 파는 곳
 const bytes = length => Uint8Array.from({ length }, (_, i) => (i * 7 + (i >> 5)) % 256);
 
@@ -152,7 +153,7 @@ describe('파일을 잠그는 도구', () => {
 });
 
 const texts = html => html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
-async function site(pay, menu, trade = '', shop = '', online = '', rent = '', customer = '') {
+async function site(pay, menu, trade = '', shop = '', online = '', rent = '', customer = '', works = '') {
   vi.resetModules();
   vi.stubEnv('SHELF_URL', pay);
   vi.stubEnv('SHELF_MENU_URL', menu);
@@ -161,6 +162,7 @@ async function site(pay, menu, trade = '', shop = '', online = '', rent = '', cu
   vi.stubEnv('SHELF_ONLINE_URL', online);
   vi.stubEnv('SHELF_RENT_URL', rent);
   vi.stubEnv('SHELF_CUSTOMER_URL', customer);
+  vi.stubEnv('SHELF_SITE_URL', works);
   const list = Object.fromEntries(await (await import('../../scripts/pages.mjs')).pages());
   vi.unstubAllEnvs();
   return list;
@@ -176,10 +178,11 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
   let onlineOnly;
   let rentOnly;
   let customerOnly;
-  const OURS = ['excel/staff-pay.html', 'excel/menu-cost.html', 'excel/trade-book.html', 'excel/shop-profit.html', 'excel/online-shop.html', 'excel/rent-book.html', 'excel/customer-book.html'];
+  let siteOnly;
+  const OURS = ['excel/staff-pay.html', 'excel/menu-cost.html', 'excel/trade-book.html', 'excel/shop-profit.html', 'excel/online-shop.html', 'excel/rent-book.html', 'excel/customer-book.html', 'excel/site-book.html'];
   beforeAll(async () => {
     closed = await site('', '');
-    open = await site(SELLER, COOK, TRADER, PROFITER, ONLINER, RENTER, CARER);
+    open = await site(SELLER, COOK, TRADER, PROFITER, ONLINER, RENTER, CARER, BUILDER);
     payOnly = await site(SELLER, '');
     menuOnly = await site('', COOK);
     tradeOnly = await site('', '', TRADER);
@@ -187,16 +190,17 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     onlineOnly = await site('', '', '', '', ONLINER);
     rentOnly = await site('', '', '', '', '', RENTER);
     customerOnly = await site('', '', '', '', '', '', CARER);
+    siteOnly = await site('', '', '', '', '', '', '', BUILDER);
   }, 240000);
 
   it('팔기 전에는 어느 쪽에서도 잇지 않고, 주소를 아는 사람에게도 아직 팔지 않는다고 알린다', () => {
-    Object.entries(closed).filter(([name]) => !OURS.includes(name)).forEach(([, html]) => expect(html).not.toMatch(/staff-pay|excel\/menu-cost|trade-book|shop-profit|online-shop|rent-book|customer-book|그로블|groble/i));
+    Object.entries(closed).filter(([name]) => !OURS.includes(name)).forEach(([, html]) => expect(html).not.toMatch(/staff-pay|excel\/menu-cost|trade-book|shop-profit|online-shop|rent-book|customer-book|site-book|그로블|groble/i));
     OURS.forEach((name) => {
       const html = closed[name];
       expect(html).toContain('name="robots" content="noindex');
       expect(html).not.toMatch(/그로블|groble|네이버페이|사러 가기|사는 곳으로|InStock/i);
       expect(texts(html)).toContain('아직 팔지 않습니다');
-      expect(html).toMatch(/href="\/s\/files\/(?:staff-pay|menu-cost|trade-book|shop-profit|online-shop|rent-book|customer-book)-trial\.xlsx\?v=[0-9a-f]{8}" download=/);
+      expect(html).toMatch(/href="\/s\/files\/(?:staff-pay|menu-cost|trade-book|shop-profit|online-shop|rent-book|customer-book|site-book)-trial\.xlsx\?v=[0-9a-f]{8}" download=/);
       expect(open[name]).not.toContain('noindex');
       expect(texts(open[name])).not.toContain('아직 팔지 않습니다');
     });
@@ -222,6 +226,9 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     [payOnly, menuOnly, tradeOnly, shopOnly, onlineOnly, rentOnly].forEach(list => expect(others(list)).not.toMatch(/customer-book|고객 장부 엑셀/));
     expect(others(customerOnly)).not.toMatch(/staff-pay|excel\/menu-cost|trade-book|shop-profit|online-shop|rent-book/);
     expect(customerOnly['excel/customer-book.html']).toBe(open['excel/customer-book.html']);
+    [payOnly, menuOnly, tradeOnly, shopOnly, onlineOnly, rentOnly, customerOnly].forEach(list => expect(others(list)).not.toMatch(/site-book|현장 장부 엑셀/));
+    expect(others(siteOnly)).not.toMatch(/staff-pay|excel\/menu-cost|trade-book|shop-profit|online-shop|rent-book|customer-book/);
+    expect(siteOnly['excel/site-book.html']).toBe(open['excel/site-book.html']);
     expect(texts(others(menuOnly))).not.toContain('급여 엑셀을'); // 이미 사신 분이 여는 화면의 말은 코드 안에 남는다
     expect(payOnly['excel/staff-pay.html']).toBe(alone(open['excel/staff-pay.html']));
     expect(menuOnly['excel/menu-cost.html']).toBe(alone(open['excel/menu-cost.html']));
@@ -230,14 +237,14 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     expect(paid(closed)[0]).toBe(custom);
     expect(paid(payOnly)[0]).toBe(`${custom} 과 직원·알바 급여 엑셀 2027 (25,000원) 파일`);
     expect(paid(menuOnly)[0]).toBe(`${custom} 과 음식점·카페 메뉴 원가 엑셀 (15,000원) 파일`);
-    expect(paid(open)[0]).toBe(`${custom} 과 직원·알바 급여 엑셀 2027 (25,000원), 음식점·카페 메뉴 원가 엑셀 (15,000원), 납품·도매 거래처 장부 엑셀 (19,000원), 음식점·카페 손익 장부 엑셀 (19,000원), 온라인 판매 장부 엑셀 (19,000원), 상가 월세·관리비 장부 엑셀 (19,000원), 1인샵 고객 장부 엑셀 (15,000원) 파일`);
+    expect(paid(open)[0]).toBe(`${custom} 과 직원·알바 급여 엑셀 2027 (25,000원), 음식점·카페 메뉴 원가 엑셀 (15,000원), 납품·도매 거래처 장부 엑셀 (19,000원), 음식점·카페 손익 장부 엑셀 (19,000원), 온라인 판매 장부 엑셀 (19,000원), 상가 월세·관리비 장부 엑셀 (19,000원), 1인샵 고객 장부 엑셀 (15,000원), 인테리어·시공 현장 장부 엑셀 (19,000원) 파일`);
     expect(paid(tradeOnly)[0]).toBe(`${custom} 과 납품·도매 거래처 장부 엑셀 (19,000원) 파일`);
     [[closed, false], [menuOnly, false], [payOnly, true], [open, true]].forEach(([list, told]) => expect(paid(list)[1].includes('세 명부터는 급여 엑셀을 산 분이 씁니다')).toBe(told));
     const promise = list => texts(list['terms.html']).replace(/\s+/g, ' ');
     expect(promise(menuOnly)).toContain('이 약속은 음식점·카페 메뉴 원가 엑셀 처럼 만들어 둔 파일을 사실 때의 것입니다. 결제는 그로블에서 합니다.');
     expect(promise(menuOnly)).not.toContain('휴대폰 급여대장');
     expect(promise(payOnly)).toContain('이 약속은 직원·알바 급여 엑셀 2027 처럼');
-    expect(promise(open)).toContain('이 약속은 직원·알바 급여 엑셀 2027 , 음식점·카페 메뉴 원가 엑셀 , 납품·도매 거래처 장부 엑셀 , 음식점·카페 손익 장부 엑셀 , 온라인 판매 장부 엑셀 , 상가 월세·관리비 장부 엑셀 , 1인샵 고객 장부 엑셀 처럼 만들어 둔 파일을 사실 때의 것입니다. 결제는 그로블에서 합니다.');
+    expect(promise(open)).toContain('이 약속은 직원·알바 급여 엑셀 2027 , 음식점·카페 메뉴 원가 엑셀 , 납품·도매 거래처 장부 엑셀 , 음식점·카페 손익 장부 엑셀 , 온라인 판매 장부 엑셀 , 상가 월세·관리비 장부 엑셀 , 1인샵 고객 장부 엑셀 , 인테리어·시공 현장 장부 엑셀 처럼 만들어 둔 파일을 사실 때의 것입니다. 결제는 그로블에서 합니다.');
     expect(promise(open)).toContain('직원·알바 급여 엑셀 2027을 사신 분은 휴대폰 급여대장 에도');
   });
 
@@ -420,6 +427,12 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     expect(texts(open['index.html'])).toContain('1인샵 고객 장부 엑셀');
   });
 
+  it('현장 장부는 견적서를 쓰는 분 곁에서만 잇고, 이을 때는 값을 함께 적는다', () => {
+    const near = Object.entries(open).filter(([name, html]) => name !== 'excel/site-book.html' && html.includes('/excel/site-book')).map(([name]) => name).sort();
+    expect(near).toEqual(['excel/quote.html', 'guide/how-to-write-quote.html', 'guide/work-completion-report.html', 'index.html', 'terms.html']);
+    near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toMatch(/현장 장부 엑셀\s*\(19,000원\)/));
+  });
+
   it('사기 전에 알려야 할 것이 모두 있다(전자상거래법 제13조, 상품정보제공 고시)', () => {
     const all = [
       ['excel/staff-pay.html', SELLER, '25,000원', 'staff-pay-trial', '직원알바급여_2027_맛보기'],
@@ -429,6 +442,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       ['excel/online-shop.html', ONLINER, '19,000원', 'online-shop-trial', '온라인판매장부_맛보기'],
       ['excel/rent-book.html', RENTER, '19,000원', 'rent-book-trial', '월세관리비장부_맛보기'],
       ['excel/customer-book.html', CARER, '15,000원', 'customer-book-trial', '고객장부_맛보기'],
+      ['excel/site-book.html', BUILDER, '19,000원', 'site-book-trial', '현장장부_맛보기'],
     ];
     all.forEach(([name, shop, price, trial, save]) => {
       const html = open[name];
@@ -505,6 +519,15 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     expect(html).toContain('href="/excel/daily-sales"');
   });
 
+  it('현장 장부는 되는 것과 하지 않는 것을 그대로 적는다', () => {
+    const html = open['excel/site-book.html'];
+    const say = texts(html).replace(/\s+/g, ' ');
+    ['현장 3곳, 견적 40줄, 지출 40줄까지', '60곳', '300개', '2,000줄', '3,000줄', '600줄', '200줄'].forEach(word => expect(say).toContain(word));
+    ['세금계산서를 발행하지 않습니다', '세금 신고서나 신고에 쓰는 장부가 아닙니다', '사장님 몫의 급여와 소득세는 빼지 않습니다', '맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다', '지어낸 것입니다'].forEach(line => expect(say).toContain(line));
+    expect(html).not.toMatch(/순이익|\/get\/|모든 엑셀|\{\{/);
+    ['/excel/quote', '/excel/receivables', '/excel/ledger'].forEach(path => expect(html).toContain(`href="${path}"`));
+  });
+
   it('이용약관에 파일을 사실 때의 약속이 있고, 취소와 환불은 소개 쪽과 같은 말이다', () => {
     const say = texts(open['terms.html']).replace(/\s+/g, ' ');
     expect(open['terms.html']).toContain('id="file"');
@@ -538,8 +561,8 @@ describe('월급 계산기', () => {
 
 describe('저장소에 두는 것', () => {
   it('파는 파일은 없고 맛보기만 있다', () => {
-    const files = readdirSync(new URL('../assets/files/', import.meta.url)).filter(name => /staff-pay|menu-cost|trade-book|shop-profit|online-shop|rent-book|customer-book|직원|메뉴|장부/.test(name)).sort();
-    expect(files).toEqual(['customer-book-trial.xlsx', 'menu-cost-trial.xlsx', 'online-shop-trial.xlsx', 'rent-book-trial.xlsx', 'shop-profit-trial.xlsx', 'staff-pay-trial.xlsx', 'trade-book-trial.xlsx']);
+    const files = readdirSync(new URL('../assets/files/', import.meta.url)).filter(name => /staff-pay|menu-cost|trade-book|shop-profit|online-shop|rent-book|customer-book|site-book|직원|메뉴|장부/.test(name)).sort();
+    expect(files).toEqual(['customer-book-trial.xlsx', 'menu-cost-trial.xlsx', 'online-shop-trial.xlsx', 'rent-book-trial.xlsx', 'shop-profit-trial.xlsx', 'site-book-trial.xlsx', 'staff-pay-trial.xlsx', 'trade-book-trial.xlsx']);
     files.forEach(name => expect(readFileSync(new URL(`../assets/files/${name}`, import.meta.url)).length).toBeLessThan(400000));
   });
 
@@ -597,5 +620,14 @@ describe('저장소에 두는 것', () => {
     expect(said.replaceAll('too-liz.com/excel/customer-book', '')).not.toContain('too-liz.com');
     expect(said).toContain('손님 20명, 권 판매 20줄, 방문 60줄까지');
     expect(said).not.toMatch(/\/get\/|groble|그로블|크몽|@|010-(?!0000)/i);
+  });
+
+  it('현장 장부의 맛보기에는 소개 쪽에 적은 만큼만 자리가 있고, 받을 파일은 이 사이트에서 산다고 적혀 있다', async () => {
+    const { openBook } = await import('../check/book.js');
+    const book = await openBook(new Uint8Array(readFileSync(new URL('../assets/files/site-book-trial.xlsx', import.meta.url))));
+    const said = book.sheets.flatMap(sheet => [...sheet.value].filter(value => typeof value === 'string'));
+    expect(said.filter(text => text.includes('too-liz.com')).every(text => text.includes('too-liz.com/excel/site-book'))).toBe(true);
+    expect(said).toContain('맛보기 파일입니다. 현장 3곳, 견적 40줄, 지출 40줄까지만 됩니다. 현장 60곳, 견적 2,000줄, 지출 3,000줄까지 되는 파일은 too-liz.com/excel/site-book 에 있습니다.');
+    expect(said.join(' ')).not.toMatch(/\/get\/|groble|그로블|크몽|@|010-/i);
   });
 });

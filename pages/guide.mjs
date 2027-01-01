@@ -3,7 +3,7 @@ import { GUIDES } from './guides.mjs';
 import { PHONES } from './phones.mjs';
 import { PAPERS, putName } from './papers.mjs';
 import { BUSINESS, SHELF, SITE } from './config.mjs';
-import { menuNote, soldNote } from './excel-tools.mjs';
+import { menuNote, siteNote, soldNote } from './excel-tools.mjs';
 import { OWN, OWN_SIGN, asset, crumbLd, esc, faq, faqLd, guideLinks, shell, tables } from './lib.mjs';
 
 const app = readFileSync(new URL('./app.js', import.meta.url), 'utf-8');
@@ -83,7 +83,7 @@ ${early(g)}${index(g)}
 ${g.blocks.map((b, i) => `<h2 id="${partId(b, i)}">${keep(esc(b.h2))}</h2>\n${keep(tables(pictures(clean(b.html))))}`).join('\n')}
 ${g.faq?.length ? `<h2 id="faq">자주 묻는 것</h2>\n${faq(g.faq.map(([q, a]) => [q, keep(clean(a))]))}` : ''}
 ${phone ? `<div class="next${where(phone)}">${toTool(phone)}</div>\n` : ''}<div class="next${phone && !phone.say ? ' on-pc' : ''}"><a class="btn${phone?.say ? ' line' : ''}" href="${g.next.href}">${esc(g.next.text)}</a></div>
-${sold ? '' : soldNote([...g.files, ...(g.near ?? [])])}${g.cook ? menuNote() : ''}${BUSINESS && g.paper && !g.book ? `<h2>쓰던 양식이 따로 있나요?</h2>\n<p>${g.sign ? OWN_SIGN : OWN}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="${g.sign ? '/custom/sign' : '/custom'}">${g.sign ? '회원가입서 본보기 눌러 보기' : '값과 순서 보기'}</a></div>\n` : ''}${BUSINESS && g.book ? `<h2>${esc(g.book.h2)}</h2>\n<p>${g.book.html}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="/custom/excel">엑셀 예시와 값 보기</a></div>\n` : ''}<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
+${sold ? '' : soldNote([...g.files, ...(g.near ?? [])])}${g.cook ? menuNote() : ''}${g.site ? siteNote() : ''}${BUSINESS && g.paper && !g.book ? `<h2>쓰던 양식이 따로 있나요?</h2>\n<p>${g.sign ? OWN_SIGN : OWN}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="${g.sign ? '/custom/sign' : '/custom'}">${g.sign ? '회원가입서 본보기 눌러 보기' : '값과 순서 보기'}</a></div>\n` : ''}${BUSINESS && g.book ? `<h2>${esc(g.book.h2)}</h2>\n<p>${g.book.html}</p>\n<div class="next" style="margin-top:18px"><a class="btn line" href="/custom/excel">엑셀 예시와 값 보기</a></div>\n` : ''}<p class="when">${day(g.changed ?? g.date)}에 ${g.changed ? '고쳤' : '적었'}습니다.</p>
 </div>
 </article>
 ${others.length ? `<section class="sec desk"><div class="wrap"><h2>다른 안내 글</h2>${guideLinks(others)}</div></section>` : ''}`,
