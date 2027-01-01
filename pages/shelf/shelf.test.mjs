@@ -202,7 +202,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     const alone = html => html.replace(/<p class="tip">.*?<\/p>\n/g, ''); // 둘 다 팔 때는 서로 잇는다
     expect(shopOnly['excel/shop-profit.html']).toBe(alone(open['excel/shop-profit.html']));
     expect(texts(others(menuOnly))).not.toContain('급여 엑셀을'); // 이미 사신 분이 여는 화면의 말은 코드 안에 남는다
-    expect(payOnly['excel/staff-pay.html']).toBe(open['excel/staff-pay.html']);
+    expect(payOnly['excel/staff-pay.html']).toBe(alone(open['excel/staff-pay.html']));
     expect(menuOnly['excel/menu-cost.html']).toBe(alone(open['excel/menu-cost.html']));
     const paid = list => texts(list['index.html']).replace(/\s+/g, ' ').match(/돈을 받는 것은 (.*?)뿐입니다\.(.*?)적은 내용이/).slice(1).map(s => s.trim());
     const custom = '쓰던 양식을 보내 주시면 만들어 드리는 맞춤 제작';
@@ -243,9 +243,11 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'excel/annual-leave.html',
       'excel/attendance.html',
       'excel/daily-workers.html',
+      'excel/menu-cost.html',
       'excel/payroll.html',
       'excel/payslips.html',
       'excel/schedule.html',
+      'excel/shop-profit.html',
       'excel/staff-list.html',
       'excel/work-hours.html',
       'guide/annual-leave-for-small-companies.html',
@@ -357,6 +359,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'excel/delivery-settlement.html',
       'excel/ledger.html',
       'excel/menu-cost.html',
+      'excel/staff-pay.html',
       'guide/business-status-report.html',
       'guide/delivery-app-vat.html',
       'guide/how-to-balance-the-till.html',

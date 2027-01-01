@@ -22,6 +22,10 @@ export function figure([name, alt, cap, small], cls = '') {
 }
 // 결제하고 받는 일. 파는 쪽마다 함께 쓴다
 export const GETS = ['결제하면 파일을 언제 받나요?', '바로 받으십니다. 결제하시면 파일 받는 주소를 드립니다. 주소를 적어 두시면 나중에 같은 곳에서 다시 받으실 수 있습니다.'];
+// 맛보기와 파는 파일은 시트 이름과 노란 칸의 자리가 같다(2027-01-01 네 가지를 칸마다 맞춰 봄. 급여만 바뀐 시간표의 자리가 다르다). 파일을 고치면 다시 본다
+export const moving = (more = '') => ['맛보기에 적은 것을 산 파일로 옮길 수 있나요?', `네. 노란 칸의 자리가 같습니다. 맛보기에서 노란 칸을 복사해, 산 파일의 같은 시트 같은 자리에 '값만 붙여넣기'로 붙이시면 됩니다.${more}`];
+// 계산을 어떻게 확인했는지. 실제로 한 것만 적는다
+export const CHECKED = ['계산 확인', '날짜와 금액을 여러 가지로 바꿔 가며, 이 파일과 따로 만든 계산의 답이 같은지 견주어 보았습니다. 그래도 틀린 곳을 찾으시면 알려 주세요. 고친 파일을 같은 주소에서 다시 받으실 수 있습니다.'];
 export const ticks = (list, more = '') => `<ul class="ticks${more}">${list.map(s => `<li>${s}</li>`).join('')}</ul>`;
 export const table = rows => `<dl class="io" style="max-width:760px;margin-top:22px;background:#fff">${rows.map(([k, v]) => `<dt class="to">${k}</dt><dd style="font-weight:500">${v}</dd>`).join('')}</dl>`;
 
@@ -76,6 +80,7 @@ ${table([
   ['받으시는 것', gets],
   ['받는 방법', '결제하시면 파일 받는 주소를 바로 드립니다. 그 주소를 컴퓨터에서 여세요. 배송비는 없습니다.'],
   ...rows,
+  CHECKED,
   ['취소와 환불', BACK.join('<br>')],
   ['물어볼 곳', `<a href="${mailto(subject)}">${esc(MAIL)}</a>`],
 ])}
