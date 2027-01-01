@@ -1,7 +1,7 @@
 // 카드 수수료 쪽. 칸의 움직임은 card.js, 셈과 근거는 card-calc.js 에 있다
 // 요율은 반기마다(2월과 8월 중순) 금융위원회가 새로 알린다. 그때 card-calc.js 의 TIERS 와 이 글의 날짜를 본다
 import { CALCS } from '../calcs.mjs';
-import { menuNote } from '../excel-tools.mjs';
+import { menuNote, profitNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { law, table, won } from '../wage/pay.mjs';
@@ -74,7 +74,7 @@ ${table(['한 해 카드 매출', '1년 수수료', '부가세에서 빼는 돈'
 </ul>
 <h2 id="book">통장에 들어온 돈이 맞는지 보려면</h2>
 <p>카드 대금은 수수료를 뗀 뒤에 며칠 늦게 들어와서 판 돈과 들어온 돈이 늘 다릅니다. 날마다 판 돈을 카드와 현금으로 나눠 적어 두면 맞춰 보기가 쉽습니다. <a href="/excel/daily-sales">무료 일일 매출 엑셀</a>을 쓰시면 됩니다.</p>
-${menuNote()}<h2>자주 묻는 것</h2>
+${profitNote()}${menuNote()}<h2>자주 묻는 것</h2>
 ${faq(questions.map(([q, a]) => [q, keep(a)]))}`;
 
 export async function page() {
