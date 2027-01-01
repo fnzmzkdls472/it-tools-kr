@@ -115,7 +115,7 @@ export function staffPay(item) {
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">출퇴근만 적으면</span> <span class="out">급여명세서까지<br>나옵니다</span></h1>
-<p class="lead" style="margin-top:20px">월급날마다 주휴수당을 따지고, 보험료를 찾고, 명세서를 따로 쓰고 계신가요? 그 계산을 2027년 요율로 해 주고, 누구에게 얼마를 보낼지까지 알려 주는 급여 엑셀입니다.</p>
+<p class="lead" style="margin-top:20px">월급날마다 주휴수당을 따지고, 보험료를 찾고, 명세서를 따로 쓰는 일을 한 파일에 모았습니다. 2027년 요율로 계산하고, 누구에게 얼마를 보낼지까지 알려 주는 급여 엑셀입니다.</p>
 <div class="peek">${table(HERO)}<p class="note">예시에 든 월급 직원의 1월 급여입니다.</p></div>
 </div>
 ${buying(item, {

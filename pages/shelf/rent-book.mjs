@@ -112,7 +112,7 @@ export function rentBook(item) {
     body: `<section class="hero"><div class="wrap">
 <div>
 <h1><span class="cell">나온 금액만 적으면</span> <span class="out">관리비 고지서가<br>나옵니다</span></h1>
-<p class="lead" style="margin-top:20px">전기료, 수도료, 청소비를 호실마다 나누느라 달마다 계산기를 두드리시나요? 건물에 나온 금액과 계량기 숫자를 적으면 세입자마다 고지서가 나오고, 월세와 밀린 돈, 계약 끝나는 날까지 함께 보는 상가 건물주용 엑셀입니다.</p>
+<p class="lead" style="margin-top:20px">전기료, 수도료, 청소비를 호실마다 나누는 일을 대신 셈합니다. 건물에 나온 금액과 계량기 숫자를 적으면 세입자마다 고지서가 나오고, 월세와 밀린 돈, 계약 끝나는 날까지 함께 보는 상가 건물주용 엑셀입니다.</p>
 <div class="peek">${table(HERO)}<p class="note">예시에 든 건물 101호의 11월입니다. 건물과 이름, 금액은 지어낸 것입니다.</p></div>
 </div>
 ${buying(item, {
