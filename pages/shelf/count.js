@@ -8,7 +8,9 @@ const ITEMS = ['staff-pay', 'menu-cost', 'trade-book', 'shop-profit', 'online-sh
 const WHATS = ['view', 'trial', 'buy'];
 export const PAPERS = ['monthly-statement', 'quote', 'work-report', 'delivery-receipt', 'order-form', 'parcel-orders', 'claim-ticket', 'closing-report', 'checklist', 'staff-schedule', 'payroll', 'shop-notice', 'consent-form', 'tuition-certificate', 'tbm-log', 'risk-assessment', 'fire-check', 'expense-report', 'vehicle-log', 'part-time-pay', 'payslips', 'home'];
 const DONE = ['send', 'save', 'came'];
-const known = (item, what) => (ITEMS.includes(item) && WHATS.includes(what)) || (PAPERS.includes(item) && DONE.includes(what));
+// 영상에 적은 짧은 주소(scripts/pages.mjs 의 short)로 들어온 횟수(came)만 센다
+const SHORTS = ['pay'];
+const known = (item, what) => (ITEMS.includes(item) && WHATS.includes(what)) || (PAPERS.includes(item) && DONE.includes(what)) || (SHORTS.includes(item) && what === 'came');
 const ADD = 'INSERT INTO daily (day, item, what, test, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT DO UPDATE SET n = n + 1';
 
 const reply = status => new Response(null, { status, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });

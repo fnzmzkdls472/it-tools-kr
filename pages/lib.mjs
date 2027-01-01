@@ -79,9 +79,9 @@ ${info}
 </div></footer>`;
 }
 
-// 서류(PDF)의 작은 글씨를 눌러 들어온 횟수만 센다(shelf/count.js). 주소의 표시는 세고 나서 지운다
-export const CAME = 'if(/[?&]from=doc(&|$)/.test(location.search)){navigator.sendBeacon&&navigator.sendBeacon(\'/api/count\',(location.pathname.replace(/\\/$/,\'\').split(\'/\').pop()||\'home\')+\' came\'+(navigator.webdriver?\' test\':\'\'));history.replaceState(history.state,\'\',location.pathname+location.hash)}';
-const comes = path => path === '/' || path === '/excel/payslips' || path.startsWith('/phone/');
+// 서류(PDF)의 작은 글씨를 눌러 들어온 횟수(from=doc)와 영상에 적은 짧은 주소 /pay 로 들어온 횟수(from=pay)만 센다(shelf/count.js). 주소의 표시는 세고 나서 지운다
+export const CAME = '{const from=/[?&]from=(doc|pay)(?:&|$)/.exec(location.search);if(from){navigator.sendBeacon&&navigator.sendBeacon(\'/api/count\',(from[1]===\'pay\'?\'pay\':location.pathname.replace(/\\/$/,\'\').split(\'/\').pop()||\'home\')+\' came\'+(navigator.webdriver?\' test\':\'\'));history.replaceState(history.state,\'\',location.pathname+location.hash)}}';
+const comes = path => path === '/' || path === '/excel/payslips' || path === '/calc/part-time-pay' || path.startsWith('/phone/');
 
 const TOP = '{const t=document.querySelector(\'.top\');if(t.offsetHeight>130)t.style.position=\'static\'}';
 
