@@ -2,7 +2,7 @@
 // 하루마다 숫자 하나씩만 둔다. 주소(IP), 기기, 시각, 누구인지 알 수 있는 것은 저장하지 않는다. 쿠키도 쓰지 않는다.
 // 저희가 시험 삼아 연 것(주소 끝에 ?t=1, 자동으로 움직이는 브라우저)은 test 가 1 인 줄에 따로 센다.
 // 보는 법은 pages/README.md 에 있다.
-const ITEMS = ['staff-pay', 'menu-cost', 'trade-book', 'shop-profit', 'online-shop'];
+const ITEMS = ['staff-pay', 'menu-cost', 'trade-book', 'shop-profit', 'online-shop', 'rent-book'];
 const WHATS = ['view', 'trial', 'buy'];
 const ADD = 'INSERT INTO daily (day, item, what, test, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT DO UPDATE SET n = n + 1';
 
