@@ -43,6 +43,13 @@ function beyond(days) {
   return { over, more: Math.max(0, plus - over - missed) };
 }
 
+// 정한 대로 한 주를 모두 나왔을 때의 급여(떼기 전)와 그 안의 주휴수당. 5명 이상인 가게의 연장수당은 넣지 않는다
+export function weekly({ hours, split }, { wage, packed = false }) {
+  const total = add(hours);
+  const rest = packed || total < LEAST ? 0 : restOf(total, hours.filter(Boolean).length, split);
+  return { pay: Math.round((total + rest) * wage / 60), rest: Math.round(rest * wage / 60) };
+}
+
 // who: { hours 월요일부터 일요일까지 정한 시간, five 5명 이상인 가게인지, split, first 처음 나온 날, last 마지막으로 나온 날, salary 월급인지 }
 // 월급에는 정한 시간의 몫이 이미 들어 있다. 그래서 salary 면 over 와 more 는 정한 것보다 더 일한 시간이다
 // marks: { '2027-01-12': { kind } }. kind 는 'work' 정한 것과 다르게 일함(minutes), 'gone' 결근, 'off' 쉬기로 함, 'paid' 돈을 주고 쉼(연차)

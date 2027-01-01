@@ -49,4 +49,5 @@
 - 소개 쪽을 연 횟수(view)와 맛보기(trial), 사는 단추(buy)를 누른 횟수는 `shelf/tally.js` 가 `/api/count` 로 알리고, `shelf/count.js` 가 Cloudflare D1 `too-liz-count`(프로젝트 설정의 연결 이름 `COUNT`)에 하루마다 숫자로만 더합니다. 누구인지 알 수 있는 것은 저장하지 않습니다. 저장하는 것을 늘리면 `src/pages/Privacy.vue` 7번도 고칩니다.
   서류 도구에서는 서류를 공유창으로 보낸 횟수(send), 파일로 받은 횟수(save), PDF 의 작은 글씨를 눌러 들어온 횟수(came)를 같은 곳에 셉니다. 보내는 곳은 `phone/core/count.js`(도구의 `app.js` 가 불러와 켭니다), 들어온 것은 `lib.mjs` 의 `CAME` 입니다. 그림으로 받은 사람이 주소를 쳐서 들어온 것은 셀 수 없습니다.
   영상에 적은 짧은 주소 `/pay`(알바 급여 계산기로 감, `scripts/pages.mjs` 의 `short`)로 들어온 횟수는 item `pay`, what `came` 으로 셉니다.
+  알바 급여 계산기에서 계산을 해 본 것은 `calc`, 급여 엑셀 소개로 넘어간 것은 `excel` 입니다. 짧은 주소로 온 사람은 item `pay`, 나머지는 `part-time-pay` 로 나뉘고, 쪽을 한 번 연 동안 한 번만 셉니다.
   시험 삼아 열 때는 주소 끝에 `?t=1` 을 붙이면 `test` 가 1 인 줄에 따로 셉니다. 볼 때는 `SELECT * FROM daily WHERE test = 0 ORDER BY day DESC` 를 돌립니다. 날짜는 한국 날짜입니다.

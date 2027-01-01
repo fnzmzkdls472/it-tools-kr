@@ -6,7 +6,7 @@ import { canShare, copy, save, send } from '../phone/core/send.js';
 import { h } from '../phone/core/ui.js';
 import { fileOf, oneOf, picturesOf } from '../payslip/make.js';
 import { calendar, timeField } from '../wage/calendar.js';
-import { average, count, earn, leastWage, readTime, timeText } from '../wage/month.js';
+import { average, count, earn, leastWage, readTime, timeText, weekly } from '../wage/month.js';
 import { cuts } from '../wage/rates.js';
 import { FREE_MEAL, ageSay, cutSay, letterOf, linesOf, lowWage, monthOf, nameOf, slipOf, won } from '../wage/words.js';
 import { $, closeOnEnter, emptyDay, keepChoices, moneyField, today } from './shared.js';
@@ -30,6 +30,7 @@ function firstMonth() {
 const state = { month: firstMonth(), marks: {}, gives: {}, first: '', last: '', cut: '', payday: '', often: 0, touched: false };
 let ready = false; // 다 만들어지고, 남겨 둔 것을 되살린 뒤
 let now; // 지금 화면의 셈
+let acted = false; // 손님이 이번에 하나라도 고쳤는지. 남겨 둔 것을 되살린 것은 아니다
 
 // ---- 적는 칸
 const texts = ['hours', ...WEEK.map(k => `h${k}`), 'night', 'told', 'meal', 'plus', 'minus', 'name', 'shop'].map($);
@@ -97,6 +98,7 @@ const { draw, close, refill } = calendar({
   read: () => ({ ...state, now }),
   write(change) {
     Object.assign(state, change, { touched: true });
+    acted = true;
     run();
   },
   payIf: change => reckon(change).pay,
@@ -234,6 +236,10 @@ function run() {
           ? `한 주 ${timeText(all)}입니다. 주휴수당은 시급에 들어 있습니다.`
           : `한 주 ${timeText(all)}이라 주휴수당이 ${all < 900 ? '붙지 않습니다. 15시간부터 붙습니다.' : '붙습니다.'}`;
   $('hours-say').classList.toggle('bad', wrong);
+  // 한 주와 한 달 평균. 영상과 글은 이 금액으로 말하니, 달력의 그달 금액과 함께 보여야 서로 맞춰 볼 수 있다. 연장수당이 붙는 한 주는 여기서 셈하지 않는다
+  const plain = !five || (all <= 2400 && hours.every(x => x <= 480));
+  const week = weekly(now.who, now);
+  $('week-say').textContent = wrong || !all || typed.wage.bad || !plain ? '' : `떼기 전 한 주 ${won(week.pay)}${week.rest ? `(주휴수당 ${won(week.rest)} 포함)` : ''}, 한 달 평균 ${won(usual)}입니다.`;
   $('same').hidden = $('vary').checked;
   $('each').hidden = !$('vary').checked;
   WEEK.forEach(k => $(`h${k}`).parentNode.classList.toggle('rest', !$(`on${k}`).checked));
@@ -282,13 +288,32 @@ function run() {
   }
   showPayday();
   repaint();
+  acted && !stop && tell('calc');
   keep();
   remember();
 }
 
+// ---- 세기. 계산을 해 본 것(calc)과 급여 엑셀 소개로 넘어간 것(excel)을 이 쪽을 연 동안 한 번씩만 알린다(shelf/count.js). 적은 것과 금액은 보내지 않는다
+// 영상의 짧은 주소로 왔으면 pay 로 따로 센다. 표시는 lib.mjs 의 CAME 이 남긴다
+const once = new Set();
+function tell(what) {
+  if (!once.has(what) && navigator.sendBeacon) {
+    once.add(what);
+    const item = document.documentElement.dataset.came === 'pay' ? 'pay' : 'part-time-pay';
+    navigator.sendBeacon('/api/count', `${item} ${what}${navigator.webdriver || /[?&]t=/.test(location.search) ? ' test' : ''}`);
+  }
+}
+const sold = document.querySelector('.two .tip a')?.getAttribute('href'); // 급여 엑셀을 팔 때만 있다
+for (const type of ['click', 'auxclick']) {
+  document.addEventListener(type, event => event.button !== 2 && sold && event.target.closest('a')?.getAttribute('href') === sold && tell('excel'));
+}
+
 // ---- 누르고 적을 때
 for (const type of ['input', 'change']) { // 손님이 하나라도 고치면 예시가 아니다. 칸마다의 할 일보다 먼저 적어 둔다
-  document.querySelector('.tool').addEventListener(type, () => (state.touched = true), true);
+  document.querySelector('.tool').addEventListener(type, (event) => {
+    state.touched = true;
+    acted ||= ready && event.target.id !== 'name' && event.target.id !== 'shop';
+  }, true);
 }
 
 // 여러 칸을 한꺼번에 고친다. 칸마다 다시 셈하지 않고 마지막에 한 번만 한다
@@ -307,7 +332,7 @@ function fill(input, value) {
 
 function turn(n) {
   state.month = moveMonth(state.month, n);
-  state.touched = true;
+  state.touched = acted = true;
   if (state.payday) { // 급여 주는 날도 같은 만큼 옮긴다. 그날이 없는 달이면 말일이다
     const to = moveMonth(state.payday.slice(0, 7), n);
     const end = moveDay(`${moveMonth(to, 1)}-01`, -1);
