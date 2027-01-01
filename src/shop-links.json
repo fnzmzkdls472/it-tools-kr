@@ -149,6 +149,10 @@
           "급여대장과 임금명세서"
         ],
         [
+          "/excel/payslip-form",
+          "급여명세서"
+        ],
+        [
           "/excel/daily-workers",
           "일용직 급여대장"
         ],
@@ -333,6 +337,18 @@
     [
       "/guide/part-time-severance",
       "알바 퇴직금 조건, 1년과 주 15시간 세는 법 (2027년 금액표)"
+    ],
+    [
+      "/guide/part-time-no-insurance",
+      "알바 4대보험 안 들면 어떻게 되나요? 지난 보험료와 과태료"
+    ],
+    [
+      "/guide/ledger-or-payslip",
+      "급여대장과 급여명세서 차이, 알바 한 명이어도 둘 다 필요한가요?"
+    ],
+    [
+      "/guide/statement-or-tax-invoice",
+      "거래명세서와 세금계산서 차이, 둘 다 끊어야 하나요?"
     ],
     [
       "/guide/no-contract-fine",
