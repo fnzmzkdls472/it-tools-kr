@@ -114,7 +114,8 @@ const mine = `<div id="made">
 <p class="wait">이분을 휴대폰 급여대장에 넣으면 다음 달에는 다르게 일한 날만 고치면 됩니다. 이체할 돈도 함께 나옵니다.</p>
 <div class="go"><a class="btn" id="to-book" href="/phone/payroll#calc">급여대장에 넣기</a><button class="btn line" id="anew" type="button">다른 분 계산하기</button></div>
 <p class="note">다른 분을 계산하면 달력에 고친 것과 이름을 비웁니다. 시급과 요일, 가게 이름은 그대로 둡니다.</p>
-</div>`;
+</div>
+${SHELF ? `<p class="tip">직원이 여럿이면 출근과 퇴근만 적어 20명까지 급여대장과 명세서가 나오는 <a href="${SHELF.path}">${SHELF.name}</a>(${won(SHELF.price)})도 있습니다. 맛보기 파일은 무료입니다.</p>` : ''}`;
 
 const rules = [
   ['일한 몫', '그달 달력에서 나오는 요일을 세어 시간과 시급을 곱합니다. 고친 날은 고친 시간으로 셉니다.'],

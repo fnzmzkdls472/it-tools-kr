@@ -177,7 +177,7 @@ const many = MENU
 export async function page() {
   const [script, ...css] = await Promise.all([bundle('../calc/menu-cost.js'), ...['calc', 'vat', 'refund', 'menu-cost'].map(x => bundle(`../calc/${x}.css`))]);
   return shell({
-    title: '메뉴 원가 계산기, 음식점·카페 원가율과 배달 수수료 뺀 남는 돈',
+    title: '메뉴 원가 계산기, 식당·카페 식자재 원가계산과 배달 남는 돈',
     desc: '재료를 산 값과 쓰는 양을 적으면 메뉴 하나의 원가와 원가율이 나옵니다. 매장, 포장, 배달마다 부가세와 수수료, 배달비를 뺀 남는 돈과 바라는 원가율에 맞는 판매가도 계산합니다.',
     path: PATH,
     og: 'menu-cost',
