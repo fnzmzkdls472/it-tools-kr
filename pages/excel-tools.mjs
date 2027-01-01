@@ -1,5 +1,5 @@
 // 엑셀 파일을 골라서 쓰는 도구들. 첫 화면, 무료 엑셀 쪽, 서로의 아래쪽에 같은 이름으로 나온다
-import { MENU, ONLINE, PROFIT, SHELF, TRADE } from './config.mjs';
+import { CUSTOMER, MENU, ONLINE, PROFIT, SHELF, TRADE } from './config.mjs';
 
 export const FIX_LINKS = [
   ['/excel/check', '틀린 칸과 느린 까닭 찾기'],
@@ -23,6 +23,7 @@ export const PAY = [
   ['/excel/work-hours', '출퇴근 기록에서 일한 시간 세기'],
   ['/excel/payslips', '급여대장으로 임금명세서 만들기'],
   ['/excel/payroll', '명세서까지 나오는 급여대장 엑셀'],
+  ['/excel/payslip-form', '한 명의 급여명세서를 바로 만드는 엑셀'],
   ['/guide/how-to-write-payslips', '임금명세서 쓰는 법과 빈 양식'],
 ];
 
@@ -45,6 +46,12 @@ export function profitNote() {
 export function onlineNote() {
   return ONLINE
     ? `<p class="tip">스마트스토어나 쿠팡에서 여러 상품을 파신다면 수수료, 택배비, 광고비까지 빼고 상품마다 남는 돈과 재고를 보는 <a href="${ONLINE.path}">${ONLINE.name}</a>(${ONLINE.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
+    : '';
+}
+// 파는 1인샵 고객 장부(config.mjs 의 CUSTOMER)를 알리는 한 줄. 회원권 환불금 계산기와 가입서, 시술 동의서 글 곁에 나온다
+export function customerNote() {
+  return CUSTOMER
+    ? `<p class="tip">네일, 미용, 피부관리처럼 혼자 손님을 받으신다면 손님마다 남은 금액권과 횟수권, 다시 올 때를 보는 <a href="${CUSTOMER.path}">${CUSTOMER.name}</a>(${CUSTOMER.price.toLocaleString('ko-KR')}원)도 있습니다. 맛보기 파일을 먼저 받아 보실 수 있습니다.</p>\n`
     : '';
 }
 // 같은 일을 손으로 하는 무료 엑셀(files.mjs 의 key)을 보는 분께 드리는 한 줄

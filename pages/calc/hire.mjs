@@ -96,7 +96,7 @@ ${text}
 
 <section class="sec"><div class="wrap">
 <h2>함께 쓰는 도구</h2>
-<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/labor-cost-ratio">인건비는 매출의 몇 %가 맞나</a><a href="/guide/no-contract-fine">근로계약서를 안 썼을 때</a><a href="/guide/insurance-for-new-staff">직원이 들어왔을 때 신고</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
+<div class="links"><a href="/phone/payroll">휴대폰 급여대장</a>${SOLD.map(([to, name]) => `<a href="${to}">${name}</a>`).join('')}<a href="/guide/labor-cost-ratio">인건비는 매출의 몇 %가 맞나</a><a href="/guide/no-contract-fine">근로계약서를 안 썼을 때</a><a href="/guide/part-time-no-insurance">4대보험에 안 들었을 때</a><a href="/guide/insurance-for-new-staff">직원이 들어왔을 때 신고</a>${CALCS.filter(c => c.path !== PATH).map(c => `<a href="${c.path}">${esc(c.name)}</a>`).join('')}<a href="/tools">도구 모두 보기</a></div>
 </div></section>`,
   }).replace('</head>', () => `<style>${css}</style>\n</head>`);
 }

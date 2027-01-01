@@ -102,7 +102,7 @@ import paper from './guide/paper-form-to-excel.mjs';
 
 // 안내 글. 글 하나가 guide/<이름>.mjs 하나다. 사실을 확인한 것만 여기에 적는다.
 // 여기에 적으면 /guide, 첫 화면, 엑셀 쪽의 함께 읽을 글, 아래 메뉴, 사이트맵에 함께 나온다.
-// online: 쇼핑몰에서 파는 분이 보는 글. 온라인 판매 장부 엑셀을 알린다, date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), near: 싣지는 않지만 파는 엑셀의 한 줄을 고를 key, paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다, cook: 음식점과 카페가 많이 보는 글(끝에 메뉴 원가 계산기와 엑셀을 알린다)
+// regulars: 회원권이나 시술을 파는 가게가 보는 글. 1인샵 고객 장부 엑셀을 알린다, online: 쇼핑몰에서 파는 분이 보는 글. 온라인 판매 장부 엑셀을 알린다, date: 처음 올린 날, changed: 크게 고친 날, files: 이 글을 함께 읽을 엑셀(files.mjs 의 key), near: 싣지는 않지만 파는 엑셀의 한 줄을 고를 key, paper: 손으로 적는 빈 양식(papers.mjs 의 key). 여럿이면 목록으로 적는다, cook: 음식점과 카페가 많이 보는 글(끝에 메뉴 원가 계산기와 엑셀을 알린다)
 export const GUIDES = [
   { ...greetings, date: '2026-12-24', files: [], og: 'greeting' }, // 설날(2월 7일)이 지나면 맨 아래로 내린다. 해마다 11월에 notice/words.js 의 YEAR 를 고치고 양 그림(2027년)을 그 해의 띠로 바꾼다
   { ...january, date: '2026-12-23', changed: '2027-01-01', files: ['ledger', 'payroll'], og: 'january-2027' }, // 철이 지나면(3월) 맨 아래로 내린다
@@ -177,12 +177,12 @@ export const GUIDES = [
   { ...links, date: '2026-12-24', files: [], og: 'excel-check' },
   { ...mask, date: '2026-12-24', files: [], og: 'excel-mask' }, // 엑셀 속 이름·전화번호 가리기(/excel/mask)로 이어지는 글
   { ...gyms, date: '2026-12-24', files: [], paper: ['rates', 'kids'], og: 'gym-price' },
-  { ...join, date: '2026-12-23', changed: '2026-12-24', files: [], paper: ['join', 'pt', 'refund', 'rates'], og: 'signup' }, // 새해에 등록이 몰리는 철이라 위에 둔다
+  { ...join, date: '2026-12-23', changed: '2027-01-01', files: [], regulars: true, paper: ['join', 'pt', 'refund', 'rates'], og: 'signup' }, // 새해에 등록이 몰리는 철이라 위에 둔다
   { ...tablet, date: '2026-12-29', files: [], og: 'custom-sign' }, // 종이로 받던 동의서와 가입서를 태블릿으로. 전자계약 서비스의 값은 한 해에 한 번 다시 찾아본다
   { ...enroll, date: '2026-12-23', changed: '2026-12-25', files: [], paper: ['dojang', 'academy'], og: 'signup' },
   { ...cctv, date: '2026-12-23', files: [], paper: ['sign', 'policy', 'log'], og: 'shop-notice' },
   { ...pets, date: '2026-12-23', files: [], paper: ['pet', 'hotel'], og: 'consent-form' },
-  { ...shops, date: '2026-12-23', files: [], paper: ['beauty', 'gym', 'class'], og: 'consent-form' },
+  { ...shops, date: '2026-12-23', changed: '2027-01-01', files: [], regulars: true, paper: ['beauty', 'gym', 'class'], og: 'consent-form' },
   { ...photo, date: '2026-12-23', files: [], paper: ['photo', 'info'], og: 'consent-form' },
   { ...order, date: '2026-12-23', files: [], paper: ['rice', 'cake', 'flower', 'day'], og: 'order-form' },
   { ...claim, date: '2026-12-24', files: [], paper: ['laundry', 'mending', 'repair'], og: 'claim-ticket' },

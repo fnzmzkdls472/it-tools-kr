@@ -102,6 +102,7 @@ export const MENU = ON_SALE.find(item => item === MENU_COST) ?? null; // 파는 
 export const TRADE = ON_SALE.find(item => item === TRADE_BOOK) ?? null; // 파는 거래처 장부
 export const PROFIT = ON_SALE.find(item => item === SHOP_PROFIT) ?? null; // 파는 손익 장부
 export const ONLINE = ON_SALE.find(item => item === ONLINE_SHOP) ?? null; // 파는 온라인 판매 장부
+export const CUSTOMER = ON_SALE.find(item => item === CUSTOMER_BOOK) ?? null; // 파는 1인샵 고객 장부
 export const FILES_FROM = '2026년 12월 31일'; // 이용약관의 파는 파일 대목이 적용되는 날. 그 대목을 고치면 고친 날로 바꾼다
 
 // 네이버와 빙에 새 쪽을 알릴 때 쓰는 열쇠(IndexNow). 비밀번호가 아니라 공개하는 값이다.
@@ -176,7 +177,7 @@ export const CHANGED = {
   '/calc/menu-cost': '2027-01-01',
   '/calc/severance-pay': '2027-01-01',
   '/calc/year-end-settlement': '2027-01-01',
-  '/calc/refund': '2026-12-24',
+  '/calc/refund': '2027-01-01',
   '/calc/academy-refund': '2027-01-01',
   '/phone/quote': '2027-01-01',
   '/phone/delivery-receipt': '2027-01-01',

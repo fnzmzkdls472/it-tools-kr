@@ -414,9 +414,9 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     expect(near).toEqual(['index.html', 'terms.html']);
   });
 
-  it('고객 장부는 아직 첫 화면과 이용약관에서만 잇는다', () => {
+  it('고객 장부는 회원권과 시술을 파는 가게가 보는 쪽에서만 잇는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/customer-book.html' && html.includes('/excel/customer-book')).map(([name]) => name).sort();
-    expect(near).toEqual(['index.html', 'terms.html']);
+    expect(near).toEqual(['calc/refund.html', 'guide/consent-forms-for-shops.html', 'guide/membership-contract-forms.html', 'index.html', 'terms.html']);
     expect(texts(open['index.html'])).toContain('1인샵 고객 장부 엑셀');
   });
 
