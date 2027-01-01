@@ -1,4 +1,5 @@
 // 휴대폰 월말 거래명세서. 화면들을 모아 시작한다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { go, refresh, start } from '../core/ui.js';
 import { customer, info } from './customer.js';

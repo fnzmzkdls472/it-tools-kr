@@ -100,7 +100,7 @@ describe('동의서 종이', () => {
   it('작은 글씨는 누르면 도구가 열리고, 빼면 없다', () => {
     const form = frozen(newForm('own'), { shop: '', tel: '', about: '' });
     const [on, off] = [true, false].map(foot => look(form, null, foot)[0]);
-    expect([on.all.includes('too-liz.com에서 만든 서류입니다'), on.links.map(link => link[4])]).toEqual([true, ['https://too-liz.com/phone/consent-form']]);
+    expect([on.all.includes('too-liz.com에서 만든 서류입니다'), on.links.map(link => link[4])]).toEqual([true, ['https://too-liz.com/phone/consent-form?from=doc']]);
     expect([off.all.includes('too-liz.com'), off.links]).toEqual([false, []]);
   });
 

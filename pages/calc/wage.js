@@ -1,4 +1,5 @@
 // 알바 급여 계산 쪽의 움직임. 적은 것은 이 창에만 남겨 둔다(새로 고쳐도 남고, 창을 닫으면 사라진다). 어디에도 보내지 않는다
+import '../phone/core/count.js';
 import { moveDay, moveMonth } from '../phone/core/day.js';
 import { comma } from '../phone/core/money.js';
 import { canShare, copy, save, send } from '../phone/core/send.js';

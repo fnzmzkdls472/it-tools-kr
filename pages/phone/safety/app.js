@@ -1,4 +1,5 @@
 // 휴대폰 안전 서류: 작업 전 안전회의(TBM) 일지와 위험성평가표. 두 쪽이 이 도구 하나를 함께 쓴다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { refresh, start } from '../core/ui.js';
 import { showMonth } from './board.js';

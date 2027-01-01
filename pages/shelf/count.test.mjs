@@ -1,7 +1,8 @@
 // 파는 엑셀 소개 쪽의 횟수 세기: 숫자만 더하는지, 시험은 따로 세는지, 멈춰도 화면이 그대로인지
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { count, today } from './count.js';
+import { PHONES } from '../phones.mjs';
+import { PAPERS, count, today } from './count.js';
 
 const HERE = 'https://too-liz.com';
 function ask(body, headers = {}, method = 'POST') {
@@ -24,6 +25,22 @@ describe('받는 쪽', () => {
     expect((await count(ask('staff-pay view', headers), db)).status).toBe(204);
     expect((await count(ask('menu-cost buy test', headers), db)).status).toBe(204);
     expect(db.rows.map(r => r.values)).toEqual([[today(), 'staff-pay', 'view', 0], [today(), 'menu-cost', 'buy', 1]]);
+  });
+
+  it('서류 도구는 보낸 것, 받은 것, 들어온 것만 센다', async () => {
+    const db = store();
+    expect((await count(ask('staff-schedule send'), db)).status).toBe(204);
+    expect((await count(ask('payroll save test'), db)).status).toBe(204);
+    expect((await count(ask('home came'), db)).status).toBe(204);
+    expect((await count(ask('staff-schedule view'), db)).status).toBe(400);
+    expect((await count(ask('staff-pay send'), db)).status).toBe(400);
+    expect((await count(ask('123 send'), db)).status).toBe(400);
+    expect(db.rows.map(r => r.values.slice(1))).toEqual([['staff-schedule', 'send', 0], ['payroll', 'save', 1], ['home', 'came', 0]]);
+  });
+
+  it('휴대폰 서류는 모두 셀 수 있고, 가장 긴 말도 길이 제한 안에 든다', () => {
+    expect(PHONES.map(x => x.path.split('/').pop()).filter(x => !PAPERS.includes(x))).toEqual([]);
+    expect(Math.max(...PAPERS.map(x => `${x} send test`.length))).toBeLessThanOrEqual(40);
   });
 
   it('날짜는 한국 날짜다', () => {

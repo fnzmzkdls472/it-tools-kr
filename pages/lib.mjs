@@ -79,6 +79,10 @@ ${info}
 </div></footer>`;
 }
 
+// 서류(PDF)의 작은 글씨를 눌러 들어온 횟수만 센다(shelf/count.js). 주소의 표시는 세고 나서 지운다
+export const CAME = 'if(/[?&]from=doc(&|$)/.test(location.search)){navigator.sendBeacon&&navigator.sendBeacon(\'/api/count\',(location.pathname.replace(/\\/$/,\'\').split(\'/\').pop()||\'home\')+\' came\'+(navigator.webdriver?\' test\':\'\'));history.replaceState(history.state,\'\',location.pathname+location.hash)}';
+const comes = path => path === '/' || path === '/excel/payslips' || path.startsWith('/phone/');
+
 const TOP = '{const t=document.querySelector(\'.top\');if(t.offsetHeight>130)t.style.position=\'static\'}';
 
 // 주소에 열쇠가 든 쪽(quiet)에서 돌 수 있는 것을 정한다. 우리 스크립트만 돌고, 바깥으로는 아무것도 보내지 못한다.
@@ -122,7 +126,7 @@ ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j).replac
 ${body}
 </main>
 ${foot}
-${script ? `<script>${script}</script>` : ''}${gives(body) ? `\n<script>${OUT}</script>` : ''}
+${!quiet && comes(path) ? `<script>${CAME}</script>\n` : ''}${script ? `<script>${script}</script>` : ''}${gives(body) ? `\n<script>${OUT}</script>` : ''}
 ${seller}</body>
 </html>
 `;

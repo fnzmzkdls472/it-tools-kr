@@ -1,4 +1,5 @@
 // 휴대폰 '안전시설등 세부점검표': 하나씩 보면서 누르면 법에 나온 양식이 채워진다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { refresh, start } from '../core/ui.js';
 import { check } from './check.js';

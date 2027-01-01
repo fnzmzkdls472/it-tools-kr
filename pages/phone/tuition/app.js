@@ -1,4 +1,5 @@
 // 휴대폰 '교육비납입증명서': 명단을 넣으면 아이마다 한 장씩 법에 나온 서식으로 나온다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { refresh, start } from '../core/ui.js';
 import { all } from './all.js';

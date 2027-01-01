@@ -27,6 +27,17 @@ export function canShare(files) {
 // 'saved' 파일로 받음, 'closed' 공유창을 그냥 닫음, 'hold' 둘 다 안 되는 앱 안 브라우저
 let opened = 0; // 공유창을 마지막으로 연 때
 
+// 보내거나 받은 다음에 부를 일. 서류 도구만 core/count.js 로 횟수를 센다. 다른 쪽에서는 아무 일도 하지 않는다
+let seen = () => {};
+export const watch = fn => (seen = fn);
+function tell(files, result) {
+  try {
+    seen(files, result);
+  }
+  catch {}
+  return result;
+}
+
 async function share(files, done) {
   const before = opened;
   opened = Date.now();
@@ -61,12 +72,12 @@ function download(files) {
 }
 
 export async function send(files) {
-  return canShare(files) ? share(files, 'sent') : download(files);
+  return tell(files, await (canShare(files) ? share(files, 'sent') : download(files)));
 }
 
 // 아이폰은 공유창에서 '이미지 저장' 이나 '파일에 저장' 을 골라야 사진과 파일 앱에 들어간다
 export async function save(files) {
-  return isIPhone() && canShare(files) ? share(files, 'kept') : download(files);
+  return tell(files, await (isIPhone() && canShare(files) ? share(files, 'kept') : download(files)));
 }
 
 // ---- 글을 복사하고, 되었는지를 돌려준다. 새 방법이 막힌 앱 안 브라우저에서는 옛 방법으로 해 본다

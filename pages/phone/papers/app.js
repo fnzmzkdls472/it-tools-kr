@@ -1,5 +1,6 @@
 // 빈 양식 모음(/forms). 가게 이름을 한 번 적어 두고, 고른 양식의 PDF 에 찍어서 받는다
 // 양식의 목록은 쪽(pages/blanks.mjs)에 HTML 로 있다. 여기서는 그 카드에 적힌 것(data-*)을 읽어 쓴다
+import '../core/count.js';
 import { frame, whereSaved } from '../core/local.js';
 import { fileName, save, send, wayOut } from '../core/send.js';
 import { button, field, go, h, longInput, refresh, start, textInput } from '../core/ui.js';

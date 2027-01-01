@@ -1,4 +1,5 @@
 // 휴대폰 급여대장. 화면들을 모아 시작한다
+import '../core/count.js';
 import { today } from '../core/day.js';
 import { refresh, start } from '../core/ui.js';
 import { keyIn } from '../../shelf/seal.js';

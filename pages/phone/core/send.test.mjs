@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import './count.js';
 import { copy, fileName, isIPhone, save, send } from './send.js';
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 13; SM-S901N) AppleWebKit/537.36 (KHTML, like Gecko)';
@@ -94,5 +95,56 @@ describe('글 복사', () => {
       expect([await copy('나다', area), area.hidden, area.value, area.selectionEnd]).toEqual([works, works, '나다', 2]);
     }
     delete document.execCommand;
+  });
+});
+
+describe('보낸 횟수 세기', () => {
+  const ANDROID_CHROME = `${ANDROID} Chrome/120.0.0.0 Mobile Safari/537.36`;
+  const at = (path, more = {}) => {
+    const beacon = vi.fn();
+    vi.stubGlobal('navigator', { userAgent: ANDROID_CHROME, maxTouchPoints: 5, sendBeacon: beacon, share: () => Promise.resolve(), canShare: () => true, ...more });
+    history.replaceState(null, '', path);
+    return beacon;
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    history.replaceState(null, '', '/');
+  });
+
+  it('어느 도구에서 보냈는지 받았는지만 알린다', async () => {
+    let beacon = at('/phone/staff-schedule');
+    await send([{ name: '김하나 1월 근무표.png' }]);
+    expect(beacon.mock.calls).toEqual([['/api/count', 'staff-schedule send']]);
+    beacon = at('/calc/part-time-pay', { canShare: () => false });
+    await save([{ name: '1월 임금명세서 김하나.pdf' }]);
+    expect(beacon.mock.calls).toEqual([['/api/count', 'part-time-pay save']]);
+    beacon = at('/phone/closing-report/day');
+    await save([{ name: '마감 1월 1일.png' }]);
+    expect(beacon.mock.calls).toEqual([['/api/count', 'closing-report save']]);
+    beacon = at('/phone/payroll?t=1');
+    await send([{ name: '가.pdf' }]);
+    expect(beacon.mock.calls).toEqual([['/api/count', 'payroll send test']]);
+  });
+
+  it('닫은 것, 보관 파일, 맞춤 양식, 다른 쪽에서는 알리지 않는다', async () => {
+    const closed = Object.assign(new Error('닫음'), { name: 'AbortError' });
+    let beacon = at('/phone/payroll', { share: () => Promise.reject(closed) });
+    await send([{ name: '가.pdf' }]);
+    expect(beacon).not.toHaveBeenCalled();
+    beacon = at('/phone/payroll');
+    await send([{ name: '급여대장 자료.txt' }]);
+    expect(beacon).not.toHaveBeenCalled();
+    for (const path of ['/f/123', '/get/abc', '/']) {
+      beacon = at(path);
+      await send([{ name: '가.pdf' }]);
+      expect(beacon).not.toHaveBeenCalled();
+    }
+  });
+
+  it('알리지 못해도 보내는 일은 그대로 된다', async () => {
+    at('/phone/payroll', { sendBeacon: () => {
+      throw new Error('막힘');
+    } });
+    expect(await send([{ name: '가.pdf' }])).toBe('sent');
   });
 });

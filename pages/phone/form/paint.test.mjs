@@ -101,14 +101,14 @@ describe('양식마다', () => {
 
   it('두 벌: 누르면 열리는 자리도 벌마다 제자리에 온다', () => {
     const def = tiny([{ name: '글', type: 'text' }], [{ text: '누리집', at: [0, 20, 90, 10], link: 'https://too-liz.com/' }], { copies: { names: ['위', '아래'], down: 148.5 } });
-    expect(draw(def).links.map(page => page.map(([, y,, h, url]) => [y, h, url]))).toEqual([[[20, 10, 'https://too-liz.com/'], [168.5, 10, 'https://too-liz.com/']]]);
+    expect(draw(def).links.map(page => page.map(([, y,, h, url]) => [y, h, url]))).toEqual([[[20, 10, 'https://too-liz.com/?from=doc'], [168.5, 10, 'https://too-liz.com/?from=doc']]]);
   });
 
   it.each([['expense-report', expense], ['work-report', work], ['quote', quote], ['delivery-receipt', receipt]])('%s: 맨 아랫줄을 누르면 그 서류를 만드는 쪽이 열리고, 숨기면 없다', (name, def) => {
     const shown = draw(def).links;
     expect(shown.flat().length).toBeGreaterThan(0);
     for (const [x, y, w, h, url] of shown.flat()) {
-      expect(url).toBe(`https://too-liz.com/phone/${name}`);
+      expect(url).toBe(`https://too-liz.com/phone/${name}?from=doc`);
       expect(x > 0 && x + w < 210 && y > 275 && y + h < 297 && h >= 10 && w > 30).toBe(true);
     }
     expect(draw(def, example(def, { '맨 아랫줄': '숨기기' })).links.flat()).toEqual([]);
