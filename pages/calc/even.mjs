@@ -1,6 +1,6 @@
 // 한 달에 남는 돈과 손익분기점을 셈하는 쪽. 칸의 움직임은 even.js, 셈은 even-calc.js 에 있다
 import { CALCS } from '../calcs.mjs';
-import { menuNote } from '../excel-tools.mjs';
+import { menuNote, profitNote } from '../excel-tools.mjs';
 import { crumbLd, esc, faq, faqLd, shell } from '../lib.mjs';
 import { bundle } from '../phone/build.mjs';
 import { table, won } from '../wage/pay.mjs';
@@ -66,7 +66,7 @@ const side = `<h2>이렇게 셈합니다</h2>
 <ul class="ticks"><li><b>매출을 따라가는 돈</b><br>재료비와 수수료입니다. 많이 팔면 함께 늘어납니다.</li><li><b>똑같이 나가는 돈</b><br>인건비, 월세, 그 밖입니다. 한 그릇도 못 팔아도 나갑니다.</li><li><b>본전이 되는 매출</b><br>똑같이 나가는 돈 ÷ (1 - 매출을 따라가는 몫)입니다.</li></ul>
 <h2>숫자를 모르겠으면</h2>
 <p>한 달 재료비는 <a href="/guide/restaurant-food-cost#mine">쓴 재료 세는 법</a>, 직원에게 드는 돈은 <a href="/calc/staff-cost">직원 인건비 계산기</a>, 배달앱이 떼는 돈은 <a href="/calc/delivery-app-fee">배달앱 수수료 계산기</a>에서 봅니다.</p>
-${menuNote()}`;
+${profitNote()}${menuNote()}`;
 
 const text = `<h2 id="average">다른 음식점은 어디에 얼마를 쓰나요?</h2>
 ${table(['나가는 곳', '평균', '예시 식당'], [
