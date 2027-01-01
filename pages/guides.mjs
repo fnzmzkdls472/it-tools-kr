@@ -120,7 +120,7 @@ export const GUIDES = [
   { ...differ, date: '2027-01-01', files: ['statement', 'sales-purchase'], og: 'statement-or-invoice' }, // 거래처 장부로 이어지는 글
   { ...unwritten, date: '2027-01-01', files: ['payroll'], og: 'no-contract-fine' }, // 급여 엑셀로 이어지는 글
   { ...idle, date: '2027-01-01', files: ['payroll'], og: 'temporary-closing' }, // 급여 엑셀로 이어지는 글. 표의 금액은 해마다 저절로 바뀐다
-  { ...profit, date: '2027-01-01', files: ['ledger', 'daily'], cook: true, og: 'monthly-profit' }, // 손익을 보는 글. 손익 장부 엑셀을 팔기 시작하면 여기서 잇는다. 3월 말에 조사가 새로 나오면 8.7% 를 고친다
+  { ...profit, date: '2027-01-01', files: ['profit-sheet', 'ledger'], cook: true, og: 'monthly-profit' }, // 손익을 보는 글. 손익 장부 엑셀을 팔기 시작하면 여기서 잇는다. 3월 말에 조사가 새로 나오면 8.7% 를 고친다
   { ...labor, date: '2027-01-01', files: ['payroll'], og: 'labor-ratio' }, // 급여 엑셀로 이어지는 글. 비율은 음식점 원가율 글에서 가져온다
   { ...rent, date: '2027-01-01', files: ['ledger'], cook: true, og: 'rent-ratio' }, // 비율은 음식점 원가율 글에서 가져온다
   { ...trial, date: '2027-01-01', files: ['payroll'], og: 'probation-pay' }, // 급여 엑셀로 이어지는 글. 제목의 금액은 해마다 1월에 바뀐다
@@ -178,13 +178,13 @@ export const GUIDES = [
   { ...slow, date: '2026-12-24', files: [], og: 'excel-check' },
   { ...links, date: '2026-12-24', files: [], og: 'excel-check' },
   { ...mask, date: '2026-12-24', files: [], og: 'excel-mask' }, // 엑셀 속 이름·전화번호 가리기(/excel/mask)로 이어지는 글
-  { ...gyms, date: '2026-12-24', files: [], paper: ['rates', 'kids'], og: 'gym-price' },
-  { ...join, date: '2026-12-23', changed: '2027-01-01', files: [], regulars: true, paper: ['join', 'pt', 'refund', 'rates'], og: 'signup' }, // 새해에 등록이 몰리는 철이라 위에 둔다
+  { ...gyms, date: '2026-12-24', files: ['member-list'], paper: ['rates', 'kids'], og: 'gym-price' },
+  { ...join, date: '2026-12-23', changed: '2027-01-01', files: ['member-list'], paper: ['join', 'pt', 'refund', 'rates'], og: 'signup' }, // 새해에 등록이 몰리는 철이라 위에 둔다
   { ...tablet, date: '2026-12-29', files: [], og: 'custom-sign' }, // 종이로 받던 동의서와 가입서를 태블릿으로. 전자계약 서비스의 값은 한 해에 한 번 다시 찾아본다
   { ...enroll, date: '2026-12-23', changed: '2026-12-25', files: [], paper: ['dojang', 'academy'], og: 'signup' },
   { ...cctv, date: '2026-12-23', files: [], paper: ['sign', 'policy', 'log'], og: 'shop-notice' },
   { ...pets, date: '2026-12-23', files: [], paper: ['pet', 'hotel'], og: 'consent-form' },
-  { ...shops, date: '2026-12-23', changed: '2027-01-01', files: [], regulars: true, paper: ['beauty', 'gym', 'class'], og: 'consent-form' },
+  { ...shops, date: '2026-12-23', changed: '2027-01-01', files: ['customer-list'], paper: ['beauty', 'gym', 'class'], og: 'consent-form' },
   { ...photo, date: '2026-12-23', files: [], paper: ['photo', 'info'], og: 'consent-form' },
   { ...order, date: '2026-12-23', files: [], paper: ['rice', 'cake', 'flower', 'day'], og: 'order-form' },
   { ...claim, date: '2026-12-24', files: [], paper: ['laundry', 'mending', 'repair'], og: 'claim-ticket' },
@@ -206,5 +206,5 @@ export const GUIDES = [
   { ...vat, date: '2026-12-23', files: ['statement', 'quote'] },
   { ...quote, date: '2026-12-23', changed: '2027-01-01', files: ['quote'], paper: 'quote' },
   { ...work, date: '2026-12-23', files: [], paper: 'work' },
-  { ...stock, date: '2026-12-23', files: ['stock', 'purchase-order'] },
+  { ...stock, date: '2026-12-23', files: ['stock', 'stocktake', 'purchase-order'] },
 ];

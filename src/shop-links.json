@@ -117,6 +117,10 @@
           "간편장부"
         ],
         [
+          "/excel/monthly-profit",
+          "월별 손익계산서"
+        ],
+        [
           "/excel/delivery-settlement",
           "배달앱 정산표"
         ],
@@ -133,12 +137,24 @@
           "재고장"
         ],
         [
+          "/excel/stocktake",
+          "재고 조사표"
+        ],
+        [
           "/excel/purchase-order",
           "발주서"
         ],
         [
           "/excel/recipe",
           "레시피표"
+        ],
+        [
+          "/excel/member-list",
+          "회원관리"
+        ],
+        [
+          "/excel/customer-list",
+          "고객관리"
         ],
         [
           "/excel/schedule",

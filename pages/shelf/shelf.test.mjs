@@ -396,8 +396,10 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'excel/delivery-settlement.html',
       'excel/ledger.html',
       'excel/menu-cost.html',
+      'excel/monthly-profit.html',
       'excel/simple-ledger.html',
       'excel/staff-pay.html',
+      'excel/stocktake.html',
       'guide/business-status-report.html',
       'guide/delivery-app-vat.html',
       'guide/how-to-balance-the-till.html',
@@ -425,7 +427,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
 
   it('고객 장부는 회원권과 시술을 파는 가게가 보는 쪽에서만 잇는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/customer-book.html' && html.includes('/excel/customer-book')).map(([name]) => name).sort();
-    expect(near).toEqual(['calc/refund.html', 'guide/consent-forms-for-shops.html', 'guide/membership-contract-forms.html', 'index.html', 'terms.html']);
+    expect(near).toEqual(['calc/refund.html', 'excel/customer-list.html', 'excel/member-list.html', 'guide/consent-forms-for-shops.html', 'guide/membership-contract-forms.html', 'guide/price-notice-for-gyms.html', 'index.html', 'terms.html']);
     expect(texts(open['index.html'])).toContain('1인샵 고객 장부 엑셀');
   });
 
