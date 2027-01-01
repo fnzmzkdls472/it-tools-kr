@@ -149,6 +149,14 @@
           "레시피표"
         ],
         [
+          "/excel/rent-ledger",
+          "월세 관리대장"
+        ],
+        [
+          "/excel/freelancer-payslip",
+          "프리랜서 급여명세서"
+        ],
+        [
           "/excel/member-list",
           "회원관리"
         ],
@@ -369,6 +377,10 @@
     [
       "/guide/simple-ledger-rules",
       "간편장부 대상자 기준과 쓰는 법, 2027년 5월 종합소득세 신고"
+    ],
+    [
+      "/guide/shop-maintenance-fee",
+      "상가 관리비 내역 공개 의무, 14개 항목과 내역서 쓰는 법 (2026년 5월부터)"
     ],
     [
       "/guide/ledger-or-payslip",

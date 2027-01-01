@@ -271,6 +271,7 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
       'excel/annual-leave.html',
       'excel/attendance.html',
       'excel/daily-workers.html',
+      'excel/freelancer-payslip.html',
       'excel/menu-cost.html',
       'excel/payroll.html',
       'excel/payslip-form.html',
@@ -420,9 +421,10 @@ describe.runIf(BUSINESS)('파는 쪽', () => {
     near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toMatch(/온라인 판매 장부 엑셀\s*\(19,000원\)/));
   });
 
-  it('월세·관리비 장부는 첫 화면과 이용약관에서만 잇는다', () => {
+  it('월세·관리비 장부는 월세를 받는 분이 보는 쪽에서만 잇고, 이을 때는 값을 함께 적는다', () => {
     const near = Object.entries(open).filter(([name, html]) => name !== 'excel/rent-book.html' && html.includes('/excel/rent-book')).map(([name]) => name).sort();
-    expect(near).toEqual(['index.html', 'terms.html']);
+    expect(near).toEqual(['excel/rent-ledger.html', 'guide/shop-maintenance-fee.html', 'index.html', 'terms.html']);
+    near.filter(name => name !== 'terms.html').forEach(name => expect(texts(open[name])).toMatch(/월세·관리비 장부 엑셀\s*\(19,000원\)/));
   });
 
   it('고객 장부는 회원권과 시술을 파는 가게가 보는 쪽에서만 잇는다', () => {
