@@ -1,6 +1,7 @@
 // 연장, 야간, 휴일수당 쪽의 움직임. 적은 것은 어디에도 저장하거나 보내지 않는다
+import { YEARS } from '../wage/numbers.js';
 import { LIMIT, dayPay, minutes, restFor } from './over-calc.js';
-import { $, countField, keepChoices, moneyField, won } from './shared.js';
+import { $, countField, keepChoices, moneyField, today, tooSmall, won } from './shared.js';
 
 const ways = [...document.querySelectorAll('input[name=way]')];
 const kinds = [...document.querySelectorAll('input[name=kind]')];
@@ -20,6 +21,12 @@ function run() {
   const red = kinds[1].checked;
   $('more-field').hidden = red;
   const pay = (salary ? monthly : hourly)();
+  const small = salary && tooSmall(pay, $('salary-say'), 2500000);
+  const year = today().slice(0, 4);
+  const least = YEARS[year]?.wage;
+  if (!salary && pay.own && pay.amount < least) {
+    $('wage-say').textContent = `${year}년 최저시급 ${won(least)}보다 적습니다.`;
+  }
   const count = typedDays();
   const [from, to] = [minutes($('from').value || '09:00'), minutes($('to').value || '22:00')];
   const rest = Number($('rest').value || 60);
@@ -28,7 +35,7 @@ function run() {
   const p = dayPay({ pay: pay.amount, salary, five, days, from, to, rest, red, more: !red && $('more').checked });
   const wrong = p.work <= 0 ? '일한 시간보다 쉰 시간이 깁니다. 시간을 다시 골라 주세요.' : '';
   $('wrong').textContent = wrong;
-  $('out').hidden = Boolean(wrong) || pay.bad || count.bad;
+  $('out').hidden = Boolean(wrong) || small || pay.bad || count.bad;
   if ($('out').hidden) {
     return;
   }

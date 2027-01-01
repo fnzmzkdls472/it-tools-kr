@@ -40,6 +40,13 @@ describe('직원 인건비 쪽', () => {
     expect(p.say('few')).toContain('산재보험 (건설)106,800원'); // 3.56%
     expect(p.noise).toEqual([]);
   });
+  it('만 원 단위로 적으면 원으로 적어 달라고 한다', () => {
+    const p = open();
+    p.write('pay', '250');
+    expect([p.seen('out'), p.say('pay-say')]).toEqual([false, '원으로 적어 주세요. 250만 원이면 2,500,000입니다.']);
+    p.write('pay', '250만');
+    expect([p.seen('out'), p.say('pay-say')]).toEqual([true, '2,500,000원으로 읽었습니다.']);
+  });
   it('식대는 20만 원까지다', () => {
     const p = open();
     p.write('meal', '200000');
