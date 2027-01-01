@@ -63,7 +63,7 @@
 
 ### 엑셀
 
-`staff-pay-trial.xlsx` 와 파는 급여 엑셀의 '설정' 시트 26~37줄(요율, 상한과 하한, 최저임금). 다른 엑셀과 PDF 양식에는 요율이 없습니다. `payroll-sample.xlsx` 의 보험료는 예시로 적어 둔 금액입니다.
+`staff-pay-trial.xlsx` 와 파는 급여 엑셀의 '설정' 시트 26~37줄(요율, 상한과 하한, 최저임금). 다른 엑셀과 PDF 양식에는 요율이 없습니다. `payroll-sample.xlsx` 의 보험료와 세금은 그해 요율로 셈해 적은 금액이라, 1월에 연도와 함께 새로 적고 그림(`payroll-1`~`3.png`)과 `files.mjs` 의 설명, `payslip/own.test.mjs` 도 고칩니다.
 
 ## 알아 둘 것
 
