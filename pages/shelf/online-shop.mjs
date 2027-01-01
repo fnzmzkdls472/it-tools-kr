@@ -4,9 +4,9 @@
 // 쇼핑몰의 수수료율은 자주 바뀌어서 적지 않는다. 쓰는 분이 판매자센터에서 보고 적는다.
 import { readFileSync } from 'node:fs';
 import { faq, shell } from '../lib.mjs';
-import { before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
+import { GETS, before, buying, figure, selling, table, ticks, toBuy, versus } from './parts.mjs';
 
-const app = ['../app.js', './tally.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
+const app = ['../app.js', './tally.js', './bar.js'].map(file => readFileSync(new URL(file, import.meta.url), 'utf-8')).join('\n');
 
 const PICS = [
   ['online-sales.png', '판 것을 한 줄씩 적은 표. 날짜, 파는 곳, 상품, 개수, 금액을 적으면 그 줄에서 남는 돈이 옆에 나온다. 첫 줄은 37,800원에 팔아 11,354원이 남는다', '<b>판매</b> 판 것을 적는 곳입니다. 한 건씩 적어도 되고, 하루치를 묶어 한 줄로 적어도 됩니다.'],
@@ -76,6 +76,7 @@ const VERSUS = [
   ['살 때가 된 상품과 살 개수', '재고 엑셀에서 나옵니다', '나옵니다'],
   ['아직 못 받은 정산', '없습니다', '앞으로 4주에 들어올 돈까지 나옵니다'],
 ];
+const TRIAL = { trial: 'files/online-shop-trial.xlsx', save: '온라인판매장부_맛보기.xlsx' };
 const HERO = [
   ['판 금액', '<b>6,777,400원</b>'],
   ['손님이 낸 배송비', '+393,000원'],
@@ -91,6 +92,7 @@ const HERO = [
 const FAQ = [
   ['엑셀을 잘 몰라도 쓸 수 있나요?', '노란 칸에만 적습니다. 판 것, 사 온 것, 쓴 돈, 들어온 돈을 한 줄씩 적으시면 됩니다. 남는 돈과 재고는 저절로 나옵니다. 맛보기 파일을 먼저 열어 보시면 어디에 무엇을 적는지 알 수 있습니다.'],
   ['맛보기는 무엇이 다른가요?', '상품 10개, 판매 40줄, 입고 20줄, 지출 15줄, 정산 10줄까지만 적을 수 있습니다. 계산하는 방법과 나오는 표는 파는 파일과 같습니다.'],
+  GETS,
   ['어떤 프로그램에서 열리나요?', '컴퓨터의 엑셀 2010 이상에서 쓰도록 만들었습니다. 매크로는 없습니다. 윈도 컴퓨터의 엑셀에서 확인했습니다. 맥, 한셀, 구글 시트, 휴대폰의 엑셀에서는 확인하지 않았습니다. 쓰시는 엑셀에서 맛보기를 먼저 열어 보세요.'],
   ['쇼핑몰에서 주문을 저절로 가져오나요?', '아니요. 직접 적으셔야 합니다. 주문이 많으면 하루치를 상품마다 묶어서 한 줄로 적으세요.'],
   ['수수료율은 들어 있나요?', '아니요. 직접 적으셔야 합니다. 쓰시는 쇼핑몰의 판매자센터에서 확인하고 적으세요.'],
@@ -119,10 +121,13 @@ export function onlineShop(item) {
 <div class="peek">${table(HERO)}<p class="note">예시에 든 가게의 12월입니다. 가게와 금액은 지어낸 것입니다.</p></div>
 </div>
 ${buying(item, {
-  about: '빈 파일과 예시가 든 파일을 함께 드립니다. 한 해 치를 적고, 해가 바뀌면 빈 파일을 복사해 이어 씁니다.',
-  trial: 'files/online-shop-trial.xlsx',
-  save: '온라인판매장부_맛보기.xlsx',
-  taste: '맛보기는 상품 10개, 판매 40줄, 입고 20줄, 지출 15줄, 정산 10줄까지 적을 수 있습니다.',
+  about: [
+    '빈 파일과 예시가 든 파일, 두 개를 드립니다',
+    '상품 300개, 판매 5,000줄까지, 한 해 치를 적습니다',
+    '해가 바뀌면 빈 파일을 복사해 이어 쓰십니다',
+  ],
+  limit: '맛보기는 상품 10개, 판매 40줄, 입고 20줄, 지출 15줄, 정산 10줄까지 적을 수 있습니다.',
+  file: TRIAL,
 })}
 </div></section>
 
@@ -136,7 +141,7 @@ ${buying(item, {
 <h2>무료 도구와 무엇이 다른가요</h2>
 <p>상품 하나의 마진만 보시면 <a href="/calc/margin">무료 마진 계산기</a>로 충분합니다. 판 것을 모두 모아 남은 돈, 재고, 정산을 한 파일에서 보고 싶으실 때 이 파일을 쓰세요.</p>
 ${versus(['무료 도구', '온라인 판매 장부'], VERSUS)}
-${toBuy(item)}
+${toBuy(item, TRIAL)}
 </div></div></section>
 
 <section class="sec desk"><div class="wrap two">
@@ -165,6 +170,7 @@ ${before(item, {
     ['쓰는 곳', '사신 분의 가게와 회사. 다른 사람에게 주거나 다시 파는 것은 안 됩니다.'],
   ],
   subject: '온라인 판매 장부 엑셀에 대해',
+  file: TRIAL,
 })}`,
   });
 }

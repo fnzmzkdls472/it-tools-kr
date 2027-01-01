@@ -1,9 +1,9 @@
-// 파는 엑셀 소개 쪽을 연 횟수와 사는 단추를 누른 횟수만 센다. functions/api/count.js 가 부르고, Cloudflare 에서 돈다.
+// 파는 엑셀 소개 쪽을 연 횟수와 맛보기, 사는 단추를 누른 횟수만 센다. functions/api/count.js 가 부르고, Cloudflare 에서 돈다.
 // 하루마다 숫자 하나씩만 둔다. 주소(IP), 기기, 시각, 누구인지 알 수 있는 것은 저장하지 않는다. 쿠키도 쓰지 않는다.
 // 저희가 시험 삼아 연 것(주소 끝에 ?t=1, 자동으로 움직이는 브라우저)은 test 가 1 인 줄에 따로 센다.
 // 보는 법은 pages/README.md 에 있다.
 const ITEMS = ['staff-pay', 'menu-cost', 'trade-book', 'shop-profit', 'online-shop'];
-const WHATS = ['view', 'buy'];
+const WHATS = ['view', 'trial', 'buy'];
 const ADD = 'INSERT INTO daily (day, item, what, test, n) VALUES (?1, ?2, ?3, ?4, 1) ON CONFLICT DO UPDATE SET n = n + 1';
 
 const reply = status => new Response(null, { status, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
